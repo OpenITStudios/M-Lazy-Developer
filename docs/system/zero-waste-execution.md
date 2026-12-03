@@ -106,6 +106,10 @@ Within the same fingerprint-bound prepared audit, reuse successful source parsin
 
 Within each inspection, pass the already-derived objective authority and entity event evidence to their downstream consumers. Construct the gameplay world input once; native arena refinement updates that input's arena field, not a second hand-maintained list of gameplay inputs. Recompute world-dependent conclusions against the enriched evidence without dropping progression, capability exposure, objective authority or unsupported-surface signals.
 
+## Dependency and API hygiene
+
+Use the existing AST import inventory for dependency, public API and source hygiene checks; source hygiene also uses the canonical relative resolver. Ambiguous alias targets and literal unverified require mentions remain conservative retirement candidates, never proof of runtime edges or safe deletion. Keep compatibility paths until consumer migration is proven. The production audit and engineering CLI share one explicit runtime target allowlist at the canonical audit owner; engineering-only source/contracts never enter that input through structural extra properties.
+
 ## Advisory context on demand
 
 Keep the complete canonical task list and evidence ledger; enrich only the requested direct handoff page with Knowledge and developer/Probe references. JSON, final brief and HTML do not require this advisory task enrichment. Snapshot export, responses and timing/benchmark measurements retain the full context. The internal scoped range is a presentation cost boundary, not proof or a new audit mode.

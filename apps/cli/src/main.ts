@@ -25,41 +25,9 @@ import {
   runArenaGoldenCorpusFromFile,
   runSelectedMapAudit,
   verifyPostRepairOutcome,
-  type InspectTargetProfile,
-  type SelectedMapAuditRuntimeTarget,
+  selectMapAuditRuntimeTarget,
 } from "../../../engine/packages/orchestrator/src/index.js";
 import { parseCliTargetOptions } from "./target-options.js";
-
-function selectedMapAuditRuntimeTarget(
-  target: InspectTargetProfile,
-): SelectedMapAuditRuntimeTarget {
-  return {
-    ...(target.edition === undefined
-      ? {}
-      : { edition: target.edition }),
-    ...(target.version === undefined
-      ? {}
-      : { version: target.version }),
-    ...(target.educationFeatures === undefined
-      ? {}
-      : { educationFeatures: target.educationFeatures }),
-    ...(target.eduLevel === undefined
-      ? {}
-      : { eduLevel: target.eduLevel }),
-    ...(target.experiments === undefined
-      ? {}
-      : { experiments: target.experiments }),
-    ...(target.arenaProofMode === undefined
-      ? {}
-      : { arenaProofMode: target.arenaProofMode }),
-    ...(target.staticExecutionDimension === undefined
-      ? {}
-      : {
-          staticExecutionDimension:
-            target.staticExecutionDimension,
-        }),
-  };
-}
 
 async function main(): Promise<void> {
   const [, , command, ...rawArgs] = process.argv;
@@ -174,7 +142,7 @@ async function main(): Promise<void> {
 
     const audit = await runSelectedMapAudit({
       artifactPath: resolve(input),
-      target: selectedMapAuditRuntimeTarget(target),
+      target: selectMapAuditRuntimeTarget(target),
       knowledgeCatalog: knowledge,
       telemetry: telemetry ?? [],
       ...(probeTranscript === undefined
@@ -229,7 +197,7 @@ async function main(): Promise<void> {
 
     const baselineAudit = await runSelectedMapAudit({
       artifactPath: resolve(input),
-      target: selectedMapAuditRuntimeTarget(target),
+      target: selectMapAuditRuntimeTarget(target),
       knowledgeCatalog: knowledge,
       telemetry: telemetry ?? [],
     });
@@ -486,7 +454,7 @@ async function main(): Promise<void> {
       : undefined;
     const audit = await runSelectedMapAudit({
       artifactPath: resolve(input),
-      target: selectedMapAuditRuntimeTarget(target),
+      target: selectMapAuditRuntimeTarget(target),
       knowledgeCatalog: knowledge,
       telemetry: telemetry ?? [],
       ...(probeTranscript === undefined
@@ -523,7 +491,7 @@ async function main(): Promise<void> {
       : undefined;
     const audit = await runSelectedMapAudit({
       artifactPath: resolve(input),
-      target: selectedMapAuditRuntimeTarget({
+      target: selectMapAuditRuntimeTarget({
         ...target,
         arenaProofMode:
           target.arenaProofMode ?? "full",
@@ -558,7 +526,7 @@ async function main(): Promise<void> {
       : undefined;
     const audit = await runSelectedMapAudit({
       artifactPath: resolve(input),
-      target: selectedMapAuditRuntimeTarget(target),
+      target: selectMapAuditRuntimeTarget(target),
       knowledgeCatalog: knowledge,
       telemetry: telemetry ?? [],
       ...(probeTranscript === undefined
@@ -582,7 +550,7 @@ async function main(): Promise<void> {
       : undefined;
     const audit = await runSelectedMapAudit({
       artifactPath: resolve(input),
-      target: selectedMapAuditRuntimeTarget(target),
+      target: selectMapAuditRuntimeTarget(target),
       knowledgeCatalog: knowledge,
       telemetry: telemetry ?? [],
       ...(probeTranscript === undefined

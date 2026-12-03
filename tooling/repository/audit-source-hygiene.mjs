@@ -1,11 +1,11 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, normalize, relative, resolve, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { extname, relative, resolve } from "node:path";
+import { importSpecifiers, resolveRelativeSourceImport } from "./source-import-specifiers.mjs";
 
 const ROOT = process.cwd();
 const SOURCE_ROOTS = ["apps", "engine/packages", "engine/analyzers", "engine/adapters"];
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs"];
 const SKIP_DIRS = new Set(["node_modules", "dist", "coverage", "test", "tests", "fixtures", "__tests__"]);
-const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^"'()]*?\s+from\s+)?["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)/g;
 
 function walk(dir, skipTests = true) {
   const output = [];
@@ -22,30 +22,9 @@ function walk(dir, skipTests = true) {
   return output;
 }
 
-function candidateTargets(base) {
-  const ext = extname(base);
-  if (SOURCE_EXTENSIONS.includes(ext)) return [base];
-
-  const values = [base];
-  for (const candidateExt of SOURCE_EXTENSIONS) values.push(base + candidateExt);
-  for (const candidateExt of SOURCE_EXTENSIONS) values.push(resolve(base, "index" + candidateExt));
-  return values;
-}
-
 function resolveRelativeImport(fromFile, specifier) {
-  const raw = normalize(resolve(dirname(fromFile), specifier));
-  for (const candidate of candidateTargets(raw)) {
-    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-  }
-
-  if (/\.js$/.test(raw)) {
-    const withoutJs = raw.slice(0, -3);
-    for (const candidateExt of [".ts", ".tsx", ".mts", ".cts"]) {
-      const candidate = withoutJs + candidateExt;
-      if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-    }
-  }
-  return undefined;
+  const result = resolveRelativeSourceImport(fromFile, specifier, ROOT);
+  return result.status === "RESOLVED" ? result.path : undefined;
 }
 
 function packageName(specifier) {
@@ -65,8 +44,7 @@ const externalUsageFiles = new Map();
 
 for (const file of productionFiles) {
   const text = readFileSync(file, "utf8");
-  for (const match of text.matchAll(IMPORT_RE)) {
-    const specifier = match[1] ?? match[2];
+  for (const { specifier } of importSpecifiers(file, text)) {
     if (!specifier) continue;
 
     if (specifier.startsWith(".")) {
@@ -86,7 +64,8 @@ for (const file of productionFiles) {
 function isEntrypoint(file) {
   const rel = relative(ROOT, file).replaceAll("\\", "/");
   return /\/src\/index\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/.test(rel) ||
-    /^apps\/[^/]+\/src\/main\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/.test(rel);
+    /^apps\/[^/]+\/src\/main\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/.test(rel) ||
+    rel === "apps/cli/src/audit.ts";
 }
 
 const orphanCandidates = [...inbound.entries()]
@@ -116,20 +95,25 @@ for (const root of inspectRoots) {
     if (aliasSet.has(file)) continue;
     scannedConsumerSourceFiles += 1;
     const sourceText = readFileSync(file, "utf8");
-    for (const match of sourceText.matchAll(IMPORT_RE)) {
-      const specifier = match[1] ?? match[2];
-      if (!specifier?.startsWith(".")) continue;
-      const target = resolveRelativeImport(file, specifier);
-      if (target && aliasSet.has(target)) {
-        aliasConsumers.get(target).add(relative(ROOT, file).replaceAll("\\", "/"));
+    for (const { specifier } of importSpecifiers(file, sourceText)) {
+      if (!specifier.startsWith(".")) continue;
+      const result = resolveRelativeSourceImport(file, specifier, ROOT);
+      // An ambiguous import is a potential consumer, never deletion proof.
+      for (const target of result.candidates) {
+        if (aliasSet.has(target)) {
+          aliasConsumers.get(target).add(relative(ROOT, file).replaceAll("\\", "/"));
+        }
       }
     }
-    // Include literal CommonJS requires in consumer analysis.
+    // Keep literal CommonJS require mentions as conservative alias candidates.
+    // They are not verified runtime bindings or dependency-graph edges.
     for (const match of sourceText.matchAll(/\brequire\s*\(\s*["']([^"']+)["']\s*\)/g)) {
       if (!match[1].startsWith(".")) continue;
-      const target = resolveRelativeImport(file, match[1]);
-      if (target && aliasSet.has(target)) {
-        aliasConsumers.get(target).add(relative(ROOT, file).replaceAll("\\", "/"));
+      const result = resolveRelativeSourceImport(file, match[1], ROOT);
+      for (const target of result.candidates) {
+        if (aliasSet.has(target)) {
+          aliasConsumers.get(target).add(relative(ROOT, file).replaceAll("\\", "/"));
+        }
       }
     }
   }

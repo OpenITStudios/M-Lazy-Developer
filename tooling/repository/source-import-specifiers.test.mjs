@@ -17,6 +17,44 @@ describe("canonical repository import discovery", () => {
     expect(imports).toEqual([]);
   });
 
+  it("uses AST imports for public API and alias-consumer audits", () => {
+    const root = mkdtempSync(join(tmpdir(), "lazy-shared-import-audit-"));
+    try {
+      const aliasPath = "engine/packages/orchestrator/src/legacy.ts";
+      const targetPath = "engine/packages/orchestrator/src/inspection/logic.ts";
+      const consumer = "apps/demo/src/main.ts";
+      const sources = {
+        [aliasPath]: 'export * from "./inspection/logic.js";',
+        [targetPath]: "export type Contract = { ok: true };",
+        [consumer]: '// import fake from "../../../engine/packages/orchestrator/src/legacy.js";',
+        "tooling/repository/public-api-baseline.json": JSON.stringify({ schemaVersion: 1, owners: {} }),
+      };
+      for (const [path, content] of Object.entries(sources)) {
+        const dest = join(root, path);
+        mkdirSync(dirname(dest), { recursive: true });
+        writeFileSync(dest, content);
+      }
+      const run = (script, ...args) => spawnSync(process.execPath,
+        [fileURLToPath(new URL(script, import.meta.url)), ...args],
+        { cwd: root, encoding: "utf8" });
+      expect(run("./audit-public-api.mjs").status).toBe(0);
+      const initial = run("./audit-source-hygiene.mjs", "--aliases-json");
+      expect(initial.status).toBe(0);
+      expect(JSON.parse(initial.stdout).aliases[0].internalConsumers).toEqual([]);
+      writeFileSync(join(root, consumer),
+        'type Use = import("../../../engine/packages/orchestrator/src/legacy.js").Contract;');
+      expect(run("./audit-public-api.mjs").status).toBe(1);
+      const linked = run("./audit-source-hygiene.mjs", "--aliases-json");
+      expect(linked.status).toBe(0);
+      expect(JSON.parse(linked.stdout).aliases[0]).toMatchObject({
+        canonicalTarget: targetPath, internalConsumers: [consumer],
+        externalConsumersVerified: false,
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("keeps type-only imports separate from runtime imports", () => {
     const imports = importSpecifiers(
       "file.ts",

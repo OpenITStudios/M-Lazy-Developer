@@ -6,26 +6,10 @@ import { createGzip } from "node:zlib";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type {
-  InspectTargetProfile,
   SelectedMapAuditModelResponseBatch,
-  SelectedMapAuditRuntimeTarget,
   SelectedMapAuditInput,
 } from "../../../engine/packages/orchestrator/src/index.js";
 import { verifyPortableSource } from "./portable-source.js";
-
-function runtimeTarget(
-  target: InspectTargetProfile,
-): SelectedMapAuditRuntimeTarget {
-  return {
-    ...(target.edition === undefined ? {} : { edition: target.edition }),
-    ...(target.version === undefined ? {} : { version: target.version }),
-    ...(target.educationFeatures === undefined ? {} : { educationFeatures: target.educationFeatures }),
-    ...(target.eduLevel === undefined ? {} : { eduLevel: target.eduLevel }),
-    ...(target.experiments === undefined ? {} : { experiments: target.experiments }),
-    ...(target.arenaProofMode === undefined ? {} : { arenaProofMode: target.arenaProofMode }),
-    ...(target.staticExecutionDimension === undefined ? {} : { staticExecutionDimension: target.staticExecutionDimension }),
-  };
-}
 
 async function main(): Promise<void> {
   const rawArgs = process.argv.slice(2);
@@ -300,6 +284,7 @@ async function main(): Promise<void> {
   ]);
   const {
     runSelectedMapAudit,
+    selectMapAuditRuntimeTarget,
     applySelectedMapAuditModelResponses,
     projectSelectedMapAuditModelHandoff,
     projectSelectedMapAuditHandoffSnapshot,
@@ -325,7 +310,7 @@ async function main(): Promise<void> {
     ...(expectedArtifactFingerprint === undefined
       ? {}
       : { expectedArtifactFingerprint }),
-    target: runtimeTarget(target),
+    target: selectMapAuditRuntimeTarget(target),
     knowledgeCatalog: knowledge,
     developerPractice,
     ...(modelTaskReferenceRange === undefined ? {} : { modelTaskReferenceRange }),

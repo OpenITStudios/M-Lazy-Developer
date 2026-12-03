@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, extname, relative, resolve, sep } from "node:path";
+import { importSpecifiers } from "./source-import-specifiers.mjs";
 
 const ROOT = process.cwd();
 const SOURCE_ROOTS = ["apps", "engine/packages", "engine/analyzers", "engine/adapters"];
 const LOGICAL_SOURCE_ROOTS = ["apps", "packages", "analyzers", "adapters"];
 const EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
-const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^"'()]*?\s+from\s+)?["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)/g;
 
 function walk(dir) {
   const out = [];
@@ -67,8 +67,7 @@ for (const rootName of SOURCE_ROOTS) {
     if (!fromOwner) continue;
     const text = readFileSync(file, "utf8");
 
-    for (const match of text.matchAll(IMPORT_RE)) {
-      const specifier = match[1] ?? match[2];
+    for (const { specifier } of importSpecifiers(file, text)) {
       if (!specifier?.startsWith(".")) continue;
 
       const target = resolve(dirname(file), specifier);

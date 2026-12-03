@@ -168,6 +168,23 @@ export type SelectedMapAuditRuntimeTarget = Pick<
   | "staticExecutionDimension"
 >;
 
+/** One runtime/platform allowlist for production audit and its CLI consumers.
+ * Engineering contracts must not enter the selected-map audit via extra
+ * properties on a structurally compatible InspectTargetProfile object. */
+export function selectMapAuditRuntimeTarget(
+  target: InspectTargetProfile = {},
+): SelectedMapAuditRuntimeTarget {
+  return {
+    ...(target.edition === undefined ? {} : { edition: target.edition }),
+    ...(target.version === undefined ? {} : { version: target.version }),
+    ...(target.educationFeatures === undefined ? {} : { educationFeatures: target.educationFeatures }),
+    ...(target.eduLevel === undefined ? {} : { eduLevel: target.eduLevel }),
+    ...(target.experiments === undefined ? {} : { experiments: target.experiments }),
+    ...(target.arenaProofMode === undefined ? {} : { arenaProofMode: target.arenaProofMode }),
+    ...(target.staticExecutionDimension === undefined ? {} : { staticExecutionDimension: target.staticExecutionDimension }),
+  };
+}
+
 export interface SelectedMapAuditInput {
   /**
    * Exact selected .mcworld artifact. Production audit authority starts here.
@@ -627,7 +644,7 @@ function productionInspectTarget(
     InspectTargetProfile["requiredKnowledgeDomains"],
 ): InspectTargetProfile {
   return {
-    ...(target ?? {}),
+    ...selectMapAuditRuntimeTarget(target),
     ...(requiredKnowledgeDomains === undefined
       ? {}
       : { requiredKnowledgeDomains }),

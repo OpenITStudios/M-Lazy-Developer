@@ -138,7 +138,7 @@
         "owner": "apps/cli",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "7f69005b69a632c1396c3187e07d54df6d3c2c70"
+        "sourceBlobSha": "726ac475c5c03d3438925b2d106de1b4f63102c8"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
@@ -5357,7 +5357,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "d25f03aae722c2d83c1484d29b4db01aad48dec3"
+        "sourceBlobSha": "bc863d783eda55fe96d73ae127d336ec778bf3bd"
       },
       "recommendation": "keep",
       "rationale": "Synthetic archive inspection and deterministic packaging integration assertions.",
@@ -6413,7 +6413,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "56e8e7e272f7110fca037f8f273477b9d733ac5c"
+        "sourceBlobSha": "b57ac6877262c7e1b924fa7a01054c0873337380"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.\n2026-11-02 Developer ZIP evidence-to-report integration: Source-only fallback authoring: selected-artifact evidence may retrieve reference before Gameplay Intent node is classified; current Knowledge remains ungrounded and absent evidence abstains. Authored only; NOT EXECUTED. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.",
@@ -10359,7 +10359,7 @@
         "owner": "tooling/repository",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "5286f66bc0c284daf20bce55284e0b6a4c84b1c0"
+        "sourceBlobSha": "ff0775964999dd63a6be27b4ea9bec661e8d0bcb"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCliTargetOptions } from "../src/target-options.js";
+import { selectMapAuditRuntimeTarget } from "../../../engine/packages/orchestrator/src/index.js";
 
 describe("CLI target options", () => {
   it("separates positional artifacts from runtime profile flags", () => {
@@ -17,6 +18,25 @@ describe("CLI target options", () => {
       version: "1.21.130",
       experiments: ["beta-apis", "custom-biomes"],
     });
+  });
+
+  it("shares the production runtime allowlist without accepting engineering contracts", () => {
+    const parsed = parseCliTargetOptions([
+      "map.mcworld", "--edition", "education", "--version", "1.21.130",
+      "--experiment", "beta-apis", "--arena-proof-mode", "full",
+      "--contract-source-root", "external-design",
+    ]);
+    const target = {
+      ...parsed.target,
+      requiredKnowledgeDomains: ["economy-reward"] as const,
+      stateAuthorityContracts: [],
+      arenaRegionContracts: [],
+    };
+    expect(selectMapAuditRuntimeTarget(target)).toEqual({
+      edition: "education", version: "1.21.130",
+      experiments: ["beta-apis"], arenaProofMode: "full",
+    });
+    expect(selectMapAuditRuntimeTarget()).toEqual({});
   });
 
   it("parses repeated contract source roots into the target profile", () => {

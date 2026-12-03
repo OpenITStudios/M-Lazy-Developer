@@ -1,1 +1,2 @@
-export * from "./inspection/inspect-authored-intent-source.js";
+/** @deprecated Use inspection/inspect-contract-source. */
+export * from "./inspection/inspect-contract-source.js";

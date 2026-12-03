@@ -43,7 +43,7 @@ Rules:
 - new code imports from the family path (`inspection/`, `diagnosis/`, `repair/`, etc.);
 - do not add new flat root re-export stubs;
 - do not duplicate implementation behind an alias;
-- remove legacy aliases only in a verified import-migration pass.
+- remove legacy aliases only in a verified import-migration pass; if a compatibility alias points through another alias, route it directly to the same canonical implementation without removing either supported path.
 
 This keeps current work practical without a risky mass-delete while CI/local verification is deferred.
 
