@@ -45,7 +45,7 @@ The search engine may also use:
 - causal/generation/event ordering;
 - hidden engine surfaces such as event ordering, callback ordering, chunk residency, and network input ordering.
 
-A cyclic happens-before graph is invalid.
+A cyclic happens-before graph is invalid. The bounded explorer reduces a branch only when an enabled operation commutes with every remaining operation, including blocked ones. Pairwise disjointness alone cannot eliminate alternatives separated by a third dependent event. Mixed schedules may retain redundant representatives; budget exhaustion remains explicit, and coverage is not gameplay proof.
 
 ## Invariant promotion rule
 

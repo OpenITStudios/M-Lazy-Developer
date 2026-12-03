@@ -160,6 +160,34 @@ describe("map audit candidate grouping", () => {
     expect(groups.every(group => group.causalLinkIds.length === 1)).toBe(true);
   });
 
+  it("keeps target identity distinct when the same IDs exchange structural roles", () => {
+    const firstLink = {
+      ...graph.causalLinks[0]!,
+      componentIds: ["runtime:chunks", "lifecycle:cleanup"],
+    };
+    const secondLink = {
+      ...firstLink, id: "link:cleanup", scenarioId: "scenario:cleanup",
+      toComponentId: "lifecycle:cleanup",
+      componentIds: ["runtime:chunks", "objective:wave"],
+    };
+    const second = {
+      ...issue, causalLinkId: secondLink.id, scenarioId: secondLink.scenarioId,
+    };
+    const selected = { ...graph, causalLinks: [firstLink, secondLink] };
+    const groups = groupReadyAuditIssuesForCandidateCoverage(selected, [issue, second]);
+    expect(groups).toHaveLength(2);
+    expect(groups.map(group => group.dependencyTargetId).sort())
+      .toEqual(["lifecycle:cleanup", "objective:wave"]);
+    expect(groupReadyAuditIssuesForCandidateCoverage(selected, [second, issue]))
+      .toEqual(groups);
+    expect(() => groupReadyAuditIssuesForCandidateCoverage({
+      ...selected, causalLinks: [...selected.causalLinks, firstLink],
+    }, [issue])).toThrow(/unique causal-link/);
+    expect(() => groupReadyAuditIssuesForCandidateCoverage(selected, [
+      { ...issue, scenarioId: "scenario:foreign" },
+    ])).toThrow(/scenario owner/);
+  });
+
   it("does not borrow Knowledge domains from reused foreign-scenario IDs", () => {
     const enriched = {
       ...graph,

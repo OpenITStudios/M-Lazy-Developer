@@ -6293,10 +6293,10 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-merged-file-isolation-and-affected-import-closure",
-        "sourceBlobSha": "37fad5704208dec2d5488ee0c1b9ea6b68c8585b"
+        "sourceBlobSha": "06ba84e6eb8d872c7ba42a46a15485b233d4a49b"
       },
       "recommendation": "keep",
-      "rationale": "Owner-local feature/lane family: 2 -> 1. Source-level 7 registered it/test callsites and 12 expect() callsites retained verbatim with lexical isolation; TypeScript/Vitest/Minecraft not executed, no measured runtime speedup.",
+      "rationale": "Owner-local feature/lane family: 2 -> 1. Source-level 7 registered it/test callsites and 12 expect() callsites retained verbatim with lexical isolation; TypeScript/Vitest/Minecraft not executed, no measured runtime speedup.\nAuthored positional root identity and ambiguous/mismatched causal-owner regression. NOT_EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",
@@ -8734,10 +8734,10 @@
         "owner": "engine/packages/reliability-search",
         "riskHint": "medium",
         "action": "verify-selected-suite-and-dependency-consumers",
-        "sourceBlobSha": "8d783b3a3acc336567a62f8882f14ded8e025dfb"
+        "sourceBlobSha": "b163b307326a7b73da8bac6ca7f880f8b1a0ea55"
       },
       "recommendation": "keep",
-      "rationale": "Consolidated 6 source test files as one family suite; 20 it()/test() sites and 41 expect() sites retained by static source comparison. Execution/equivalence pending.",
+      "rationale": "Consolidated 6 source test files as one family suite; 20 it()/test() sites and 41 expect() sites retained by static source comparison. Execution/equivalence pending.\nAuthored third-event dependent-order class, blocked-choice and budget regressions. NOT_EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",

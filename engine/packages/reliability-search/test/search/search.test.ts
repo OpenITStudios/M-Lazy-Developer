@@ -297,6 +297,47 @@ describe("happens-before concurrency semantics", () => {
 // Original suite engine/packages/reliability-search/test/search/interleaving-scale.test.ts, blob 42d088eaae27430a3e10b97ae6bfd0895b8bb73b
 {
 describe("interleaving reduction scalability", () => {
+  it("retains every dependent-order class when a third operation bridges independent choices", () => {
+    const operations: ScheduledOperation<string>[] = [
+      { id: "a", value: "a", footprint: { reads: [], writes: ["x"] } },
+      { id: "b", value: "b", footprint: { reads: [], writes: ["y"] } },
+      { id: "c", value: "c", footprint: { reads: ["x", "y"], writes: [] } },
+    ];
+    const result = exploreInterleavings(operations, { maxSchedules: 20 });
+    // Exhaustive three-event oracle: a/b commute, but each can be before
+    // or after c. All four orientations must survive.
+    const classes = new Set(result.schedules.map(schedule => {
+      const ids = schedule.map(item => item.id);
+      return [ids.indexOf("a") < ids.indexOf("c"),
+        ids.indexOf("b") < ids.indexOf("c")].join(":");
+    }));
+    expect([...classes].sort()).toEqual([
+      "false:false", "false:true", "true:false", "true:true",
+    ]);
+    expect(result.truncated).toBe(false);
+    expect(exploreInterleavings([...operations].reverse(), { maxSchedules: 20 }))
+      .toEqual(result);
+  });
+
+  it("does not let a blocked earlier operation suppress an enabled alternative", () => {
+    const operations: ScheduledOperation<string>[] = [
+      { id: "a", value: "a", footprint: { reads: [], writes: ["x"] },
+        causal: { parentOperationIds: ["c"] } },
+      { id: "b", value: "b", footprint: { reads: [], writes: ["y"] } },
+      { id: "c", value: "c", footprint: { reads: ["y"], writes: [] } },
+    ];
+    const result = exploreInterleavings(operations, { maxSchedules: 20 });
+    const sequences = result.schedules.map(schedule => schedule.map(item => item.id));
+    expect(sequences.every(ids => ids.indexOf("c") < ids.indexOf("a"))).toBe(true);
+    expect(sequences.some(ids => ids.indexOf("b") < ids.indexOf("c"))).toBe(true);
+    expect(sequences.some(ids => ids.indexOf("c") < ids.indexOf("b"))).toBe(true);
+    expect(result.truncated).toBe(false);
+    expect(exploreInterleavings(operations, { maxSchedules: 1 }).truncated).toBe(true);
+    expect(exploreInterleavings(operations, {
+      maxSchedules: 20, maxExploredNodes: 3,
+    })).toMatchObject({ schedules: [], truncated: true });
+  });
+
   it("does not enumerate factorial schedules when all operations are independent", () => {
     const operations: ScheduledOperation<number>[] = Array.from(
       { length: 8 },

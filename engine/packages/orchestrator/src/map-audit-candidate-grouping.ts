@@ -34,9 +34,9 @@ function unique(values: readonly string[]): string[] {
   return [...new Set(values.filter(Boolean))].sort();
 }
 
-function hash(values: readonly string[]): string {
+function hash(values: readonly unknown[]): string {
   return createHash("sha256")
-    .update(JSON.stringify(unique(values)))
+    .update(JSON.stringify(values))
     .digest("hex")
     .slice(0, 16);
 }
@@ -55,15 +55,24 @@ export function groupReadyAuditIssuesForCandidateCoverage(
   graph: GameplayScenarioGraph,
   defects: readonly ReadyAuditIssueProjection[],
 ): readonly ReadyAuditCandidateGroup[] {
-  const buckets = new Map<string, ReadyAuditIssueProjection[]>();
+  const linksById = new Map<string, GameplayScenarioGraph["causalLinks"][number]>();
+  const ambiguousIds = new Set<string>();
+  for (const link of graph.causalLinks) {
+    if (linksById.has(link.id)) ambiguousIds.add(link.id);
+    else linksById.set(link.id, link);
+  }
+  const buckets = new Map<string, {
+    link: GameplayScenarioGraph["causalLinks"][number];
+    requirementDomains: readonly string[];
+    items: ReadyAuditIssueProjection[];
+  }>();
 
   for (const defect of defects) {
-    const link = graph.causalLinks.find(
-      (item) => item.id === defect.causalLinkId,
-    );
-    if (link === undefined) {
+    const link = linksById.get(defect.causalLinkId);
+    if (link === undefined || ambiguousIds.has(defect.causalLinkId) ||
+        link.scenarioId !== defect.scenarioId) {
       throw new Error(
-        "Ready defect lost its causal-link owner: " +
+        "Ready defect lost its unique causal-link/scenario owner: " +
           defect.causalLinkId +
           ".",
       );
@@ -82,12 +91,15 @@ export function groupReadyAuditIssuesForCandidateCoverage(
     // failure domains can differ even when the same authoritative component
     // and dependency are responsible. Do not duplicate one causal root merely
     // because it manifests through multiple report domains.
+    // Preserve field roles: a downstream target cannot be exchanged
+    // with a sibling component merely because the unordered ID set is
+    // identical. Only the component inventory is an unordered set.
     const rootCauseSignature = hash([
       technicalOwnerId,
       link.toComponentId,
-      knowledgeDomainKey,
+      requirementDomains,
       link.intentEdgeKind ?? "runtime-domain",
-      ...link.componentIds,
+      unique(link.componentIds),
     ]);
     const key = [
       defect.issueType,
@@ -95,22 +107,14 @@ export function groupReadyAuditIssuesForCandidateCoverage(
       technicalOwnerId,
       rootCauseSignature,
     ].join("|");
-    const list = buckets.get(key) ?? [];
-    list.push(defect);
-    buckets.set(key, list);
+    const bucket = buckets.get(key);
+    if (bucket === undefined) {
+      buckets.set(key, { link, requirementDomains, items: [defect] });
+    } else bucket.items.push(defect);
   }
 
   return [...buckets.entries()]
-    .map(([key, items]) => {
-      const firstLink = graph.causalLinks.find(
-        (link) => link.id === items[0]!.causalLinkId,
-      )!;
-      const requirementDomains = unique(firstLink.knowledgeRequirementIds.flatMap(id => {
-        const owner = uniqueScenarioKnowledgeRequirement(
-          graph, id, firstLink.scenarioId,
-        );
-        return owner === undefined ? [] : [owner.domain];
-      }));
+    .map(([key, { link: firstLink, requirementDomains, items }]) => {
       return {
         issueType:
           items[0]!.issueType,

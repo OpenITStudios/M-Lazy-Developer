@@ -206,32 +206,6 @@ function assertUniqueOperationIds<T>(
   }
 }
 
-function branchIsEquivalentToEarlierChoice<T>(
-  remaining: readonly ScheduledOperation<T>[],
-  index: number,
-  semantics: ConcurrencySemantics | undefined,
-): boolean {
-  const candidate = remaining[index]!;
-  for (
-    let earlierIndex = 0;
-    earlierIndex < index;
-    earlierIndex += 1
-  ) {
-    const earlier = remaining[earlierIndex]!;
-    if (
-      earlier.id.localeCompare(candidate.id) < 0 &&
-      operationsIndependent(
-        earlier,
-        candidate,
-        semantics,
-      )
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
 export function exploreInterleavings<T>(
   operations: readonly ScheduledOperation<T>[],
   options: InterleavingOptions,
@@ -305,7 +279,8 @@ export function exploreInterleavings<T>(
       schedules.length >= options.maxSchedules ||
       exploredNodes >= maxExploredNodes
     ) {
-      truncated = remaining.length > 0;
+      // A leaf that cannot be visited is also an unexamined schedule.
+      truncated = true;
       return;
     }
 
@@ -323,52 +298,34 @@ export function exploreInterleavings<T>(
       prefix.map((item) => item.id),
     );
 
-    for (
-      let index = 0;
-      index < ordered.length;
-      index += 1
-    ) {
-      const next = ordered[index]!;
-
-      if (
-        !operationIsEnabledByHappensBefore(
-          next.id,
-          scheduledIds,
-          concurrency,
-        )
-      ) {
-        blockedByHappensBefore += 1;
-        continue;
-      }
-
-      if (
-        branchIsEquivalentToEarlierChoice(
-          ordered,
-          index,
-          concurrency,
-        )
-      ) {
-        reducedEquivalentBranches += 1;
-        continue;
-      }
-
-      visit(
-        [...prefix, next],
-        ordered.filter(
-          (_, itemIndex) =>
-            itemIndex !== index,
-        ),
+    const enabled = ordered.filter(next => {
+      const allowed = operationIsEnabledByHappensBefore(
+        next.id, scheduledIds, concurrency,
       );
+      if (!allowed) blockedByHappensBefore += 1;
+      return allowed;
+    });
 
-      if (
-        schedules.length >= options.maxSchedules ||
-        exploredNodes >= maxExploredNodes
-      ) {
-        truncated =
-          index + 1 < ordered.length ||
-          truncated;
+    // Only move an ENABLED operation to the front if it commutes with
+    // EVERY other remaining operation, including currently blocked ones.
+    // Pairwise independence of two enabled choices is not enough:
+    // an intervening third operation may depend on both and distinguish
+    // the schedules. Retain those alternatives rather than prune them.
+    const commuting = enabled.find(next =>
+      ordered.every(other => other === next ||
+        operationsIndependent(next, other, concurrency)));
+    const choices = commuting === undefined ? enabled : [commuting];
+    reducedEquivalentBranches += enabled.length - choices.length;
+    for (const next of choices) {
+      if (schedules.length >= options.maxSchedules ||
+          exploredNodes >= maxExploredNodes) {
+        truncated = true;
         break;
       }
+      visit(
+        [...prefix, next],
+        ordered.filter(other => other !== next),
+      );
     }
   };
 

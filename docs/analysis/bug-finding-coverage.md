@@ -241,7 +241,7 @@ interruption behavior
 restore / clear / persist / preserve contract
 ```
 
-Pressure each domain through happy path, failure path, disconnect/recovery, second run, concurrent interleaving, and boundary/capacity scenarios.
+Pressure each domain through happy path, failure path, disconnect/recovery, second run, concurrent interleaving, and boundary/capacity scenarios. The existing bounded interleaving explorer conservatively reduces only enabled operations independent of every remaining operation; third-event dependencies and blocked choices cannot justify pruning. Preserve truncation and individual proof. Root-cause candidate grouping preserves ordered owner/target/domain/relation roles and unordered component membership; ambiguous causal-link ownership fails closed. Candidate grouping remains structural navigation, not proof that separately observed effects share a repair.
 
 Vital Closure remains a read-only projection and never creates findings.
 
