@@ -6,7 +6,10 @@ import {
   uniqueScenarioKnowledgeRequirement,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import {
+  automaticCounterProofSearch,
+  blockingCounterProofFor,
   capabilityDeliveryMatchesScope,
+  requiredCounterProofDimensions,
   type CounterProofSearchDimension,
   type GameplayDefectResolutionGate,
 } from "./inspection/gameplay-defect-resolution.js";
@@ -234,103 +237,195 @@ export function sortIssues<T extends AuditIssueProjection>(
   );
 }
 
+/** One current-graph projection for both report statuses. The optional
+ * filter retains the behavior of the existing status-specific API surfaces.
+ * Rejected contradictions and unfinished audit obligations are not findings.
+ */
+function projectAuditIssues(
+  graph: GameplayScenarioGraph,
+  gate: GameplayDefectResolutionGate,
+  capabilityDelivery: readonly GameplayCapabilityDeliveryAssessment[],
+  filter?: AuditIssueStatus,
+): readonly AuditIssueProjection[] {
+  const confirmed = new Set(gate.confirmedDefectReadyIds);
+  const proven: ReadyAuditIssueProjection[] = [];
+  const pending: NeedValidationAuditIssueProjection[] = [];
+  for (const resolution of gate.resolutions) {
+    // Reject the bulk non-reportable work before any graph-wide scan.
+    if (!confirmed.has(resolution.causalLinkId) ||
+        resolution.disposition !== "CONFIRMED_DEFECT_READY") continue;
+    const scope = uniqueGameplayCausalLinkScope(graph, resolution.causalLinkId);
+    if (scope?.link.status !== "CONTRADICTED" ||
+        resolution.scenarioId !== scope.link.scenarioId) continue;
+    // An exact blocker rejects the hypothesis, not just its PROVEN status.
+    // The PROVEN-only call already checks this in the canonical saturation.
+    if (filter !== "PROVEN" && blockingCounterProofFor(graph, scope.link).length > 0) continue;
+
+    const saturation = assessReadyResolutionSaturation(graph, resolution);
+    const status = saturation.saturated ? "PROVEN" : "NEED_VALIDATION";
+    if (filter !== undefined && status !== filter) continue;
+    const isProven = status === "PROVEN";
+    if (isProven && !nonEmpty(resolution.scenarioId)) continue;
+    const context = projectionContext(graph, resolution.causalLinkId, capabilityDelivery);
+    if (context === undefined) {
+      throw new Error((isProven
+        ? "CONFIRMED_DEFECT_READY resolution lost its scenario/causal-link owner: "
+        : "Confirmation-ready unresolved defect lost its causal-link/scenario owner: ") +
+        resolution.causalLinkId + ".");
+    }
+    const {
+      link, scenario, subjectIds, componentIds, playerFacingEvidenceIds,
+      informationMismatch, classification, issueType, authorizedEvidenceIds,
+    } = context;
+    // Preserve the existing raw PROVEN text and trimmed pending text.
+    const gameplayTrigger = isProven ? resolution.gameplayTrigger : resolution.gameplayTrigger?.trim();
+    const gameplayConsequence = isProven ? resolution.gameplayConsequence : resolution.gameplayConsequence?.trim();
+    const expectedOutcome = isProven ? resolution.expectedOutcome : resolution.expectedOutcome?.trim();
+    const actualOutcome = isProven ? resolution.actualOutcome : resolution.actualOutcome?.trim();
+    const affectedScope = isProven ? resolution.affectedScope : resolution.affectedScope?.trim();
+    if (!nonEmpty(gameplayTrigger) || !nonEmpty(gameplayConsequence) ||
+        !nonEmpty(expectedOutcome) || !nonEmpty(actualOutcome) || !nonEmpty(affectedScope)) {
+      if (isProven) continue;
+      throw new Error(
+        "CONFIRMED_DEFECT_READY resolution lacks the gameplay translation required for a NEED_VALIDATION finding: " +
+          resolution.causalLinkId + ".",
+      );
+    }
+    const common = {
+      issueType,
+      failureDomain: classification.failureDomain,
+      contributingDomains: classification.contributingDomains,
+      gameplayFlow: classification.gameplayFlow,
+      informationMismatch,
+      playerFacingEvidenceIds,
+      causalLinkId: resolution.causalLinkId,
+      scenarioId: scenario.id,
+      gameplayStage: scenario.gameplayStage,
+      scenarioLabel: scenario.label,
+      gameplayTrigger,
+      gameplayConsequence,
+      expectedOutcome,
+      actualOutcome,
+      affectedScope,
+      subjectIds,
+      componentIds,
+      // Preserve each status's evidence contract. Pending evidence also
+      // includes bound counterproof IDs; PROVEN retains its own link IDs.
+      evidenceIds: [...new Set(isProven
+        ? [...link.evidenceIds, ...(resolution.evidenceIds ?? []).filter(id =>
+            authorizedEvidenceIds.has(id))]
+        : [...link.evidenceIds, ...(resolution.evidenceIds ?? []),
+            ...(resolution.counterProofSearch?.evidenceIds ?? [])].filter(id =>
+              authorizedEvidenceIds.has(id)))].sort(),
+      ...(link.knowledgeRequirementIds.length === 0 ? {} : {
+        knowledgeRequirementIds: [...new Set(link.knowledgeRequirementIds)].sort(),
+      }),
+    };
+    if (isProven) {
+      proven.push({ status: "PROVEN", ...common });
+      continue;
+    }
+
+    const missingProofCriteria = [
+      ...saturation.universalCriteria.filter(item => !item.satisfied)
+        .map(item => ({
+          id: item.id, description: item.description,
+          scope: "universal" as const,
+        })),
+      ...saturation.familyCriteria.filter(item => !item.satisfied)
+        .map(item => ({
+          id: item.id, description: item.description,
+          scope: "family" as const,
+        })),
+    ];
+    const missingCriteria = missingProofCriteria.map(item => item.id);
+    const counterProofPending = saturation.missingUniversalCriteriaIds
+      .includes("counter-proof-cleared");
+    // The graph, not the model or a text search, owns what exact
+    // counter-proof dimensions remain. Recompute only if that criterion
+    // is incomplete; a stale or externally supplied search receipt is not
+    // evidence of exhausted dimensions.
+    const currentCounterProof = counterProofPending
+      ? automaticCounterProofSearch(graph, link, scenario)
+      : undefined;
+    const missingCounterProofDimensions = currentCounterProof === undefined
+      ? []
+      : requiredCounterProofDimensions(graph, link, scenario)
+        .filter(dimension => {
+          const matched = currentCounterProof.dimensionReceipts.filter(item =>
+            item.dimension === dimension
+          );
+          const witness = matched[0];
+          return matched.length !== 1 ||
+            witness === undefined ||
+            witness.exhaustiveWithinScope !== true ||
+            witness.evidenceIds.length === 0;
+        });
+    pending.push({
+      status: "NEED_VALIDATION",
+      ...common,
+      missingProofCriteria,
+      ...(missingCounterProofDimensions.length > 0
+        ? { missingCounterProofDimensions }
+        : {}),
+      validationReason: counterProofPending
+        ? "A source-grounded contradiction has been translated, but the canonical counter-proof search is incomplete or disputed; a confirmed gameplay defect is not established."
+        : "The gameplay contradiction is translated and bounded counter-proof is cleared, but minimum sufficient proof remains unsatisfied.",
+      missingProof:
+        missingCriteria.length > 0
+          ? "Unsatisfied proof criteria: " +
+            missingCriteria.join(", ") +
+            "."
+          : "Minimum sufficient proof remains incomplete.",
+      validationTest: counterProofPending
+        ? "Resolve the canonical source-scoped counter-proof for '" +
+          scenario.label + "'." +
+          (missingCounterProofDimensions.length > 0
+            ? " Collect exact, exhaustive source witnesses for missing dimension(s): " +
+              missingCounterProofDimensions.join(", ") + "."
+            : " Canonical dimension witnesses exist, but the current proof receipt is incomplete, disputed or stale; reconcile it against the source graph.") +
+          " Then resolve only the remaining missing criteria: " +
+          missingCriteria.filter(id => id !== "counter-proof-cleared").join(", ") +
+          ". Never treat an unverified guard as cleared."
+        : "Resolve only the unsatisfied proof criteria for '" +
+          scenario.label + "': " + missingCriteria.join(", ") +
+          ". Do not request new runtime evidence for already-satisfied dimensions.",
+      validationGroupKey:
+        scenario.id +
+        ":" +
+        (
+          (link.knowledgeRequirementIds.length
+            ? [...new Set(link.knowledgeRequirementIds)].sort().join("+")
+            : classification.failureDomain)
+        ),
+    });
+  }
+  // Preserve the previous combined view's PROVEN-first stable tie order.
+  return sortIssues([...proven, ...pending]);
+}
+
 export function projectReadyAuditIssues(
   graph: GameplayScenarioGraph,
   gate: GameplayDefectResolutionGate,
-  capabilityDelivery:
-    readonly GameplayCapabilityDeliveryAssessment[] = [],
+  capabilityDelivery: readonly GameplayCapabilityDeliveryAssessment[] = [],
 ): readonly ReadyAuditIssueProjection[] {
-  const ready = new Set(gate.confirmedDefectReadyIds);
+  return projectAuditIssues(graph, gate, capabilityDelivery, "PROVEN")
+    .filter((issue): issue is ReadyAuditIssueProjection => issue.status === "PROVEN");
+}
 
-  return sortIssues(
-    gate.resolutions
-      .filter((resolution) => {
-        // Most real-map resolution gates contain unresolved/non-reportable
-        // work. Reject these before the graph-wide ambiguity/ownership scan;
-        // only a confirmation-ready candidate may reach source proof.
-        if (!ready.has(resolution.causalLinkId) ||
-            resolution.disposition !== "CONFIRMED_DEFECT_READY") return false;
-        const link = uniqueGameplayCausalLinkScope(
-          graph, resolution.causalLinkId,
-        )?.link;
-        return (
-        link?.status === "CONTRADICTED" &&
-        resolution.scenarioId === link.scenarioId &&
-        assessReadyResolutionSaturation(
-          graph,
-          resolution,
-        ).saturated &&
-        nonEmpty(resolution.scenarioId) &&
-        nonEmpty(resolution.gameplayTrigger) &&
-        nonEmpty(resolution.gameplayConsequence) &&
-        nonEmpty(resolution.expectedOutcome) &&
-        nonEmpty(resolution.actualOutcome) &&
-        nonEmpty(resolution.affectedScope)
-        );
-      })
-      .flatMap((resolution) => {
-        const context = projectionContext(
-          graph,
-          resolution.causalLinkId,
-          capabilityDelivery,
-        );
-        if (context === undefined) {
-          throw new Error(
-            "CONFIRMED_DEFECT_READY resolution lost its scenario/causal-link owner: " +
-              resolution.causalLinkId +
-              ".",
-          );
-        }
-        const {
-          link,
-          scenario,
-          subjectIds,
-          componentIds,
-          playerFacingEvidenceIds,
-          informationMismatch,
-          classification,
-          issueType,
-          authorizedEvidenceIds,
-        } = context;
-        // The canonical proof-bound ID set was computed once while resolving
-        // this link's capability classification; reuse it in REPORT evidence.
-        return [{
-          status: "PROVEN" as const,
-          issueType,
-          failureDomain:
-            classification.failureDomain,
-          contributingDomains:
-            classification.contributingDomains,
-          gameplayFlow:
-            classification.gameplayFlow,
-          informationMismatch,
-          playerFacingEvidenceIds,
-          causalLinkId: resolution.causalLinkId,
-          scenarioId: scenario.id,
-          gameplayStage: scenario.gameplayStage,
-          scenarioLabel: scenario.label,
-          gameplayTrigger: resolution.gameplayTrigger!,
-          gameplayConsequence: resolution.gameplayConsequence!,
-          expectedOutcome: resolution.expectedOutcome!,
-          actualOutcome: resolution.actualOutcome!,
-          affectedScope: resolution.affectedScope!,
-          // The causal link, not a resolution, owns report subjects/components.
-          subjectIds,
-          componentIds,
-          evidenceIds: [...new Set([
-            ...link.evidenceIds,
-            ...(resolution.evidenceIds ?? []).filter((id) =>
-              authorizedEvidenceIds.has(id)),
-          ])].sort(),
-          ...(link.knowledgeRequirementIds.length === 0
-            ? {}
-            : {
-                // The causal link owns the knowledge obligation; the
-                // supplied resolution cannot omit or invent report IDs.
-                knowledgeRequirementIds:
-                  [...new Set(link.knowledgeRequirementIds)].sort(),
-              }),
-        }];
-      }),
-  );
+export function projectNeedValidationAuditIssues(
+  graph: GameplayScenarioGraph,
+  gate: GameplayDefectResolutionGate,
+  capabilityDelivery: readonly GameplayCapabilityDeliveryAssessment[] = [],
+): readonly NeedValidationAuditIssueProjection[] {
+  return projectAuditIssues(graph, gate, capabilityDelivery, "NEED_VALIDATION")
+    .filter((issue): issue is NeedValidationAuditIssueProjection => issue.status === "NEED_VALIDATION");
+}
+
+export function projectAllAuditIssues(
+  graph: GameplayScenarioGraph,
+  gate: GameplayDefectResolutionGate,
+  capabilityDelivery: readonly GameplayCapabilityDeliveryAssessment[] = [],
+): readonly AuditIssueProjection[] {
+  return projectAuditIssues(graph, gate, capabilityDelivery);
 }

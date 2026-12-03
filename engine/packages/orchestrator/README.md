@@ -29,6 +29,7 @@ These family barrels are the canonical navigation hierarchy for orchestrator.
 The user-facing selected-map flow is `TARGET → DISCOVERY → UNDERSTAND → FORMALIZE → EVALUATE → PROVE → REPORT`. These are **workflow stages**, not additional source directories or alternate semantic owners. Navigate stages through the existing canonical `docs/system/implementation-map.md` and the audit workflow; implementation remains owned by the responsible family/package/analyzer. `MODEL` is a derived representation used across UNDERSTAND/FORMALIZE, and stress/cross-system checks are EVALUATE obligations, not alternate audit stages.
 
 - Root production audit implementations such as `map-audit-pipeline.ts`, `map-audit-admission.ts`, `map-audit-issue-projection.ts` and `map-audit-output-v2.ts` own actual audit coordination, admission or projections. They are not compatibility stubs.
+- `map-audit-issue-projection.ts` owns both finding statuses in one projection; `map-audit-validation-projection.ts` is a compatibility export, not another implementation.
 - Family `src/<family>/<responsibility>.ts` files own their declared orchestration concern. A family index is a navigation/export surface, not a second implementation.
 - Confirmed flat root files containing only re-exports (for example `context-compiler.ts` and `arena-lifecycle-analysis.ts`) are legacy compatibility paths, never the preferred implementation or a new source of truth.
 - When a name does not match its implementation, prove the actual owner and affected imports before renaming or moving it.

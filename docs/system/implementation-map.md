@@ -177,8 +177,8 @@ The following root `map-audit-*.ts` files own the canonical audit contract and d
 | `map-audit-pipeline.ts` | Single production audit coordination, continuation, model-response validation, review and approved-report handoff; read-only model handoff remains a named compatibility export |
 | `map-audit-admission.ts` | Stage order, checkpoint-to-stage mapping and admission decisions |
 | `map-audit-authority.ts` | Audit authority token issuance and authority issue assessment |
-| `map-audit-issue-projection.ts` | Projection of evidence-backed ready issues and their classification |
-| `map-audit-validation-projection.ts` | Projection of issues requiring validation and combined issue views |
+| `map-audit-issue-projection.ts` | Single evidence-backed issue projection for PROVEN and NEED_VALIDATION, including classification |
+| `map-audit-validation-projection.ts` | Compatibility re-exports to the single issue projection owner; no independent analysis |
 | `map-audit-validation-plan.ts` | Grouping of unresolved finding validation tests |
 | `map-audit-honesty.ts` | Audit truthfulness and evidence-ceiling assessment |
 | `map-audit-quality-gates.ts` | Information-integrity and zero-finding quality gate projection |

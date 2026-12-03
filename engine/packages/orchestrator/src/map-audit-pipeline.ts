@@ -84,7 +84,7 @@ import {
   type SelectedMapAuditIdentity,
 } from "./map-audit-identity.js";
 import {
-  projectReadyAuditIssues,
+  projectAllAuditIssues,
   type AuditIssueProjection,
   type NeedValidationAuditIssueProjection,
   type ReadyAuditIssueProjection,
@@ -93,9 +93,6 @@ import {
   mergePendingFamilyProof,
   sourceBoundAuditEvidence,
 } from "./map-audit-proof-saturation.js";
-import {
-  projectNeedValidationAuditIssues,
-} from "./map-audit-validation-projection.js";
 import {
   groupNeedValidationTests,
   type AuditValidationTestGroup,
@@ -426,20 +423,19 @@ function deriveSelectedMapAuditControl(input: {
     input.admission,
     input.procedure,
   );
-  const provenIssues = evidenceProjectionAuthorized
-    ? projectReadyAuditIssues(
+  const projectedIssues = evidenceProjectionAuthorized
+    ? projectAllAuditIssues(
         input.scenario.graph,
         input.scenario.defectResolution,
         input.capabilityDelivery,
       )
     : [];
-  const needValidationIssues = evidenceProjectionAuthorized
-    ? projectNeedValidationAuditIssues(
-        input.scenario.graph,
-        input.scenario.defectResolution,
-        input.capabilityDelivery,
-      )
-    : [];
+  const provenIssues = projectedIssues.filter(
+    (issue): issue is ReadyAuditIssueProjection => issue.status === "PROVEN",
+  );
+  const needValidationIssues = projectedIssues.filter(
+    (issue): issue is NeedValidationAuditIssueProjection => issue.status === "NEED_VALIDATION",
+  );
   const replicaDivergenceIds =
     input.gameplayWorld.arenas.replicaProof
       .filter((item) =>

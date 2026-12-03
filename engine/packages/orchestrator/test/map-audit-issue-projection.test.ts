@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assessAuditHonesty } from "../src/map-audit-honesty.js";
 import { assessReadyResolutionSaturation } from "../src/map-audit-proof-saturation.js";
 import {
+  projectAllAuditIssues,
   projectReadyAuditIssues,
   projectionContext,
 } from "../src/map-audit-issue-projection.js";
@@ -510,6 +511,7 @@ describe("EVALUATE to PROVE to issue projection", () => {
     // A proven same-target exclusion is not merely an incomplete proof
     // criterion. Do not downgrade a rejected hypothesis into a QA issue.
     expect(projectAllNeedValidationAuditIssues(updatedGraph, proof)).toEqual([]);
+    expect(projectAllAuditIssues(updatedGraph, proof)).toEqual([]);
   });
 
   it("does not borrow a guard from an unrelated commit target", () => {
@@ -598,6 +600,26 @@ describe("unconfirmed bulk resolution projection", () => {
 });
 
 describe("map audit issue projection", () => {
+  it("projects PROVEN and NEED_VALIDATION together while retaining both status views", () => {
+    const { familyProof: _omitted, ...unproven } = gate.resolutions[1]!;
+    const mixed = { ...gate, resolutions: [gate.resolutions[0]!, unproven] };
+    const all = projectAllAuditIssues(graph, mixed);
+    expect(all.map(issue => [issue.causalLinkId, issue.status])).toEqual([
+      ["link:capacity", "PROVEN"],
+      ["link:progression", "NEED_VALIDATION"],
+    ]);
+    expect(all.filter(issue => issue.status === "PROVEN"))
+      .toEqual(projectReadyAuditIssues(graph, mixed));
+    expect(all.filter(issue => issue.status === "NEED_VALIDATION"))
+      .toEqual(projectAllNeedValidationAuditIssues(graph, mixed));
+    expect(all[1]).toMatchObject({
+      missingProofCriteria: expect.arrayContaining([
+        expect.objectContaining({ id: "reconciliation-exhausted" }),
+      ]),
+    });
+  });
+
+
   it("does not promote stale, foreign or non-defect resolutions in report lanes", () => {
     const capacity = gate.resolutions[0]!;
     const foreign: GameplayDefectResolutionGate = {
