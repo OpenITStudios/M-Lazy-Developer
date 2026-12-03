@@ -4,7 +4,6 @@ import {
 } from "../../diagnostic-reasoning/src/index.js";
 import {
   automaticCounterProofSearch,
-  blockingCounterProofFor,
   counterProofSearchIsGraphGrounded,
   familyCounterProofDimensionsForCriterion,
   type GameplayDefectResolution,
@@ -333,20 +332,15 @@ export function assessReadyResolutionSaturation(
   const counterProofEvidenceBound =
     counterProofIds.length > 0 &&
     counterProofIds.every((id) => knownEvidenceIds.has(id));
-  // The same source graph must agree with the supplied no-blocking
-  // conclusion. A proof receipt must not override a later/independent
-  // exact-target exclusion still present in the canonical Scenario Graph.
-  const graphBlockingProofIds =
-    link === undefined ? [] : blockingCounterProofFor(graph, link);
-  // PROVE re-evaluates the current canonical source graph. A stale or
-  // self-asserted receipt from another analysis revision cannot grant PROVEN.
+  // The canonical comparison recomputes the current graph search, including
+  // exact-target blocking proof. No separate graph-wide exclusion scan is
+  // needed here; stale or self-asserted receipts still cannot grant PROVEN.
   const counterProofCleared =
     link !== undefined &&
     counterProofSearchIsGraphGrounded(
       graph, link, scenario, resolution.counterProofSearch,
     ) &&
-    counterProofEvidenceBound &&
-    graphBlockingProofIds.length === 0;
+    counterProofEvidenceBound;
 
   const familyReceipt =
     resolution.familyProof;

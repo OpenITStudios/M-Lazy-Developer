@@ -741,7 +741,11 @@ function validateResolution(
           (item) => item.dimension === dimension,
         );
         const receipt = matches[0];
-        const current = assessCounterProofDimension(graph, link, dimension);
+        // Reuse a fresh current-graph result, not the submitted receipt.
+        // Extra or unwitnessed dimensions still receive the original check.
+        const current = canonicalSearch.dimensionReceipts.find(
+          item => item.dimension === dimension,
+        ) ?? assessCounterProofDimension(graph, link, dimension);
         const verifiedEvidence = new Set(current.evidenceIds);
         const verifiedExhaustion = current.exhaustiveWithinScope;
         if (
@@ -810,7 +814,7 @@ function validateResolution(
       }
       // Source/graph freshness is checked by the same canonical search
       // contract consumed at PROVE; a self-attested receipt is insufficient.
-      if (!counterProofSearchIsGraphGrounded(graph, link, scenario, search)) {
+      if (!matchesCurrentCounterProofSearch(search, () => canonicalSearch)) {
         issues.push(
           link.id +
             ": counter-proof receipt is not an exact, complete canonical search for the current causal graph.",
@@ -1094,6 +1098,17 @@ export function counterProofSearchIsGraphGrounded(
   scenario: GameplayScenarioGraph["scenarios"][number] | undefined,
   submitted: CounterProofSearchReceipt | undefined,
 ): boolean {
+  return matchesCurrentCounterProofSearch(
+    submitted, () => automaticCounterProofSearch(graph, contradicted, scenario),
+  );
+}
+
+// Only private callers can reuse a freshly computed canonical receipt.
+// Public proof validation always derives its own from the current graph.
+function matchesCurrentCounterProofSearch(
+  submitted: CounterProofSearchReceipt | undefined,
+  currentSearch: () => CounterProofSearchReceipt,
+): boolean {
   if (submitted === undefined ||
       submitted.schemaVersion !== 1 ||
       submitted.policy !== "bounded-counterproof-search" ||
@@ -1104,9 +1119,7 @@ export function counterProofSearchIsGraphGrounded(
       !Array.isArray(submitted.searchedDimensions) ||
       !Array.isArray(submitted.dimensionReceipts)) return false;
 
-  const canonical = automaticCounterProofSearch(
-    graph, contradicted, scenario,
-  );
+  const canonical = currentSearch();
   if (!canonical.exhaustiveWithinScope ||
       canonical.conclusion !== "NO_BLOCKING_PROOF") return false;
 

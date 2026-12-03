@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assessAuditHonesty } from "../src/map-audit-honesty.js";
+import { assessReadyResolutionSaturation } from "../src/map-audit-proof-saturation.js";
 import {
   projectReadyAuditIssues,
   projectionContext,
@@ -500,6 +501,11 @@ describe("EVALUATE to PROVE to issue projection", () => {
         },
       ],
     };
+    const before = assessReadyResolutionSaturation(baseGraph, submitted);
+    expect(before.missingUniversalCriteriaIds).not.toContain("counter-proof-cleared");
+    const after = assessReadyResolutionSaturation(updatedGraph, submitted);
+    expect(after.missingUniversalCriteriaIds).toContain("counter-proof-cleared");
+    expect(after.saturated).toBe(false);
     expect(projectReadyAuditIssues(updatedGraph, proof)).toEqual([]);
     // A proven same-target exclusion is not merely an incomplete proof
     // criterion. Do not downgrade a rejected hypothesis into a QA issue.
