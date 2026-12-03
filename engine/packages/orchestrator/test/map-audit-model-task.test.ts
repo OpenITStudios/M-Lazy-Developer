@@ -883,6 +883,7 @@ describe("PROVE model evidence handoff", () => {
       claim.includes("scope") && claim.includes("UNKNOWN"))).toBe(true);
     expect(task?.decisionNeeded).toContain("first still-open counterproof");
     expect(task?.evidenceIds).toContain(guardId);
+    expect(task?.evidenceIds).toEqual(sourceBoundAuditEvidenceIds(graph, id));
     expect(task?.unresolvedObligationIds).toEqual([]);
     expect(task?.allowedOutputs).toContain("detection gap");
     expect(task?.forbiddenActions).toContain("create final report text");
@@ -904,6 +905,8 @@ describe("PROVE model evidence handoff", () => {
       const candidate = get({ defectResolution: invalid });
       expect(candidate).toBeDefined();
       expect(candidate?.sourceCounterProofProgress).toBeUndefined();
+      expect(candidate?.evidenceIds).toEqual(sourceBoundAuditEvidenceIds(graph, id));
+      expect(candidate?.evidenceIds).not.toContain("evidence:unrelated");
       expect(candidate?.decisionNeeded).toContain("reachable guard/owner");
     }
     const ambiguous = get({ graph: {
@@ -911,6 +914,7 @@ describe("PROVE model evidence handoff", () => {
     } });
     expect(ambiguous).toBeDefined();
     expect(ambiguous?.sourceCounterProofProgress).toBeUndefined();
+    expect(ambiguous?.evidenceIds).toEqual([]);
   });
 
 

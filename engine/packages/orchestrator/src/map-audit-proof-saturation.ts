@@ -132,14 +132,17 @@ function causalSourceEvidenceIds(
   ])].filter(nonEmpty).sort();
 }
 
-export function sourceBoundAuditEvidenceIds(
+/** One fresh scoped source assessment for evidence and task navigation.
+ * No caller-supplied search receipt or cached graph result is accepted.
+ */
+export function sourceBoundAuditEvidence(
   graph: GameplayScenarioGraph,
   causalLinkId: string,
-): readonly string[] {
+) {
   // The typed Scenario Graph owns identity, including exact component
   // scope. No report/model task may select a first matching duplicate.
   const owned = uniqueGameplayCausalLinkScope(graph, causalLinkId);
-  if (owned === undefined) return [];
+  if (owned === undefined) return undefined;
   const { link, scenario } = owned;
   const knowledgeEvidence = link.knowledgeRequirementIds.flatMap((id) => {
     const requirement = uniqueScenarioKnowledgeRequirement(
@@ -153,11 +156,22 @@ export function sourceBoundAuditEvidenceIds(
   const searched = automaticCounterProofSearch(
     graph, link, scenario,
   );
-  return [...new Set([
-    ...causalSourceEvidenceIds(link),
-    ...searched.dimensionReceipts.flatMap((receipt) => receipt.evidenceIds),
-    ...knowledgeEvidence,
-  ])].filter(nonEmpty).sort();
+  return {
+    ...owned,
+    counterProofSearch: searched,
+    evidenceIds: [...new Set([
+      ...causalSourceEvidenceIds(link),
+      ...searched.dimensionReceipts.flatMap((receipt) => receipt.evidenceIds),
+      ...knowledgeEvidence,
+    ])].filter(nonEmpty).sort(),
+  };
+}
+
+export function sourceBoundAuditEvidenceIds(
+  graph: GameplayScenarioGraph,
+  causalLinkId: string,
+): readonly string[] {
+  return sourceBoundAuditEvidence(graph, causalLinkId)?.evidenceIds ?? [];
 }
 
 export function proofSaturationFamilyCriteria(

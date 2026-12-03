@@ -59,13 +59,12 @@ import {
   uniqueScenarioKnowledgeRequirement,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import {
-  automaticCounterProofSearch,
   requiredCounterProofDimensions,
   type CounterProofSearchDimension,
   type GameplayDefectResolutionGate,
 } from "./inspection/gameplay-defect-resolution.js";
 import {
-  sourceBoundAuditEvidenceIds,
+  sourceBoundAuditEvidence,
 } from "./map-audit-proof-saturation.js";
 import {
   SELECTED_MAP_AUDIT_STAGE_ORDER,
@@ -1708,10 +1707,9 @@ function scopedCounterProofProgress(
   graph: GameplayScenarioGraph,
   gate: GameplayDefectResolutionGate,
   link: GameplayScenarioGraph["causalLinks"][number],
+  source: ReturnType<typeof sourceBoundAuditEvidence>,
 ): AuditModelTaskPacket["sourceCounterProofProgress"] | undefined {
-  if (link.status !== "CONTRADICTED") return undefined;
-  const owner = uniqueGameplayCausalLinkScope(graph, link.id);
-  if (owner?.link !== link) return undefined;
+  if (link.status !== "CONTRADICTED" || source?.link !== link) return undefined;
   const matches = gate.resolutions.filter(item =>
     item.causalLinkId === link.id);
   if (matches.length !== 1 ||
@@ -1719,10 +1717,10 @@ function scopedCounterProofProgress(
       matches[0]!.scenarioId !== link.scenarioId ||
       matches[0]!.counterProofSearch === undefined) return undefined;
 
-  // The prior receipt may originate from a model continuation. Re-evaluate
-  // ONLY this requested causal link with the canonical proof owner before
-  // calling any source dimension complete. No old receipt self-attests proof.
-  const current = automaticCounterProofSearch(graph, link, owner.scenario);
+  // Evidence and navigation consume the same fresh, exact-link search.
+  // The prior receipt may originate from a model continuation and must
+  // still match this current source assessment before any progress is shown.
+  const current = source.counterProofSearch;
   const prior = matches[0]!.counterProofSearch!;
   if (current.conclusion !== "NO_BLOCKING_PROOF" ||
       current.exhaustiveWithinScope ||
@@ -1730,7 +1728,7 @@ function scopedCounterProofProgress(
       prior.policy !== "bounded-counterproof-search" ||
       JSON.stringify(prior) !== JSON.stringify(current)) return undefined;
 
-  const demanded = requiredCounterProofDimensions(graph, link, owner.scenario);
+  const demanded = requiredCounterProofDimensions(graph, link, source.scenario);
   const completedDimensions = current.dimensionReceipts
     .filter(receipt => receipt.exhaustiveWithinScope &&
       receipt.evidenceIds.length > 0)
@@ -1771,14 +1769,14 @@ function provePackets(
     .filter((link) => ids.has(link.id))
     .map((link) => {
       const needsTranslation = translationIds.has(link.id);
+      // Use the canonical source owner once for both evidence and progress.
+      // No neighboring or old receipt may supply evidence for this link.
+      const source = sourceBoundAuditEvidence(graph, link.id);
       const sourceProgress = needsTranslation ? undefined :
-        scopedCounterProofProgress(graph, gate, link);
+        scopedCounterProofProgress(graph, gate, link, source);
       const remaining = sourceProgress?.remainingDimensions ?? [];
       const requirementIds = unique(link.knowledgeRequirementIds);
-      // Handoff and proof admission must consume one authoritative evidence
-      // boundary. A task cannot lose already sourced dimension witnesses or
-      // gain unrelated sibling evidence merely from scenario proximity.
-      const ids = sourceBoundAuditEvidenceIds(graph, link.id);
+      const ids = source?.evidenceIds ?? EMPTY_TASK_IDS;
       const evidence = evidenceContext(ids, intent, lookupIndex);
       return {
         schemaVersion: 1 as const,
