@@ -1,9 +1,9 @@
 import type { ParsedFunction, FunctionReference } from "./types.js";
 
 export const FUNCTION_PARSER_REVISION =
-  "m-bedrock-function-parser:1";
+  "m-bedrock-function-parser:2";
 import type { SourceRef } from "../../../packages/project-model/src/index.js";
-import { analyzeCommand } from "../../commands/src/index.js";
+import { analyzeCommand, type CommandAnalysis } from "../../commands/src/index.js";
 import { flattenCommandEffects } from "../../commands/src/index.js";
 import { scoreboardAccesses, tagAccesses } from "../../commands/src/index.js";
 
@@ -11,8 +11,7 @@ function lineSource(source: SourceRef, line: number): SourceRef {
   return { ...source, range: { lineStart: line, lineEnd: line } };
 }
 
-function referencesFromAnalysis(command: string, source: SourceRef): FunctionReference[] {
-  const analysis = analyzeCommand(command, source);
+function referencesFromAnalysis(analysis: CommandAnalysis, source: SourceRef): FunctionReference[] {
   const effects = flattenCommandEffects(analysis);
   const refs: FunctionReference[] = [];
 
@@ -65,7 +64,7 @@ export function parseMcFunction(
       analysis,
     });
 
-    references.push(...referencesFromAnalysis(trimmed, commandSource));
+    references.push(...referencesFromAnalysis(analysis, commandSource));
   });
 
   return { identifier, source, commands, references };

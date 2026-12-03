@@ -33,6 +33,16 @@ export function scoreboardAccesses(effects: readonly CommandEffect[]): Objective
           ...(effect.otherTarget ? { target: effect.otherTarget } : {}),
           source: effect.source,
         });
+        // Swap modifies both operands. Other arithmetic reads the source
+        // operand without establishing a source-side write.
+        if (effect.operator === "><") {
+          output.push({
+            objective: effect.otherObjective,
+            access: "write",
+            ...(effect.otherTarget ? { target: effect.otherTarget } : {}),
+            source: effect.source,
+          });
+        }
       }
     }
 

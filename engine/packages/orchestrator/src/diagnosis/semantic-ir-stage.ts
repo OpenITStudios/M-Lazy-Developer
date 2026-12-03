@@ -280,13 +280,21 @@ export function buildInspectionSemanticIr(
     authoredBooleanPropertyWrite?: StateOperation["authoredBooleanPropertyWrite"],
   ): void => {
     const surfaceId = ensureSurface(ref);
-    const id = [
+    const baseId = [
       "state-op",
       token(executionRegionId),
       token(surfaceId),
       operation,
       sourceToken(source),
     ].join(":");
+    // One scoreboard command can access the SAME objective through two
+    // distinct participant expressions. Keep the original first-site ID
+    // and disambiguate additional operands rather than overwriting evidence.
+    const existing = operations.get(baseId);
+    const id = ref.kind === "scoreboard" && existing !== undefined &&
+      existing.targetHint !== targetHint
+      ? baseId + ":target:" + token(JSON.stringify(targetHint ?? null))
+      : baseId;
     operations.set(id, {
       id,
       executionRegionId,

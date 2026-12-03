@@ -541,6 +541,31 @@ describe("inspection semantic IR", () => {
     expect(deferred?.guardEvidence).toBe("unresolved");
   });
 
+  it("preserves distinct scoreboard participants at the same source site and objective", () => {
+    const source = { artifactId: "map:score", relativePath: "functions/score.mcfunction" };
+    const build = (operator: string, other = "@p") => {
+      const fn = parseMcFunction("score",
+        "scoreboard players operation @s score " + operator + " " + other + " score", source);
+      const ir = buildInspectionSemanticIr({ parsedScripts: [], parsedFunctions: [{ parsed: fn }] });
+      expect(ir.state.surfaces.filter(item => item.ref.kind === "scoreboard")).toHaveLength(1);
+      const operations = ir.state.operations.filter(item => item.surfaceId ===
+        ir.state.surfaces.find(surface => surface.ref.kind === "scoreboard")?.id);
+      expect(new Set(operations.map(item => item.id)).size).toBe(operations.length);
+      return { operations, refs: fn.references };
+    };
+    const sum = build("+=");
+    expect(sum.operations.filter(item => item.operation === "read").map(item => item.targetHint).sort())
+      .toEqual(["@p", "@s"]);
+    expect(sum.operations.filter(item => item.operation === "write").map(item => item.targetHint))
+      .toEqual(["@s"]);
+    const swap = build("><");
+    expect(swap.operations.filter(item => item.operation === "write").map(item => item.targetHint).sort())
+      .toEqual(["@p", "@s"]);
+    expect(swap.refs.filter(item => item.kind === "scoreboard-write")).toHaveLength(2);
+    expect(build("><", "@s").operations).toHaveLength(2);
+    expect(build("><").operations).toEqual(swap.operations);
+  });
+
   it("preserves parsed conditional calls and authored state writes in the technical execution trace", () => {
     const source = { artifactId: "map:sample", relativePath: "scripts/round.js" };
     const parsed = parseScriptFile("round", [

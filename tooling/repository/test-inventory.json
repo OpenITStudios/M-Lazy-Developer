@@ -369,7 +369,7 @@
         "owner": "engine/analyzers/commands",
         "riskHint": "medium",
         "action": "verify-merged-test-file-isolation-and-affected-selection",
-        "sourceBlobSha": "80ed5d8353fea0184fe1d13eeaccf93c56a3fa0e"
+        "sourceBlobSha": "50ca1be11b685042df54d8f91926b162c32eb8ca"
       },
       "recommendation": "keep",
       "rationale": "Consolidated 6 same-owner, same-feature Development source files into one suite; all original tests and 20 it()/test() plus 36 expect() call sites retained statically. Exact execution, test-file isolation and affected-selection cost unverified.",
@@ -3771,7 +3771,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "high",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "182e151dd208f7eb524c90d9d02aadb6930956ab"
+        "sourceBlobSha": "d65a55ac9d686d06e31324659b37804eae28960e"
       },
       "recommendation": "keep",
       "rationale": "Same-directory development family 3 -> 1, retaining 22 it/test call sites and 128 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.",

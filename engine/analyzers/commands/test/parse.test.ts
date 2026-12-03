@@ -112,6 +112,20 @@ describe("command grammar", () => {
     ]));
   });
 
+  it("retains both scoreboard swap operands without making ordinary arithmetic a source write", () => {
+    const readWrite = (command: string) => scoreboardAccesses(
+      flattenCommandEffects(analyzeCommand(command, source)))
+      .map(item => [item.objective, item.access, item.target]);
+    expect(readWrite("execute as @a run scoreboard players operation @s score >< @p other")).toEqual([
+      ["score", "read", "@s"], ["score", "write", "@s"],
+      ["other", "read", "@p"], ["other", "write", "@p"],
+    ]);
+    expect(readWrite("scoreboard players operation @s score += @p other")).toEqual([
+      ["score", "read", "@s"], ["score", "write", "@s"],
+      ["other", "read", "@p"],
+    ]);
+  });
+
   it("recognizes direct function and structure references", () => {
     expect(analyzeCommand("function game/start", source).effects)
       .toEqual(expect.arrayContaining([

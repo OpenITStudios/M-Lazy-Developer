@@ -363,6 +363,7 @@ export function analyzeCommand(command: string, source: SourceRef): CommandAnaly
           target,
           objective,
           access: "read-write",
+          ...(tokens[5] ? { operator: tokens[5] } : {}),
           ...(otherTarget ? { otherTarget } : {}),
           ...(otherObjective ? { otherObjective } : {}),
           source,

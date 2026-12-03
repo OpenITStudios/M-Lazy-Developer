@@ -56,6 +56,8 @@ export type CommandEffect =
       target: string;
       objective: string;
       access: ScoreboardAccessMode;
+      /** Authored scoreboard arithmetic/assignment operator. */
+      operator?: string;
       otherTarget?: string;
       otherObjective?: string;
       source: SourceRef;
