@@ -343,6 +343,11 @@ export function derivePersistenceIdempotencyGuards(
         markerWriteStatement,
         source,
       ),
+      journalSourceSequence: {
+        block: lineSource(file, parent, source),
+        statementIndex: index + 1,
+        directCall: true,
+      },
     });
 
     ts.forEachChild(node, visit);

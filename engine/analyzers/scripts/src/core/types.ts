@@ -783,6 +783,8 @@ export interface ScriptPersistenceIdempotencyGuard {
   conditionSource: SourceRef;
   sideEffectSource: SourceRef;
   journalWriteSource: SourceRef;
+  /** Direct authored journal statement; absence cannot prove ordering. */
+  journalSourceSequence?: SourceSequentialSite;
 }
 
 export interface ScriptCapabilityUse {

@@ -274,7 +274,7 @@ describe("reward source analysis", () => {
     });
   });
 
-  it("proves cleanup occurs after the durable reward journal in the same execution region", () => {
+  it("proves direct cleanup source order after the reward journal in the same block", () => {
     const script = parseScriptFile(
       "main",
       [
@@ -308,7 +308,7 @@ describe("reward source analysis", () => {
     });
   });
 
-  it("proves destructive cleanup before the reward journal as an ordering contradiction", () => {
+  it("proves direct cleanup source order before the reward journal as an ordering contradiction", () => {
     const script = parseScriptFile(
       "main",
       [
@@ -340,4 +340,33 @@ describe("reward source analysis", () => {
         "contradicted-before-journal",
     });
   });
+
+  it("keeps minified ordering exact and refuses cross-block or nested-call ordering proof", () => {
+    const source = { artifactId: "fixture", relativePath: "scripts/main.ts" };
+    const marker = "const applied = world.getDynamicProperty('rewardOp'); if (applied !== resultId) credits.addScore(player, 1); world.setDynamicProperty('rewardOp', resultId);";
+    const cleanup = "credits.removeParticipant(player);";
+    const inspect = (body: string) => {
+      const script = parseScriptFile("main", [
+        "world.afterEvents.entityDie.subscribe((event) => award(event.deadEntity, resultId));",
+        "function award(player, resultId) { " + body + " }",
+      ].join("\n"), source);
+      return analyzeRewardSources([script], [], []);
+    };
+    const before = inspect(cleanup + " " + marker);
+    expect(before.cleanupBeforeRewardJournalRisks).toBe(1);
+    expect(before.cleanupAfterRewardJournalProven).toBe(0);
+    expect(inspect(marker + " " + cleanup).cleanupAfterRewardJournalProven).toBe(1);
+    for (const body of [
+      "if (flag) { " + marker + " } else { " + cleanup + " }",
+      "if (flag) { " + cleanup + " } else { " + marker + " }",
+      marker + " if (flag) { " + cleanup + " }",
+      marker + " observe(credits.removeParticipant(player));",
+    ]) {
+      const result = inspect(body);
+      expect(result.paths[0]?.rewardCleanupOrdering).toBe("unresolved");
+      expect(result.cleanupAfterRewardJournalProven).toBe(0);
+      expect(result.cleanupBeforeRewardJournalRisks).toBe(0);
+    }
+  });
+
 });

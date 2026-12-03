@@ -2,6 +2,7 @@ import ts from "typescript";
 import { sourceMethodRegion } from "../../core/control-flow.js";
 import type {
   SourceRef,
+  SourceSequentialSite,
 } from "../../../../../packages/project-model/src/index.js";
 import type { ScriptLexicalGuard } from "../../core/types.js";
 
@@ -44,6 +45,8 @@ export interface ScriptCleanupResourceEvidence {
   lexicalGuards?: readonly ScriptLexicalGuard[];
   /** Necessary opposite arms after direct early exits, not runtime proof. */
   precedenceGuards?: readonly ScriptLexicalGuard[];
+  /** Exact lexical statement site from the canonical script parser. */
+  sourceSequence?: SourceSequentialSite;
 }
 
 function scriptKind(path: string): ts.ScriptKind {

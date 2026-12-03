@@ -2,7 +2,7 @@ import ts from "typescript";
 import { extractScriptWaveStages, extractScriptGameplayCatalog, extractScriptContentCollections, extractScriptContentUseSites } from "./source-gameplay-content.js";
 
 export const SCRIPT_PARSER_REVISION =
-  "m-bedrock-script-parser:15:typescript:" +
+  "m-bedrock-script-parser:16:typescript:" +
   ts.version;
 import type {
   SourceRef, SourceSequentialSite, SourceGenerationCapture,
@@ -2508,6 +2508,7 @@ export function parseScriptFile(
   const resourceBranchContext = new Map<string, {
     lexicalGuards: readonly ScriptLexicalGuard[];
     precedenceGuards: readonly ScriptLexicalGuard[];
+    sourceSequence?: SourceSequentialSite;
   }>();
   // The existing AST parser owns branch ancestry at exact typed method sites.
   const callSiteGuards = new Map<string, {
@@ -3763,9 +3764,11 @@ export function parseScriptFile(
             node.operatorToken.kind === ts.SyntaxKind.EqualsToken))) {
       const site = resourceSiteKey(lineSource(file, node, source));
       if (site !== undefined && cleanupSiteKeys.has(site)) {
+        const sequence = sourceSequentialSite(node, file, source);
         resourceBranchContext.set(site, {
           lexicalGuards: lexicalBranchGuards(node, file, source),
           precedenceGuards: precedingEarlyExitGuards(node, file, source),
+          ...(sequence === undefined ? {} : { sourceSequence: sequence }),
         });
       }
     }
@@ -4842,6 +4845,7 @@ export function parseScriptFile(
         ? { lexicalGuards: context.lexicalGuards } : {}),
       ...(context?.precedenceGuards.length
         ? { precedenceGuards: context.precedenceGuards } : {}),
+      ...(context?.sourceSequence === undefined ? {} : { sourceSequence: context.sourceSequence }),
     };
   });
 

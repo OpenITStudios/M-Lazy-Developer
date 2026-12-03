@@ -1,3 +1,5 @@
+import type { SourceRef } from "../../../project-model/src/index.js";
+import { sourceSiteStrictlyAfter } from "../../../semantic-ir/src/index.js";
 import {
   analyzeCommand,
   flattenCommandEffects,
@@ -190,6 +192,15 @@ function countKind(
   ).length;
 }
 
+/** Exact lexical block identity, not a guarantee of successful execution. */
+function blockIdentity(source: SourceRef): string | undefined {
+  const r = source.range;
+  if (r?.lineStart === undefined || r.columnStart === undefined ||
+      r.lineEnd === undefined || r.columnEnd === undefined) return undefined;
+  return JSON.stringify([source.artifactId, source.relativePath, source.jsonPointer ?? null,
+    r.lineStart, r.columnStart, r.lineEnd, r.columnEnd]);
+}
+
 function pathAssessment(
   script: ParsedScriptFile,
   graph: ReadonlyMap<string, ReadonlySet<string>>,
@@ -248,23 +259,28 @@ function pathAssessment(
         continue;
       }
 
-      const cleanupLine =
-        cleanup.source.range?.lineStart;
-      if (cleanupLine === undefined) {
+      const releaseSite = cleanup.sourceSequence;
+      const block = releaseSite?.directCall ? blockIdentity(releaseSite.block) : undefined;
+      if (!releaseSite || block === undefined) {
         unresolved = true;
         continue;
       }
 
       for (const guard of sameRegion) {
-        const journalLine =
-          guard.journalWriteSource.range
-            ?.lineStart;
-        if (journalLine === undefined) {
+        const journalSite = guard.journalSourceSequence;
+        if (!journalSite?.directCall || blockIdentity(journalSite.block) !== block) {
           unresolved = true;
           continue;
         }
-        if (cleanupLine < journalLine) {
+        // Compare direct sibling statements AND exact disjoint spans. A
+        // different branch or nested expression is not a proven ordering.
+        if (releaseSite.statementIndex < journalSite.statementIndex &&
+            sourceSiteStrictlyAfter(cleanup.source, guard.journalWriteSource)) {
           return "contradicted-before-journal" as const;
+        }
+        if (!(releaseSite.statementIndex > journalSite.statementIndex &&
+              sourceSiteStrictlyAfter(guard.journalWriteSource, cleanup.source))) {
+          unresolved = true;
         }
       }
     }
