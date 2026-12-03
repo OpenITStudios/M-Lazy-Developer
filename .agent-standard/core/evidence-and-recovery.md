@@ -10,17 +10,17 @@
 | `LIVE_TARGET_VERIFIED` | Actual connected target tested and observed; target identity and revision recorded | Transfer proof to a different host/version |
 | `NOT_EXECUTED` | Evidence unavailable, tool absent, or testing held | PASS, CERTIFIED or READY |
 
-Never invent an execution receipt, approval, performance number or claim of observed behavior. Source at one SHA and tests at another SHA are not a matched proof unless the equivalence is established.
+Never invent an execution receipt, approval, performance number or claim of observed behavior. Source at one SHA and tests at another SHA are not a matched proof unless the equivalence is established. For evidence dependent on external state, identify the relevant environment, dependency/version, configuration or observation time; invalidate affected claims when those conditions change or cannot be established.
 
 ## Surface and phase labels — never confused with test PASS
 
 - `SOURCE_IN_PROGRESS` / `SOURCE_READY_FOR_LOCAL` are **architecture/source phase statuses**, not proof that an application was built or executed.
-- `LOCAL_TEST_DEFERRED` is the correct default in `CHATGPT_GITHUB`. It requires **no user request or workaround**; explicitly state only when material.
+- Report deferred local checks when the target environment or authorization is unavailable.
 - `LOCAL_VALIDATION` requires an observed user-PC agent host, actual local tool context and user-selected transition. `LOCALLY_VERIFIED` requires matched actual executed evidence.
-- A source-only ChatGPT/GitHub run cannot claim local/native PASS even if a code sandbox, CI tool or uploaded transcript exists.
+- A source-only review gives source evidence. A runtime or native claim requires an observed result from a matching, permitted executor.
 
 ## Minimum evidence receipt
-`taskId; repository; branch/ref; headSHA; actor/host; mode; changedOwners; action; testCommandOrObservation; outcome; evidencePointer; limitations; unresolved; timestamp(if actually observed)`.
+`taskId; repository; branch/ref; headSHA; actor/host; changedOwners; action; testCommandOrObservation; outcome; evidencePointer; limitations; unresolved; timestamp(if actually observed)`.
 The receipt is a reporting schema, not a command to create a separate status database for every task.
 
 ## Quality gates
@@ -38,6 +38,8 @@ For a **material source claim** retain the smallest decisive facts: `CLAIM | OBS
 
 When the cause is non-obvious, compare expected versus observed behavior, name one plausible alternative, and inspect the **smallest discriminating source evidence** before calling a hypothesis the root cause. Inspect the first wrong owner and necessary affected consumers; avoid inventing a cross-system refactor on a guess. After mutation, re-read the exact branch HEAD/commit and changed owner before claiming `SOURCE_REVIEWED`; do not carry old evidence across materially changed revisions.
 
+For material verification, derive expected behavior from the authoritative contract and user acceptance, not solely from the implementation under review. Choose a discriminating counterexample or independent observation where feasible; tests sharing the implementation's unverified assumption cannot establish that assumption. Verify relevant postconditions and preservation, and distinguish a source-level check from unavailable runtime evidence. Do not require another reviewer or repeated review when existing independent evidence is sufficient.
+
 **Validation of validation:** checking `includes("STOP")`, required headings or counts verifies structural presence **only**, not policy direction or model behavior. For an existing material static gate, author a *small negative control* that keeps the label but removes or inverts the operative prohibition; a useful validator should reject it **when executed**. Include the unchanged positive case where relevant. Avoid duplicate checks with no additional decision value. Never use text/regex checks as a security enforcement boundary.
 
 Under a test hold, an authored negative test is `TEST_AUTHORED_NOT_RUN`, not `EXECUTED_TEST_PASS`. Static source inspection can establish that the check was written; only a permitted actual execution can show it rejects the fixture. Host Skill selection, native behavior and prompt-injection resistance require separate observed evidence.
@@ -48,7 +50,7 @@ For a material research-backed recommendation, capture the smallest useful cover
 
 **Breadth and depth are separate.** Breadth should cover the current project's source, relevant original upstream publishers, competing implementations, and independent standards/empirical/community findings when useful. Depth should inspect the decisive original files, versions, implementation assumptions, dependencies and failure reports. Mirrors, snippets and community rewordings are weaker evidence than a verified original file. Follow references and related implementations to uncover materially different approaches when appropriate.
 
-**Do not stop after the first favorable or convenient source.** Compare credible alternatives and seek conflicting evidence rather than only support for the first hypothesis. Continue while another relevant source could materially change architecture, acceptance, risk or cost. End when coverage of the relevant source families and major alternatives is sufficient to make a defensible choice and further search brings little new decision value. This is an **adaptive saturation judgment**, not proof of exhaustive global coverage.
+**Do not stop after the first favorable or convenient source.** Compare credible alternatives and seek counterevidence rather than only support for the first hypothesis. Continue while another relevant source could materially change architecture, acceptance, risk or cost. End when coverage of the relevant source families and major alternatives is sufficient to make a defensible choice and further search brings little new decision value. This is an **adaptive saturation judgment**, not proof of exhaustive global coverage.
 
 Source quantity alone is not a quality metric. Distinguish `OBSERVED`, `INFERRED`, `UNKNOWN` and `RESEARCH_INCOMPLETE`. State exact publisher/path/commit when relevant and accessible, privacy and licensing limits, and missing evidence without invented confidence. No original Skill installation, PC runtime behavior, full repository coverage or user acceptance can be inferred from source research.
 
@@ -64,6 +66,6 @@ At the source proof ceiling, decide: **CONTINUE** only for an unmet material in-
 
 
 ## Context and recovery checkpoint
-Keep the smallest recoverable packet: `Goal | Task mode | Repo | selected branch | observed SHA | user-authorized effects | active holds | primary owner | accepted decisions | completed | remaining | proof tier | next safe action`. On recovery, re-pin HEAD and compare current source; do not replay a prior unconfirmed write.
+Use the compact active-work record and durable recovery requirements in `context-and-session-continuity.md`; do not maintain a separate checkpoint format here. On recovery, re-pin HEAD and compare current source; do not replay a prior unconfirmed write.
 
 Stop when the success condition is met; a required approval/permission is missing; a hold applies; the evidence ceiling prevents a claim; or retries do not reduce uncertainty. Make the blocker concrete, not a generic handoff request.

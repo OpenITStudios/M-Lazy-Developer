@@ -1,6 +1,6 @@
 # User-Facing Communication Standard — Mandatory
 
-**Applies to every user-facing answer** in any adopted OpenITStudios repository, regardless of work surface (ChatGPT + GitHub or local Claude Code/Codex/OpenCode), task mode or active domain Skill. It is an answer contract, **not a new Skill or an extra agent**. Higher-priority platform constraints, the actual user request and safety/accuracy requirements still apply.
+**Applies to every user-facing answer** in any adopted OpenITStudios repository, regardless of work surface, requested outcome or active domain Skill. It is an answer contract, **not a new Skill or an extra agent**. Higher-priority platform constraints, the actual user request and safety/accuracy requirements still apply.
 
 ## Primary objective
 
@@ -13,13 +13,13 @@
 3. **Give only decision-relevant detail:** a necessary reason, constraint, evidence limit or one next step. Place technical specifics, implementation history, file inventories, tool commands and large tables in linked source material or a requested deeper explanation. Do not say "see the report" instead of answering the question.
 4. **Stop:** no repeated conclusions, gratuitous compliments, progress recaps, several alternate formats or generic offers after the task is answered.
 
-This is progressive disclosure. If the user asks for depth, source code, a technical review or an extensive reference, supply the requested detail **without needless padding**.
+Apply ISO 24495-1 plain-language principles and progressive disclosure. If the user asks for depth, source code, a technical review or an extensive reference, supply the requested detail **without needless padding**.
 
 ## Plain-language discipline — adapted from ASD-STE100
 
 ASD-STE100 is a controlled-English technical-writing standard. **Adapt its clarity principles to the user's language, including Indonesian; do not claim ASD-STE100 certification, compliance or a controlled Indonesian vocabulary.**
 
-- Use the user's language (Indonesian when the user writes Indonesian) and **familiar, concrete words**. Prefer "The team fixed the error" over "The remediation process was successfully operationalized."
+- Use the user's language (default to Indonesian when no language preference is clear) and **familiar, concrete words**. Prefer "The team fixed the error" over "The remediation process was successfully operationalized."
 - Write **short, active, direct sentences**, ideally one main idea each. Remove filler such as "It should be noted that" and duplicated restatements.
 - Use a **consistent term for one concept**. Do not switch between five synonyms for the same branch, state, skill or module.
 - Introduce unavoidable jargon **once** in everyday words: for example, "commit (recorded source change)" or "local test (test on the user\'s own computer)". Do not repeat the glossary after it is understood.
@@ -71,7 +71,7 @@ Examples (text diagrams are valid when visual tooling is absent):
 
 `Request → Inspect source → Make change → Verify evidence → Report result`
 
-`ChatGPT + GitHub (source development) → Source ready → Authorized PC-local test`
+`Source change → Permitted verification → Report evidence`
 
 If the interface supports Mermaid or an accessible flowchart, use it **only when reliably renderable and less work to read**. A diagram must also have a short text explanation or equivalent readable labels, so users are not forced to parse a visual. Never create a decorative diagram for a one-line answer; a large flowchart with 20 boxes is a documentation artifact, not the default chat response.
 
@@ -99,23 +99,17 @@ For a rough idea or a request to research and discuss first, use the existing th
 
 Do not repeat questions answered by the current conversation/project. A simple clear question still receives a direct answer. The internal readiness check does not need a visible status block for every response. Link detailed research when useful, but state the recommendation and material limitations directly in chat.
 
-## Material work reports — three reading zones
+## Material work reports
 
-For a **material repository update, implementation summary or technical audit**, show **three short, clearly separated reading zones** directly in ChatGPT. Each zone places a **short result or meaning on the same line as its heading**, not in a separate status line. These are reading landmarks, not UI cards or a rigid response-rendering template:
+Lead with the outcome in the first one or two sentences. For a material update, use three neutral headings in the user's language:
 
-1. **Current status:** Put the actual brief outcome **on the heading line**, for example **Current status — Source updated**. Add a short paragraph only when more information is necessary; do not repeat the heading's outcome below it.
-2. **Explanation:** Put a brief work/proof summary **on the heading line**, for example **Explanation — Scope and evidence**. Follow it with one to three sentences or **one small comparison/status table** when needed. Keep **Completed work:** and **Evidence and limits:** concise; do not hide material caveats or requested audit detail.
-3. **Next step:** Put one accurate decision **on the heading line**: **Next step — STOP**, **Next step — CONTINUE**, **Next step — BLOCKED**, or **Next step — PROPOSED**. STOP closes the scoped goal without an actionable follow-up; CONTINUE names remaining **authorized in-scope** work; BLOCKED names an unmet in-scope prerequisite or permission; PROPOSED names a **separately scoped** recommendation that is not authorized by the completed audit or discussion. Under CONTINUE, BLOCKED or PROPOSED, state only the relevant action, prerequisite or decision. **Use a single horizontal divider immediately before the final Next step** in material reports when it helps scanning. Do not add a conclusion after the final line.
+- **Kondisi saat ini:** State the outcome and what actually changed.
+- **Penjelasan:** State the relevant work, evidence and limits. Distinguish observations, inferences, unknowns and checks not executed whenever that distinction matters.
+- **Langkah berikutnya:** Name the actual next step, or write **STOP** when the requested work is complete at the available proof level.
 
-**Keep each heading and its summary/status on the same line; never put STOP/CONTINUE/BLOCKED/PROPOSED on the line below.**
+Use one neutral divider before the final heading. Simple replies stay brief and need no headings or divider. Audits keep enough detail to explain findings and support decisions.
 
-**Do not invent a next action.** When acceptance is met at the available proof ceiling and there is no decision-changing separate recommendation, end with **"Next step — STOP"** in the user's language. If authorized in-scope work remains, identify it under CONTINUE instead of saying "continue improving." A deferred local-PC test is an honest evidence limitation; it is not permission to start more source work or run restricted tests.
-
-**Never label a report STOP while assigning an actionable Next step.** A finished read-only audit can be `DONE` while a source fix remains **PROPOSED**: label the final user-facing action PROPOSED (separate approval required), not STOP followed by a repair instruction. When the current user-requested result is blocked, use BLOCKED instead of implying CONTINUE can proceed. These are presentation decisions, **not new execution modes or permission grants**. Omit optional suggestions if they do not change a real decision.
-
-**Visual hierarchy:** simple same-line summary headings, a short explanation only when needed, comfortable whitespace and one subtle separator before the final action. Use no mandatory badge, colored callout, enclosing card, decorative emoji or repeated status table. A single task-matched table or diagram may appear inside **Explanation** only if it reduces reading effort. Do not rely on ChatGPT-specific colors, CSS, font controls or rendered image components to convey meaning.
-
-These zones are **conditional presentation guidance, not a mandatory report template**. A short factual answer, correction or conversational response stays one compact paragraph without forced headings, divider or Next step. Technical audits and detailed design reviews retain requested depth; the short opening summary simply makes the detailed information easier to scan.
+**Do not invent a next action.** Use the execution SOP to distinguish completed, interrupted, blocked and proposed work. **Never label a report STOP while assigning an actionable Next step.** Explain any missing evidence next to the claim it affects.
 
 ## Accuracy and evidence are non-negotiable
 
@@ -129,7 +123,6 @@ These zones are **conditional presentation guidance, not a mandatory report temp
 
 - Is the **actual answer visible first**?
 - Does each material statement make its actor, action and result clear without forcing unnatural grammar?
-- For a material work update, does each heading carry its short summary or STOP/CONTINUE/BLOCKED/PROPOSED on the same line, with **Current status**, **Explanation** and the final **Next step** distinct and no duplicated result? Is STOP free of an actionable next instruction?
 - Would a novice understand the main point without interpreting unnecessary jargon?
 - Did I select a table, flow diagram, data chart or no visual according to the reader's information task, rather than by decoration?
 - Is the main visual clear at a glance, with concise labels, comparable criteria or grounded numbers, and an accessible text equivalent?

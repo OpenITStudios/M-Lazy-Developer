@@ -8,13 +8,17 @@ Evaluate the actual `repository`, `ref`, `operation`, `paths/data`, `tool`, `exe
 1. Actual platform/tool permission and project authorization.
 2. Branch allowlist, protected paths, stop-work holds and user-selected scope from `.agent-standard/profile.json`.
 3. CI, test, production, financial, device, data-protection and cross-repository limits in the current repo.
-4. The action's reversibility and required explicit approval.
+4. The action's reversibility, foreseeable material indirect effects (including configured deployment, publication, synchronization or external triggers), and required explicit approval.
+
+Match the actual tool arguments, destination and affected data to the authorized target and scope immediately before dispatch. For material transfers, consider sensitivity of combined data, not just individual fields. Investigate indirect effects when the affected configuration or integration makes them plausible; do not dispatch if a material effect exceeds authority or remains unresolved.
+
+A current cancellation or scope reduction revokes pending affected actions. Stop dispatching them; reconcile any in-flight or unknown outcome without assuming cancellation undoes a completed effect. Rollback requires appropriate authorization and current-state review; preserve unrelated concurrent changes.
 
 If a required check is unknown, **deny that side effect**, continue safe read-only work, and explain what is missing. Approval for planning is not approval to release; permission in one repository does not apply to another.
 
-## Two-surface execution authorization
+## Execution authorization
 
-The approved routine work methods are `CHATGPT_GITHUB` source development and `LOCAL_PC_AGENT` validation/adjustment. In ChatGPT+GitHub **never initiate GitHub Actions, cloud CI, a hosted executor or an alternative sandbox as a way to test source**. Do not ask the user for localtest before main architecture is completed; once complete, write a source-to-local handoff without assuming local access or immediate testing permission. A CLI/IDE local execution capability does not exist in ChatGPT merely because a similar model or container is available.
+Apply the [execution policy](work-surfaces-and-phase-gates.md) and current project holds to every environment.
 
 ## Trust zones
 - **Authoritative instructions:** higher-priority host instructions, current authorized user instructions and adopted repo instructions in their legitimate scope.

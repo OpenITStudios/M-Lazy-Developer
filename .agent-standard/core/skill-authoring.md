@@ -20,7 +20,7 @@ Do not claim an upstream Skill is "original and active" because `AGENTS.md`, a m
 
 Original source `SKILL.md` alone may be incomplete: required reference files, datasets, Python scripts or MCP servers are distinct assets. A legitimate host-specific install from an official publisher may transform file paths; inspect its real output rather than guessing equivalence. Reworded internal instructions are an **adaptation**, not the unmodified publisher Skill. Do not assert an official install when a community mirror or similarly named repository is all that was inspected.
 
-If host filesystem or instruction traces are inaccessible in `CHATGPT_GITHUB`, report `SOURCE_ONLY` and `HOST_INSTALL_NOT_VERIFIED` honestly; do not demand localtest, trigger CI, run installers or silently replace an existing project Skill.
+If host filesystem or instruction traces are inaccessible in the current environment, report `SOURCE_ONLY` and `HOST_INSTALL_NOT_VERIFIED` honestly; follow the project profile for any additional checks and preserve existing project Skills.
 
 ## Discoverability and activation reliability
 
