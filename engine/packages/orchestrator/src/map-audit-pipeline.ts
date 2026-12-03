@@ -690,7 +690,7 @@ async function inspectSelectedMapToDemandFixedPoint(
         ];
 
       const firstStartedAt = performance.now();
-      const firstInspection = await inspect(
+      let firstInspection: InspectArtifactResult | undefined = await inspect(
         productionInspectTarget(
           input.target,
           initialRequiredDomains,
@@ -725,6 +725,11 @@ async function inspectSelectedMapToDemandFixedPoint(
         ]),
       ].sort();
 
+      // Only the fingerprint and compact reconciliation survive refinement.
+      // Do not retain the superseded full inspection across the next await.
+      const firstFingerprint = firstInspection.fingerprint;
+      firstInspection = undefined;
+
       const secondStartedAt = performance.now();
       const secondInspection = await inspect(
         productionInspectTarget(
@@ -738,7 +743,7 @@ async function inspectSelectedMapToDemandFixedPoint(
         input.expectedArtifactFingerprint,
       );
       // Both passes must describe one immutable selected artifact.
-      if (secondInspection.fingerprint !== firstInspection.fingerprint) {
+      if (secondInspection.fingerprint !== firstFingerprint) {
         throw new Error(
           "Selected map archive changed between inspection passes; refusing mixed-version audit.",
         );
