@@ -8,6 +8,7 @@ import type { GameplayScenarioGraph } from "../../src/inspection/gameplay-scenar
 import { compileGameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-compiler.js";
 import { buildGameplayBoundaryRegistry } from "../../src/inspection/gameplay-boundary-registry.js";
 import { deriveGameplayWorldModel } from "../../src/inspection/gameplay-world-model.js";
+import { analyzeRewardSources } from "../../src/inspection/reward-source-analysis.js";
 
 // Original engine/packages/orchestrator/test/inspection/gameplay-architecture-identity.test.ts; blob 61298e66e3b81c21c0f4f277585d72b720c067b7
 {
@@ -1900,6 +1901,49 @@ describe("gameplay world model", () => {
         },
       }))?.status).toBe("DETECTION_GAP");
     }
+
+    // Reuse the real reward analyzer and existing selected-source fixture.
+    // Adjustment-only paths must not be mistaken for a clean reward flow.
+    const economySource = { artifactId: scenarioSource.artifactId,
+      relativePath: "behavior_packs/a/scripts/policy.js" };
+    const rewardScript = (path: string, adjustment: boolean) => parseScriptFile(path, [
+      'world.afterEvents.entityItemPickup.subscribe(() => award());',
+      'function award() {',
+      adjustment ? '  credits.addScore(player, amount);' : '  credits.addScore(player, -1);',
+      '}',
+    ].join("\n"), { ...economySource, relativePath: path });
+    const selectedAdjustment = rewardScript(economySource.relativePath, true);
+    const selectedDebit = rewardScript(economySource.relativePath, false);
+    const foreignAdjustment = rewardScript("behavior_packs/b/scripts/policy.js", true);
+    const economyPreset: typeof preset = {
+      ...preset,
+      scenarios: [{ ...preset.scenarios[0]!, kind: "transaction-atomicity",
+        requiredKnowledgeDomains: ["economy-reward"] }],
+    };
+    const economyWorld = (scripts: ReturnType<typeof rewardScript>[]) =>
+      deriveGameplayWorldModel({ ...scenarioSource,
+        rewardSources: analyzeRewardSources(scripts, [], []) });
+    const economyLink = (world: ReturnType<typeof economyWorld>) =>
+      compileGameplayScenarioGraph({ intent: scenarioSource.intent, world,
+        preset: economyPreset }).causalLinks.find(link =>
+        link.scenarioId === "preset:capability-scope" &&
+        link.fromComponentId === "runtime:economy");
+    const adjustmentWorld = economyWorld([selectedAdjustment]);
+    expect(adjustmentWorld.economy.paths[0]).toMatchObject({
+      scoreCredits: 0, scoreDebits: 0, scoreAdjustments: 1, scoreWrites: 0,
+    });
+    expect(adjustmentWorld.gameplayClosure.unknownSurfaceIds).toContain("runtime:economy");
+    expect(economyLink(adjustmentWorld)?.status).toBe("DETECTION_GAP");
+    expect(economyLink(adjustmentWorld)?.reason).toContain("Scoped score adjustment");
+    const foreignAdjustmentWorld = economyWorld([selectedDebit, foreignAdjustment]);
+    expect(foreignAdjustmentWorld.economy.paths.find(item =>
+      item.scriptId === economySource.relativePath)?.scoreDebits).toBe(1);
+    expect(foreignAdjustmentWorld.gameplayClosure.unknownSurfaceIds).toContain("runtime:economy");
+    const debitOnlyLink = economyLink(economyWorld([selectedDebit]));
+    expect(debitOnlyLink).toBeDefined();
+    expect(economyLink(foreignAdjustmentWorld)?.status).toBe(debitOnlyLink?.status);
+    expect(economyLink(foreignAdjustmentWorld)?.reason).toBe(debitOnlyLink?.reason);
+    expect(economyLink(economyWorld([foreignAdjustment]))?.status).toBe("DETECTION_GAP");
 
     const capacityEvidence = {
       requestedConcurrentArenas: 6,

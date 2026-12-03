@@ -513,6 +513,8 @@ export interface GameplayWorldModel {
       worldDrops: number;
       lootCommands: number;
       scoreCredits: number;
+      scoreDebits: number;
+      scoreAdjustments: number;
       scoreWrites: number;
       itemConsumes: number;
       idempotencyGuards: number;
@@ -1445,7 +1447,10 @@ export function deriveGameplayWorldModel(
   const economyApplicable =
     (source.rewardSources?.sourceKinds.length ?? 0) > 0;
   if (economyApplicable) {
+    // An adjustment count does not establish the formula, direction,
+    // entitlement or final score. Preserve the unresolved economy surface.
     const unresolved =
+      (source.rewardSources?.scoreboardAdjustments ?? 0) > 0 ||
       (source.rewardSources?.unresolvedEngineLootTables ?? 0) > 0 ||
       (source.rewardSources?.deathRewardSourceOverlapUnresolved ?? 0) > 0 ||
       (source.rewardSources?.cleanupRewardJournalOrderingUnresolved ?? 0) > 0 ||
@@ -2584,6 +2589,8 @@ export function deriveGameplayWorldModel(
           worldDrops: item.worldDrops,
           lootCommands: item.lootCommands,
           scoreCredits: item.scoreCredits,
+          scoreDebits: item.scoreDebits,
+          scoreAdjustments: item.scoreAdjustments,
           scoreWrites: item.scoreWrites,
           itemConsumes: item.itemConsumes,
           idempotencyGuards: item.idempotencyGuards,

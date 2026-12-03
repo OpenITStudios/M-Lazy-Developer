@@ -5038,7 +5038,7 @@
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "owner": "engine/packages/orchestrator",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "21c43da8aa16ebb62ebd629aed90441914db3c6b"
+        "sourceBlobSha": "5000ac29c0aea8eade858362b35fc1e8d3d14a5d"
       },
       "functionalArea": "gameplay-interpretation",
       "mechanicTags": [],

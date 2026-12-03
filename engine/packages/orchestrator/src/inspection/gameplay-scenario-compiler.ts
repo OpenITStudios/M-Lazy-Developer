@@ -2153,7 +2153,17 @@ function runtimeEdgeState(
             "Scoped reward path or authored economy contract contains duplicate/non-idempotent/unconsumed reward behavior.",
         };
       }
+      // A score adjustment can transfer, calculate, or overwrite a result.
+      // A count is not a formula or proof of the affected entitlement.
+      // Keep this scoped gap distinct from a demonstrated contradiction.
+      if (scopedPaths.some(item => item.scoreAdjustments > 0)) {
+        return {
+          status: "DETECTION_GAP",
+          reason: "Scoped score adjustment exists, but its formula, ownership and reward/result effect are not source-proven by the reward counts.",
+        };
+      }
       const contamination = aggregateCannotBeScoped(
+        world.economy.scoreboardAdjustments > 0 ||
         world.economy.pickupCurrencyWithoutConsumeCandidates > 0 ||
         world.economy.rewardPathsWithoutIdempotency > 0 ||
         world.economy.cleanupRewardJournalOrderingUnresolved > 0,
