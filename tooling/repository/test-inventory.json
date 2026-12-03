@@ -5824,7 +5824,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "b6da34dc635a72cbdf4099734e1cc597da7448b2"
+        "sourceBlobSha": "f4abbb3b3c46fdf024ab4abe9d0303c6cd1b406e"
       },
       "recommendation": "keep",
       "rationale": "Inspected named scenarios protect exact source ownership, runtime/static proof distinctions, uncertainty or gameplay lifecycle; provisional until full assertion review.",

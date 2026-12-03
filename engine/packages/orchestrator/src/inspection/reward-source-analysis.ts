@@ -1,4 +1,9 @@
 import {
+  analyzeCommand,
+  flattenCommandEffects,
+  type CommandAnalysis,
+} from "../../../../analyzers/commands/src/index.js";
+import {
   extractEntityLootSemantics,
   type ParsedEntityDefinition,
 } from "../../../../analyzers/entities/src/index.js";
@@ -92,8 +97,8 @@ function reachable(
   const seen = new Set<string>([root]);
   const queue = [root];
 
-  while (queue.length > 0) {
-    const current = queue.shift()!;
+  for (let index = 0; index < queue.length; index++) {
+    const current = queue[index]!;
     for (const next of graph.get(current) ?? []) {
       if (seen.has(next)) continue;
       seen.add(next);
@@ -120,38 +125,60 @@ function isLootCommand(
     .startsWith("loot ");
 }
 
-function scoreboardCommandKind(
-  command: string,
-):
-  | "credit"
-  | "debit"
-  | "write"
-  | undefined {
-  const normalized =
-    normalizedCommand(command);
+// Reuse the command parser, including nested execute bodies. These are
+// authored operations, not proof of delivered points or currency meaning.
+type ScoreCommandKind = "credit" | "debit" | "adjust" | "write";
+function scoreboardCommandKind(analysis: CommandAnalysis): ScoreCommandKind | undefined {
+  const effect = flattenCommandEffects(analysis).find(item =>
+    item.kind === "scoreboard-access" && item.access !== "read");
+  if (effect?.kind !== "scoreboard-access") return undefined;
+  switch (effect.operation) {
+    case "add": return "credit";
+    case "remove": return "debit";
+    case "set": return "write";
+    case "operation": return "adjust";
+    default: return undefined;
+  }
+}
 
-  if (
-    normalized.startsWith(
-      "scoreboard players add ",
-    )
-  ) {
-    return "credit";
+type RewardCommand = {
+  raw: string;
+  scoreKind: ScoreCommandKind | undefined;
+  executionRegion?: string;
+};
+
+function scriptRewardCommands(script: ParsedScriptFile): RewardCommand[] {
+  return script.commandLiterals
+    .filter(item => item.mechanism !== "embedded-literal")
+    .map(item => ({
+      raw: item.command,
+      scoreKind: scoreboardCommandKind(analyzeCommand(item.command, item.source)),
+      ...(item.executionRegion === undefined ? {} : { executionRegion: item.executionRegion }),
+    }));
+}
+
+function scoreCounts(
+  economy: readonly ScriptEconomyEvidence[],
+  commands: readonly RewardCommand[],
+) {
+  const counts = { scoreCredits: 0, scoreDebits: 0, scoreAdjustments: 0, scoreWrites: 0 };
+  for (const item of economy) {
+    switch (item.kind) {
+      case "score-credit": counts.scoreCredits++; break;
+      case "score-debit": counts.scoreDebits++; break;
+      case "score-adjust": counts.scoreAdjustments++; break;
+      case "score-write": counts.scoreWrites++; break;
+    }
   }
-  if (
-    normalized.startsWith(
-      "scoreboard players remove ",
-    )
-  ) {
-    return "debit";
+  for (const item of commands) {
+    switch (item.scoreKind) {
+      case "credit": counts.scoreCredits++; break;
+      case "debit": counts.scoreDebits++; break;
+      case "adjust": counts.scoreAdjustments++; break;
+      case "write": counts.scoreWrites++; break;
+    }
   }
-  if (
-    normalized.startsWith(
-      "scoreboard players set ",
-    )
-  ) {
-    return "write";
-  }
-  return undefined;
+  return counts;
 }
 
 function countKind(
@@ -163,42 +190,19 @@ function countKind(
   ).length;
 }
 
-function commandsInRegions(
-  script: ParsedScriptFile,
-  regions: ReadonlySet<string>,
-): readonly string[] {
-  return script.commandLiterals
-    .filter(
-      (item) =>
-        item.executionRegion !== undefined &&
-        regions.has(item.executionRegion),
-    )
-    .map((item) => item.command);
-}
-
 function pathAssessment(
   script: ParsedScriptFile,
+  graph: ReadonlyMap<string, ReadonlySet<string>>,
+  scriptCommands: readonly RewardCommand[],
   trigger: "death" | "pickup",
   root: string,
 ): ScriptRewardPathAssessment {
-  const graph = graphFor(script);
-  const reachableRegions =
-    reachable(graph, root);
-  const regionSet =
-    new Set(reachableRegions);
-  const economy = (
-    script.economyEvidence ?? []
-  ).filter(
-    (item) =>
-      regionSet.has(
-        item.executionRegion,
-      ),
-  );
-  const commands =
-    commandsInRegions(
-      script,
-      regionSet,
-    );
+  const reachableRegions = reachable(graph, root);
+  const regionSet = new Set(reachableRegions);
+  const economy = (script.economyEvidence ?? []).filter(item =>
+    regionSet.has(item.executionRegion));
+  const commands = scriptCommands.filter(item =>
+    item.executionRegion !== undefined && regionSet.has(item.executionRegion));
   const idempotencyGuardEvidence =
     (
       script.persistenceIdempotencyGuards ??
@@ -285,44 +289,8 @@ function pathAssessment(
         economy,
         "world-drop",
       ),
-    lootCommands:
-      commands.filter(isLootCommand)
-        .length,
-    scoreCredits:
-      countKind(
-        economy,
-        "score-credit",
-      ) +
-      commands.filter(
-        (command) =>
-          scoreboardCommandKind(command) ===
-          "credit",
-      ).length,
-    scoreDebits:
-      countKind(
-        economy,
-        "score-debit",
-      ) +
-      commands.filter(
-        (command) =>
-          scoreboardCommandKind(command) ===
-          "debit",
-      ).length,
-    scoreAdjustments:
-      countKind(
-        economy,
-        "score-adjust",
-      ),
-    scoreWrites:
-      countKind(
-        economy,
-        "score-write",
-      ) +
-      commands.filter(
-        (command) =>
-          scoreboardCommandKind(command) ===
-          "write",
-      ).length,
+    lootCommands: commands.filter(item => isLootCommand(item.raw)).length,
+    ...scoreCounts(economy, commands),
     itemConsumes:
       countKind(
         economy,
@@ -333,9 +301,7 @@ function pathAssessment(
         economy,
         "item-consume",
       ) +
-      commands.filter(
-        isItemCleanupCommand,
-      ).length,
+      commands.filter(item => isItemCleanupCommand(item.raw)).length,
     deathEntityTypeGuards: [
       ...new Set(
         economy.flatMap((item) =>
@@ -357,6 +323,7 @@ function pathAssessment(
 
 function scriptRewardPaths(
   script: ParsedScriptFile,
+  commands: readonly RewardCommand[],
 ): ScriptRewardPathAssessment[] {
   const roots: {
     trigger: "death" | "pickup";
@@ -395,13 +362,8 @@ function scriptRewardPaths(
     }
   }
 
-  return roots.map((root) =>
-    pathAssessment(
-      script,
-      root.trigger,
-      root.region,
-    )
-  );
+  const graph = graphFor(script);
+  return roots.map(root => pathAssessment(script, graph, commands, root.trigger, root.region));
 }
 
 function isItemCleanupCommand(
@@ -475,23 +437,14 @@ export function analyzeRewardSources(
       (script) =>
         script.economyEvidence ?? [],
     );
-  const scriptCommands =
-    scripts.flatMap(
-      (script) =>
-        script.commandLiterals.map(
-          (item) => item.command,
-        ),
-    );
-  const functionCommands =
-    functions.flatMap(
-      (fn) =>
-        fn.commands.map(
-          (item) => item.raw,
-        ),
-    );
+  // Classify each source command once for both global and scoped counts.
+  const scriptEntries = scripts.map(script => ({ script, commands: scriptRewardCommands(script) }));
+  const scriptCommands = scriptEntries.flatMap(entry => entry.commands);
+  const functionCommands: RewardCommand[] = functions.flatMap(fn =>
+    fn.commands.map(item => ({ raw: item.raw, scoreKind: scoreboardCommandKind(item.analysis) })));
 
-  const paths = scripts
-    .flatMap(scriptRewardPaths)
+  const paths = scriptEntries
+    .flatMap(entry => scriptRewardPaths(entry.script, entry.commands))
     .sort((a, b) =>
       a.trigger.localeCompare(b.trigger) ||
       a.scriptId.localeCompare(b.scriptId) ||
@@ -515,48 +468,14 @@ export function analyzeRewardSources(
         ),
     );
 
-  const scriptLootCommands =
-    scriptCommands.filter(isLootCommand)
-      .length;
-  const functionLootCommands =
-    functionCommands.filter(isLootCommand)
-      .length;
-
-  const scoreboardCredits =
-    countKind(economy, "score-credit") +
-    [
-      ...scriptCommands,
-      ...functionCommands,
-    ].filter(
-      (command) =>
-        scoreboardCommandKind(command) ===
-        "credit",
-    ).length;
-  const scoreboardDebits =
-    countKind(economy, "score-debit") +
-    [
-      ...scriptCommands,
-      ...functionCommands,
-    ].filter(
-      (command) =>
-        scoreboardCommandKind(command) ===
-        "debit",
-    ).length;
-  const scoreboardAdjustments =
-    countKind(
-      economy,
-      "score-adjust",
-    );
-  const scoreboardWrites =
-    countKind(economy, "score-write") +
-    [
-      ...scriptCommands,
-      ...functionCommands,
-    ].filter(
-      (command) =>
-        scoreboardCommandKind(command) ===
-        "write",
-    ).length;
+  const scriptLootCommands = scriptCommands.filter(item => isLootCommand(item.raw)).length;
+  const functionLootCommands = functionCommands.filter(item => isLootCommand(item.raw)).length;
+  const {
+    scoreCredits: scoreboardCredits,
+    scoreDebits: scoreboardDebits,
+    scoreAdjustments: scoreboardAdjustments,
+    scoreWrites: scoreboardWrites,
+  } = scoreCounts(economy, [...scriptCommands, ...functionCommands]);
 
   const sourceKinds =
     new Set<RewardSourceKind>();
@@ -601,6 +520,7 @@ export function analyzeRewardSources(
   if (
     scoreboardCredits +
       scoreboardDebits +
+      scoreboardAdjustments +
       scoreboardWrites >
     0
   ) {
@@ -619,8 +539,7 @@ export function analyzeRewardSources(
     [
       ...scriptCommands,
       ...functionCommands,
-    ].filter(isItemCleanupCommand)
-      .length;
+    ].filter(item => isItemCleanupCommand(item.raw)).length;
   const rewardRelevantPaths = [
     ...deathRewardPaths,
     ...pickupCurrencyPaths,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseEntityDefinition,
 } from "../../../../analyzers/entities/src/index.js";
+import { parseMcFunction } from "../../../../analyzers/functions/src/index.js";
 import {
   parseScriptFile,
 } from "../../../../analyzers/scripts/src/index.js";
@@ -185,6 +186,57 @@ describe("reward source analysis", () => {
     expect(
       result.pickupCurrencyWithoutConsumeCandidates,
     ).toBe(1);
+  });
+
+  it("reuses parsed nested score commands and keeps unknown arithmetic separate from delivery", () => {
+    const source = { artifactId: "fixture", relativePath: "scripts/score.ts" };
+    const script = parseScriptFile("score", [
+      'import { world } from "@minecraft/server";',
+      'world.afterEvents.entityItemPickup.subscribe(() => award());',
+      'function award() {',
+      '  const dim = world.getDimension("overworld");',
+      '  dim.runCommand("execute as @a run scoreboard players add @s score 3");',
+      '  dim.runCommand("execute as @a run scoreboard players remove @s score 1");',
+      '  dim.runCommand("execute as @a run scoreboard players set @s score 5");',
+      '  dim.runCommand("execute as @a run scoreboard players operation @s score += @s bonus");',
+      '  dim.runCommand("execute as @a run scoreboard players get @s score");',
+      '  const unused = "scoreboard players add @a score 999";',
+      '}',
+    ].join("\n"), source);
+    const fn = parseMcFunction("finish", [
+      'execute as @a run execute if score @s score matches 1.. run scoreboard players add @s bonus 2',
+      'scoreboard players operation @s total = @s score',
+      'scoreboard players get @s total',
+    ].join("\n"), { ...source, relativePath: "functions/finish.mcfunction" });
+    const result = analyzeRewardSources([script], [fn], []);
+    expect(result.scoreboardCredits).toBe(2);
+    expect(result.scoreboardDebits).toBe(1);
+    expect(result.scoreboardWrites).toBe(1);
+    expect(result.scoreboardAdjustments).toBe(2);
+    expect(result.pickupCurrencyPaths).toBe(1);
+    expect(result.paths[0]).toMatchObject({
+      scoreCredits: 1, scoreDebits: 1, scoreWrites: 1, scoreAdjustments: 1,
+    });
+    const adjustmentOnly = analyzeRewardSources([], [parseMcFunction("adjust",
+      "scoreboard players operation @s total = @s score", fn.source)], []);
+    expect(adjustmentOnly.sourceKinds).toContain("SCOREBOARD_CURRENCY");
+    expect(adjustmentOnly.scoreboardCredits).toBe(0);
+    expect(adjustmentOnly.scoreboardWrites).toBe(0);
+    expect(adjustmentOnly.scoreboardAdjustments).toBe(1);
+    const scopedAdjustment = analyzeRewardSources([{ ...script,
+      commandLiterals: script.commandLiterals.filter(item =>
+        item.command.includes("scoreboard players operation")),
+    }], [], []);
+    expect(scopedAdjustment.paths[0]?.scoreAdjustments).toBe(1);
+    expect(scopedAdjustment.pickupCurrencyPaths).toBe(0);
+    // A supplied embedded-only source record cannot become an authored call.
+    const embeddedOnly = analyzeRewardSources([{ ...script, commandLiterals: [{
+      command: "scoreboard players add @a score 999",
+      source, mechanism: "embedded-literal",
+      executionRegion: result.paths[0]!.callbackRegion,
+    }] }], [], []);
+    expect(embeddedOnly.scoreboardCredits).toBe(0);
+    expect(embeddedOnly.pickupCurrencyPaths).toBe(0);
   });
 
   it("credits a reachable persistent operation guard as reward idempotency evidence", () => {
