@@ -15,7 +15,7 @@ This is the operator-facing master sequence for one complete selected-map audit.
 
 **ChatGPT Chat is the operator for M-Lazy-Developer map checking.** Users can provide an accessible selected `.mcworld` through Google Drive; GitHub `Local` supplies the canonical code/knowledge and ChatGPT inspects the map with available tools. The evidence-first sequence below applies whether source evidence is reviewed directly or repository TypeScript genuinely executes. `runSelectedMapAudit()`, `SelectedMapAuditRun`, checkpoints and generated JSON receipts require actual execution before they may be claimed as observed. Neither source-only route is Minecraft live gameplay proof.
 
-It does not replace executable source owners. The following is the **optional TypeScript implementation flow if actually executed**; otherwise ChatGPT follows the same reasoning sequence directly without constructing fictional code receipts. Communication preflight is still required as defined by the skill:
+It does not replace executable source owners. The following is the **canonical TypeScript implementation flow required for a full production audit**, subject to the [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) and active permissions. If exact execution is unavailable, follow the same evidence sequence for a bounded source review, retain the full audit as INCOMPLETE and never construct fictional engine receipts:
 
 ~~~
 raw user request
@@ -164,7 +164,7 @@ historical `map-audit-output-v2.ts` and `map-audit-pipeline.ts`
 paths, respectively. Those are compatibility re-exports, not new
 execution or proof authorities.
 
-In the optional programmatic CLI, `--brief` renders the final two-category
+In the canonical programmatic CLI, the optional `--brief` renders the final two-category
 Bug / Design Mismatch operator report, including both PROVEN and
 NEED_VALIDATION and individually described pending proof. The technical
 `formatSelectedMapAuditBrief()` is a separate read-only internal view:

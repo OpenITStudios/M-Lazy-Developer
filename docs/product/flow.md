@@ -153,7 +153,7 @@ The useful operator-facing result, whether from a bounded ChatGPT source review 
 
 A partial source review may already give this useful **scoped** design-and-deviation assessment; it must name incomplete surfaces and must not be presented as a closed production Map Audit Report. The canonical final REPORT still obeys the existing evidence/admission rules. Do not defer all practical map understanding until every unrelated checker or possible test is finished.
 
-Technical domains (entity, scoreboard, Script API, ticking, NBT, structures, inventory, permissions, concurrency) serve the reconstructed player journey. They are not independent feature quotas. An unfamiliar mechanic remains valid even if no pre-existing category covers it.
+Technical domains (entity, scoreboard, Script API, ticking, NBT, structures, inventory, permissions, concurrency) serve the reconstructed player journey. They are not independent feature quotas. An unfamiliar mechanic remains valid even if no pre-existing category covers it. Reuse parsed facts, exact evidence indexes and valid source relationships; inspect missing counterparts and shared-state interactions only when relevant. AI interprets unresolved gameplay meaning and chooses the smallest deciding countercheck, rather than repeating deterministic source work. Keep every material unknown in the existing ledger; stop expanding investigation only when no available check can change the scoped conclusion.
 
 For unclassified material source behavior, the existing UNDERSTAND Audit Obligation can carry a bounded, selected-artifact Semantic IR source slice inside its model task: exact operation identities, authored branch membership, resolved source handoffs, and explicitly unmatched or omitted evidence. This is an **investigation aid**, not a newly inferred mechanic, an alternative Gameplay Intent authority, an executed path, or permission to close a checkpoint. A source-grounded interpretation is a hypothesis until the canonical semantic owner and proof gates re-evaluate it; absent evidence remains UNKNOWN.
 
@@ -575,18 +575,18 @@ a processing error has **exit 1** with no successful report guarantee.
 Capture stdout even when exit is 2. There is no third inspection pass or
 automatic inference of missing Minecraft-runtime proof.
 
-## One source-declared programmatic audit flow (optional; only if executed)
+## One canonical programmatic audit flow
 
 ```text
 Selected .mcworld
-→ runSelectedMapAudit() [only when genuinely executed]
+→ runSelectedMapAudit() [required for full production audit; subject to authorized execution]
 → LOAD        [TARGET + DISCOVERY internal checkpoints]
 → UNDERSTAND  [UNDERSTAND + FORMALIZE]
 → TEST        [EVALUATE + PROVE]
 → REPORT      [REPORT]
 ```
 
-There is one canonical TypeScript selected-map pipeline. Direct ChatGPT Chat analysis uses the same evidence/uncertainty discipline but cannot fabricate an engine-produced audit receipt; it must retain exact source evidence and report its actual proof ceiling.
+There is one canonical TypeScript selected-map pipeline. Follow the TEST MAP executable preflight for a full production audit; when execution is unavailable, retain useful direct source evidence and report the full audit as INCOMPLETE. Direct source review uses the same evidence discipline, not fabricated engine receipts or another proof authority.
 
 The engine authority chain is:
 
@@ -606,14 +606,14 @@ map-audit-pipeline
 | Stage | Must answer before continuing |
 |---|---|
 | TARGET | Which exact artifact/version is current truth? |
-| DISCOVERY | Are all gameplay-sensitive sources accounted and semantically owned? |
-| UNDERSTAND | Is the player journey, state, ownership, progression and intent understood? |
+| DISCOVERY | Are all material sources inventoried, with parse failures, unsupported sources and unresolved targets explicitly accounted? |
+| UNDERSTAND | Are the player journey, rules, scoring, progression, ownership and remaining semantic unknowns grounded in the selected source? |
 | FORMALIZE | Are the evidenced actors, states, ownership, boundaries and gameplay contracts made explicit without inventing intended behavior? |
 | EVALUATE | Have applicable normal behavior, boundaries, recovery, concurrency and cross-system conditions been evaluated for contradictions? |
 | PROVE | Does each contradiction survive scoped counter-proof, or become runtime residue/detection gap? |
 | REPORT | Is each confirmed root cause classified exactly once as `BUG` or `DESIGN_MISMATCH`? |
 
-A blocked stage stops this same sequence. It does not create another workflow.
+A blocked stage prevents advancement of canonical admission, not independent source investigation or honest partial reporting. It does not create another workflow.
 
 ## Player-flow execution
 

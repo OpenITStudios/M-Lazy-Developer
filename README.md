@@ -4,7 +4,7 @@
 
 The working goal is to inspect `.mcworld` evidence (scripts, functions, manifests, NBT/LevelDB, structures and spatial data when accessible), reconstruct authored game design, distinguish intended behavior from credible defects, and preserve precisely scoped proof limits. ChatGPT can perform supported analysis without running a repository program. Source commits do not prove TypeScript execution or live Minecraft gameplay.
 
-For direct ChatGPT source review, a separately supplied approved PRD may define Expected Behavior only when explicitly bound to the exact selected map and rule scope. See the [Authority Model](docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The optional programmatic audit accepts a separately bound typed design via `--approved-design <approval.json> --expected-sha256 <map>` and retains it in JSON/brief/handoff as `NOT_EVALUATED`; its findings, Gameplay Contract and control status remain selected-artifact-only. ChatGPT performs the separate scoped comparison. See the Authority Model for the exact input contract and limits.
+For direct ChatGPT source review, a separately supplied approved PRD may define Expected Behavior only when explicitly bound to the exact selected map and rule scope. See the [Authority Model](docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The canonical programmatic audit optionally accepts a separately bound typed design via `--approved-design <approval.json> --expected-sha256 <map>` and retains it in JSON/brief/handoff as `NOT_EVALUATED`; its findings, Gameplay Contract and control status remain selected-artifact-only. ChatGPT performs the separate scoped comparison. See the Authority Model for the exact input contract and limits.
 
 ## Branch authority
 
@@ -132,11 +132,10 @@ Architecture and ownership:
 
 ```text
 Selected Minecraft artifact
-→ ChatGPT: TARGET → DISCOVERY → UNDERSTAND → FORMALIZE
-→ ChatGPT: EVALUATE → PROVE → evidence-scoped REPORT
+→ LOAD → UNDERSTAND → TEST → REPORT
 ```
 
-The repository also defines `runSelectedMapAudit()` and a TypeScript CLI as an **optional programmatic implementation contract**. Only if the exact code is actually executed can its `SelectedMapAuditRun`, `MapAuditOutputV2`, audit revision, or generated handoff be claimed as observed. A manual ChatGPT audit follows equivalent evidence/uncertainty principles but **must not fabricate those engine-produced receipts**.
+A requested **full production audit requires actual execution of `runSelectedMapAudit()` at the pinned source revision**, following the [TEST MAP executable preflight](.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) and active permissions. If exact execution is unavailable, complete the bounded source review, label the full audit INCOMPLETE, and preserve unresolved evidence. Never fabricate `SelectedMapAuditRun`, `MapAuditOutputV2`, audit revision, or handoff receipts. See [Product Flow](docs/product/flow.md#concrete-operating-loop--from-map-to-decision) for the single operating sequence.
 
 Canonical owners:
 - [Master Selected-Map Audit Workflow](docs/analysis/master-selected-map-audit-workflow.md)
