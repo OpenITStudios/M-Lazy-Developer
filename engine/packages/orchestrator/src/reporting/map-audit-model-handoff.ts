@@ -703,6 +703,8 @@ export function projectSelectedMapAuditHandoffSnapshot(
   // not add any source evidence or audit proof.
   const investigationRows = planAuditModelInvestigationBatches({
     tasks: audit.modelTaskPackets, obligations: audit.auditObligations,
+    scenarioContext: { auditRevision: audit.auditRevision,
+      graph: audit.inspection.hiddenGameplayDefects.scenarioAudit.graph },
   });
   const first = projectSelectedMapAuditModelHandoffInternal(
     audit, 0, 1, 0, investigationRows,
@@ -788,6 +790,8 @@ function projectSelectedMapAuditModelHandoffInternal(
   const allInvestigationBatches = preparedInvestigationBatches ??
     planAuditModelInvestigationBatches({
       tasks: audit.modelTaskPackets, obligations: audit.auditObligations,
+      scenarioContext: { auditRevision: audit.auditRevision,
+        graph: audit.inspection.hiddenGameplayDefects.scenarioAudit.graph },
     });
   const selectedInvestigationBatches = allInvestigationBatches.slice(
     investigationBatchOffset, investigationBatchOffset + 4);

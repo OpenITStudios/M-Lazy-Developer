@@ -2043,6 +2043,53 @@ describe("shared-source AI investigation is not shared proof", () => {
       .every(batch => batch.members.length === 1)).toBe(true);
   });
 
+  it("groups exact gameplay scenarios without assigning ambiguous or foreign source scope", () => {
+    const scenario = (id: string, gameplayStage: string, subjects: string[]) => ({
+      id, label: id, gameplayStage, purpose: "Source-backed test",
+      sourceSubjectIds: subjects, componentIds: [], causalLinkIds: [],
+      playerCounts: [], requiredKnowledgeIds: [], composedScenarioIds: [],
+    });
+    const graph: GameplayScenarioGraph = {
+      schemaVersion: 1, policy: "scenario-driven-causal-audit",
+      scenarios: [
+        scenario("scenario:entry", "ENTRY_JOIN", ["entry", "shared"]),
+        scenario("scenario:finish", "TERMINAL", ["finish", "shared"]),
+      ],
+      components: [], causalLinks: [], knowledgeRequirements: [],
+      knowledgeReceipts: [], requiredInspectionGraph: {
+        policy: "required-inspection-graph", nodes: [], receipts: [],
+      },
+    };
+    const obligations = Array.from({ length: 6 }, (_, i) =>
+      makeSharedSourceObligation("scenario:" + i));
+    const tasks = obligations.map((obligation, index) => ({
+      ...makeSharedSourceTask(obligation),
+      subjectIds: [["entry"], ["finish"], ["entry"], ["shared"],
+        ["foreign"], ["entry"]][index]!,
+      auditRevision: index === 5 ? "revision:other" : "revision:pinned",
+    }));
+    const batches = planAuditModelInvestigationBatches({
+      tasks, obligations, scenarioContext: { graph, auditRevision: "revision:pinned" },
+    });
+    expect(batches.map(batch => [
+      batch.scenario?.id, batch.scenario?.gameplayStage,
+      batch.members.map(member => member.taskOffset),
+    ])).toEqual([
+      ["scenario:entry", "ENTRY_JOIN", [0, 2]],
+      ["scenario:finish", "TERMINAL", [1]],
+      [undefined, undefined, [3]],
+      [undefined, undefined, [4]],
+      [undefined, undefined, [5]],
+    ]);
+    const duplicate = { ...graph, scenarios: [
+      ...graph.scenarios, graph.scenarios[0]!,
+    ] };
+    expect(planAuditModelInvestigationBatches({
+      tasks, obligations,
+      scenarioContext: { graph: duplicate, auditRevision: "revision:pinned" },
+    })[0]?.scenario).toBeUndefined();
+  });
+
   it("fails closed for duplicate IDs and invalid member budgets", () => {
     const obligations = [makeSharedSourceObligation("x"), makeSharedSourceObligation("y")];
     const tasks = obligations.map(makeSharedSourceTask);

@@ -182,6 +182,13 @@ complete a sibling game. Operator counts of scenario relevance and
 typed `mechanic/objective/outcome/lifecycle` hints are questions and
 source discovery leads, not actual stage coverage or QA PASS.
 
+The existing model handoff also groups compatible source-review tasks
+by unique scenario membership and audit revision, within the original
+audit stage. Both direct and snapshot pagination use the same planner.
+Unassigned/ambiguous tasks preserve their exact subject/component scope.
+The grouping is a navigation view, not shared proof, a new scenario owner,
+or an authorization to close any task or change audit admission.
+
 Replay/repeated-run applicability is not limited to multi-arena games.
 When independently selected-source reset/recovery relations exist, or
 when player/session persistence, inventory reset and an actual gameplay

@@ -80,6 +80,18 @@ CLEANUP_REPLAY
 RECOVERY
 ```
 
+### Investigation hierarchy
+
+Keep operator workflow stage, authored gameplay phase, scenario and evidence
+distinct. The existing `GameplayScenarioGraph` owns scenario membership;
+`gameplayStage` is its gameplay navigation label, not a
+`SelectedMapAuditStage` or an observed player transition. An
+`AuditModelInvestigationBatch` may expose `scenario` (id, gameplayStage,
+label) only from unique current graph membership. An omitted scenario means
+unassigned, not a new stage, proof state, or failed test. Mechanic and
+objective subjects may participate in multiple scenarios; never force them
+into a single ownership tree. Keep original task and obligation IDs.
+
 ## Canonical role names
 
 Use these names when the role distinction is material:

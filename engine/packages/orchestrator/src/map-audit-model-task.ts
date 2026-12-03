@@ -1874,6 +1874,12 @@ export interface AuditModelInvestigationBatch {
   readonly validationGroupKey: string;
   readonly sharedQuestion: string;
   readonly sharedMissingProof: string;
+  /** Exact current scenario membership for navigation, not gameplay proof. */
+  readonly scenario?: {
+    readonly id: string;
+    readonly gameplayStage: string;
+    readonly label: string;
+  };
   readonly members: readonly {
     readonly taskOffset: number;
     readonly taskId: string;
@@ -1885,14 +1891,56 @@ export interface AuditModelInvestigationBatch {
   readonly proofBoundary: "SHARED_SOURCE_REVIEW_NOT_SHARED_PROOF_OR_MODEL_RESPONSE";
 }
 
+/** Index exact scenario membership once per handoff. Unresolved or
+ * ambiguous membership stays unassigned; never guess from labels. */
+function buildInvestigationScenarioLookup(graph: GameplayScenarioGraph) {
+  const ambiguous = ambiguousGameplayGraphIds(graph);
+  const duplicateScenarios = new Set(ambiguous.scenarioIds);
+  const duplicateComponents = new Set(ambiguous.componentIds);
+  const byId = new Map(graph.scenarios
+    .filter(scenario => !duplicateScenarios.has(scenario.id))
+    .map(scenario => [scenario.id, scenario] as const));
+  const bySubject = new Map<string, Set<string>>();
+  const byComponent = new Map<string, Set<string>>();
+  const add = (index: Map<string, Set<string>>, key: string, id: string) => {
+    const ids = index.get(key) ?? new Set<string>();
+    ids.add(id);
+    index.set(key, ids);
+  };
+  // Duplicate scenario memberships still contribute to ambiguity.
+  for (const scenario of graph.scenarios) {
+    for (const id of scenario.sourceSubjectIds) add(bySubject, id, scenario.id);
+    for (const id of scenario.componentIds) add(byComponent, id, scenario.id);
+  }
+  return (task: AuditModelTaskPacket) => {
+    if (task.componentIds.some(id => duplicateComponents.has(id))) return undefined;
+    if (task.scenarioId !== undefined) return byId.get(task.scenarioId);
+    const memberships = [
+      ...task.subjectIds.map(id => bySubject.get(id)),
+      ...task.componentIds.map(id => byComponent.get(id)),
+    ];
+    if (memberships.length === 0 || memberships.some(ids => ids === undefined)) {
+      return undefined;
+    }
+    const candidates = [...memberships[0]!].filter(id =>
+      memberships.every(ids => ids!.has(id)));
+    return candidates.length === 1 ? byId.get(candidates[0]!) : undefined;
+  };
+}
+
 /** Assign EVERY canonical task exactly once. Only non-causal obligation
  * packets with identical stage/source/validation key, validation method and
- * missing-proof requirement share a source review. Individual reasons remain
- * distinct. AI responses must still address original task IDs and proof gates.
+ * missing-proof requirement share a source review. Current scenario scope
+ * and audit revision must also agree. Individual reasons remain distinct.
+ * AI responses must still address original task IDs and proof gates.
  */
 export function planAuditModelInvestigationBatches(input: {
   readonly tasks: readonly AuditModelTaskPacket[];
   readonly obligations: readonly AuditObligation[];
+  readonly scenarioContext?: {
+    readonly auditRevision: string;
+    readonly graph: GameplayScenarioGraph;
+  };
 }, maximumMembers = 8): readonly AuditModelInvestigationBatch[] {
   if (!Number.isSafeInteger(maximumMembers) || maximumMembers < 1 ||
       maximumMembers > 12) {
@@ -1908,8 +1956,11 @@ export function planAuditModelInvestigationBatches(input: {
   }
   const byObligation = new Map(input.obligations.map(item =>
     [item.id, item] as const));
+  const scenarioFor = input.scenarioContext === undefined
+    ? undefined : buildInvestigationScenarioLookup(input.scenarioContext.graph);
   const groups = new Map<string, {
     stage: SelectedMapAuditStage;
+    scenario?: AuditModelInvestigationBatch["scenario"];
     source: string;
     validationGroupKey: string;
     question: string;
@@ -1930,10 +1981,19 @@ export function planAuditModelInvestigationBatches(input: {
       task.sourceInvestigation === undefined &&
       (task.provenClaims?.length ?? 0) === 0 &&
       task.requiredKnowledgeIds.length === 0;
+    const scenario = task.auditRevision === input.scenarioContext?.auditRevision
+      ? scenarioFor?.(task) : undefined;
+    // Unassigned tasks retain exact scope; unrelated mechanics do not
+    // accidentally share a scenario or source-review batch.
+    const scenarioScope = scenario === undefined
+      ? ["unassigned", task.scenarioId ?? null,
+          [...new Set(task.subjectIds)].sort(),
+          [...new Set(task.componentIds)].sort()]
+      : ["scenario", scenario.id];
     const groupKey = compatible && obligation !== undefined
       ? JSON.stringify([
-          "shared-source-question", task.stage, obligation.source,
-          obligation.validationGroupKey,
+          "shared-source-question", task.auditRevision, task.stage,
+          scenarioScope, obligation.source, obligation.validationGroupKey,
           obligation.missingProof, obligation.validationTest,
         ])
       : JSON.stringify(["independent-task", index]);
@@ -1943,6 +2003,10 @@ export function planAuditModelInvestigationBatches(input: {
     } else {
       groups.set(groupKey, {
         stage: task.stage,
+        ...(scenario === undefined ? {} : { scenario: {
+          id: scenario.id, gameplayStage: scenario.gameplayStage,
+          label: scenario.label,
+        } }),
         source: obligation?.source ?? "independent-task",
         validationGroupKey: obligation?.validationGroupKey ?? task.id,
         question: obligation?.validationTest ?? task.decisionNeeded,
@@ -1975,6 +2039,7 @@ export function planAuditModelInvestigationBatches(input: {
       const offsets = group.offsets.slice(start, start + maximumMembers);
       (waves[start / maximumMembers] ??= []).push({
         stage: group.stage,
+        ...(group.scenario === undefined ? {} : { scenario: group.scenario }),
         source: group.source,
         validationGroupKey: group.validationGroupKey,
         sharedQuestion: group.question,
