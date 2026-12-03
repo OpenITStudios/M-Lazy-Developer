@@ -25,6 +25,7 @@ async function main(): Promise<void> {
   let offsetSupplied = false;
   let batchOffsetSupplied = false;
   let responsesPath: string | undefined;
+  let approvedDesignPath: string | undefined;
   let executionReceiptPath: string | undefined;
   let executionOutputPath: string | undefined;
   let handoffSavePath: string | undefined;
@@ -74,6 +75,7 @@ async function main(): Promise<void> {
     if (argument === "--expected-sha256" ||
         argument === "--expected-source-sha" ||
         argument === "--responses" ||
+        argument === "--approved-design" ||
         argument === "--execution-receipt" ||
         argument === "--execution-output" ||
         argument === "--handoff-save" ||
@@ -100,6 +102,9 @@ async function main(): Promise<void> {
           throw new Error("--responses may only be supplied once");
         }
         responsesPath = value;
+      } else if (argument === "--approved-design") {
+        if (approvedDesignPath !== undefined) throw new Error("--approved-design may only be supplied once");
+        approvedDesignPath = value;
       } else if (argument === "--execution-receipt") {
         if (executionReceiptPath !== undefined) {
           throw new Error("--execution-receipt may only be supplied once");
@@ -144,6 +149,11 @@ async function main(): Promise<void> {
       continue;
     }
     auditArgs.push(argument);
+  }
+  if (approvedDesignPath !== undefined &&
+      (expectedArtifactFingerprint === undefined || handoffReadPath !== undefined ||
+        reportNext || executionReceiptPath !== undefined)) {
+    throw new Error("--approved-design requires --expected-sha256 and a fresh JSON, brief or handoff audit; no HTML or benchmark receipt.");
   }
   if (reportNext && (brief || handoff || compact || gzip)) {
     throw new Error("--report-next requires a standalone HTML output view");
@@ -223,6 +233,10 @@ async function main(): Promise<void> {
     } else {
       process.stdout.write(output);
     }
+    if (snapshot.shared.gameUnderstanding?.approvedDesign !== undefined) {
+      process.stderr.write("DESIGN_NOT_EVALUATED: pinned design input still requires ChatGPT source comparison.\n");
+      process.exitCode = 2;
+    }
     if (snapshot.auditStatus === "BLOCKED") {
       process.stderr.write("AUDIT_INCOMPLETE: pinned handoff snapshot remains BLOCKED; no audit was rerun.\n");
       process.exitCode = 2;
@@ -233,11 +247,14 @@ async function main(): Promise<void> {
   const { positionals, target, telemetryPath, arenaRegionContractsPath } =
     parseCliTargetOptions(auditArgs);
   const [input] = positionals;
+  if (approvedDesignPath !== undefined && positionals.length !== 1) {
+    throw new Error("--approved-design requires exactly one selected map input.");
+  }
   if (executionReceiptPath !== undefined && positionals.length !== 1) {
     throw new Error("Execution receipt requires exactly one selected map input.");
   }
   if (!input) {
-    throw new Error("Usage: npm run audit -- <selected.mcworld> [--expected-source-sha <Local HEAD>] [--brief|--handoff|--report-next] [--compact] [--gzip] [--timings] [--handoff-offset N] [--handoff-batch-offset N] [--handoff-save <scratch.json>] [--responses model.json] [--execution-receipt <new-scratch.json> --execution-output <new-canonical-json>] [target options]; offline: --handoff --handoff-read <scratch.json> --handoff-snapshot-sha256 <digest> --expected-sha256 <map> --expected-source-sha <HEAD>");
+    throw new Error("Usage: npm run audit -- <selected.mcworld> [--expected-source-sha <Local HEAD>] [--approved-design <approval.json> --expected-sha256 <map>] [--brief|--handoff|--report-next] [--compact] [--gzip] [--timings] [--handoff-offset N] [--handoff-batch-offset N] [--handoff-save <scratch.json>] [--responses model.json] [--execution-receipt <new-scratch.json> --execution-output <new-canonical-json>] [target options]; offline: --handoff --handoff-read <scratch.json> --handoff-snapshot-sha256 <digest> --expected-sha256 <map> --expected-source-sha <HEAD>");
   }
   if (telemetryPath !== undefined || arenaRegionContractsPath !== undefined) {
     throw new Error(
@@ -304,12 +321,16 @@ async function main(): Promise<void> {
   const modelTaskReferenceRange = handoffSavePath !== undefined ||
     responsesPath !== undefined || timings || probeFiles !== undefined
     ? undefined : { offset: handoff ? handoffOffset : 0, limit: handoff ? 12 : 0 };
+  const approvedDesign = approvedDesignPath === undefined ? undefined :
+    JSON.parse(await readFile(resolve(approvedDesignPath), "utf8")) as
+      NonNullable<SelectedMapAuditInput["approvedDesign"]>;
   const auditStartedAt = performance.now();
   const audit = await runSelectedMapAudit({
     artifactPath: resolve(input),
     ...(expectedArtifactFingerprint === undefined
       ? {}
       : { expectedArtifactFingerprint }),
+    ...(approvedDesign === undefined ? {} : { approvedDesign }),
     target: selectMapAuditRuntimeTarget(target),
     knowledgeCatalog: knowledge,
     developerPractice,
@@ -472,6 +493,10 @@ async function main(): Promise<void> {
     await pipeline(Readable.from([output]), createGzip(), process.stdout);
   } else {
     process.stdout.write(output);
+  }
+  if (resolvedAudit.mapAuditReport.approvedDesign !== undefined) {
+    console.error("DESIGN_NOT_EVALUATED: bound design rules require ChatGPT source comparison; canonical engine status is unchanged.");
+    process.exitCode = 2;
   }
   if (resolvedAudit.mapAuditReport.control.status === "BLOCKED") {
     // The report was already written to stdout. Exit 2 means a complete,

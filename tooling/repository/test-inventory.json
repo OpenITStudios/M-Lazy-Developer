@@ -2887,10 +2887,10 @@
         "owner": "engine/packages/game-design-spec",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "a50782ca55a52eebdd2bae43672e5963a9654da0"
+        "sourceBlobSha": "c6e3518a561f5bc42b8f49978b6500463ba6d8f1"
       },
       "recommendation": "keep",
-      "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
+      "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.\nApproved design identity/rule scope binding regression authored; NOT EXECUTED.",
       "functionalArea": "gameplay-interpretation",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",
@@ -6555,10 +6555,10 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "high",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "9ebf99d66553d437783006662dfb55d4f7d83482"
+        "sourceBlobSha": "6d267506ebdb43413bc72b76a3f8d61e4392e3f5"
       },
       "recommendation": "keep",
-      "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
+      "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.\nApproved design identity/rule scope binding regression authored; NOT EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",

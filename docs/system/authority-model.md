@@ -59,12 +59,26 @@ another map, an actual-behavior source, a new workflow, or repair permission.
   the report's map/design identity. No extra report schema or persisted
   authority registry is required.
 
-**Programmatic boundary:** the current `runSelectedMapAudit()` and
-`GameplayContract.evidenceScope = "selected-artifact-only"` still admit
-selected-artifact evidence only. Until the engine's input, evidence,
-revision, contract, diagnostic and report consumers are integrated,
-the external approved-design comparison is a clearly labelled direct
-ChatGPT source-review result within TEST MAP. Never relabel a design
+**Programmatic boundary:** `runSelectedMapAudit()` accepts optional
+`approvedDesign` through the existing Game Design Spec package. ChatGPT
+may pass a scratch approval JSON with `designJson` (the exact UTF-8
+serialized GameDesignSpec) and `approval` containing `confirmed: true`,
+`mapFingerprint`, `designFingerprint` (both lowercase SHA-256) and
+explicit `ruleIds`, only after actual chat confirmation of those bytes
+and rule scopes. This operator attestation is not external authentication.
+The CLI accepts `--approved-design <approval.json> --expected-sha256 <map>`.
+The engine validates this identity before inspection, rechecks inspected map
+identity, binds the audit revision, and exposes the selected intent rules and
+JSON pointers in report/handoff as `approvedDesign.coverage: NOT_EVALUATED`.
+The original source document identity and approved conversion (if any)
+must still be checked in chat; the JSON hash alone cannot prove PRD fidelity.
+Mechanics prose, invariants and behaviorConstraints are not automatically
+evaluated by this intake. The optional HTML and benchmark-receipt CLI modes
+reject this input until their comparison consumers are ready; JSON, brief
+and handoff emit an incomplete-design notice/exit 2 without rewriting engine
+status. `GameplayContract.evidenceScope = "selected-artifact-only"` and
+canonical findings remain unchanged. The external approved-design comparison
+is still a clearly labelled direct ChatGPT source-review result within TEST MAP. Never relabel a design
 document as selected-artifact evidence, inject it into runtime target
 configuration or model responses, manufacture a canonical issue/receipt,
 or change canonical admission. If the engine runs, preserve its output

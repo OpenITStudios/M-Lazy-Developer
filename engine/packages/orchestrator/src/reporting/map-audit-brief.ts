@@ -616,7 +616,11 @@ function formatOperationalOutcomeSnapshot(report: MapAuditOutputV2): string[] {
   const out = [
     "## Ringkasan Operasional",
     "**Status audit:** " + report.control.status +
-      ". Ini keputusan kelengkapan audit/bukti, bukan klaim Minecraft telah dijalankan.",
+      ". Ini keputusan kelengkapan audit/bukti engine, bukan klaim Minecraft telah dijalankan.",
+    ...(report.approvedDesign === undefined ? [] : [
+      "**Cakupan PRD:** " + report.approvedDesign.rules.length +
+        " aturan terikat, NOT_EVALUATED; status engine tidak mencakup aturan tersebut.",
+    ]),
     "**Temuan:** " + proven.length + " PROVEN; " +
       pending.length + " NEED_VALIDATION (belum terbukti).",
     "**Bukti yang belum selesai:** " + obligations.length +
@@ -747,7 +751,7 @@ export function formatSelectedMapAuditFinalReport(input: {
   const obligations = report.auditObligations ?? [];
   const allFindings = [...bugs, ...mismatches];
   const classifiedIds = new Set(allFindings.map(item => item.id));
-  const hasOpenEvidence = pending.length > 0 ||
+  const hasOpenEvidence = report.approvedDesign !== undefined || pending.length > 0 ||
     obligations.length > 0 ||
     (report.validationTests?.length ?? 0) > 0 ||
     (report.unresolved?.total ?? 0) > 0 ||
@@ -787,6 +791,11 @@ export function formatSelectedMapAuditFinalReport(input: {
       "):** " + concise(report.gameDesign?.loseCondition),
     "",
   );
+  if (report.approvedDesign !== undefined) {
+    out.push("**PRD terikat (belum diperiksa oleh engine):** " +
+      concise(report.approvedDesign.designId) + " — " +
+      report.approvedDesign.rules.length + " aturan; lakukan perbandingan source di ChatGPT.", "");
+  }
   const technical: string[] = [];
   // Derived QA IDs remain pending until requirement-specific PROVE evidence.
   const qa = report.qaCoverage;
@@ -1410,6 +1419,10 @@ export function formatSelectedMapAuditBrief(input: {
     "**Next action:** " + report.control.allowedNextAction,
     "",
     "## Game Understanding",
+    ...(report.approvedDesign === undefined ? [] : [
+      "**Approved design:** " + concise(report.approvedDesign.designId) +
+        " — " + report.approvedDesign.rules.length + " rules NOT_EVALUATED by engine.",
+    ]),
     "**Objective (" + report.gameDesign.objectiveGrounding + "):** " +
       concise(report.gameDesign.objective),
     "**Win (" + report.gameDesign.winConditionGrounding + "):** " +

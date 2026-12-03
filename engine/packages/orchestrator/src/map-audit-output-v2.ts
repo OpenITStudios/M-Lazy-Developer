@@ -1,3 +1,4 @@
+import type { BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
 import { operatorMapTestStageFor, type OperatorMapTestStage } from "./map-audit-admission.js";
 import { CANONICAL_PLAYER_FLOW_STAGES } from "../../diagnostic-reasoning/src/gameplay-audit-scenario-preset.js";
 import type {
@@ -263,6 +264,8 @@ export interface MapAuditOutputV2 {
   readonly mapVersion: string;
   readonly control: MapAuditOutputControl;
   readonly userIntent?: AuditUserIntentEnvelope;
+  /** Bound expected-behavior input, not evaluated by canonical proof gates. */
+  readonly approvedDesign?: BoundApprovedGameDesign;
   readonly mapClassification?: {
     readonly use: "audit-routing-only";
     readonly classification:
@@ -996,6 +999,8 @@ export function projectMapAuditOutputV2(input: {
     readonly AuditValidationTestGroup[];
   readonly honesty: AuditHonestyAssessment;
   readonly userIntent?: AuditUserIntentEnvelope;
+  /** Bound expected-behavior input, not evaluated by canonical proof gates. */
+  readonly approvedDesign?: BoundApprovedGameDesign;
   readonly control: MapAuditOutputControl;
   readonly fullMapReplica?: FullMapReplicaReceipt;
   readonly gameplayStructure?: GameplayArchitectureNavigation["gameplayStructure"];
@@ -1004,6 +1009,10 @@ export function projectMapAuditOutputV2(input: {
   if (input.auditRevision !== undefined &&
       !/^[a-f0-9]{64}$/.test(input.auditRevision)) {
     throw new Error("Invalid selected-map audit revision; expected SHA-256.");
+  }
+  if (input.approvedDesign !== undefined &&
+      input.approvedDesign.mapFingerprint !== input.identity.artifactFingerprint) {
+    throw new Error("Approved Game Design does not match report map identity.");
   }
   const model =
     input.inspection.gameplayIntent.model;
@@ -1268,6 +1277,7 @@ export function projectMapAuditOutputV2(input: {
     ...(input.userIntent === undefined
       ? {}
       : { userIntent: input.userIntent }),
+    ...(input.approvedDesign === undefined ? {} : { approvedDesign: input.approvedDesign }),
     mapVersion:
       input.identity.releaseVersion ??
       "UNRESOLVED",

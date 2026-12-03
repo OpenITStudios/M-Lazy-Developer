@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
 import type {
   SelectedMapAuditAdmission,
 } from "./map-audit-admission.js";
@@ -38,6 +39,7 @@ export function deriveSelectedMapAuditRevision(input: {
   readonly defectResolution: GameplayDefectResolutionGate;
   /** Current operator intent is task/response scope, not gameplay proof. */
   readonly userIntent?: AuditUserIntentEnvelope;
+  readonly approvedDesign?: BoundApprovedGameDesign;
 }): string {
   const basis = {
     schemaVersion: 1,
@@ -47,6 +49,7 @@ export function deriveSelectedMapAuditRevision(input: {
     // the prior question must not be admitted solely because graph IDs and
     // artifact SHA stayed unchanged. User input is guidance, never evidence.
     userIntent: input.userIntent ?? null,
+    ...(input.approvedDesign === undefined ? {} : { approvedDesign: input.approvedDesign }),
     admission: {
       status: input.admission.status,
       firstBlockingStage:

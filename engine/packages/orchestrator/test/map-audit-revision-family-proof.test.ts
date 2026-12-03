@@ -127,6 +127,31 @@ describe("selected-map audit revision freshness", () => {
     }));
   });
 
+  it("binds independently approved design identity without altering legacy revision inputs", () => {
+    const core: any = {
+      identity: { artifactId: "map", artifactFingerprint: "a".repeat(64) },
+      admission: { status: "BLOCKED", issues: [] },
+      procedure: { status: "PARTIAL", checkpoints: [], blockingCheckpointIds: [] },
+      graph: { scenarios: [], components: [], causalLinks: [],
+        knowledgeRequirements: [], knowledgeReceipts: [] },
+      defectResolution: { status: "BLOCKED", resolutions: [] },
+    };
+    const approvedDesign = {
+      mapFingerprint: "a".repeat(64), designFingerprint: "b".repeat(64),
+      designId: "design", sourceReference: "design.json",
+      rules: [{ locator: "/intentRules/0", rule: {
+        id: "entry", statement: "Entry is required.", outcome: "required" as const,
+      } }],
+      coverage: "NOT_EVALUATED" as const,
+    };
+    const bound = deriveSelectedMapAuditRevision({ ...core, approvedDesign });
+    expect(bound).not.toBe(deriveSelectedMapAuditRevision(core));
+    expect(bound).not.toBe(deriveSelectedMapAuditRevision({
+      ...core, approvedDesign: { ...approvedDesign, designFingerprint: "c".repeat(64) },
+    }));
+    expect(bound).toBe(deriveSelectedMapAuditRevision({ ...core, approvedDesign }));
+  });
+
   it("invalidates unchanged-ID checkpoint task text and Defect Resolution routing", () => {
     const base: any = {
       identity: { artifactId: "art_same", artifactFingerprint: "sha256:same" },

@@ -1,4 +1,5 @@
 import { performance } from "node:perf_hooks";
+import { bindApprovedGameDesign, type ApprovedGameDesignInput, type BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
 import {
   admitReviewedUnknownSourceRelations,
   type GameplayIntentModel,
@@ -195,6 +196,8 @@ export interface SelectedMapAuditInput {
    * the actual bytes; GitHub project context never overrides the selection.
    */
   readonly expectedArtifactFingerprint?: string;
+  /** Independent expected behavior, separate from implementation evidence. */
+  readonly approvedDesign?: ApprovedGameDesignInput;
   /**
    * Runtime/platform identity only. Map-specific behavior contracts, arena
    * layouts, state authority, and expected-behavior policy cannot enter the
@@ -242,6 +245,7 @@ export interface SelectedMapAuditRun {
   readonly auditRevision: string;
   /** Derived navigation only; inspection and scenario graph retain authority. */
   readonly gameplayArchitecture: GameplayArchitectureNavigation;
+  readonly approvedDesign?: BoundApprovedGameDesign;
   readonly userIntent?: AuditUserIntentEnvelope;
   readonly demandReconciliation: AuditDemandReconciliation;
   /** Initial-run wall-clock observations only: NOT a new source/proof owner.
@@ -759,6 +763,7 @@ function assembleSelectedMapAuditRun(
   developerPractice?: DeveloperPracticeReferenceData,
   initialRunStartedAt?: number,
   modelTaskReferenceRange?: AuditModelTaskReferenceRange,
+  approvedDesign?: BoundApprovedGameDesign,
 ): SelectedMapAuditRun {
   const elapsedSinceInitialStart = (): number | undefined =>
     initialRunStartedAt === undefined ? undefined :
@@ -766,6 +771,9 @@ function assembleSelectedMapAuditRun(
   const inspectionReadyElapsedMs = elapsedSinceInitialStart();
   const identity =
     deriveSelectedMapAuditIdentity(inspection);
+  if (approvedDesign !== undefined && approvedDesign.mapFingerprint !== identity.artifactFingerprint) {
+    throw new Error("Approved Game Design does not bind the inspected map.");
+  }
   const procedure =
     inspection.mandatoryAuditProcedure;
   const hidden =
@@ -782,6 +790,7 @@ function assembleSelectedMapAuditRun(
     graph: scenario.graph,
     defectResolution: scenario.defectResolution,
     ...(userIntent === undefined ? {} : { userIntent }),
+    ...(approvedDesign === undefined ? {} : { approvedDesign }),
   });
   // One derived navigation for the run and the operator-facing audit output.
   // No second mechanic extractor or persisted game model.
@@ -1049,6 +1058,7 @@ function assembleSelectedMapAuditRun(
   const mapAuditReport =
     projectMapAuditOutputV2({
       auditRevision,
+      ...(approvedDesign === undefined ? {} : { approvedDesign }),
       gameplayStructure: gameplayArchitecture.gameplayStructure,
       inspection,
       identity,
@@ -1129,6 +1139,7 @@ function assembleSelectedMapAuditRun(
     identity,
     auditRevision,
     gameplayArchitecture,
+    ...(approvedDesign === undefined ? {} : { approvedDesign }),
     ...(userIntent === undefined
       ? {}
       : { userIntent }),
@@ -1151,6 +1162,9 @@ export async function runSelectedMapAudit(
   input: SelectedMapAuditInput,
 ): Promise<SelectedMapAuditRun> {
   const initialRunStartedAt = performance.now();
+  // Reject an unbound independent input before expensive map inspection.
+  const approvedDesign = input.approvedDesign === undefined ? undefined :
+    bindApprovedGameDesign(input.approvedDesign, input.expectedArtifactFingerprint ?? "");
   let userIntent: AuditUserIntentEnvelope | undefined;
 
   if (input.userIntent !== undefined) {
@@ -1221,6 +1235,7 @@ export async function runSelectedMapAudit(
     input.developerPractice,
     initialRunStartedAt,
     input.modelTaskReferenceRange,
+    approvedDesign,
   );
 }
 
@@ -1311,6 +1326,9 @@ function rebuildSelectedMapAudit(
     runtimeProbeTranscript,
     knowledgeCatalog,
     developerPractice,
+    undefined,
+    undefined,
+    audit.approvedDesign,
   );
   const previousReasoning = Object.fromEntries([
     ...audit.mapAuditReport.bugs,

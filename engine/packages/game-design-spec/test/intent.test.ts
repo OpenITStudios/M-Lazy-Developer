@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import {
   intentAuthorityStrength,
+  bindApprovedGameDesign,
   resolveGameDesignIntentRules,
   validateGameDesignSpec,
   migrateLegacyMapClassification,
@@ -34,6 +36,45 @@ const design: GameDesignSpec = {
   }],
   invariants: [],
 };
+
+describe("Approved Game Design binding", () => {
+  const map = "a".repeat(64);
+  const inputFor = (value: GameDesignSpec) => {
+    const designJson = JSON.stringify(value);
+    return { designJson, approval: {
+      confirmed: true as const, mapFingerprint: map,
+      designFingerprint: createHash("sha256").update(designJson).digest("hex"),
+      ruleIds: ["friendly-fire"],
+    } };
+  };
+  it("binds exact approved rule scope without claiming evaluation", () => {
+    const input = inputFor(design);
+    const bound = bindApprovedGameDesign(input, map);
+    expect(bound).toMatchObject({
+      mapFingerprint: map, designFingerprint: input.approval.designFingerprint,
+      designId: design.id, coverage: "NOT_EVALUATED",
+      rules: [{ locator: "/intentRules/0", rule: design.intentRules![0] }],
+    });
+    expect(() => bindApprovedGameDesign(input, "b".repeat(64))).toThrow(/matching map/);
+    expect(() => bindApprovedGameDesign({
+      ...input, designJson: input.designJson + " ",
+    }, map)).toThrow(/matching map/);
+    expect(() => bindApprovedGameDesign({
+      ...input, approval: { ...input.approval, ruleIds: ["unknown"] },
+    }, map)).toThrow(/rule IDs/);
+    expect(() => bindApprovedGameDesign({
+      ...input, approval: { ...input.approval, ruleIds: ["friendly-fire", "friendly-fire"] },
+    }, map)).toThrow(/explicit rule approval/);
+    expect(() => bindApprovedGameDesign(inputFor({
+      ...design, intentRules: [{ ...design.intentRules![0], outcome: ["forbidden"] }],
+    } as unknown as GameDesignSpec), map)).toThrow(/rule scope/);
+    expect(() => bindApprovedGameDesign(inputFor({ ...design, status: "draft" }), map))
+      .toThrow(/independently authored/);
+    expect(() => bindApprovedGameDesign(inputFor({
+      ...design, source: { ...design.source, kind: "approved-reconstruction" },
+    }), map)).toThrow(/independently authored/);
+  });
+});
 
 describe("Game Design intent resolution", () => {
   it("resolves scoped approved intent with authoritative strength", () => {

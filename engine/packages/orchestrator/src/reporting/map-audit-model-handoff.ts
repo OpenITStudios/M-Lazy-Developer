@@ -33,6 +33,7 @@ export interface SelectedMapAuditModelHandoff {
   readonly allowedNextAction: SelectedMapAuditRun["allowedNextAction"];
   readonly gameUnderstanding: {
     readonly gameDesign: MapAuditOutputV2["gameDesign"];
+    readonly approvedDesign?: NonNullable<MapAuditOutputV2["approvedDesign"]>;
     readonly gameplayFlowBasis: MapAuditOutputV2["gameplayFlowBasis"];
     readonly features: readonly {
       readonly id: string;
@@ -1607,6 +1608,8 @@ function projectSelectedMapAuditModelHandoffInternal(
     allowedNextAction: audit.allowedNextAction,
     gameUnderstanding: {
       gameDesign: audit.mapAuditReport.gameDesign,
+      ...(audit.mapAuditReport.approvedDesign === undefined ? {} :
+        { approvedDesign: audit.mapAuditReport.approvedDesign }),
       gameplayFlowBasis: audit.mapAuditReport.gameplayFlowBasis,
       features: features.slice(0, 16).map((feature) => ({
         id: feature.id,
