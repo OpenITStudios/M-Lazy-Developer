@@ -100,6 +100,10 @@ runtime Minecraft test speed or when the engine initially finds a defect.
 Real time-to-first-actionable-finding improvement requires a measured run on
 the exact selected source, not source assertions alone.
 
+## Advisory context on demand
+
+Keep the complete canonical task list and evidence ledger; enrich only the requested direct handoff page with Knowledge and developer/Probe references. JSON, final brief and HTML do not require this advisory task enrichment. Snapshot export, responses and timing/benchmark measurements retain the full context. The internal scoped range is a presentation cost boundary, not proof or a new audit mode.
+
 ## Evidence-bound audit cost contrast
 
 A selected-map CLI invocation can emit `AUDIT_TIMINGS` on stderr with

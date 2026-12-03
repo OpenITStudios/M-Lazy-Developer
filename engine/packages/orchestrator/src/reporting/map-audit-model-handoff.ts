@@ -695,6 +695,9 @@ export interface SelectedMapAuditHandoffSnapshot {
 export function projectSelectedMapAuditHandoffSnapshot(
   audit: SelectedMapAuditRun,
 ): SelectedMapAuditHandoffSnapshot {
+  if (audit.modelTaskReferenceRange !== undefined) {
+    throw new Error("Full handoff snapshot requires unscoped model task reference context.");
+  }
   // Snapshot and first-page projection share one canonical read-only
   // investigation plan. Replanning identical task/obligation inputs does
   // not add any source evidence or audit proof.
@@ -775,6 +778,12 @@ function projectSelectedMapAuditModelHandoffInternal(
   }
   if (!Number.isSafeInteger(investigationBatchOffset) || investigationBatchOffset < 0) {
     throw new Error("Investigation batch offset must be a nonnegative integer.");
+  }
+  const range = audit.modelTaskReferenceRange;
+  const pageEnd = Math.min(audit.modelTaskPackets.length, offset + limit);
+  if (range !== undefined && pageEnd > offset &&
+      (offset < range.offset || pageEnd - range.offset > range.limit)) {
+    throw new Error("Requested handoff page is outside the prepared reference context.");
   }
   const allInvestigationBatches = preparedInvestigationBatches ??
     planAuditModelInvestigationBatches({

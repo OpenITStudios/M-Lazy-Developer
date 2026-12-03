@@ -313,6 +313,12 @@ async function main(): Promise<void> {
   const developerPractice = JSON.parse(await readFile(
     resolve("experiments/developer-practice-signals.json"), "utf8",
   )) as NonNullable<SelectedMapAuditInput["developerPractice"]>;
+  // Reports do not consume advisory task references. A direct handoff needs
+  // only the requested page; snapshots, responses and comparable timing /
+  // benchmark receipts continue to use the complete task context.
+  const modelTaskReferenceRange = handoffSavePath !== undefined ||
+    responsesPath !== undefined || timings || probeFiles !== undefined
+    ? undefined : { offset: handoff ? handoffOffset : 0, limit: handoff ? 12 : 0 };
   const auditStartedAt = performance.now();
   const audit = await runSelectedMapAudit({
     artifactPath: resolve(input),
@@ -322,6 +328,7 @@ async function main(): Promise<void> {
     target: runtimeTarget(target),
     knowledgeCatalog: knowledge,
     developerPractice,
+    ...(modelTaskReferenceRange === undefined ? {} : { modelTaskReferenceRange }),
     telemetry: [],
   });
   const auditCallElapsedMs = Math.max(0, performance.now() - auditStartedAt);

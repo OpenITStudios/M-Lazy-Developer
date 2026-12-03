@@ -2289,6 +2289,12 @@ export function planAuditIssueFirstFocus(input: {
   };
 }
 
+/** Advisory reference retrieval only; task identity, evidence and order are unchanged. */
+export interface AuditModelTaskReferenceRange {
+  readonly offset: number;
+  readonly limit: number;
+}
+
 export function deriveAuditModelTaskPackets(input: {
   readonly admission: SelectedMapAuditAdmission;
   readonly procedure: MandatoryAuditProcedureReceipt;
@@ -2313,39 +2319,15 @@ export function deriveAuditModelTaskPackets(input: {
   readonly selectedPacks?: readonly InspectedPack[];
   /** Only edition identity may be checked here; API/version remain unverified. */
   readonly knowledgeEdition?: KnowledgeEdition;
+  /** Omitted = full reference context. A zero limit skips advisory retrieval. */
+  readonly referenceRange?: AuditModelTaskReferenceRange;
 }): readonly AuditModelTaskPacket[] {
-  const lookupIndex = buildAuditModelIntentLookup(input.intent);
-  const preparedKnowledge = input.knowledgeCatalog === undefined ? undefined
-    : prepareAuditTaskKnowledgeIndex(input.knowledgeCatalog, input.knowledgeEdition);
-  const selectDeveloperReference = input.developerPractice !== undefined &&
-    input.semanticIr !== undefined && input.intent.artifactId
-      ? prepareDeveloperPracticeReferenceSelector(
-          input.semanticIr, input.intent.artifactId,
-        ) : undefined;
-  // Source/pack inputs are immutable during this audit projection. Index
-  // authored node POSITIONS once (not Map's last-writer node): duplicate
-  // selected IDs must retain the original source-array order and all kinds.
-  // Neither these routing indexes nor vendor references create map proof.
-  const sourceNodePositionsById = new Map<string, number[]>();
-  if (selectDeveloperReference !== undefined) {
-    input.intent.nodes.forEach((node, index) => {
-      const positions = sourceNodePositionsById.get(node.id);
-      if (positions) positions.push(index);
-      else sourceNodePositionsById.set(node.id, [index]);
-    });
+  const range = input.referenceRange;
+  if (range !== undefined && (!Number.isSafeInteger(range.offset) || range.offset < 0 ||
+      !Number.isSafeInteger(range.limit) || range.limit < 0)) {
+    throw new Error("Model task reference range requires nonnegative safe integers.");
   }
-  const manifestWitnesses = selectDeveloperReference === undefined ? [] :
-    (input.selectedPacks ?? [])
-      .filter(pack => pack.manifestSource !== undefined)
-      .map(pack => ({
-        packRoot: pack.root,
-        source: pack.manifestSource!,
-        ...(pack.minEngineVersion === undefined ? {} :
-          { minEngineVersion: pack.minEngineVersion }),
-        scriptModules: pack.scriptModules,
-        ...(pack.worldAttachment === undefined ? {} :
-          { worldAttachment: pack.worldAttachment }),
-      }));
+  const lookupIndex = buildAuditModelIntentLookup(input.intent);
   const userPressure =
     deriveAuditUserIntentSearchPressure(
       input.userIntent,
@@ -2614,7 +2596,46 @@ export function deriveAuditModelTaskPackets(input: {
     SELECTED_MAP_AUDIT_STAGE_ORDER.indexOf(a.stage) -
       SELECTED_MAP_AUDIT_STAGE_ORDER.indexOf(b.stage)
   );
-  return orderedPackets.map((packet) => {
+  // All canonical tasks exist before any optional reference retrieval. A
+  // page needs only its own Knowledge/Skills context; no other task is lost.
+  const hasReferenceTasks = orderedPackets.length > 0 &&
+    (range === undefined || (range.limit > 0 && range.offset < orderedPackets.length));
+  const preparedKnowledge = !hasReferenceTasks || input.knowledgeCatalog === undefined ? undefined
+    : prepareAuditTaskKnowledgeIndex(input.knowledgeCatalog, input.knowledgeEdition);
+  const selectDeveloperReference = hasReferenceTasks && input.developerPractice !== undefined &&
+    input.semanticIr !== undefined && input.intent.artifactId
+      ? prepareDeveloperPracticeReferenceSelector(
+          input.semanticIr, input.intent.artifactId,
+        ) : undefined;
+  // Source/pack inputs are immutable during this audit projection. Index
+  // authored node POSITIONS once (not Map's last-writer node): duplicate
+  // selected IDs must retain the original source-array order and all kinds.
+  // Neither these routing indexes nor vendor references create map proof.
+  const sourceNodePositionsById = new Map<string, number[]>();
+  if (selectDeveloperReference !== undefined) {
+    input.intent.nodes.forEach((node, index) => {
+      const positions = sourceNodePositionsById.get(node.id);
+      if (positions) positions.push(index);
+      else sourceNodePositionsById.set(node.id, [index]);
+    });
+  }
+  const manifestWitnesses = selectDeveloperReference === undefined ? [] :
+    (input.selectedPacks ?? [])
+      .filter(pack => pack.manifestSource !== undefined)
+      .map(pack => ({
+        packRoot: pack.root,
+        source: pack.manifestSource!,
+        ...(pack.minEngineVersion === undefined ? {} :
+          { minEngineVersion: pack.minEngineVersion }),
+        scriptModules: pack.scriptModules,
+        ...(pack.worldAttachment === undefined ? {} :
+          { worldAttachment: pack.worldAttachment }),
+      }));
+  return orderedPackets.map((packet, index) => {
+    const base = userSearchContext === undefined ? packet : { ...packet, userSearchContext };
+    if (range !== undefined && (index < range.offset || index - range.offset >= range.limit)) {
+      return base;
+    }
     const knowledgeLookup = deriveAuditModelKnowledgeLookup(
       input.intent,
       packet.decisionNeeded,
@@ -2694,10 +2715,7 @@ export function deriveAuditModelTaskPackets(input: {
       }
     }
     return {
-      ...packet,
-      ...(userSearchContext === undefined
-        ? {}
-        : { userSearchContext }),
+      ...base,
       ...(knowledgeLookup === undefined ? {} : { knowledgeLookup }),
       ...(retrievedKnowledge === undefined ? {} : { retrievedKnowledge }),
       ...(reference?.items.length ? { developerPractice: reference } : {}),

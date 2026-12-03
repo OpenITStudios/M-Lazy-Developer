@@ -439,7 +439,7 @@ Only one selected artifact/version is authoritative.
 
 Model exchange is a projection of the existing `runSelectedMapAudit()` output, not a new audit, state owner, proof gate, or report schema.
 
-`--handoff` emits the exact `artifactId`, `artifactFingerprint`, `auditRevision`, current-artifact game-understanding evidence and `modelTaskPackets` with `resolutionEligible` flags; `--handoff-offset N` pages this view.
+`--handoff` emits the exact `artifactId`, `artifactFingerprint`, `auditRevision`, current-artifact game-understanding evidence and `modelTaskPackets` with `resolutionEligible` flags; `--handoff-offset N` pages this view. Direct CLI handoff retrieves advisory Knowledge/Skills references only for the requested 12 task rows. Ordinary JSON, `--brief` and HTML views skip this advisory retrieval because they use canonical findings/obligations instead. Task IDs, ordering, evidence, proof gates and navigation remain complete. Full snapshot export, response application and timing/benchmark receipts retain the complete reference context; omitted off-page references are not a no-match verdict.
 
 ### Read-only handoff snapshot for multi-page investigations
 

@@ -1145,6 +1145,14 @@ describe("PROVE model evidence handoff", () => {
       .toEqual(["getDynamicProperty"]);
     expect(scoped?.developerPractice?.items[0]?.matchingSourceLocators)
       .toEqual([methodSourcePath + ":11:2"]);
+    const complete = deriveAuditModelTaskPackets({ ...input, developerPractice, semanticIr });
+    const offset = complete.findIndex(task => task.id === scoped?.id);
+    const page = deriveAuditModelTaskPackets({ ...input, developerPractice, semanticIr,
+      referenceRange: { offset, limit: 1 } });
+    expect(page[offset]).toEqual(scoped);
+    expect(page.map(task => task.id)).toEqual(complete.map(task => task.id));
+    expect(page.filter((_, index) => index !== offset).every(task =>
+      task.developerPractice === undefined)).toBe(true);
 
     // Some exact selected-source causal tasks have no classified Gameplay
     // Intent node yet. They may receive a REFERENCE from their own evidence
@@ -1481,6 +1489,21 @@ describe("one-batch Knowledge query reuse", () => {
       .toEqual(["knowledge:arena-inventory"]);
     expect(first?.retrievedKnowledge?.references[0]?.authority)
       .toBe("RETRIEVED_REFERENCE_NOT_BUG_PROOF");
+
+    // The visible page must equal the complete canonical packet while the
+    // unrequested page keeps its identity, evidence and all proof fields.
+    const page = deriveAuditModelTaskPackets({ ...input, referenceRange: { offset: 1, limit: 1 } });
+    const noReferences = deriveAuditModelTaskPackets({ ...input, referenceRange: { offset: 0, limit: 0 } });
+    const withoutReferences = ({ knowledgeLookup, retrievedKnowledge, developerPractice, ...task }:
+      NonNullable<typeof first>) => task;
+    expect(page).toHaveLength(2);
+    expect(page[1]).toEqual(second);
+    expect(page[0]).toEqual(withoutReferences(first!));
+    expect(noReferences).toEqual([withoutReferences(first!), withoutReferences(second!)]);
+    expect(deriveAuditModelTaskPackets({ ...input, referenceRange: { offset: 2, limit: 12 } }))
+      .toEqual(noReferences);
+    expect(() => deriveAuditModelTaskPackets({ ...input, referenceRange: { offset: -1, limit: 1 } }))
+      .toThrow("Model task reference range");
 
     const next = deriveAuditModelTaskPackets({ ...input,
       knowledgeCatalog: { ...catalog, facts: [

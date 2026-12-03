@@ -76,6 +76,7 @@ import {
   type AuditModelSourceInterpretationProposal,
   type AuditModelSourceComparison,
   type AuditModelTaskPacket,
+  type AuditModelTaskReferenceRange,
 } from "./map-audit-model-task.js";
 import {
   deriveSelectedMapAuditIdentity,
@@ -186,6 +187,9 @@ export interface SelectedMapAuditInput {
   readonly knowledgeCatalog?: KnowledgeCatalog;
   /** Approved external developer patterns; reference-only model guidance. */
   readonly developerPractice?: DeveloperPracticeReferenceData;
+  /** Optional advisory-only reference range for a bounded output consumer.
+   * Omit for full task context, snapshots, technical briefs or measurement. */
+  readonly modelTaskReferenceRange?: AuditModelTaskReferenceRange;
   readonly telemetry?: readonly TelemetryEvent[] | TelemetryBatch;
   readonly runtimeProbeTranscript?: RuntimeProbeTranscript;
   /**
@@ -280,6 +284,8 @@ export interface SelectedMapAuditRun {
    * not a second blocking workflow.
    */
   readonly modelTaskPackets: readonly AuditModelTaskPacket[];
+  /** Present only for scoped advisory retrieval; not an audit/proof status. */
+  readonly modelTaskReferenceRange?: AuditModelTaskReferenceRange;
   readonly mapAuditReport: MapAuditOutputV2;
   readonly issueLanes: {
     readonly BUG: readonly AuditIssueProjection[];
@@ -735,6 +741,7 @@ function assembleSelectedMapAuditRun(
   knowledgeCatalog?: KnowledgeCatalog,
   developerPractice?: DeveloperPracticeReferenceData,
   initialRunStartedAt?: number,
+  modelTaskReferenceRange?: AuditModelTaskReferenceRange,
 ): SelectedMapAuditRun {
   const elapsedSinceInitialStart = (): number | undefined =>
     initialRunStartedAt === undefined ? undefined :
@@ -964,6 +971,7 @@ function assembleSelectedMapAuditRun(
       selectedPacks: inspection.packs,
     }),
     ...(knowledgeEdition === undefined ? {} : { knowledgeEdition }),
+    ...(modelTaskReferenceRange === undefined ? {} : { referenceRange: modelTaskReferenceRange }),
   });
   const modelTaskGenerationElapsedMs = Math.max(0, performance.now() - modelTasksStartedAt);
   // resolveSelectedMapAudit reuses the same immutable artifact but may have
@@ -1112,6 +1120,7 @@ function assembleSelectedMapAuditRun(
     admission,
     stageOrder: SELECTED_MAP_AUDIT_STAGE_ORDER,
     modelTaskPackets,
+    ...(modelTaskReferenceRange === undefined ? {} : { modelTaskReferenceRange: { ...modelTaskReferenceRange } }),
     mapAuditReport,
     ...control,
   };
@@ -1194,6 +1203,7 @@ export async function runSelectedMapAudit(
     input.knowledgeCatalog,
     input.developerPractice,
     initialRunStartedAt,
+    input.modelTaskReferenceRange,
   );
 }
 
