@@ -86,6 +86,8 @@ import type {
 export interface InspectionFileInventoryReuse {
   readonly artifactId: string;
   readonly sourceFingerprint: string;
+  /** Source-delivery normalization of this exact archive; not a build receipt. */
+  readonly rawSourceLayout?: true;
   files?: FileInventoryEntry[];
   /** Same source bytes as the cached parser snapshot. Absent for no
    * module calls, failed clone, or a source-index pass with parse failures.
@@ -231,6 +233,7 @@ export async function inspectDirectory(
       root, artifactId, files, {
         attachedBehaviorPackRoots,
         attachedResourcePackRoots,
+        ...(sourceInventoryReuse?.rawSourceLayout ? { rawSourceLayout: true } : {}),
       },
     );
     if (sourceInventoryReuse !== undefined &&

@@ -9,7 +9,7 @@ lifecycle: ACTIVE
 
 # Product Flow
 
-**Current operator: ChatGPT Chat.** The user provides an accessible selected `.mcworld` map (normally by Google Drive link), and ChatGPT examines source evidence using GitHub `Local` knowledge/policies. The workflow below defines an evidence-first analysis contract, not proof that repository TypeScript or Minecraft executed. Reserve `SelectedMapAuditRun` and engine-owned checkpoint/quality receipts for genuine programmatic execution.
+**Current operator: ChatGPT Chat.** The user provides an accessible selected map archive (normally by Google Drive link; same-version raw ZIP preferred, `.mcworld` fallback), and ChatGPT examines source evidence using GitHub `Local` knowledge/policies. The workflow below defines an evidence-first analysis contract, not proof that repository TypeScript or Minecraft executed. Reserve `SelectedMapAuditRun` and engine-owned checkpoint/quality receipts for genuine programmatic execution.
 
 ## Executable production map audits in ChatGPT Chat
 
@@ -25,7 +25,7 @@ The existing canonical report remains the unmodified source of truth. If its `co
 
 ## Single source of truth
 
-One exact selected `.mcworld` is the only current implementation authority. Direct ChatGPT source review may compare an explicitly approved design bound to the exact selected map and rule scope under the [Authority Model](../system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The programmatic audit remains selected-artifact-only.
+One exact selected map archive is the only current source authority. Raw delivery does not establish generated distribution equivalence. Direct ChatGPT source review may compare an explicitly approved design bound to the exact selected map and rule scope under the [Authority Model](../system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The programmatic audit remains selected-artifact-only.
 
 Historical QA, old map versions, Development/Source, changelogs, and unbound external documents may support comparison/calibration only. They never silently define current Expected Behavior.
 
@@ -578,7 +578,7 @@ automatic inference of missing Minecraft-runtime proof.
 ## One canonical programmatic audit flow
 
 ```text
-Selected .mcworld
+Selected map archive
 → runSelectedMapAudit() [required for full production audit; subject to authorized execution]
 → LOAD        [TARGET + DISCOVERY internal checkpoints]
 → UNDERSTAND  [UNDERSTAND + FORMALIZE]
@@ -708,7 +708,7 @@ irreducible Minecraft behavior
 ## Audit-only use
 
 ```text
-Selected .mcworld
+Selected map archive
 → runSelectedMapAudit()
 → resolve blocking stages / defect resolution
 → issueLanes.BUG + issueLanes.DESIGN_MISMATCH

@@ -501,6 +501,9 @@ describe("EVALUATE to PROVE to issue projection", () => {
       ],
     };
     expect(projectReadyAuditIssues(updatedGraph, proof)).toEqual([]);
+    // A proven same-target exclusion is not merely an incomplete proof
+    // criterion. Do not downgrade a rejected hypothesis into a QA issue.
+    expect(projectAllNeedValidationAuditIssues(updatedGraph, proof)).toEqual([]);
   });
 
   it("does not borrow a guard from an unrelated commit target", () => {

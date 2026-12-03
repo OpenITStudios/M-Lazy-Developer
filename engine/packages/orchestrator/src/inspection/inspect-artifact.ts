@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, cp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, cp, rm, readFile, readdir, rename } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
 import { join } from "node:path";
 import { serialize, deserialize } from "node:v8";
@@ -106,10 +106,65 @@ function assertExpectedArchiveFingerprint(
       .toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(expected) || expected !== fingerprint) {
       throw new Error(
-        "Selected .mcworld SHA-256 differs from the acquired artifact; refusing stale or substituted audit input.",
+        "Selected map archive SHA-256 differs from the acquired artifact; refusing stale or substituted audit input.",
       );
     }
   }
+}
+
+/** Source-delivery layout adapter, not a second inspection path.
+ * The extracted bytes are scratch data. Retain the original archive hash;
+ * canonical locators map world/X -> X, packs/BP/X -> behavior_packs/BP/X,
+ * packs/RP/X -> resource_packs/RP/X, stripping an optional single wrapper.
+ * No compilation, generated JavaScript, or distribution equivalence inferred.
+ */
+async function normalizeRawWorldLayout(extracted: string, normalized: string): Promise<{
+  root: string; raw: boolean;
+}> {
+  const top = await readdir(extracted, { withFileTypes: true });
+  const base = top.length === 1 && top[0]!.isDirectory()
+    ? join(extracted, top[0]!.name) : extracted;
+  const entries = base === extracted ? top : await readdir(base, { withFileTypes: true });
+  const world = entries.find(entry => entry.name === "world" && entry.isDirectory());
+  const packs = entries.find(entry => entry.name === "packs" && entry.isDirectory());
+  if (!world || !packs) return { root: extracted, raw: false };
+
+  const worldEntries = await readdir(join(base, "world"), { withFileTypes: true });
+  const packEntries = await readdir(join(base, "packs"), { withFileTypes: true });
+  if (!worldEntries.some(entry => entry.name === "level.dat" && entry.isFile()) ||
+      packEntries.length === 0 ||
+      packEntries.some(entry => !entry.isDirectory() || !["BP", "RP"].includes(entry.name))) {
+    throw new Error("Unsupported raw world layout: require world/level.dat and packs/BP or packs/RP.");
+  }
+  const destinations = new Set(worldEntries.map(entry => entry.name.toLowerCase()));
+  if (destinations.has("behavior_packs") || destinations.has("resource_packs")) {
+    throw new Error("Ambiguous raw world layout: embedded and separate packs cannot be combined.");
+  }
+  for (const pack of packEntries) {
+    const files = await readdir(join(base, "packs", pack.name), { withFileTypes: true });
+    if (!files.some(entry => entry.name === "manifest.json" && entry.isFile())) {
+      throw new Error("Raw pack manifest missing: " + pack.name);
+    }
+    destinations.add(pack.name === "BP" ? "behavior_packs" : "resource_packs");
+  }
+  const metadata = entries.filter(entry => entry.name !== "world" && entry.name !== "packs");
+  for (const entry of metadata) {
+    const key = entry.name.toLowerCase();
+    if (!entry.isFile() || destinations.has(key) ||
+        ["level.dat", "db", "world_behavior_packs.json", "world_resource_packs.json",
+         "behavior_packs", "resource_packs"].includes(key)) {
+      throw new Error("Ambiguous raw world layout: " + entry.name);
+    }
+    destinations.add(key);
+  }
+  await rename(join(base, "world"), normalized);
+  for (const pack of packEntries) {
+    const collection = join(normalized, pack.name === "BP" ? "behavior_packs" : "resource_packs");
+    await mkdir(collection);
+    await rename(join(base, "packs", pack.name), join(collection, pack.name));
+  }
+  for (const entry of metadata) await rename(join(base, entry.name), join(normalized, entry.name));
+  return { root: normalized, raw: true };
 }
 
 /** Re-evaluate the prepared immutable source on an independent working copy. */
@@ -126,7 +181,7 @@ async function inspectPreparedArtifact(
   const fingerprint = await sha256File(path);
   if (fingerprint !== prepared.fingerprint) {
     throw new Error(
-      "Selected .mcworld changed since preparation; refusing mixed-version audit.",
+      "Selected map archive changed since preparation; refusing mixed-version audit.",
     );
   }
   assertExpectedArchiveFingerprint(fingerprint, expectedArtifactFingerprint);
@@ -1053,7 +1108,7 @@ async function inspectPreparedArtifact(
     // A Drive-synced replacement must start a new audit, not reuse this result.
     if (await sha256File(path) !== fingerprint) {
       throw new Error(
-        "Selected .mcworld changed during inspection; resolve the current artifact again.",
+        "Selected map archive changed during inspection; resolve the current artifact again.",
       );
     }
 
@@ -1123,24 +1178,26 @@ export async function withPreparedArtifactInspection<T>(
     assertMapClassificationRoutingHint(mapClassificationHint, fingerprint);
   }
   const sessionRoot = await mkdtemp(join(tmpdir(), "m-bedrock-inspect-"));
-  const sourceRoot = join(sessionRoot, "source");
+  const extractedRoot = join(sessionRoot, "source");
   try {
-    await mkdir(sourceRoot, { recursive: true });
+    await mkdir(extractedRoot, { recursive: true });
     const inventory = await extractZipSafely(
-      path, sourceRoot, NORMAL_EXTRACTION_BUDGET,
+      path, extractedRoot, NORMAL_EXTRACTION_BUDGET,
     );
     if (await sha256File(path) !== fingerprint) {
       throw new Error(
-        "Selected .mcworld changed during archive extraction; resolve the current artifact again.",
+        "Selected map archive changed during archive extraction; resolve the current artifact again.",
       );
     }
+    const layout = await normalizeRawWorldLayout(extractedRoot, join(sessionRoot, "normalized"));
     const archivePreparationElapsedMs = Math.max(0, performance.now() - archiveStartedAt);
     const prepared: PreparedArtifactSource = {
-      sessionRoot, sourceRoot, fingerprint, inventory,
+      sessionRoot, sourceRoot: layout.root, fingerprint, inventory,
       archivePreparationElapsedMs,
       sourceInventoryReuse: {
         artifactId: artifactIdFromFingerprint(fingerprint),
         sourceFingerprint: fingerprint,
+        ...(layout.raw ? { rawSourceLayout: true } : {}),
       },
     };
     const result = await visit((
@@ -1162,7 +1219,7 @@ export async function withPreparedArtifactInspection<T>(
     ));
     if (await sha256File(path) !== fingerprint) {
       throw new Error(
-        "Selected .mcworld changed during prepared audit; resolve the current artifact again.",
+        "Selected map archive changed during prepared audit; resolve the current artifact again.",
       );
     }
     return result;

@@ -4,6 +4,7 @@ import {
 } from "./inspection/gameplay-scenario-model.js";
 import {
   automaticCounterProofSearch,
+  blockingCounterProofFor,
   requiredCounterProofDimensions,
   type GameplayDefectResolutionGate,
 } from "./inspection/gameplay-defect-resolution.js";
@@ -49,7 +50,8 @@ export function projectNeedValidationAuditIssues(
       // Even a stale confirmation index cannot promote a safe counter-proof,
       // unresolved runtime observation or foreign scenario into a defect.
       if (causalLink?.status !== "CONTRADICTED" ||
-          resolution.scenarioId !== causalLink.scenarioId) {
+          resolution.scenarioId !== causalLink.scenarioId ||
+          blockingCounterProofFor(graph, causalLink).length > 0) {
         return [];
       }
 

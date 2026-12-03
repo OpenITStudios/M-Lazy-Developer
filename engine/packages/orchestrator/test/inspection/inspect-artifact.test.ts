@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rename, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -115,6 +115,42 @@ describe("inspectArtifact", () => {
     expect(result.gameplayDiscoveryClosure.semanticUnderstandingGapPaths)
       .toEqual([...result.gameplayDiscoveryClosure.semanticUnderstandingGapPaths].sort());
 
+  });
+
+  it("loads wrapped raw source delivery through the same world inspection without compiling it", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-bedrock-raw-"));
+    const tree = join(root, "tree");
+    const raw = join(tree, "delivery");
+    const world = join(raw, "world");
+    const pack = join(raw, "packs/BP");
+    await mkdir(world, { recursive: true });
+    await createSyntheticWorldTree(world, false, true);
+    // An empty authored NBT compound is not native gameplay evidence.
+    await writeFile(join(world, "level.dat"), Buffer.from([8, 0, 0, 0, 4, 0, 0, 0, 10, 0, 0, 0]));
+    await mkdir(join(raw, "packs"), { recursive: true });
+    await rename(join(world, "behavior_packs/demo"), pack);
+    await rmdir(join(world, "behavior_packs"));
+    await writeFile(join(pack, "scripts/entry.ts"), "export function start() {}");
+    await writeFile(join(pack, "scripts/entry.test.ts"), "throw new Error('developer fixture');");
+    await writeFile(join(raw, "README.txt"), "source delivery");
+    const archive = join(root, "fixture-raw.zip");
+    await packageDirectoryDeterministically(tree, archive);
+    const sha = await sha256File(archive);
+    const result = await inspectArtifact(archive, {}, undefined, [], undefined, undefined, sha);
+    expect(result.fingerprint).toBe(sha);
+    expect(result.packs[0]?.root).toBe("behavior_packs/BP");
+    expect(result.fileInventory.map(file => file.relativePath)).toEqual(expect.arrayContaining([
+      "level.dat", "README.txt", "behavior_packs/BP/scripts/entry.ts",
+      "behavior_packs/BP/scripts/entry.test.ts",
+    ]));
+    expect(result.scripts).toBe(3);
+    expect(result.semanticIrModel.execution.regions.some(region =>
+      region.source?.relativePath.endsWith("entry.test.ts"))).toBe(false);
+    await mkdir(join(world, "behavior_packs"), { recursive: true });
+    await writeFile(join(world, "behavior_packs/conflict.txt"), "ambiguous");
+    const conflict = join(root, "conflict-raw.zip");
+    await packageDirectoryDeterministically(tree, conflict);
+    await expect(inspectArtifact(conflict)).rejects.toThrow(/Ambiguous raw world layout/);
   });
 
   it("reuses one hash-pinned source across separate inspection passes", async () => {

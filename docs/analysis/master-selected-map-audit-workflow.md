@@ -13,7 +13,7 @@ lifecycle: ACTIVE
 
 This is the operator-facing master sequence for one complete selected-map audit.
 
-**ChatGPT Chat is the operator for M-Lazy-Developer map checking.** Users can provide an accessible selected `.mcworld` through Google Drive; GitHub `Local` supplies the canonical code/knowledge and ChatGPT inspects the map with available tools. The evidence-first sequence below applies whether source evidence is reviewed directly or repository TypeScript genuinely executes. `runSelectedMapAudit()`, `SelectedMapAuditRun`, checkpoints and generated JSON receipts require actual execution before they may be claimed as observed. Neither source-only route is Minecraft live gameplay proof.
+**ChatGPT Chat is the operator for M-Lazy-Developer map checking.** Users can provide an accessible selected map archive through Google Drive (raw source ZIP preferred, `.mcworld` fallback); GitHub `Local` supplies the canonical code/knowledge and ChatGPT inspects the map with available tools. The evidence-first sequence below applies whether source evidence is reviewed directly or repository TypeScript genuinely executes. `runSelectedMapAudit()`, `SelectedMapAuditRun`, checkpoints and generated JSON receipts require actual execution before they may be claimed as observed. Neither source-only route is Minecraft live gameplay proof.
 
 It does not replace executable source owners. The following is the **canonical TypeScript implementation flow required for a full production audit**, subject to the [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) and active permissions. If exact execution is unavailable, follow the same evidence sequence for a bounded source review, retain the full audit as INCOMPLETE and never construct fictional engine receipts:
 
@@ -432,7 +432,7 @@ Do not introduce alternate names for these states in operator or tester-facing o
 
 ~~~
 confirmed Pre-Audit Plan
-→ npm run audit -- <selected.mcworld> [--brief | --handoff] [--developer-practice] [--responses answers.json]
+→ npm run audit -- <selected-map-archive> [--brief | --handoff] [--developer-practice] [--responses answers.json]
 ~~~
 
 Only one selected artifact/version is authoritative for current implementation. For direct ChatGPT review, apply the [approved design binding rule](../system/authority-model.md#approved-design-binding-for-chatgpt-source-review) in the same Pre-Audit confirmation and UNDERSTAND/TEST flow. Preserve the canonical engine result and its selected-artifact-only evidence; the rule does not authorize new model responses or an alternate proof gate.
@@ -697,7 +697,7 @@ Know exactly what is being audited.
 ## Required work
 
 ~~~
-explicit selected .mcworld, otherwise the single current .mcworld in its Drive map root
+explicit selected archive, otherwise the current same-version raw delivery in its Drive map root (mcworld fallback)
 → obtain exact bytes from the selected source
 → validate archive safety and compute SHA-256
 → bind artifact identity to that fingerprint
@@ -706,14 +706,14 @@ explicit selected .mcworld, otherwise the single current .mcworld in its Drive m
 
 Google Drive owns the current map binary; GitHub retains project binding and
 context for locating that map. When the user has not selected an exact file,
-the current .mcworld in the Drive map root is TARGET selection authority.
+the current same-version raw source delivery in the Drive map root is preferred; use the current .mcworld when no suitable raw delivery exists.
 GitHub context is a locator and comparison snapshot, not a competing source
 of current gameplay. If Drive has changed, TARGET selects the Drive file and
 uses the bytes actually obtained; it does not fall back to the previously
 bound GitHub file. Any mismatch is reported as context drift, not repaired
 inside TARGET. Updating GitHub/Drive bindings belongs to project management.
 
-TARGET verifies the chosen artifact only. Pack identities, file inventories
+TARGET verifies the chosen artifact only. The supported raw source delivery shape is `world/` plus `packs/BP` and/or `packs/RP`, at archive root or beneath one wrapper. The existing safe extraction and inspection normalize only scratch data: `world/X` → `X`, `packs/BP/X` → `behavior_packs/BP/X`, `packs/RP/X` → `resource_packs/RP/X`; root metadata files retain their names. Report locators are relative to that normalized tree and can be mapped back without changing the archive SHA-256. Reject mixed or colliding layouts; retain unsupported layout/identity questions. Raw TypeScript developer tests and declaration files remain in physical inventory but are not parsed as independent gameplay scripts; a runtime import into an excluded file remains unresolved. Never infer generated JS, manifest activation, build equivalence or shipped behavior from raw source alone. Pack identities, file inventories
 beyond the integrity preflight, runtime compatibility, and gameplay semantics
 are consumed by subsequent inspection/analysis owners as needed; missing
 optional metadata does not itself establish that the selected artifact is
@@ -721,7 +721,7 @@ invalid. The production audit entrypoint still receives one exact selected
 artifact path after source acquisition.
 
 ## Must resolve
-- exactly one selected .mcworld (explicit user selection wins; otherwise one current Drive-root world);
+- exactly one selected map archive (explicit exact file wins; otherwise same-version raw source delivery first, .mcworld fallback);
 - safe readable archive and matching content-derived fingerprint/artifact identity;
 - provenance of the selected Drive file (or explicitly uploaded file);
 - any mismatch with GitHub's saved project context, without rewriting either
@@ -1572,7 +1572,7 @@ honesty = VIOLATION
 Production audit has exactly one operator-facing output:
 
 ```text
-audit <selected.mcworld>
+audit <selected-map-archive>
 → SelectedMapAuditRun (internal authority)
 → Map Audit Output V2 (operator output)
 ```

@@ -189,7 +189,7 @@ export function selectMapAuditRuntimeTarget(
 
 export interface SelectedMapAuditInput {
   /**
-   * Exact selected .mcworld artifact. Production audit authority starts here.
+   * Exact selected raw ZIP or .mcworld artifact. Production audit authority starts here.
    */
   readonly artifactPath: string;
   /**
@@ -740,7 +740,7 @@ async function inspectSelectedMapToDemandFixedPoint(
       // Both passes must describe one immutable selected artifact.
       if (secondInspection.fingerprint !== firstInspection.fingerprint) {
         throw new Error(
-          "Selected .mcworld changed between inspection passes; refusing mixed-version audit.",
+          "Selected map archive changed between inspection passes; refusing mixed-version audit.",
         );
       }
       const secondInspectionElapsedMs = Math.max(

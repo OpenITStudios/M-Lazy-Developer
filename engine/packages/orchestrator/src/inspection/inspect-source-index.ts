@@ -327,6 +327,7 @@ export async function indexInspectionSources(
   options: {
     readonly attachedBehaviorPackRoots?: readonly string[];
     readonly attachedResourcePackRoots?: readonly string[];
+    readonly rawSourceLayout?: true;
   } = {},
 ): Promise<InspectionSourceIndex> {
   const graph = new SemanticGraph();
@@ -392,7 +393,13 @@ export async function indexInspectionSources(
       continue;
     }
 
-    const scriptId = scriptIdentifier(file.relativePath);
+    // Raw delivery includes developer tests/declarations. Keep them in
+    // physical inventory, not as independent gameplay execution regions.
+    // If gameplay imports an excluded file at runtime the normal resolver
+    // retains that unresolved edge; never infer it was shipped or executed.
+    const scriptId = options.rawSourceLayout &&
+      /(?:\.test|\.spec|\.d)\.tsx?$/i.test(file.relativePath)
+      ? undefined : scriptIdentifier(file.relativePath);
     if (scriptId) {
       relevantFiles += 1;
       relevantPaths.push(file.relativePath);

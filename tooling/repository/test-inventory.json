@@ -5357,7 +5357,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "bc863d783eda55fe96d73ae127d336ec778bf3bd"
+        "sourceBlobSha": "f2e5abff7ea06adbe1eaa33a653f232b99b0b563"
       },
       "recommendation": "keep",
       "rationale": "Synthetic archive inspection and deterministic packaging integration assertions.",
@@ -6393,7 +6393,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "low",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "e3cee68580747560c5ae56de9798c4f538eff11d"
+        "sourceBlobSha": "4f499761a3f2de7d0a13d84e67a6b0fc89fd9b9e"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
