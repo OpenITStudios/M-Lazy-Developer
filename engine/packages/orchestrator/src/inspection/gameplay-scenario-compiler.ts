@@ -327,10 +327,23 @@ function presetAnchorIds(
 function presetPlayerCounts(
   preset: GameplayAuditScenarioPreset,
 ): readonly number[] {
+  // An overflow challenge is not an admitted party size. Keep its
+  // individual preset scenario, but do not propagate it to every mechanic.
+  // If the map provides a maximum, generic gameplay count candidates stay
+  // within it; the explicit two-player admission question may still exist.
+  const maxima = preset.scenarios.filter(scenario =>
+    scenario.kind === "max-party" &&
+    scenario.playerCount !== undefined &&
+    Number.isSafeInteger(scenario.playerCount) &&
+    scenario.playerCount > 0).map(scenario => scenario.playerCount!);
+  const maximum = maxima.length === 1 ? maxima[0] : undefined;
   return [...new Set(
     preset.scenarios
-      .map((scenario) => scenario.playerCount)
-      .filter((value): value is number => value !== undefined),
+      .filter(scenario => scenario.kind !== "party-capacity-plus-one")
+      .map(scenario => scenario.playerCount)
+      .filter((value): value is number => value !== undefined &&
+        Number.isSafeInteger(value) && value > 0 &&
+        (maximum === undefined || value <= maximum)),
   )].sort((a, b) => a - b);
 }
 

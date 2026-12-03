@@ -1790,6 +1790,34 @@ describe("gameplay world model", () => {
       world: deriveGameplayWorldModel(scenarioSource),
       preset,
     });
+    // Negative admission counts stay in their own scenario, not every
+    // mechanic. Use the same full graph compiler and source fixture.
+    const counts = (max: number) => compileGameplayScenarioGraph({
+      intent: scenarioSource.intent,
+      world: deriveGameplayWorldModel(scenarioSource),
+      preset: {
+        ...preset,
+        scenarios: [
+          ...preset.scenarios,
+          { id: "players:solo", kind: "solo", flowStage: "ENTRY_JOIN",
+            playerCount: 1, proofMode: "static-first", reason: "Solo challenge", questions: [] },
+          { id: "players:two", kind: "two-player", flowStage: "ENTRY_JOIN",
+            playerCount: 2, proofMode: "static-first", reason: "Mixed-player challenge", questions: [] },
+          { id: "players:max", kind: "max-party", flowStage: "ENTRY_JOIN",
+            playerCount: max, proofMode: "static-first", reason: "Capacity", questions: [] },
+          { id: "players:max-plus-one", kind: "party-capacity-plus-one",
+            flowStage: "READY_START", playerCount: max + 1, proofMode: "static-first",
+            reason: "Admission challenge", questions: [] },
+        ],
+      },
+    }).scenarios;
+    const five = counts(5);
+    expect(five.find(item => item.id === "preset:capability-scope")?.playerCounts).toEqual([1, 2, 5]);
+    expect(five.find(item => item.id === "preset:players:max-plus-one")?.playerCounts).toEqual([6]);
+    const solo = counts(1);
+    expect(solo.find(item => item.id === "preset:capability-scope")?.playerCounts).toEqual([1]);
+    expect(solo.find(item => item.id === "preset:players:two")?.playerCounts).toEqual([2]);
+
     // Model compilation must retain all per-scenario source identities
     // and original ordering, even though none proves runtime gameplay.
     for (const scenario of scopeGraph.scenarios) {

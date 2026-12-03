@@ -2586,11 +2586,11 @@
         "owner": "engine/packages/diagnostic-reasoning",
         "riskHint": "medium",
         "action": "retain-case; revisit only upon changed consumer or demonstrable semantic redundancy",
-        "sourceBlobSha": "7d02b61e84992ac1d61649d491a1bd1ce69b75ef",
+        "sourceBlobSha": "5bae5952e4e30fb84fac791e75a820ff55ce505e",
         "consumerSymbol": "buildGameplayAuditScenarioPreset"
       },
       "recommendation": "keep",
-      "rationale": "Named test scenarios protect source evidence, canonical issue identity, decision honesty, schema or causal/repair review. Keep provisionally until full assertion/consumer equivalence review. Source case explicitly invokes buildGameplayAuditScenarioPreset and retains its distinct deciding assertions; no duplicate-equivalence or deletion proof.",
+      "rationale": "Named test scenarios protect source evidence, canonical issue identity, decision honesty, schema or causal/repair review. Keep provisionally until full assertion/consumer equivalence review. Source case explicitly invokes buildGameplayAuditScenarioPreset and retains its distinct deciding assertions; no duplicate-equivalence or deletion proof.\nAuthored finite count, zero limit and unknown/invalid count regression cases. NOT_EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",
@@ -5033,12 +5033,12 @@
       "owner": "engine/packages/orchestrator",
       "review": "source-reviewed",
       "recommendation": "keep",
-      "rationale": "Same-directory development family 3 -> 1, retaining 24 it/test call sites and 241 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.\nReviewed intervening source-test delta 7dfedc8 to 787e558 (replica completeness, scenario identity accounting and inventory source ownership). Added exact evidence join conservation regression; NOT_EXECUTED.",
+      "rationale": "Same-directory development family 3 -> 1, retaining 24 it/test call sites and 241 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.\nReviewed intervening source-test delta 7dfedc8 to 787e558 (replica completeness, scenario identity accounting and inventory source ownership). Added exact evidence join conservation regression; NOT_EXECUTED.\nAuthored compiler boundary-count isolation assertions using existing selected-source fixture. NOT_EXECUTED.",
       "triage": {
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "owner": "engine/packages/orchestrator",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "a520d95ada38208c6cfcb17f01a03062e6a7b29f"
+        "sourceBlobSha": "21c43da8aa16ebb62ebd629aed90441914db3c6b"
       },
       "functionalArea": "gameplay-interpretation",
       "mechanicTags": [],

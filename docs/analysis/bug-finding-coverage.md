@@ -1347,7 +1347,7 @@ resource ownership
 whether a queue is a gameplay concept, internal serialization, or impossible by design
 ```
 
-Do not invent generic overflow cases. For a fixed six-arena map with exactly six arena-bound parties and advertised six-arena concurrency, a hypothetical seventh arena request is outside the domain and must not appear in acceptance criteria.
+Do not invent generic overflow cases. For a fixed six-arena map with exactly six arena-bound parties and advertised six-arena concurrency, a hypothetical seventh arena request is outside the domain and must not appear in acceptance criteria. The existing scenario preset accepts only safe integer counts, preserves a known zero concurrency bound, and leaves unknown concurrency unnumbered rather than inventing a two-arena count. Party limit+1 is an individual admission question; the scenario compiler excludes it from generic mechanic player-count candidates. Near-limit and authored scaling thresholds remain questions in the existing maximum-party scenario, not another test catalog. A two-player challenge can still examine cross-arena or rejected admission when the party limit is one. Do not equate observed physical arena count with promised concurrency or presume that a queue is authored. The optional stress matrix's adjacent directed pairs are samples, not a proof of all cross-arena combinations. Inspect exact shared selectors, resource keys, state owners and cleanup/start relationships; retain other materially distinct directed pairs and unexamined scope as unresolved, not PASS. This is source investigation guidance, not a claim that a covering array or a live stress test ran.
 
 Generic detector vocabulary must be translated through the map model before use:
 

@@ -562,8 +562,16 @@ export function buildGameplayAuditScenarioPreset(
 
   const maxParty =
     input.maxPartySize !== undefined &&
+    Number.isSafeInteger(input.maxPartySize) &&
     input.maxPartySize > 0
-      ? Math.floor(input.maxPartySize)
+      ? input.maxPartySize
+      : undefined;
+
+  const arenaCount =
+    input.arenaCount !== undefined &&
+    Number.isSafeInteger(input.arenaCount) &&
+    input.arenaCount > 0
+      ? input.arenaCount
       : undefined;
 
   // Resolved SOLO with no multiplayer surface need not generate mixed-player
@@ -575,7 +583,7 @@ export function buildGameplayAuditScenarioPreset(
   const needsMixedPlayerCoverage =
     (maxParty ?? 0) >= 2 ||
     effective.hasMultiArena ||
-    (input.arenaCount ?? 0) > 1 ||
+    (arenaCount ?? 0) > 1 ||
     declaredMultiplayer ||
     (maxParty === undefined && !classificationProfile.active);
 
@@ -589,6 +597,7 @@ export function buildGameplayAuditScenarioPreset(
         reason:
           "Two-player play is the minimum useful mixed-player scenario for leave/death/ownership interactions.",
         questions: [
+          "First establish whether two participants may share one party, occupy different arenas, or must be rejected by admission; do not assume two-player cooperative play.",
           "What changes when one player dies, disconnects, leaves, or finishes before the other?",
           "Are shared and per-player states separated correctly?",
           "After one player leaves, can stale roster membership still be selected as builder/role/target or counted by readiness/progression/terminal predicates?",
@@ -623,34 +632,34 @@ export function buildGameplayAuditScenarioPreset(
           "Maximum supported party size is a gameplay boundary and must preserve scaling, ownership, rewards, and progression.",
         questions: [
           "Do player-scoped and shared states remain isolated at maximum party size?",
+          ...(maxParty > 2 ? [
+            "Compare the same admission/scaling boundary at " + (maxParty - 1) +
+              " and " + maxParty + " players when both counts are reachable; retain any authored intermediate scaling thresholds.",
+          ] : []),
           "Do enemy/reward/score/admission rules still match the gameplay contract?",
         ],
       }),
-      scenario({
+      ...(maxParty < Number.MAX_SAFE_INTEGER ? [scenario({
         id: "players:max-plus-one",
         kind: "party-capacity-plus-one",
         flowStage: "READY_START",
         playerCount: maxParty + 1,
         reason:
-          "Capacity+1 proves admission behavior instead of assuming a hard limit is valid because enforcement exists.",
+          "Capacity+1 is an admission challenge, not an admitted party size. Establish whether an extra participant can actually request entry in this map.",
         questions: [
           "Is the extra player rejected/queued by grounded design rather than implementation self-justification?",
           "Is the limitation visible and understandable to the player?",
         ],
-      }),
+      })] : []),
     );
   }
 
-  const arenaCount =
-    input.arenaCount !== undefined &&
-    input.arenaCount > 0
-      ? Math.floor(input.arenaCount)
-      : undefined;
   const limit =
     input.concurrentArenaLimit !== undefined &&
     input.concurrentArenaLimit !== null &&
-    input.concurrentArenaLimit > 0
-      ? Math.floor(input.concurrentArenaLimit)
+    Number.isSafeInteger(input.concurrentArenaLimit) &&
+    input.concurrentArenaLimit >= 0
+      ? input.concurrentArenaLimit
       : undefined;
 
   if (
@@ -662,18 +671,18 @@ export function buildGameplayAuditScenarioPreset(
         id: "arena:parallel",
         kind: "multi-arena-parallel",
         flowStage: "READY_START",
-        concurrentArenas:
-          arenaCount === undefined
-            ? 2
-            : arenaCount,
+        ...(arenaCount !== undefined && arenaCount > 1
+          ? { concurrentArenas: arenaCount }
+          : {}),
         reason:
           "Parallel sessions expose global selectors, shared resources, stale cleanup, cross-arena ownership leaks, and capacity failures that may appear only near the selected map's maximum arena count.",
         questions: [
           "Can an event in Arena A mutate players, entities, blocks, score, audio, messages, objectives, or cleanup in Arena B?",
           "Can arena-local cleanup remove a world-global tag, objective marker, ticking-area name, timer, or other named resource still owned by Arena B?",
           "Can a per-arena periodic/deferred job reach world-global players/entities/blocks through @a, world player enumeration, global entity queries, or unscoped world mutation?",
-          "Can sessions start and progress independently at 2 arenas and at the selected map's maximum arena count?",
-          "If a safe concurrency limit is known, is behavior explicitly checked at limit and limit + 1 rather than assuming a two-arena pass generalizes?",
+          "Resolve exact playable arena identities and whether parallel sessions are authored before assigning a numeric concurrency scenario.",
+          "Where reachable, check two arenas, the actual maximum concurrency, and directed cleanup/start overlap for shared ownership dependencies; do not generalize one adjacent arena pair to all pairs.",
+          "If a concurrency bound is known, what happens at its boundary and the next reachable request within the finite map domain?",
         ],
       }),
     );
@@ -709,11 +718,11 @@ export function buildGameplayAuditScenarioPreset(
           flowStage: "READY_START",
           concurrentArenas: limit + 1,
           reason:
-            "Visible arena capability exceeds playable concurrency. This is a gameplay/design capacity degradation even when queue/fallback behavior or platform limits explain why the implementation cannot run every visible arena at once.",
+            "The selected concurrency bound is below the observed arena count. Investigate whether the first request beyond the bound is reachable and conflicts with independently grounded player-facing capacity; physical replicas alone do not establish advertised concurrency.",
           questions: [
             "How many arenas are presented as available gameplay capacity versus how many can actually run concurrently?",
             "What technical constraint causes the reduction?",
-            "How does queue/fallback mitigate the impact without erasing the capacity mismatch?",
+            "If a reachable queue or fallback exists, does it implement the grounded capacity policy? A mismatch requires independent expected and actual evidence.",
           ],
         }),
       );
