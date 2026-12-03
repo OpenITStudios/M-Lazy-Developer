@@ -915,6 +915,68 @@ describe("PROVE model evidence handoff", () => {
     expect(ambiguous).toBeDefined();
     expect(ambiguous?.sourceCounterProofProgress).toBeUndefined();
     expect(ambiguous?.evidenceIds).toEqual([]);
+
+    // A mirrored ledger obligation can share a source read with its causal
+    // task, without disappearing or becoming eligible for a model response.
+    const obligation: AuditObligation = {
+      id, source: "counterproof-search", stage: "PROVE",
+      title: "Complete blocking counter-proof search",
+      reason: "A reachable guard may prevent the wrong state.",
+      missingProof: "Bounded exhaustive receipt for this exact dependency.",
+      validationTest: "Search the exact contradicted dependency.",
+      validationGroupKey: "admission:counterproof",
+      subjectIds: link.subjectIds, componentIds: link.componentIds,
+      evidenceIds: [guardId],
+    };
+    const tasks = deriveAuditModelTaskPackets({ ...input, auditObligations: [obligation] });
+    const planInput = {
+      tasks, obligations: [obligation],
+      scenarioContext: { graph, auditRevision: input.auditRevision },
+    };
+    expect(tasks.map(item => item.id)).toEqual([
+      "task:counterproof:" + id, "task:audit-obligation:" + id,
+    ]);
+    const batches = planAuditModelInvestigationBatches(planInput);
+    expect(batches).toHaveLength(1);
+    expect(batches[0]?.members.map(member => [
+      member.taskOffset, member.taskId, member.obligationId, member.individualReason,
+    ])).toEqual(tasks.map((item, index) => [
+      index, item.id, index === 0 ? null : id, item.decisionNeeded,
+    ]));
+    expect(batches[0]?.sharedQuestion).toContain("first still-open counterproof");
+    expect(batches[0]?.sharedMissingProof).toBe(obligation.missingProof);
+    expect(batches[0]?.proofBoundary).toBe("SHARED_SOURCE_REVIEW_NOT_SHARED_PROOF_OR_MODEL_RESPONSE");
+    expect(planAuditModelInvestigationBatches(planInput, 1)).toHaveLength(2);
+    expect(planAuditModelInvestigationBatches({ ...planInput,
+      scenarioContext: { ...planInput.scenarioContext, auditRevision: "other" },
+    })).toHaveLength(2);
+    expect(planAuditModelInvestigationBatches({ ...planInput,
+      scenarioContext: { ...planInput.scenarioContext,
+        graph: { ...graph, causalLinks: [link, { ...link }] } },
+    })).toHaveLength(2);
+    const independent = { ...obligation, evidenceIds: [guardId, "evidence:other"] };
+    expect(planAuditModelInvestigationBatches({
+      ...planInput, obligations: [independent],
+      tasks: deriveAuditModelTaskPackets({ ...input, auditObligations: [independent] }),
+    })).toHaveLength(2);
+
+    const translationGate: GameplayDefectResolutionGate = {
+      ...gate, gameplayTranslationRequiredIds: [id], counterProofSearchRequiredIds: [],
+      resolutions: [{ causalLinkId: id, scenarioId, disposition: "GAMEPLAY_TRANSLATION_REQUIRED" }],
+    };
+    const translation: AuditObligation = {
+      ...obligation, source: "gameplay-translation",
+      validationGroupKey: "admission:gameplay-translation",
+      missingProof: "Trigger and player-visible consequence.",
+    };
+    const translationTasks = deriveAuditModelTaskPackets({
+      ...input, defectResolution: translationGate, auditObligations: [translation],
+    });
+    expect(planAuditModelInvestigationBatches({
+      ...planInput, tasks: translationTasks, obligations: [translation],
+    })[0]?.members.map(member => member.taskId)).toEqual([
+      "task:translate:" + id, "task:audit-obligation:" + id,
+    ]);
   });
 
 

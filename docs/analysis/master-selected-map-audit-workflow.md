@@ -521,15 +521,18 @@ group. This avoids a long chain of repeat reads of one large source owner.
 Critical same-owner follow-ups can still be selected directly by original
 task offset. Neither default order nor group membership proves materiality.
 
-Batching is allowed only for non-causal `AUDIT_OBLIGATION` packets with
-one unambiguous canonical obligation and matching stage, source,
-`validationGroupKey`, missing proof, and exact validation test. A batch
-retains each task's independent reason, evidence IDs (with explicit
-omission count) and *original global task offset*. Tasks with unique
-causal claims, source-investigation context, conflicting identities or
-distinct proof requirements remain separate. The canonical ledger,
-all task IDs, individual proof status, and ordered admission remain
-unchanged. **A shared investigation is NEVER shared defect proof.**
+Non-causal `AUDIT_OBLIGATION` packets may share a source review when
+their unambiguous obligations match stage, source, `validationGroupKey`,
+missing proof and exact validation test. A unique current-revision PROVE
+translation or counterproof task may also share one batch with its exact
+causal-link ledger mirror when the graph owner, stage, source, scope and
+evidence agree. Read the causal task's focused next check first; retain
+the obligation's missing proof and validation question. Other causal
+tasks, independent evidence, source-investigation context and ambiguous
+identities remain separate. Each member retains its own reason, evidence
+IDs (with explicit omission count) and *original global task offset*.
+The canonical ledger, all task IDs, individual proof status and ordered
+admission remain unchanged. **A shared investigation is NEVER shared defect proof.**
 
 The `--handoff` output now includes `investigationBatchCount`,
 `investigationBatchOffset`, `nextInvestigationBatchOffset`, and

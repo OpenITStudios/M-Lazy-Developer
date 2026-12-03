@@ -1926,11 +1926,10 @@ function buildInvestigationScenarioLookup(graph: GameplayScenarioGraph) {
   };
 }
 
-/** Assign EVERY canonical task exactly once. Only non-causal obligation
- * packets with identical stage/source/validation key, validation method and
- * missing-proof requirement share a source review. Current scenario scope
- * and audit revision must also agree. Individual reasons remain distinct.
- * AI responses must still address original task IDs and proof gates.
+/** Assign EVERY canonical task exactly once. Non-causal obligations may
+ * share identical source questions. A causal task may share a batch only
+ * with its exact mirrored PROVE obligation. Individual reasons, source
+ * scope, task identities and response/proof gates remain independent.
  */
 export function planAuditModelInvestigationBatches(input: {
   readonly tasks: readonly AuditModelTaskPacket[];
@@ -1945,8 +1944,14 @@ export function planAuditModelInvestigationBatches(input: {
     throw new Error("Investigation batch size must be an integer from 1 to 12.");
   }
   const counts = new Map<string, number>();
+  const taskById = new Map<string, AuditModelTaskPacket>();
+  const causalCounts = new Map<string, number>();
   for (const task of input.tasks) {
     counts.set(task.id, (counts.get(task.id) ?? 0) + 1);
+    taskById.set(task.id, task);
+    if (task.causalLinkId !== undefined) {
+      causalCounts.set(task.causalLinkId, (causalCounts.get(task.causalLinkId) ?? 0) + 1);
+    }
   }
   const obligationCounts = new Map<string, number>();
   for (const item of input.obligations) {
@@ -1956,6 +1961,59 @@ export function planAuditModelInvestigationBatches(input: {
     [item.id, item] as const));
   const scenarioFor = input.scenarioContext === undefined
     ? undefined : buildInvestigationScenarioLookup(input.scenarioContext.graph);
+  // Pair only a current, unique causal task with its exact ledger mirror.
+  // This is a shared source read, not a shared answer or proof disposition.
+  const mirroredByTaskId = new Map<string, {
+    causal: AuditModelTaskPacket;
+    obligation: AuditObligation;
+    scenario: GameplayScenarioGraph["scenarios"][number];
+  }>();
+  const sameIds = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && new Set(a).size === a.length &&
+    new Set(b).size === b.length && a.every(id => b.includes(id));
+  const context = input.scenarioContext;
+  if (context !== undefined && maximumMembers >= 2) {
+    const ambiguous = ambiguousGameplayGraphIds(context.graph);
+    for (const causal of input.tasks) {
+      const source = causal.kind === "COUNTERPROOF_SEARCH" ? "counterproof-search" :
+        causal.kind === "GAMEPLAY_TRANSLATION" ? "gameplay-translation" : undefined;
+      const id = causal.causalLinkId;
+      if (source === undefined || id === undefined || causal.stage !== "PROVE" ||
+          causal.auditRevision !== context.auditRevision ||
+          causalCounts.get(id) !== 1 || counts.get(causal.id) !== 1 ||
+          causal.unresolvedObligationIds.length !== 0 ||
+          causal.sourceInvestigation !== undefined) continue;
+      const obligation = byObligation.get(id);
+      const mirror = taskById.get("task:audit-obligation:" + id);
+      if (obligation === undefined || obligationCounts.get(id) !== 1 ||
+          obligation.stage !== "PROVE" || obligation.source !== source ||
+          obligation.validationGroupKey.trim().length === 0 ||
+          obligation.evidenceIds.length === 0 ||
+          mirror === undefined || counts.get(mirror.id) !== 1 ||
+          mirror.kind !== "AUDIT_OBLIGATION" || mirror.stage !== "PROVE" ||
+          mirror.auditRevision !== context.auditRevision ||
+          mirror.causalLinkId !== undefined || mirror.sourceInvestigation !== undefined ||
+          (mirror.provenClaims?.length ?? 0) !== 0 || mirror.requiredKnowledgeIds.length !== 0 ||
+          !sameIds(mirror.unresolvedObligationIds, [id]) ||
+          !sameIds(mirror.evidenceIds, obligation.evidenceIds) ||
+          !sameIds(mirror.subjectIds, obligation.subjectIds) ||
+          !sameIds(mirror.componentIds, obligation.componentIds) ||
+          mirror.decisionNeeded !== obligation.reason ||
+          !sameIds(mirror.missingClaims ?? [], [obligation.missingProof]) ||
+          !obligation.evidenceIds.every(evidenceId => causal.evidenceIds.includes(evidenceId))) continue;
+      const owned = uniqueGameplayCausalLinkScope(context.graph, id, ambiguous);
+      if (owned?.link.status !== "CONTRADICTED" ||
+          causal.scenarioId !== owned.scenario.id ||
+          (mirror.scenarioId !== undefined && mirror.scenarioId !== owned.scenario.id) ||
+          !sameIds(owned.link.subjectIds, causal.subjectIds) ||
+          !sameIds(owned.link.componentIds, causal.componentIds) ||
+          !sameIds(causal.subjectIds, obligation.subjectIds) ||
+          !sameIds(causal.componentIds, obligation.componentIds)) continue;
+      const pair = { causal, obligation, scenario: owned.scenario };
+      mirroredByTaskId.set(causal.id, pair);
+      mirroredByTaskId.set(mirror.id, pair);
+    }
+  }
   const groups = new Map<string, {
     stage: SelectedMapAuditStage;
     scenario?: AuditModelInvestigationBatch["scenario"];
@@ -1969,7 +2027,9 @@ export function planAuditModelInvestigationBatches(input: {
   input.tasks.forEach((task, index) => {
     const id = task.unresolvedObligationIds.length === 1
       ? task.unresolvedObligationIds[0] : undefined;
-    const obligation = id === undefined ? undefined : byObligation.get(id);
+    const pair = mirroredByTaskId.get(task.id);
+    const obligation = pair?.obligation ??
+      (id === undefined ? undefined : byObligation.get(id));
     const compatible = task.kind === "AUDIT_OBLIGATION" &&
       counts.get(task.id) === 1 &&
       id !== undefined && obligationCounts.get(id) === 1 &&
@@ -1979,8 +2039,9 @@ export function planAuditModelInvestigationBatches(input: {
       task.sourceInvestigation === undefined &&
       (task.provenClaims?.length ?? 0) === 0 &&
       task.requiredKnowledgeIds.length === 0;
-    const scenario = task.auditRevision === input.scenarioContext?.auditRevision
-      ? scenarioFor?.(task) : undefined;
+    const scenario = pair?.scenario ??
+      (task.auditRevision === input.scenarioContext?.auditRevision
+        ? scenarioFor?.(task) : undefined);
     // Unassigned tasks retain exact scope; unrelated mechanics do not
     // accidentally share a scenario or source-review batch.
     const scenarioScope = scenario === undefined
@@ -1988,7 +2049,9 @@ export function planAuditModelInvestigationBatches(input: {
           [...new Set(task.subjectIds)].sort(),
           [...new Set(task.componentIds)].sort()]
       : ["scenario", scenario.id];
-    const groupKey = compatible && obligation !== undefined
+    const groupKey = pair !== undefined
+      ? JSON.stringify(["causal-obligation-mirror", pair.causal.id])
+      : compatible && obligation !== undefined
       ? JSON.stringify([
           "shared-source-question", task.auditRevision, task.stage,
           scenarioScope, obligation.source, obligation.validationGroupKey,
@@ -2007,7 +2070,9 @@ export function planAuditModelInvestigationBatches(input: {
         } }),
         source: obligation?.source ?? "independent-task",
         validationGroupKey: obligation?.validationGroupKey ?? task.id,
-        question: obligation?.validationTest ?? task.decisionNeeded,
+        question: pair === undefined
+          ? obligation?.validationTest ?? task.decisionNeeded
+          : pair.causal.decisionNeeded + " " + pair.obligation.validationTest,
         missingProof: obligation?.missingProof ??
           task.missingClaims?.[0] ?? "Unresolved selected-source proof",
         failurePathLead: compatible && obligation !== undefined &&
