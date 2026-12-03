@@ -2131,7 +2131,15 @@ export function buildGameplayIntentModel(
     // player.score is not necessarily the authoritative settled score, but
     // hiding the source mutation makes the player journey unusable.
     const methodRegions = acceptedRegions;
-    const propertyCounts = new Map<string,number>();
+    // Keep all exact source sites; bound model-facing packets downstream,
+    // not the authored evidence. Batch per owner to avoid sorting the same
+    // growing evidence list for every mutation or unresolved call.
+    const methodSiteEvidence = new Map<string, Set<string>>();
+    const recordMethodSite = (ownerId: string, siteId: string): void => {
+      const sites = methodSiteEvidence.get(ownerId) ?? new Set<string>();
+      sites.add(siteId);
+      methodSiteEvidence.set(ownerId, sites);
+    };
     for (const mutation of script.authoredPropertyMutations ?? []) {
       if (!methodRegions.has(mutation.executionRegion) ||
           mutation.source.artifactId !== script.source.artifactId ||
@@ -2139,9 +2147,6 @@ export function buildGameplayIntentModel(
       const ownerId = methodId(mutation.executionRegion);
       const existing = nodes.get(ownerId);
       if (!existing) continue;
-      const count = propertyCounts.get(ownerId) ?? 0;
-      if (count >= 32) continue;
-      propertyCounts.set(ownerId,count + 1);
       const siteId = "source-method-property-site:" +
         encodeURIComponent(ownerId + "#" + sourceLocator(mutation.source));
       const lexical = [
@@ -2162,16 +2167,12 @@ export function buildGameplayIntentModel(
           ". Source attempt only: not proof of authoritative scoring, " +
           "accepted action, committed result or Minecraft execution.",
       });
-      nodes.set(ownerId,{
-        ...existing,
-        evidenceIds:[...new Set([...existing.evidenceIds,siteId])].sort(),
-      });
+      recordMethodSite(ownerId, siteId);
     }
 
     // Another object may present the match result or write it to a store.
     // Without an exact receiver binding this is a SOURCE CALL SITE, never
     // an edge to a guessed implementation or proof of delivered feedback.
-    const unresolvedCounts = new Map<string,number>();
     for (const call of script.unresolvedReceiverCalls ?? []) {
       if (!methodRegions.has(call.executionRegion) ||
           call.source.artifactId !== script.source.artifactId ||
@@ -2179,9 +2180,6 @@ export function buildGameplayIntentModel(
       const ownerId = methodId(call.executionRegion);
       const existing = nodes.get(ownerId);
       if (!existing) continue;
-      const count = unresolvedCounts.get(ownerId) ?? 0;
-      if (count >= 24) continue;
-      unresolvedCounts.set(ownerId,count + 1);
       const evidenceId = "source-unresolved-receiver-site:" +
         encodeURIComponent(ownerId + "#" + sourceLocator(call.source));
       const conditions = [
@@ -2199,9 +2197,13 @@ export function buildGameplayIntentModel(
           ". Receiver implementation, execution, presentation and " +
           "settlement effect NOT PROVEN.",
       });
-      nodes.set(ownerId,{
-        ...existing,
-        evidenceIds:[...new Set([...existing.evidenceIds,evidenceId])].sort(),
+      recordMethodSite(ownerId, evidenceId);
+    }
+    for (const [ownerId, sites] of methodSiteEvidence) {
+      const owner = nodes.get(ownerId)!;
+      nodes.set(ownerId, {
+        ...owner,
+        evidenceIds: [...new Set([...owner.evidenceIds, ...sites])].sort(),
       });
     }
 

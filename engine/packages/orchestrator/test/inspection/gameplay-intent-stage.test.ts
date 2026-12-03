@@ -1919,6 +1919,8 @@ describe("exact authored return-policy source admission", () => {
       ' }',
       ' settleResult(game) {',
       '   const players = game.standings();',
+      ...Array.from({ length: 33 }, (_, i) => `   game.metrics.field${i} = ${i};`),
+      ...Array.from({ length: 25 }, (_, i) => `   game.metrics.note${i}();`),
       '   game.state.finalResult = game.resultFields("completed");',
       '   this.commitResult(game.state.finalResult);',
       ' }',
@@ -1957,6 +1959,23 @@ describe("exact authored return-policy source admission", () => {
     expect(unresolved.some(e => e.summary.includes("game.matchSummary()"))).toBe(true);
     expect(unresolved.some(e => e.summary.includes("game.standings()"))).toBe(true);
     expect(unresolved.some(e => e.summary.includes("game.resultFields()"))).toBe(true);
+    const settlement = model.nodes.find(node =>
+      node.id.startsWith("mechanic:source-method:") &&
+      node.label.includes("settleResult"))!;
+    const settlementEvidence = model.evidence.filter(e =>
+      settlement.evidenceIds.includes(e.id));
+    expect(settlementEvidence.filter(e =>
+      e.id.startsWith("source-method-property-site:") &&
+      e.summary.includes("game.metrics.field"))).toHaveLength(33);
+    expect(settlementEvidence.filter(e =>
+      e.id.startsWith("source-unresolved-receiver-site:") &&
+      e.summary.includes("game.metrics.note"))).toHaveLength(25);
+    expect(settlementEvidence.some(e =>
+      e.id.startsWith("source-method-property-site:") &&
+      e.summary.includes("game.state.finalResult"))).toBe(true);
+    expect(settlementEvidence.some(e =>
+      e.id.startsWith("source-unresolved-receiver-site:") &&
+      e.summary.includes("game.resultFields()"))).toBe(true);
     expect(unresolved.some(e => e.summary.includes("this.results.commit()"))).toBe(true);
     expect(model.edges.some(edge =>
       edge.id.startsWith("source-method-call:") &&
