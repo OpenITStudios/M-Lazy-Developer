@@ -1924,7 +1924,11 @@ describe("exact authored return-policy source admission", () => {
       '   game.state.finalResult = game.resultFields("completed");',
       '   this.commitResult(game.state.finalResult);',
       ' }',
-      ' commitResult(record) { this.results.commit(record); }',
+      ' commitResult(record) { this.results.commit(record); this.prepareReceipt(record); }',
+      ' prepareReceipt(record) { this.routeReceipt(record); }',
+      ' routeReceipt(record) { this.archiveReceipt(record); }',
+      ' archiveReceipt(record) { this.archive.store(record); }',
+      ' disconnectedUtility(record) { this.other.store(record); }',
       ' async resetArena(game) { game.state.phase = "resetting"; }',
       '}',
     ].join("\n"),source);
@@ -1977,6 +1981,29 @@ describe("exact authored return-policy source admission", () => {
       e.id.startsWith("source-unresolved-receiver-site:") &&
       e.summary.includes("game.resultFields()"))).toBe(true);
     expect(unresolved.some(e => e.summary.includes("this.results.commit()"))).toBe(true);
+    expect(calls.some(edge =>
+      method(edge.from).includes("routeReceipt") &&
+      method(edge.to).includes("archiveReceipt"))).toBe(true);
+    expect(unresolved.some(e => e.summary.includes("this.archive.store()"))).toBe(true);
+    expect(model.nodes.some(node => node.id.startsWith("mechanic:source-method:") &&
+      node.label.includes("disconnectedUtility"))).toBe(false);
+    // A parser call without a unique matching IR witness cannot bridge to
+    // the downstream receipt chain, even when its method names are known.
+    const bridge = semanticIr.execution.edges.find(edge =>
+      edge.kind === "synchronous-call" && edge.targetLabel === "prepareReceipt")!;
+    expect(bridge).toBeDefined();
+    for (const edges of [
+      semanticIr.execution.edges.filter(edge => edge.id !== bridge.id),
+      [...semanticIr.execution.edges, { ...bridge, id: bridge.id + ":ambiguous" }],
+    ]) {
+      const incomplete = buildGameplayIntentModel({
+        id:"intent:terminal-incomplete",artifactId:source.artifactId,
+        parsedScripts:[{parsed}],
+        semanticIr: { ...semanticIr, execution: { ...semanticIr.execution, edges } },
+      });
+      expect(incomplete.nodes.some(node => node.id.startsWith("mechanic:source-method:") &&
+        node.label.includes("archiveReceipt"))).toBe(false);
+    }
     expect(model.edges.some(edge =>
       edge.id.startsWith("source-method-call:") &&
       edge.kind !== "requires")).toBe(false);

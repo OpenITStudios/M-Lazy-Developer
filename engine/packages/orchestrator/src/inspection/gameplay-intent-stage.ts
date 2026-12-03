@@ -177,6 +177,14 @@ export function buildGameplayIntentModel(
   // unclassified source-flow inspection further below.
   const observedExecution = input.semanticIr === undefined
     ? undefined : semanticIrExecutionTraces(input.semanticIr);
+  // Reuse exact IR candidates by originating region across the Intent joins.
+  // Keep every candidate so ambiguity and complete source-span checks remain.
+  const executionEdgesByFrom = new Map<string, SemanticIr["execution"]["edges"][number][]>();
+  for (const edge of input.semanticIr?.execution.edges ?? []) {
+    const candidates = executionEdgesByFrom.get(edge.from) ?? [];
+    candidates.push(edge);
+    executionEdgesByFrom.set(edge.from, candidates);
+  }
   const uiSourcePathByCallId =
     new Map<string, ReturnType<typeof traceUiSourceActivation>>();
 
@@ -767,10 +775,10 @@ export function buildGameplayIntentModel(
             origin.scriptSource.relativePath !== origin.call.source.relativePath) {
           continue;
         }
-        const matches = input.semanticIr.execution.edges.filter(edge =>
+        const from = scriptRegionId(origin.scriptSource, origin.call.callerRegion);
+        const matches = (executionEdgesByFrom.get(from) ?? []).filter(edge =>
           edge.kind === "synchronous-call" &&
           edge.resolution === "resolved" &&
-          edge.from === scriptRegionId(origin.scriptSource, origin.call.callerRegion) &&
           edge.to === scriptRegionId(origin.scriptSource, origin.call.targetRegion) &&
           edge.targetLabel === origin.call.targetName &&
           sameExactCallSource(edge.source, origin.call.source));
@@ -797,10 +805,10 @@ export function buildGameplayIntentModel(
             origin.targetScriptSource.relativePath !== call.targetModule ||
             (input.artifactId !== undefined &&
               input.artifactId !== call.source.artifactId)) continue;
-        const matches = input.semanticIr.execution.edges.filter(edge =>
+        const from = scriptRegionId(origin.scriptSource, call.callerRegion);
+        const matches = (executionEdgesByFrom.get(from) ?? []).filter(edge =>
           edge.kind === "synchronous-call" &&
           edge.resolution === "resolved" &&
-          edge.from === scriptRegionId(origin.scriptSource, call.callerRegion) &&
           edge.to === scriptRegionId(origin.targetScriptSource, call.targetRegion!) &&
           edge.targetLabel === call.localName &&
           sameExactCallSource(edge.source, call.source));
@@ -839,10 +847,10 @@ export function buildGameplayIntentModel(
             ? "periodic" : "deferred";
         const expectedLabel = origin.kind === "event"
           ? origin.scriptIdentifier + ":" + toRegion : toRegion;
-        const matches = input.semanticIr.execution.edges.filter(edge =>
+        const matches = (executionEdgesByFrom.get(from) ?? []).filter(edge =>
           edge.kind === expectedKind &&
           edge.resolution === "resolved" &&
-          edge.from === from && edge.to === target &&
+          edge.to === target &&
           edge.targetLabel === expectedLabel &&
           (origin.kind !== "scheduler" ||
             edge.scheduler === origin.callback.scheduler) &&
@@ -1100,10 +1108,9 @@ export function buildGameplayIntentModel(
       // target; unresolved, ambiguous and unclassified callees are not linked.
       for (const reference of owner.parsed.references) {
         if (reference.kind !== "function") continue;
-        const matches = input.semanticIr.execution.edges.filter(edge =>
+        const matches = (executionEdgesByFrom.get(owner.region.id) ?? []).filter(edge =>
           edge.kind === "synchronous-call" &&
           edge.resolution === "resolved" &&
-          edge.from === owner.region.id &&
           edge.targetLabel === reference.target &&
           edge.to !== undefined &&
           byRegion.has(edge.to) &&
@@ -2028,47 +2035,59 @@ export function buildGameplayIntentModel(
       }
     }
     if (anchors.size === 0) continue;
-    // This is a bounded *source navigation neighborhood*, not a causal
-    // player sequence. One/two-hop ancestors and callees allow the result
-    // settlement chain to remain visible even when the map has no waves.
-    const visibleRegions = new Set(anchors);
-    for (let depth = 0; depth < 2; depth++) {
-      const current = new Set(visibleRegions);
-      for (const call of sourceCalls) {
-        if (current.has(call.callerRegion)) visibleRegions.add(call.targetRegion);
-        if (current.has(call.targetRegion)) visibleRegions.add(call.callerRegion);
+    // Navigate the exact connected source component, not an arbitrary
+    // hop count. A missing, ambiguous or foreign IR call cannot bridge
+    // two methods. Traversal in both directions is source navigation only.
+    type ExactLocalCall = {
+      call: typeof sourceCalls[number];
+      edge: SemanticIr["execution"]["edges"][number];
+    };
+    const adjacent = new Map<string, ExactLocalCall[]>();
+    for (const call of sourceCalls) {
+      const from = scriptRegionId(script.source,call.callerRegion);
+      const matching = (executionEdgesByFrom.get(from) ?? []).filter(edge =>
+        edge.kind === "synchronous-call" &&
+        edge.resolution === "resolved" &&
+        edge.to === scriptRegionId(script.source,call.targetRegion) &&
+        edge.targetLabel === call.targetName &&
+        sameExactCallSource(edge.source,call.source));
+      if (matching.length !== 1) continue;
+      const entry = { call, edge: matching[0]! };
+      for (const region of new Set([call.callerRegion, call.targetRegion])) {
+        const entries = adjacent.get(region) ?? [];
+        entries.push(entry);
+        adjacent.set(region, entries);
       }
     }
-    const relevantCalls = sourceCalls.filter(call =>
-      visibleRegions.has(call.callerRegion) &&
-      visibleRegions.has(call.targetRegion));
-    // Retain only individually IR-backed, uniquely owned source sites.
-    // Avoid discarding late-file terminal flows behind an arbitrary first
-    // 80 calls. If even the bounded source navigation saturates, expose
-    // that missing scope through the existing unknowns channel.
+    const queue = [...anchors];
+    const visited = new Set(queue);
+    const relevantCalls = new Set<ExactLocalCall>();
+    for (let i = 0; i < queue.length; i++) {
+      for (const entry of adjacent.get(queue[i]!) ?? []) {
+        relevantCalls.add(entry);
+        for (const region of [entry.call.callerRegion, entry.call.targetRegion]) {
+          if (visited.has(region)) continue;
+          visited.add(region);
+          queue.push(region);
+        }
+      }
+    }
+    // Keep the existing projection budget, prioritizing sites nearest an
+    // anchor. Saturation is an explicit unknown, not a completeness claim.
     const maxSourceCalls = 512;
-    if (relevantCalls.length > maxSourceCalls) {
+    if (relevantCalls.size > maxSourceCalls) {
       intentUnknowns.push({
         id:"unknown:source-method-call-truncation:" +
           encodeURIComponent(script.source.artifactId + ":" + path),
-        question:"Source method graph has " + relevantCalls.length +
-          " relevant local calls; only " + maxSourceCalls +
+        question:"Source method graph has " + relevantCalls.size +
+          " relevant exact local calls; only " + maxSourceCalls +
           " were projected. Additional source calls remain available in " +
           "the canonical Semantic IR; full game design closure is blocked.",
         blockedSubjectIds:[],
       });
     }
     const acceptedRegions = new Set<string>();
-    for (const call of relevantCalls.slice(0, maxSourceCalls)) {
-      const matching = input.semanticIr.execution.edges.filter(edge =>
-        edge.kind === "synchronous-call" &&
-        edge.resolution === "resolved" &&
-        edge.from === scriptRegionId(script.source,call.callerRegion) &&
-        edge.to === scriptRegionId(script.source,call.targetRegion) &&
-        edge.targetLabel === call.targetName &&
-        sameExactCallSource(edge.source,call.source));
-      if (matching.length !== 1) continue;
-      const edge = matching[0]!;
+    for (const { call, edge } of [...relevantCalls].slice(0, maxSourceCalls)) {
       acceptedRegions.add(call.callerRegion);
       acceptedRegions.add(call.targetRegion);
       const from = methodId(call.callerRegion);
@@ -2489,11 +2508,10 @@ export function buildGameplayIntentModel(
         if (callers.length!==1 || targets.length!==1 ||
             callers[0]!.className!==targets[0]!.className) continue;
         const caller=callers[0]!,target=targets[0]!;
-        const proof=input.semanticIr?.execution.edges.filter(edge =>
+        const proof=(executionEdgesByFrom.get(scriptRegionId(script.source,call.callerRegion)) ?? []).filter(edge =>
           edge.resolution==="resolved" && edge.kind==="synchronous-call" &&
-          edge.from===scriptRegionId(script.source,call.callerRegion) &&
           edge.to===scriptRegionId(script.source,call.targetRegion) &&
-          sameExactCallSource(edge.source,call.source)) ?? [];
+          sameExactCallSource(edge.source,call.source));
         if (proof.length!==1) continue;
         for(let i=0;i<(call.argumentExpressions ?? []).length;i++){
           const arg=call.argumentExpressions![i]!;
