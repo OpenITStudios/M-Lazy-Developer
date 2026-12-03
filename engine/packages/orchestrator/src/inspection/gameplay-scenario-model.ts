@@ -1221,6 +1221,29 @@ export function deriveGameplayArchitectureNavigation(
   const linksById = new Map(
     graph.causalLinks.map((link) => [link.id, link]),
   );
+  // One local reverse index for all exact-evidence navigation queries.
+  // Index row positions (not component IDs): duplicate component records
+  // must retain the same visibility and original order as Array.filter.
+  const componentPositionsByEvidence = new Map<string, number[]>();
+  graph.components.forEach((component, position) => {
+    for (const id of new Set(component.evidenceIds)) {
+      const positions = componentPositionsByEvidence.get(id);
+      if (positions === undefined) componentPositionsByEvidence.set(id, [position]);
+      else positions.push(position);
+    }
+  });
+  const componentsMatchingEvidence = (
+    evidenceIds: Iterable<string>,
+  ): GameplayScenarioComponent[] => {
+    const positions = new Set<number>();
+    for (const id of evidenceIds) {
+      for (const position of componentPositionsByEvidence.get(id) ?? []) {
+        positions.add(position);
+      }
+    }
+    return [...positions].sort((a, b) => a - b)
+      .map(position => graph.components[position]!);
+  };
   const stageGroups = new Map<
     string,
     { scenarioIds: string[]; componentIds: string[]; causalLinkIds: string[] }
@@ -1283,10 +1306,11 @@ export function deriveGameplayArchitectureNavigation(
     ...graph.components.flatMap((component) => component.evidenceIds),
     ...graph.causalLinks.flatMap((link) => link.evidenceIds),
   ]);
-  const linkedEvidence = sourceEvidence.filter((id) =>
-    architectureEvidence.includes(id)
-  );
+  const sourceEvidenceSet = new Set(sourceEvidence);
   const architectureEvidenceSet = new Set(architectureEvidence);
+  const linkedEvidence = sourceEvidence.filter((id) =>
+    architectureEvidenceSet.has(id)
+  );
   const observedExecution = observed.semanticIr
     ? semanticIrExecutionTraces(observed.semanticIr)
     : { traces: [], regionsOutsideTraces: [] };
@@ -1397,9 +1421,7 @@ export function deriveGameplayArchitectureNavigation(
   ].filter((id) => !replicaProofIds.has(id)));
   const arenaEvidenceComponentLinks = arenaInstances.map((instance) => {
     const proofEvidenceIds = new Set(instance.evidenceIds);
-    const matchingComponents = graph.components.filter((component) =>
-      component.evidenceIds.some((id) => proofEvidenceIds.has(id))
-    );
+    const matchingComponents = componentsMatchingEvidence(proofEvidenceIds);
     return {
       arenaId: instance.arenaId,
       componentIds: sorted(matchingComponents.map((component) => component.id)),
@@ -1475,7 +1497,7 @@ export function deriveGameplayArchitectureNavigation(
       selectedArtifactEvidenceCount: sourceEvidence.length,
       architectureLinkedEvidenceIds: linkedEvidence,
       architectureUnlinkedEvidenceIds: sourceEvidence.filter((id) =>
-        !architectureEvidence.includes(id)
+        !architectureEvidenceSet.has(id)
       ),
       architectureEvidenceWithoutIntentRecordIds: architectureEvidence.filter(
         (id) => !intentEvidence.has(id)
@@ -1487,12 +1509,10 @@ export function deriveGameplayArchitectureNavigation(
       observedSourceRelationships,
       untracedReturnOutcomeIds,
       stateOutcomeCandidates: stateOutcomeEvidence.map(candidate => {
-        const outcomeComponentIds = sorted(graph.components
-          .filter(component => component.evidenceIds.includes(candidate.outcomeId))
+        const outcomeComponentIds = sorted(componentsMatchingEvidence([candidate.outcomeId])
           .map(component => component.id));
         const writes = new Set(candidate.precedingWriteOperationIds);
-        const precedingWriteComponentIds = sorted(graph.components
-          .filter(component => component.evidenceIds.some(id => writes.has(id)))
+        const precedingWriteComponentIds = sorted(componentsMatchingEvidence(writes)
           .map(component => component.id));
         const outcomeComponents = new Set(outcomeComponentIds);
         const writeComponents = new Set(precedingWriteComponentIds);
@@ -1511,12 +1531,10 @@ export function deriveGameplayArchitectureNavigation(
         };
       }),
       resourceOutcomeCandidates: resourceOutcomeEvidence.map(candidate => {
-        const outcomeComponentIds = sorted(graph.components
-          .filter(component => component.evidenceIds.includes(candidate.outcomeId))
+        const outcomeComponentIds = sorted(componentsMatchingEvidence([candidate.outcomeId])
           .map(component => component.id));
         const actions = new Set(candidate.precedingResourceActionIds);
-        const precedingResourceComponentIds = sorted(graph.components
-          .filter(component => component.evidenceIds.some(id => actions.has(id)))
+        const precedingResourceComponentIds = sorted(componentsMatchingEvidence(actions)
           .map(component => component.id));
         const outcomes = new Set(outcomeComponentIds);
         const resourceComponents = new Set(precedingResourceComponentIds);
@@ -1544,8 +1562,7 @@ export function deriveGameplayArchitectureNavigation(
           ...(trace.worldEffectIds ?? []),
           ...trace.resourceActionIds,
         ]);
-        const matchingComponents = graph.components.filter(component =>
-          component.evidenceIds.some(id => evidence.has(id)));
+        const matchingComponents = componentsMatchingEvidence(evidence);
         const matchedEvidence = new Set(matchingComponents.flatMap(component =>
           component.evidenceIds.filter(id => evidence.has(id))));
         const coveredComponentIds = sorted(matchingComponents.map(c => c.id));
@@ -1579,8 +1596,7 @@ export function deriveGameplayArchitectureNavigation(
                 ...branch.resourceActionIds,
               ]);
               const branchIdSet = new Set(branchIds);
-              const matchedComponents = graph.components.filter(component =>
-                component.evidenceIds.some(id => branchIdSet.has(id)));
+              const matchedComponents = componentsMatchingEvidence(branchIdSet);
               const linkedIds = new Set(matchedComponents.flatMap(component =>
                 component.evidenceIds.filter(id => branchIdSet.has(id))));
               const matchedComponentIds = new Set(
@@ -1623,12 +1639,11 @@ export function deriveGameplayArchitectureNavigation(
       .map((observation) => {
         const references = sorted(observation.observationReferences);
         const evidenceIds = sorted(observation.evidenceIds ?? []);
-        const matchingComponents = graph.components.filter((component) =>
-          component.evidenceIds.some((id) => evidenceIds.includes(id))
-        );
+        const evidenceIdSet = new Set(evidenceIds);
+        const matchingComponents = componentsMatchingEvidence(evidenceIdSet);
         const matchedEvidenceIds = new Set(
           matchingComponents.flatMap((component) =>
-            component.evidenceIds.filter((id) => evidenceIds.includes(id))
+            component.evidenceIds.filter((id) => evidenceIdSet.has(id))
           ),
         );
         return {
@@ -1753,8 +1768,7 @@ export function deriveGameplayArchitectureNavigation(
   const effectSlices: GameplayArchitectureNavigation[
     "gameplayStructure"]["effectSlices"] =
     sourceEffectSlices.map(slice => {
-      const exactComponents = graph.components.filter(component =>
-        component.evidenceIds.includes(slice.effectId));
+      const exactComponents = componentsMatchingEvidence([slice.effectId]);
       // A source-identified UI/action feature may own an exact call edge,
       // without owning the callee region. Preserve that as path CONTEXT,
       // never as direct effect ownership or evidence that the call ran.
@@ -1771,9 +1785,8 @@ export function deriveGameplayArchitectureNavigation(
         exactFeatureIds: exactComponentIds.filter(id => featureIds.has(id)),
         // A source-call path may pass through a classified function. This is
         // contextual association only, never a PROVEN semantic dependency.
-        pathAssociatedFeatureIds: sorted(featureComponents
-          .filter(component => component.evidenceIds.some(id =>
-            pathEvidenceIds.has(id)) &&
+        pathAssociatedFeatureIds: sorted(componentsMatchingEvidence(pathEvidenceIds)
+          .filter(component => featureKinds.has(component.kind) &&
             !exactComponentIds.includes(component.id))
           .map(component => component.id)),
       };
@@ -1808,11 +1821,11 @@ export function deriveGameplayArchitectureNavigation(
         ...flow.sourceSteps.map(step => step.id),
         ...flow.authoredBehaviorRelationIds,
       ]);
-      const exactFeatureIds = sorted(featureComponents.filter(component =>
-        component.evidenceIds.some(id => evidenceIds.has(id)))
-        .map(component => component.id));
+      const matchedFeatures = componentsMatchingEvidence(evidenceIds)
+        .filter(component => featureKinds.has(component.kind));
+      const exactFeatureIds = sorted(matchedFeatures.map(component => component.id));
       const exactFeatures = new Set(exactFeatureIds);
-      const directlyAssignedIds = new Set(featureComponents
+      const directlyAssignedIds = new Set(matchedFeatures
         .flatMap(component => component.evidenceIds.filter(id => evidenceIds.has(id))));
       const materialSteps = flow.sourceSteps.filter(step =>
         step.kind !== "state" ||
@@ -1955,7 +1968,7 @@ export function deriveGameplayArchitectureNavigation(
           toComponentId: link.toComponentId,
           status: link.status,
           sourceEvidenceIds: sorted(link.evidenceIds.filter(id =>
-            sourceEvidence.includes(id))),
+            sourceEvidenceSet.has(id))),
         }))
         .sort((a, b) => a.id.localeCompare(b.id));
       const relationIds = (kinds: readonly (NonNullable<
@@ -1965,7 +1978,7 @@ export function deriveGameplayArchitectureNavigation(
           kinds.includes(relation.relationKind))
         .map(relation => relation.id));
       const sourceEvidenceIds = sorted(component.evidenceIds
-        .filter(id => sourceEvidence.includes(id)));
+        .filter(id => sourceEvidenceSet.has(id)));
       return {
         id: component.id,
         kind: component.kind as GameplayArchitectureNavigation[

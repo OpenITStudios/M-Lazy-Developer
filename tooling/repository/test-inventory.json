@@ -5033,12 +5033,12 @@
       "owner": "engine/packages/orchestrator",
       "review": "source-reviewed",
       "recommendation": "keep",
-      "rationale": "Same-directory development family 3 -> 1, retaining 24 it/test call sites and 241 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.",
+      "rationale": "Same-directory development family 3 -> 1, retaining 24 it/test call sites and 241 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.\nReviewed intervening source-test delta 7dfedc8 to 787e558 (replica completeness, scenario identity accounting and inventory source ownership). Added exact evidence join conservation regression; NOT_EXECUTED.",
       "triage": {
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "owner": "engine/packages/orchestrator",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "7dfedc8d8776a49c8486ff10603ff7b9c0d9271f"
+        "sourceBlobSha": "a520d95ada38208c6cfcb17f01a03062e6a7b29f"
       },
       "functionalArea": "gameplay-interpretation",
       "mechanicTags": [],

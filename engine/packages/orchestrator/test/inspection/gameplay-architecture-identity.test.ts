@@ -27,6 +27,57 @@ const emptyGraph: GameplayScenarioGraph = {
 };
 
 describe("arena identity evidence propagation", () => {
+  it("preserves exact evidence joins, duplicate rows and unmatched evidence across navigation views", () => {
+    const component = (id: string, evidenceIds: readonly string[]): GameplayScenarioGraph["components"][number] => ({
+      id, label: id, kind: "objective", technicalRole: "source",
+      gameplayPurpose: "Objective", evidenceIds, usedByScenarioIds: [], orphan: false,
+    });
+    const graph: GameplayScenarioGraph = {
+      ...emptyGraph,
+      components: [
+        component("objective:shared", ["e:b", "e:b"]),
+        component("objective:other", ["e:a", "e:unrelated"]),
+        component("objective:shared", ["e:c"]),
+        component("objective:foreign", ["e:foreign"]),
+      ],
+    };
+    const ids = ["e:c", "e:b", "e:a", "e:missing", "e:b"];
+    const result = deriveGameplayArchitectureNavigation(graph, {
+      relevantSourceCount: 1, indexedSourceCount: 1,
+      arenaDetected: true, arenaCount: 2,
+      replicaProof: [
+        { arenaId: "arena-2", evidenceIds: ids, status: "diverged" },
+        { arenaId: "arena-3", evidenceIds: ["e:missing"], status: "unresolved" },
+      ],
+      selectedArtifactEvidenceIds: ids,
+      allIntentEvidenceIds: ids,
+      systemObservations: [
+        { system: "PROGRESSION", observedCount: 1, observationReferences: [],
+          evidenceIds: ids },
+      ],
+    });
+    // Compare the same evidence semantics with the original full scan.
+    const matched = graph.components.filter(row =>
+      row.evidenceIds.some(id => ids.includes(id)));
+    const sorted = (values: readonly string[]) => [...new Set(values)].sort();
+    const matchedIds = sorted(matched.map(row => row.id));
+    const matchedEvidence = sorted(matched.flatMap(row =>
+      row.evidenceIds.filter(id => ids.includes(id))));
+    expect(result.knowledgeCoverage.arenaEvidence.arenaEvidenceComponentLinks).toEqual([
+      { arenaId: "arena-2", componentIds: matchedIds, matchedEvidenceIds: matchedEvidence },
+    ]);
+    expect(result.systemInventory[0]).toMatchObject({
+      evidenceLinkedComponentIds: matchedIds,
+      unmatchedEvidenceIds: ["e:missing"],
+    });
+    expect(result.evidenceCoverage.architectureLinkedEvidenceIds).toEqual(matchedEvidence);
+    expect(result.evidenceCoverage.architectureUnlinkedEvidenceIds).toEqual(["e:missing"]);
+    // Two source records with the same ID retain separate evidence; no
+    // last-writer-wins aliasing and no merging of arena receipts.
+    expect(result.components.filter(row => row.id === "objective:shared")).toHaveLength(2);
+    expect(result.knowledgeCoverage.arenaEvidence.replicaProofEntries).toHaveLength(2);
+  });
+
   it("preserves conflicting replica receipts and exposes duplicate arena identities", () => {
     const navigation = deriveGameplayArchitectureNavigation(emptyGraph, {
       relevantSourceCount: 1,

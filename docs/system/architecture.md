@@ -103,7 +103,7 @@ Ownership constraints:
 
 ### Game-centric operator projection
 
-The canonical `deriveGameplayArchitectureNavigation()` projection exposes `gameplayStructure` from the existing scenario graph and exact selected-artifact evidence. The production `runSelectedMapAudit()` composes this once, retaining it on `SelectedMapAuditRun.gameplayArchitecture` and passing the same derived structure to the optional, backward-compatible `MapAuditOutputV2.gameplayStructure` field.
+The canonical `deriveGameplayArchitectureNavigation()` projection exposes `gameplayStructure` from the existing scenario graph and exact selected-artifact evidence. The production `runSelectedMapAudit()` composes this once, retaining it on `SelectedMapAuditRun.gameplayArchitecture` and passing the same derived structure to the optional, backward-compatible `MapAuditOutputV2.gameplayStructure` field. Within one projection, an ephemeral reverse index maps exact evidence IDs to original component row positions for arena, outcome, trace, branch, system and effect lookups. It preserves duplicate rows and unmatched evidence, does not transfer proof between replicas, and is discarded after the projection. No persisted cache, alternate graph or proof owner is introduced.
 
 - **Game:** existing `game` subject IDs, or an empty list when none were grounded. The same projection includes a compact `subjects` and `scenarios` lookup so every relationship endpoint/scenario ID remains navigable in the standalone report without reconstructing another graph.
 - **Systems:** existing runtime-domain components. `provenFeatureIds` require an exact PROVEN causal link; `coPlacedFeatureIds` are only navigational scenario co-placement.
