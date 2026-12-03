@@ -669,6 +669,17 @@ describe("arena identity evidence propagation", () => {
     };
     expect(linked(ambiguous)).not.toContain(write!.id);
     expect(linked(ambiguous)).not.toContain(write!.id + ":duplicate");
+    // The indexed joins must retain duplicate rows, not collapse them into
+    // one apparent witness. A same-key surface is ambiguous even if no
+    // operation references its alternate ID.
+    expect(linked({
+      ...ir, state: { ...ir.state, operations: [...ir.state.operations, write!] },
+    })).not.toContain(write!.id);
+    const surface = ir.state.surfaces.find(item => item.id === write!.surfaceId)!;
+    expect(linked({
+      ...ir, state: { ...ir.state, surfaces: [...ir.state.surfaces,
+        { ...surface, id: surface.id + ":duplicate" }] },
+    })).not.toContain(write!.id);
     const withoutIr = buildGameplayIntentModel({
       id: "intent:without-ir", parsedScripts: [{ parsed }],
     });

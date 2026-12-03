@@ -185,6 +185,28 @@ export function buildGameplayIntentModel(
     candidates.push(edge);
     executionEdgesByFrom.set(edge.from, candidates);
   }
+  // Keep candidate buckets in source order, including duplicates. The
+  // existing exact joins must still reject ambiguity; a single-value map
+  // would silently turn duplicate state-write witnesses into proof.
+  const stateOperationsByRegion = new Map<string, SemanticIr["state"]["operations"][number][]>();
+  const materialStateOperationIds = new Set<string>();
+  for (const operation of input.semanticIr?.state.operations ?? []) {
+    const candidates = stateOperationsByRegion.get(operation.executionRegionId) ?? [];
+    candidates.push(operation);
+    stateOperationsByRegion.set(operation.executionRegionId, candidates);
+    if (operation.operation === "write" || operation.operation === "clear" ||
+        operation.operation === "delete") materialStateOperationIds.add(operation.id);
+  }
+  const scriptMemorySurfacesByKey = new Map<string, SemanticIr["state"]["surfaces"][number][]>();
+  const firstStateSurfaceById = new Map<string, SemanticIr["state"]["surfaces"][number]>();
+  for (const surface of input.semanticIr?.state.surfaces ?? []) {
+    // Preserve the first-match behavior of the mcfunction surface lookup.
+    if (!firstStateSurfaceById.has(surface.id)) firstStateSurfaceById.set(surface.id, surface);
+    if (surface.ref.kind !== "script-memory") continue;
+    const candidates = scriptMemorySurfacesByKey.get(surface.ref.key) ?? [];
+    candidates.push(surface);
+    scriptMemorySurfacesByKey.set(surface.ref.key, candidates);
+  }
   const uiSourcePathByCallId =
     new Map<string, ReturnType<typeof traceUiSourceActivation>>();
 
@@ -434,16 +456,13 @@ export function buildGameplayIntentModel(
           origin.scriptSource.relativePath !== origin.mutation.source.relativePath) {
         continue;
       }
-      const surfaces = input.semanticIr.state.surfaces.filter(surface =>
-        surface.ref.kind === "script-memory" &&
-        surface.ref.key === origin.scriptSource.relativePath + "::" + origin.mutation.target);
+      const surfaces = scriptMemorySurfacesByKey.get(
+        origin.scriptSource.relativePath + "::" + origin.mutation.target) ?? [];
       if (surfaces.length !== 1) continue;
-      const matches = input.semanticIr.state.operations.filter(operation =>
+      const regionId = scriptRegionId(origin.scriptSource, origin.mutation.executionRegion);
+      const matches = (stateOperationsByRegion.get(regionId) ?? []).filter(operation =>
         operation.operation === "write" &&
         operation.surfaceId === surfaces[0]!.id &&
-        operation.executionRegionId === scriptRegionId(
-          origin.scriptSource, origin.mutation.executionRegion,
-        ) &&
         (origin.mutation.value.kind === "literal"
           ? operation.writtenValue?.kind === "literal" &&
             operation.writtenValue.value === origin.mutation.value.literal
@@ -1067,14 +1086,12 @@ export function buildGameplayIntentModel(
 
       // Use the already-normalized IR scoreboard/tag surface. These are
       // technical resources; no economy, score, or player effect is inferred.
-      for (const operation of input.semanticIr.state.operations) {
-        if (operation.executionRegionId !== owner.region.id ||
-            operation.source.artifactId !== owner.parsed.source.artifactId ||
+      for (const operation of stateOperationsByRegion.get(owner.region.id) ?? []) {
+        if (operation.source.artifactId !== owner.parsed.source.artifactId ||
             operation.source.relativePath !== owner.parsed.source.relativePath) {
           continue;
         }
-        const surface = input.semanticIr.state.surfaces.find(item =>
-          item.id === operation.surfaceId);
+        const surface = firstStateSurfaceById.get(operation.surfaceId);
         if (!surface || (surface.ref.kind !== "scoreboard" &&
                          surface.ref.kind !== "tag")) continue;
         const key = "resource:" + surface.ref.kind + ":" +
@@ -1542,10 +1559,7 @@ export function buildGameplayIntentModel(
       ...sourceTraces.traces.map(trace => ({
         identity: trace.entryRegionId,
         ids: [
-          ...trace.stateOperationIds.filter(id =>
-            input.semanticIr!.state.operations.some(operation =>
-              operation.id === id &&
-              ["write", "clear", "delete"].includes(operation.operation))),
+          ...trace.stateOperationIds.filter(id => materialStateOperationIds.has(id)),
           ...trace.resourceActionIds,
           ...trace.returnOutcomeIds,
           ...(trace.worldEffectIds ?? []),
