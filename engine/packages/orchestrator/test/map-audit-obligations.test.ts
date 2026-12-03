@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   deriveAuditObligations,
+  deriveApprovedDesignObligations,
 } from "../src/map-audit-obligations.js";
 import {
   projectNeedValidationAuditIssues,
@@ -71,6 +72,68 @@ const closed = {
   boundariesExtracted: true,
   reasons: [],
 } as any;
+
+describe("approved design source comparison routing", () => {
+  const rule = (id: string, subjectIds: string[]) => ({
+    locator: "/intentRules/" + id,
+    rule: { id, subjectIds, outcome: "required" as const,
+      statement: "Complete this objective.",
+      appliesWhen: { modes: ["offense"], phases: ["active"] },
+      exceptions: [{ id: "cancel", statement: "Cancel is allowed.", stateTags: ["cancelled"] }] },
+  });
+  const design = {
+    mapFingerprint: "a".repeat(64), designFingerprint: "b".repeat(64), designId: "design",
+    sourceReference: "approved.json", coverage: "NOT_EVALUATED" as const,
+    rules: [rule("0", ["objective:wave"]), rule("1", ["objective:wave", "missing"]),
+      rule("2", []), rule("3", ["foreign"]), rule("4", ["objective:wave"])],
+  };
+  const intent: NonNullable<Parameters<typeof deriveApprovedDesignObligations>[0]["intent"]> = {
+    schemaVersion: 1, id: "intent", artifactId: "map", edges: [], invariants: [], unknowns: [],
+    nodes: [
+      { id: "objective:wave", kind: "objective", label: "Wave", status: "authored",
+        evidenceIds: ["e:source", "e:duplicate", "e:design", "e:external"] },
+      { id: "foreign", kind: "objective", label: "Foreign", status: "authored",
+        evidenceIds: ["e:external"] },
+    ],
+    evidence: [
+      { id: "e:source", origin: "source-code", scope: "selected-artifact",
+        locator: "scripts/wave.js:12:1", summary: "Authored source" },
+      { id: "e:duplicate", origin: "source-code", scope: "selected-artifact",
+        locator: "scripts/wave.js:13:1", summary: "Duplicate identity A" },
+      { id: "e:duplicate", origin: "source-code", scope: "selected-artifact",
+        locator: "scripts/wave.js:14:1", summary: "Duplicate identity B" },
+      { id: "e:design", origin: "game-design-spec", scope: "selected-artifact",
+        locator: "design.json", summary: "Not implementation proof" },
+      { id: "e:external", origin: "source-code", scope: "external-reference",
+        locator: "old/wave.js:12", summary: "Old source" },
+    ],
+  };
+  it("preserves every rule and routes only complete unique selected-source subject scope", () => {
+    const graph = baseGraph("PROVEN");
+    graph.components.push({
+      id: "objective:wave", kind: "objective", evidenceIds: ["e:source"],
+    });
+    const rows = deriveApprovedDesignObligations({ design, intent, graph });
+    expect(rows).toHaveLength(design.rules.length);
+    expect(new Set(rows.map(row => row.id)).size).toBe(design.rules.length);
+    expect(rows[0]).toMatchObject({
+      source: "scenario-coverage", stage: "EVALUATE",
+      subjectIds: ["objective:wave"], componentIds: ["objective:wave"], evidenceIds: ["e:source"],
+    });
+    expect(rows[0]?.reason).toContain("applicability and behavior remain unproved");
+    expect(rows[0]?.reason).toContain("cancelled");
+    expect(rows[0]?.reason).toContain("/intentRules/0");
+    expect(rows.slice(1, 4).every(row => row.stage === "UNDERSTAND" &&
+      row.subjectIds.length === 0 && row.evidenceIds.length === 0)).toBe(true);
+    expect(rows[4]?.validationGroupKey).not.toBe(rows[0]?.validationGroupKey);
+    expect(deriveApprovedDesignObligations({ design }).every(row =>
+      row.stage === "UNDERSTAND" && row.evidenceIds.length === 0)).toBe(true);
+    expect(deriveApprovedDesignObligations({})).toEqual([]);
+    expect(deriveApprovedDesignObligations({
+      design, intent: { ...intent, nodes: [...intent.nodes, intent.nodes[0]!] }, graph,
+    })[0]?.stage).toBe("UNDERSTAND");
+  });
+});
 
 describe("audit obligations versus gameplay findings", () => {
   it("keeps partial result persistence as one source-backed proof obligation, not a BUG", () => {

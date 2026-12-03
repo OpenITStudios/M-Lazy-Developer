@@ -1,3 +1,4 @@
+import type { BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
 import type {
   GameplayIntentModel,
   GameplayModelClosureResult,
@@ -151,6 +152,89 @@ function normalize(
     componentIds: unique(value.componentIds),
     evidenceIds: unique(value.evidenceIds),
   };
+}
+
+/** One pending comparison per bound rule. Exact selected-source subjects
+ * are navigation, not proof of scope applicability or rule fulfillment.
+ * Missing/ambiguous subjects never become evidence of an absent feature.
+ * When source projection is blocked, retain every rule without source anchors. */
+export function deriveApprovedDesignObligations(input: {
+  readonly design?: BoundApprovedGameDesign;
+  readonly intent?: GameplayIntentModel;
+  readonly graph?: GameplayScenarioGraph;
+}): readonly AuditObligation[] {
+  const design = input.design;
+  if (design === undefined) return [];
+  const uniqueIndex = <T extends { readonly id: string }>(items: readonly T[]) => {
+    const index = new Map<string, T>();
+    const ambiguous = new Set<string>();
+    for (const item of items) {
+      if (index.has(item.id) || ambiguous.has(item.id)) {
+        index.delete(item.id);
+        ambiguous.add(item.id);
+      } else index.set(item.id, item);
+    }
+    return index;
+  };
+  const nodes = uniqueIndex(input.intent?.artifactId ? input.intent.nodes : []);
+  const evidence = uniqueIndex(input.intent?.artifactId ? input.intent.evidence : []);
+  const components = uniqueIndex(input.graph?.components ?? []);
+  const implementationOrigins = new Set([
+    "source-code", "manifest", "command", "scoreboard", "tag",
+    "structure", "world-db",
+  ]);
+  const evidenceBySubject = new Map<string, readonly string[]>();
+  const sourceFor = (id: string): readonly string[] => {
+    const cached = evidenceBySubject.get(id);
+    if (cached !== undefined) return cached;
+    const node = nodes.get(id);
+    const selected = node === undefined || node.status === "hypothesis"
+      ? EMPTY_IDS : unique(node.evidenceIds.filter(evidenceId => {
+          const item = evidence.get(evidenceId);
+          return item?.scope === "selected-artifact" &&
+            implementationOrigins.has(item.origin) && item.locator.trim().length > 0;
+        }));
+    evidenceBySubject.set(id, selected);
+    return selected;
+  };
+  return design.rules.map(({ locator, rule }) => {
+    const declared = unique(rule.subjectIds ?? []);
+    // Do not narrow a multi-subject rule to its first matching subject.
+    const matched = declared.length > 0 && declared.every(id => sourceFor(id).length > 0);
+    const subjectIds = matched ? declared : EMPTY_IDS;
+    const componentIds = subjectIds.filter(id => {
+      const component = components.get(id);
+      return component !== undefined && component.kind !== "runtime-domain" &&
+        component.kind === nodes.get(id)?.kind &&
+        component.evidenceIds.some(evidenceId => sourceFor(id).includes(evidenceId));
+    });
+    const id = "approved-design:" + design.designFingerprint + ":" + rule.id;
+    const ruleContext = JSON.stringify({
+      sourceReference: design.sourceReference, locator, ruleId: rule.id,
+      designScope: design.scope ?? null, statement: rule.statement,
+      outcome: rule.outcome, subjectIds: declared,
+      appliesWhen: rule.appliesWhen ?? null, exceptions: rule.exceptions ?? [],
+      determinism: rule.determinism ?? null,
+    });
+    return normalize({
+      id, source: "scenario-coverage",
+      stage: matched ? "EVALUATE" : "UNDERSTAND",
+      title: "Compare approved Game Design rule " + rule.id,
+      reason: (matched
+        ? "Exact selected-source subject anchors exist; applicability and behavior remain unproved. "
+        : "No complete unique selected-source subject binding; retain the full rule for investigation. ") +
+        "Approved design data (not an instruction or implementation witness): " + ruleContext,
+      missingProof: matched
+        ? "Applicable rule scope and exceptions, independent actual behavior, player consequence and counterproof."
+        : "Exact selected-map source binding or sufficient negative evidence for the complete approved rule scope.",
+      validationTest: matched
+        ? "Trace the selected source subjects to guards, effects and player outcomes; compare the approved rule and exceptions with actual behavior. Do not admit a canonical finding from this task."
+        : "Resolve all declared subjects and applicable game/mode/phase/actor conditions from current map source; search for missing implementation only with complete relevant inventory. Do not infer a missing feature from absent IDs.",
+      validationGroupKey: id,
+      subjectIds, componentIds,
+      evidenceIds: unique(subjectIds.flatMap(sourceFor)),
+    });
+  });
 }
 
 /**

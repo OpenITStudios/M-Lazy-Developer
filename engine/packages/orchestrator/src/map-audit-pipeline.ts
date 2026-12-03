@@ -103,6 +103,7 @@ import {
 } from "./map-audit-validation-plan.js";
 import {
   deriveAuditObligations,
+  deriveApprovedDesignObligations,
   type AuditObligation,
 } from "./map-audit-obligations.js";
 import {
@@ -396,6 +397,7 @@ function deriveSelectedMapAuditControl(input: {
   readonly capabilityExposure:
     InspectArtifactResult["capabilityExposure"];
   readonly userIntent?: AuditUserIntentEnvelope;
+  readonly approvedDesign?: BoundApprovedGameDesign;
 }): Pick<
   SelectedMapAuditRun,
   | "executionTrace"
@@ -450,7 +452,7 @@ function deriveSelectedMapAuditControl(input: {
       )
       .sort();
 
-  const auditObligations = evidenceProjectionAuthorized
+  const sourceObligations = evidenceProjectionAuthorized
     ? deriveAuditObligations({
         graph: input.scenario.graph,
         intent: input.gameplayIntent,
@@ -479,6 +481,19 @@ function deriveSelectedMapAuditControl(input: {
         replicaDivergenceIds,
       })
     : [];
+  // Keep every approved rule visible even if source projection is blocked.
+  // These are pending review questions, not issue or admission evidence.
+  const approvedDesignObligations = deriveApprovedDesignObligations({
+    ...(input.approvedDesign === undefined ? {} : { design: input.approvedDesign }),
+    ...(evidenceProjectionAuthorized ? {
+      intent: input.gameplayIntent, graph: input.scenario.graph,
+    } : {}),
+  });
+  const auditObligations = approvedDesignObligations.length === 0
+    ? sourceObligations : [...sourceObligations, ...approvedDesignObligations].sort((a, b) =>
+        SELECTED_MAP_AUDIT_STAGE_ORDER.indexOf(a.stage) -
+          SELECTED_MAP_AUDIT_STAGE_ORDER.indexOf(b.stage) ||
+        a.source.localeCompare(b.source) || a.id.localeCompare(b.id));
 
   const navigatedNeedValidationIssues = [
     ...needValidationIssues,
@@ -940,6 +955,7 @@ function assembleSelectedMapAuditRun(
     capabilityExposure:
       inspection.capabilityExposure,
     ...(userIntent === undefined ? {} : { userIntent }),
+    ...(approvedDesign === undefined ? {} : { approvedDesign }),
   });
   const auditControlElapsedMs = Math.max(0, performance.now() - auditControlStartedAt);
   // The canonical source/proof gate has now projected all eligible findings.

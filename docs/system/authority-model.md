@@ -70,6 +70,16 @@ The CLI accepts `--approved-design <approval.json> --expected-sha256 <map>`.
 The engine validates this identity before inspection, rechecks inspected map
 identity, binds the audit revision, and exposes the selected intent rules and
 JSON pointers in report/handoff as `approvedDesign.coverage: NOT_EVALUATED`.
+The existing Audit Obligation owner produces one pending comparison per
+bound rule. Only a complete set of uniquely owned current-source subject
+IDs with implementation locators routes to EVALUATE; absent, duplicate,
+foreign or partially bound subjects stay in UNDERSTAND. The existing model
+task/InvestigationBatch planner uses the selected scenario membership and
+risk navigation. Scope, conditions and exceptions remain rule data, not
+proof of applicability. Every rule remains visible even when source
+projection is blocked. Design locators are never selected-map evidence IDs.
+Rule coverage remains NOT_EVALUATED in this engine; routing does not establish
+or publish a canonical finding.
 The original source document identity and approved conversion (if any)
 must still be checked in chat; the JSON hash alone cannot prove PRD fidelity.
 Mechanics prose, invariants and behaviorConstraints are not automatically
