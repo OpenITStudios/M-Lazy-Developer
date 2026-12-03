@@ -51,7 +51,6 @@ import type {
 } from "./inspection/engineering-analysis-stage.js";
 import {
   assessGameplayDefectResolutionGate,
-  automaticCounterProofSearch,
   blockingCounterProofFor,
   type GameplayDefectResolution,
   type GameplayDefectResolutionDisposition,
@@ -92,7 +91,7 @@ import {
 } from "./map-audit-issue-projection.js";
 import {
   mergePendingFamilyProof,
-  sourceBoundAuditEvidenceIds,
+  sourceBoundAuditEvidence,
 } from "./map-audit-proof-saturation.js";
 import {
   projectNeedValidationAuditIssues,
@@ -1703,9 +1702,11 @@ export function applySelectedMapAuditModelResponses(input: {
     // Admission must use precisely the same unique-link, typed-dimension,
     // satisfied-Knowledge authority as PROVE and REPORT. Neighboring links
     // and a task's broader source context cannot add proof.
-    const allowedEvidence = new Set(
-      sourceBoundAuditEvidenceIds(graph, link.id),
-    );
+    const source = sourceBoundAuditEvidence(graph, link.id);
+    if (source?.link !== link) {
+      throw new Error("Model response has unsupported or ambiguous causal scope/disposition.");
+    }
+    const allowedEvidence = new Set(source.evidenceIds);
     const claimedEvidence = [
       ...(resolution.evidenceIds ?? []),
       ...(resolution.counterProofEvidenceIds ?? []),
@@ -1725,11 +1726,8 @@ export function applySelectedMapAuditModelResponses(input: {
       );
     }
     if (resolution.disposition === "CONFIRMED_DEFECT_READY") {
-      const scenario = graph.scenarios.find((item) =>
-        item.id === link.scenarioId);
-      const sourceProof = automaticCounterProofSearch(
-        graph, link, scenario,
-      );
+      // Reuse the fresh source-owned search, never the model's receipt.
+      const sourceProof = source.counterProofSearch;
       if (
         link.status !== "CONTRADICTED" ||
         !sourceProof.exhaustiveWithinScope ||

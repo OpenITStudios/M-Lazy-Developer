@@ -1272,6 +1272,23 @@ describe("PROVE model evidence handoff", () => {
       audit, responses,
     })).toThrow(/unverified or out-of-scope evidence/);
 
+    // A legitimate selected-source ID alone must not authorize promotion.
+    // The same current source assessment still has incomplete counterproof.
+    expect(() => applySelectedMapAuditModelResponses({
+      audit,
+      responses: {
+        ...responses,
+        resolutions: [{
+          taskId: task!.id,
+          resolution: {
+            causalLinkId: id, scenarioId,
+            disposition: "CONFIRMED_DEFECT_READY" as const,
+            evidenceIds: [ownId],
+          },
+        }],
+      },
+    })).toThrow(/canonical graph proves source-bounded counterproof exhaustion/);
+
     const duplicate = {
       ...audit,
       inspection: { hiddenGameplayDefects: {
