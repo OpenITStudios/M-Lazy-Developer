@@ -148,7 +148,14 @@ describe("inspectArtifact", () => {
         initial.worldDatabase.nativeScan!.chunkSignals.push({
           chunkX: 900, chunkZ: 900, dimensionId: 0, kinds: ["poisoned"],
         });
+        // The source-only IR snapshot must also be isolated from callers.
+        const originalIr = structuredClone(initial.semanticIrModel);
+        const firstRegion = initial.semanticIrModel.execution.regions[0]!;
+        const regionId = firstRegion.id;
+        Object.assign(firstRegion, { id: "poisoned-region" });
         const expanded = await inspect(expandedTarget);
+        Object.assign(firstRegion, { id: regionId });
+        expect(expanded.semanticIrModel).toEqual(originalIr);
         expect(expanded.worldDatabase.nativeScan).toEqual(originalNativeScan);
         expect(initial.artifactId).toBe(expanded.artifactId);
         expect(initial.fingerprint).toBe(expanded.fingerprint);

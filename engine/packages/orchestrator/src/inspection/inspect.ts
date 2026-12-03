@@ -1,5 +1,7 @@
 export { structureIdentifier } from "./inspect-identifiers.js";
 import { performance } from "node:perf_hooks";
+import { serialize, deserialize } from "node:v8";
+import type { SemanticIr } from "../../../semantic-ir/src/index.js";
 import { discoverInspectionPacks, resolveSelectedScriptRoots } from "./inspect-packs.js";
 import {
   indexInspectionSources,
@@ -99,7 +101,12 @@ export interface InspectionFileInventoryReuse {
  */
 const parsedSourceIndexSnapshots = new WeakMap<
   InspectionFileInventoryReuse,
-  Omit<InspectionSourceIndex, "graph">
+  {
+    readonly attachmentKey: string;
+    readonly parsed: Omit<InspectionSourceIndex, "graph">;
+    /** Source-only IR, not the enriched graph or an audit/proof result. */
+    semanticIr?: { readonly manifestKey: string; readonly bytes: Uint8Array };
+  }
 >();
 
 // Source snapshots are an optional RIG acceleration, never a proof owner.
@@ -191,26 +198,36 @@ export async function inspectDirectory(
   // alter the second pass. Parser failures are never cached: retry them
   // against the independent working copy, like failed native DB reads.
   const sourceIndexStartedAt = performance.now();
-  const sourceSnapshot = sourceInventoryReuse === undefined
+  const attachedBehaviorPackRoots = packs
+    .filter(pack => pack.root.startsWith("behavior_packs/") && pack.worldAttachment === "listed")
+    .map(pack => pack.root);
+  const attachedResourcePackRoots = packs
+    .filter(pack => pack.root.startsWith("resource_packs/") && pack.worldAttachment === "listed")
+    .map(pack => pack.root);
+  const attachmentKey = JSON.stringify([attachedBehaviorPackRoots, attachedResourcePackRoots]);
+  const priorSnapshot = sourceInventoryReuse === undefined
     ? undefined
     : parsedSourceIndexSnapshots.get(sourceInventoryReuse);
+  // Pack-list reads can abstain on failure. A changed attachment projection
+  // must not reuse parsing or call-edge/IR context from the earlier pass.
+  const sourceSnapshot = priorSnapshot?.attachmentKey === attachmentKey
+    ? priorSnapshot : undefined;
+  if (priorSnapshot !== undefined && sourceSnapshot === undefined &&
+      sourceInventoryReuse !== undefined) {
+    parsedSourceIndexSnapshots.delete(sourceInventoryReuse);
+    delete sourceInventoryReuse.crossFileCallEdges;
+  }
   let sourceIndex: InspectionSourceIndex;
   if (sourceSnapshot !== undefined) {
-    const parsed = structuredClone(sourceSnapshot);
+    const parsed = structuredClone(sourceSnapshot.parsed);
     const graph = new SemanticGraph();
     for (const node of parsed.nodes) graph.addNode(node);
     sourceIndex = { ...parsed, graph };
   } else {
     sourceIndex = await indexInspectionSources(
       root, artifactId, files, {
-        attachedBehaviorPackRoots: packs
-          .filter(pack => pack.root.startsWith("behavior_packs/") &&
-            pack.worldAttachment === "listed")
-          .map(pack => pack.root),
-        attachedResourcePackRoots: packs
-          .filter(pack => pack.root.startsWith("resource_packs/") &&
-            pack.worldAttachment === "listed")
-          .map(pack => pack.root),
+        attachedBehaviorPackRoots,
+        attachedResourcePackRoots,
       },
     );
     if (sourceInventoryReuse !== undefined &&
@@ -225,7 +242,7 @@ export async function inspectDirectory(
         try {
           parsedSourceIndexSnapshots.set(
             sourceInventoryReuse,
-            structuredClone(parsed),
+            { attachmentKey, parsed: structuredClone(parsed) },
           );
         } catch {
           // Unsupported clone payloads must not block auditing. Keep the
@@ -321,33 +338,63 @@ export async function inspectDirectory(
       delete sourceInventoryReuse.crossFileCallEdges;
     }
   }
-  const authoredBehaviorRelations = deriveAuthoredEntityBehaviorRelations({
-    entities: parsedEntities.map(item => item.parsed),
-    controllerSources: nodes.filter(node =>
-      node.kind === "animation_controller" && node.source !== undefined)
-      .map(node => ({ raw: node.data, source: node.source! })),
-    animationSources: nodes.filter(node =>
-      node.kind === "animation" && node.source !== undefined)
-      .map(node => ({ raw: node.data, source: node.source! })),
-    functions: parsedFunctions.map(item => item.parsed),
-    scripts: parsedScripts.map(item => item.parsed),
-  });
-  const semanticIr = buildInspectionSemanticIr({
-    parsedFunctions,
-    resolvedScriptImports,
-    ...(manifestScriptRoots === undefined ? {} : { manifestScriptRoots }),
-    authoredBehaviorRelations: [
-      ...authoredBehaviorRelations,
-      ...deriveAuthoredDialogueBehaviorRelations(parsedDialogueDocuments),
-    ],
-    parsedScripts,
-    crossFileCallEdges,
-    ...(sourceIndex.particleAttachmentCandidates === undefined ? {} :
-      { playerParticleAttachments: sourceIndex.particleAttachmentCandidates }),
-    tickFunctionRegistrations,
-    stateAuthorityContracts:
-      target.stateAuthorityContracts ?? [],
-  });
+  // Reuse only the source-only IR from the same successful parser snapshot.
+  // State authority contracts are caller inputs; do not cache that variant.
+  // The manifest-root scope is checked independently of pack attachment.
+  const irOwner = sourceInventoryReuse === undefined
+    ? undefined : parsedSourceIndexSnapshots.get(sourceInventoryReuse);
+  const manifestKey = JSON.stringify(manifestScriptRoots ?? null);
+  const canReuseIr = irOwner !== undefined &&
+    (target.stateAuthorityContracts?.length ?? 0) === 0 &&
+    (!hasCrossFileImports || sourceInventoryReuse?.crossFileCallEdges !== undefined);
+  const cachedIr = canReuseIr && sourceSnapshot !== undefined &&
+    irOwner?.semanticIr?.manifestKey === manifestKey
+      ? irOwner.semanticIr : undefined;
+  const buildSourceIr = (): SemanticIr => {
+    const authoredBehaviorRelations = deriveAuthoredEntityBehaviorRelations({
+      entities: parsedEntities.map(item => item.parsed),
+      controllerSources: nodes.filter(node =>
+        node.kind === "animation_controller" && node.source !== undefined)
+        .map(node => ({ raw: node.data, source: node.source! })),
+      animationSources: nodes.filter(node =>
+        node.kind === "animation" && node.source !== undefined)
+        .map(node => ({ raw: node.data, source: node.source! })),
+      functions: parsedFunctions.map(item => item.parsed),
+      scripts: parsedScripts.map(item => item.parsed),
+    });
+    return buildInspectionSemanticIr({
+      parsedFunctions,
+      resolvedScriptImports,
+      ...(manifestScriptRoots === undefined ? {} : { manifestScriptRoots }),
+      authoredBehaviorRelations: [
+        ...authoredBehaviorRelations,
+        ...deriveAuthoredDialogueBehaviorRelations(parsedDialogueDocuments),
+      ],
+      parsedScripts,
+      crossFileCallEdges,
+      ...(sourceIndex.particleAttachmentCandidates === undefined ? {} :
+        { playerParticleAttachments: sourceIndex.particleAttachmentCandidates }),
+      tickFunctionRegistrations,
+      stateAuthorityContracts:
+        target.stateAuthorityContracts ?? [],
+    });
+  };
+  const semanticIr = cachedIr === undefined
+    ? buildSourceIr()
+    : deserialize(cachedIr.bytes) as SemanticIr;
+  if (cachedIr === undefined && canReuseIr && irOwner !== undefined) {
+    // Bounded, independent snapshot; never retain a mutable public result.
+    // If serialization fails or the IR is too large, recompute next time.
+    delete irOwner.semanticIr;
+    try {
+      const bytes = serialize(semanticIr);
+      if (bytes.byteLength <= SOURCE_INDEX_SNAPSHOT_BUDGET_BYTES) {
+        irOwner.semanticIr = { manifestKey, bytes };
+      }
+    } catch {
+      // The canonical source builder remains the safe fallback.
+    }
+  }
 
   diagnostics.push(
     ...semanticIrDiagnostics(semanticIr),

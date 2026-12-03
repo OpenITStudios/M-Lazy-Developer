@@ -100,6 +100,10 @@ runtime Minecraft test speed or when the engine initially finds a defect.
 Real time-to-first-actionable-finding improvement requires a measured run on
 the exact selected source, not source assertions alone.
 
+## Incremental inspection
+
+Within the same fingerprint-bound prepared audit, reuse successful source parsing, cross-file call edges and source-only Semantic IR when pack attachment and manifest-root scope are unchanged. Caller-supplied state authority contracts bypass IR reuse. Keep bounded, independent temporary snapshots; oversized/unsupported snapshots and failed parsing fall back to recomputation. Re-evaluate Knowledge demand, gameplay analysis, evidence admission and diagnostics; never reuse a previous proof result merely because source bytes match.
+
 ## Advisory context on demand
 
 Keep the complete canonical task list and evidence ledger; enrich only the requested direct handoff page with Knowledge and developer/Probe references. JSON, final brief and HTML do not require this advisory task enrichment. Snapshot export, responses and timing/benchmark measurements retain the full context. The internal scoped range is a presentation cost boundary, not proof or a new audit mode.
