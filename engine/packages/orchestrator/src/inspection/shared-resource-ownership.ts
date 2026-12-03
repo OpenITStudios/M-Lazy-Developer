@@ -25,17 +25,41 @@ export interface SharedResourceOwnershipSignal {
   readonly reason: string;
 }
 
-function temporalByRegion(
-  ir: SemanticIr,
-): ReadonlyMap<string, readonly SemanticIr["temporal"]["relations"][number][]> {
-  const byRegion = new Map<string, SemanticIr["temporal"]["relations"][number][]>();
-  for (const relation of ir.temporal.relations) {
-    byRegion.set(
-      relation.from,
-      [...(byRegion.get(relation.from) ?? []), relation],
-    );
+/** One witness per reached region, not a path enumeration or runtime proof. */
+function deferredWriterRoutes(ir: SemanticIr) {
+  const knownRegions = new Set(ir.execution.regions.map(region => region.id));
+  const outgoing = new Map<string, SemanticIr["execution"]["edges"][number][]>();
+  for (const edge of ir.execution.edges) {
+    if (edge.kind !== "synchronous-call" || edge.controlFlow === "deferred" ||
+        edge.resolution !== "resolved" || edge.to === undefined ||
+        !knownRegions.has(edge.from) || !knownRegions.has(edge.to)) continue;
+    const list = outgoing.get(edge.from) ?? [];
+    list.push(edge);
+    outgoing.set(edge.from, list);
   }
-  return byRegion;
+  const routes = new Map<string, { evidenceId: string; parent?: string }>();
+  const queue: string[] = [];
+  for (const relation of ir.temporal.relations) {
+    if ((relation.kind !== "deferred" && relation.kind !== "periodic") ||
+        relation.resolution !== "resolved" || relation.to === undefined ||
+        relation.guardEvidence === "explicit-generation-check" ||
+        !knownRegions.has(relation.from) || !knownRegions.has(relation.to) ||
+        routes.has(relation.to)) continue;
+    routes.set(relation.to, { evidenceId: relation.id });
+    queue.push(relation.to);
+  }
+  // Multi-source traversal: one visit per region, including cyclic helpers.
+  // The scheduling caller is not a deferred writer merely for scheduling.
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const parent = queue[cursor]!;
+    for (const edge of outgoing.get(parent) ?? []) {
+      const target = edge.to!;
+      if (routes.has(target)) continue;
+      routes.set(target, { evidenceId: edge.id, parent });
+      queue.push(target);
+    }
+  }
+  return routes;
 }
 
 /**
@@ -75,6 +99,7 @@ export function analyzeSharedResourceOwnership(
     }
     if (
       operation.operation === "write" ||
+      operation.operation === "clear" ||
       operation.operation === "delete"
     ) {
       current.writers.add(operation.executionRegionId);
@@ -89,7 +114,7 @@ export function analyzeSharedResourceOwnership(
     bySurface.set(operation.surfaceId, current);
   }
 
-  const temporal = temporalByRegion(ir);
+  const deferredRoutes = deferredWriterRoutes(ir);
   const authoritySurfaces = new Set(
     ir.state.authorityBindings.map(
       (binding) => binding.authoritySurfaceId,
@@ -100,18 +125,8 @@ export function analyzeSharedResourceOwnership(
   const signals: SharedResourceOwnershipSignal[] = [];
 
   for (const [surfaceId, state] of bySurface) {
-    const deferredWriters = [...state.writers].filter(
-      (regionId) =>
-        (temporal.get(regionId) ?? []).some(
-          (relation) =>
-            (
-              relation.kind === "deferred" ||
-              relation.kind === "periodic"
-            ) &&
-            relation.guardEvidence !==
-              "explicit-generation-check",
-        ),
-    );
+    const deferredWriters = [...state.writers].filter(regionId =>
+      deferredRoutes.has(regionId)).sort();
     const allRegions = new Set([
       ...state.readers,
       ...state.writers,
@@ -147,14 +162,26 @@ export function analyzeSharedResourceOwnership(
     }
 
     if (deferredWriters.length > 0) {
+      const evidenceIds = new Set(record.evidenceIds);
+      const visited = new Set<string>();
+      for (const writer of deferredWriters) {
+        let region: string | undefined = writer;
+        while (region !== undefined && !visited.has(region)) {
+          visited.add(region);
+          const route = deferredRoutes.get(region);
+          if (!route) break;
+          evidenceIds.add(route.evidenceId);
+          region = route.parent;
+        }
+      }
       signals.push({
         id: "shared-resource:deferred-writer:" + surfaceId,
         kind: "deferred-writer-without-generation-proof",
         surfaceId,
-        regionIds: deferredWriters.sort(),
-        evidenceIds: record.evidenceIds,
+        regionIds: deferredWriters,
+        evidenceIds: [...evidenceIds].sort(),
         reason:
-          "A writer participating in deferred/periodic work can mutate this shared resource without explicit generation proof at the temporal relation.",
+          "A resolved deferred/periodic source route reaches a mutation of this resource without an explicit generation-check marker at its scheduling relation. Verify actual activation, guard placement, and owner generation before concluding a defect.",
       });
     }
 

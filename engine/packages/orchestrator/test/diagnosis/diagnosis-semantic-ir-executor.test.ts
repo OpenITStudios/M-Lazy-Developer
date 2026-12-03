@@ -13,6 +13,7 @@ import { semanticIrDiagnostics } from "../../src/diagnosis/semantic-ir-diagnosti
 import { parseMcFunction } from "../../../../analyzers/functions/src/index.js";
 import { parseScriptFile, deriveCrossFileCallEdges } from "../../../../analyzers/scripts/src/index.js";
 import { buildInspectionSemanticIr } from "../../src/diagnosis/semantic-ir-stage.js";
+import { analyzeSharedResourceOwnership } from "../../src/inspection/shared-resource-ownership.js";
 import { developerPracticeSignalsFromSemanticIr } from "../../src/workflow/resource-context.js";
 
 // Original engine/packages/orchestrator/test/diagnosis/diagnosis-semantic-ir-executor.test.ts; blob 0bdc4cc06fca65d4a78011a26f40825effe74944
@@ -539,6 +540,46 @@ describe("inspection semantic IR", () => {
       (item) => item.kind === "deferred",
     );
     expect(deferred?.guardEvidence).toBe("unresolved");
+  });
+
+  it("traces deferred mutations through resolved helpers instead of marking the scheduler", () => {
+    const source = { artifactId: "map:deferred", relativePath: "scripts/main.js" };
+    const parsed = parseScriptFile("main", [
+      'import { world, system } from "@minecraft/server";',
+      'function start() {',
+      '  world.setDynamicProperty("immediate", 1);',
+      '  system.run(() => { world.setDynamicProperty("direct", 1); relay(); });',
+      '}',
+      'function relay() { finish(); }',
+      'function finish() { world.setDynamicProperty("late", 1); }',
+      'function unrelated() { world.setDynamicProperty("other", 1); }',
+    ].join("\n"), source);
+    const ir = buildInspectionSemanticIr({ parsedScripts: [{ parsed }], parsedFunctions: [] });
+    const timer = ir.temporal.relations.find(item => item.kind === "deferred")!;
+    const helper = ir.execution.edges.find(item => item.kind === "synchronous-call" &&
+      item.targetLabel === "finish")!;
+    expect(timer.to).toBeDefined();
+    expect(helper.to).toBeDefined();
+    const late = ir.state.surfaces.find(item => item.ref.key === "late")!;
+    const direct = ir.state.surfaces.find(item => item.ref.key === "direct")!;
+    const inspect = (model: SemanticIr) => analyzeSharedResourceOwnership(model);
+    const deferred = (model: SemanticIr) => inspect(model).signals.filter(item =>
+      item.kind === "deferred-writer-without-generation-proof");
+    expect(deferred(ir).map(item => item.surfaceId).sort()).toEqual([direct.id, late.id].sort());
+    const signal = deferred(ir).find(item => item.surfaceId === late.id)!;
+    expect(signal.regionIds).toEqual([helper.to]);
+    expect(signal.evidenceIds).toEqual(expect.arrayContaining([timer.id, helper.id]));
+    const guarded = { ...ir, temporal: { ...ir.temporal,
+      relations: ir.temporal.relations.map(item => item.id === timer.id
+        ? { ...item, guardEvidence: "explicit-generation-check" as const } : item) } };
+    expect(deferred(guarded)).toEqual([]);
+    const unresolved = { ...ir, execution: { ...ir.execution,
+      edges: ir.execution.edges.map(item => item.id === helper.id
+        ? { ...item, resolution: "unresolved" as const } : item) } };
+    expect(deferred(unresolved).map(item => item.surfaceId)).toEqual([direct.id]);
+    const cleared = { ...ir, state: { ...ir.state, operations: ir.state.operations.map(item =>
+      item.surfaceId === late.id ? { ...item, operation: "clear" as const } : item) } };
+    expect(deferred(cleared).some(item => item.surfaceId === late.id)).toBe(true);
   });
 
   it("preserves distinct scoreboard participants at the same source site and objective", () => {

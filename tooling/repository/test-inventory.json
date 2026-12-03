@@ -3771,7 +3771,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "high",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "d65a55ac9d686d06e31324659b37804eae28960e"
+        "sourceBlobSha": "67b6461c822e821a832c75271ae7056d4a2eb90f"
       },
       "recommendation": "keep",
       "rationale": "Same-directory development family 3 -> 1, retaining 22 it/test call sites and 128 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.",
