@@ -1,6 +1,6 @@
 // Bounded same-directory feature family; preserve original lexical bodies.
 import { describe, expect, it } from "vitest";
-import { assessGameplayDefectResolutionGate, requiredCounterProofDimensions } from "../../src/inspection/gameplay-defect-resolution.js";
+import { assessGameplayDefectResolutionGate, automaticCounterProofSearch, requiredCounterProofDimensions } from "../../src/inspection/gameplay-defect-resolution.js";
 import type { GameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-model.js";
 import { assessGameplayDiscoveryClosure } from "../../src/inspection/gameplay-discovery-closure.js";
 
@@ -513,6 +513,37 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(result.confirmedDefectReadyIds).toEqual(["link:arena-capacity"]);
     expect(result.resolutions[0]?.counterProofSearch?.exhaustiveWithinScope)
       .toBe(true);
+  });
+
+  it("retains witnessed dimensions while refusing closure for an unresolved exact target", () => {
+    const base = graph.causalLinks[0]!;
+    const witnessed = {
+      ...base,
+      evidenceIds: [...base.evidenceIds, "source:scope"],
+      dimensionEvidence: { scope: ["source:scope"] },
+    };
+    const complete = { ...graph, causalLinks: [witnessed] };
+    const closed = automaticCounterProofSearch(complete, witnessed, graph.scenarios[0]);
+    expect(closed.searchedDimensions).toContain("scope");
+    expect(closed.dimensionReceipts.find(item => item.dimension === "scope"))
+      .toMatchObject({ evidenceIds: ["source:scope"], exhaustiveWithinScope: true });
+    expect(closed.exhaustiveWithinScope).toBe(false); // Other required dimensions are missing.
+
+    const unresolved: GameplayScenarioGraph = {
+      ...complete,
+      causalLinks: [witnessed, {
+        ...witnessed,
+        id: "link:unresolved-same-target",
+        status: "DETECTION_GAP",
+        evidenceIds: [],
+        dimensionEvidence: {},
+      }],
+    };
+    const open = automaticCounterProofSearch(unresolved, witnessed, graph.scenarios[0]);
+    expect(open.searchedDimensions).toContain("scope");
+    expect(open.dimensionReceipts.find(item => item.dimension === "scope"))
+      .toMatchObject({ evidenceIds: ["source:scope"], exhaustiveWithinScope: false });
+    expect(open.exhaustiveWithinScope).toBe(false);
   });
 
   it("does not accept an authored exclusion without an exact exclusion witness", () => {

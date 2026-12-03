@@ -741,11 +741,9 @@ function validateResolution(
           (item) => item.dimension === dimension,
         );
         const receipt = matches[0];
-        const verifiedEvidence = new Set(
-          dimensionEvidenceFor(graph, link, dimension),
-        );
-        const verifiedExhaustion =
-          dimensionScopeClosed(graph, link, dimension);
+        const current = assessCounterProofDimension(graph, link, dimension);
+        const verifiedEvidence = new Set(current.evidenceIds);
+        const verifiedExhaustion = current.exhaustiveWithinScope;
         if (
           matches.length !== 1 ||
           receipt === undefined ||
@@ -934,47 +932,11 @@ function dimensionCandidates(
  * Exhaustion within a graph scope requires a dimension-specific witness and
  * no unresolved candidate at that exact target. This is not whole-map proof.
  */
-function dimensionScopeClosed(
+function assessCounterProofDimension(
   graph: GameplayScenarioGraph,
   contradicted: GameplayCausalLink,
   dimension: CounterProofSearchDimension,
-): boolean {
-  const evidenceIds = dimensionEvidenceFor(graph, contradicted, dimension);
-  if (evidenceIds.length === 0) return false;
-
-  const exact = EXACT_COUNTERPROOF_DIMENSIONS.has(dimension);
-  const relevant = dimensionCandidates(graph, contradicted, dimension)
-    .filter((candidate) =>
-      exact ||
-      candidate.id === contradicted.id ||
-      boundedDimensionEvidence(candidate, dimension).length > 0
-    );
-  if (relevant.length === 0) return false;
-  // The authored return-policy guard witness from Gameplay Intent shows
-  // that a branch is guarded. It does NOT prove that all alternative
-  // blocking guards have been searched for this dependency.
-  if (dimension === "guard" && relevant.some((candidate) =>
-    candidate.intentEdgeKind === "requires" &&
-    boundedDimensionEvidence(candidate, "guard").length > 0
-  )) return false;
-  return relevant.every((candidate) =>
-    candidate.evidenceIds.length > 0 &&
-    candidate.status !== "DETECTION_GAP" &&
-    candidate.status !== "RUNTIME_BLOCKED" &&
-    (
-      !exact ||
-      boundedDimensionEvidence(candidate, dimension).some((id) =>
-        candidate.evidenceIds.includes(id)
-      )
-    )
-  );
-}
-
-function dimensionEvidenceFor(
-  graph: GameplayScenarioGraph,
-  contradicted: GameplayCausalLink,
-  dimension: CounterProofSearchDimension,
-): readonly string[] {
+): { readonly evidenceIds: readonly string[]; readonly exhaustiveWithinScope: boolean } {
   const componentHints: Readonly<Record<CounterProofSearchDimension, readonly string[]>> = {
     owner: ["runtime:arena", "runtime:persistence", "runtime:inventory", "runtime:state", "runtime:chunks"],
     guard: [],
@@ -989,23 +951,42 @@ function dimensionEvidenceFor(
     representation: ["runtime:client-reconciliation"],
   };
   const exact = EXACT_COUNTERPROOF_DIMENSIONS.has(dimension);
-  const evidence = dimensionCandidates(graph, contradicted, dimension)
+  const candidates = dimensionCandidates(graph, contradicted, dimension);
+  const evidenceIds = unique(candidates
     .filter((candidate) =>
-      // A source-bound witness on the exact contradicted link already has
-      // identity authority. Hints only constrain neighboring candidate links.
+      // Hints constrain neighboring witnesses, not the exact target.
       candidate.id === contradicted.id ||
       componentHints[dimension].length === 0 ||
       candidate.componentIds.some((id) => componentHints[dimension].includes(id))
     )
     .flatMap((candidate) => {
       const witnesses = boundedDimensionEvidence(candidate, dimension);
-      // A signed-off generic evidence list cannot masquerade as a bounded
-      // guard, scope or exclusion witness on the same causal target.
       return exact
         ? witnesses.filter((id) => candidate.evidenceIds.includes(id))
         : witnesses;
-    });
-  return unique(evidence);
+    }));
+  // Witness collection and closure share the same candidate set, but closure
+  // must also consider candidates whose evidence was excluded by the hints.
+  const relevant = candidates.filter((candidate) =>
+    exact ||
+    candidate.id === contradicted.id ||
+    boundedDimensionEvidence(candidate, dimension).length > 0
+  );
+  const exhaustiveWithinScope = evidenceIds.length > 0 &&
+    relevant.length > 0 &&
+    // An authored return guard does not exhaust alternative blocking guards.
+    !(dimension === "guard" && relevant.some((candidate) =>
+      candidate.intentEdgeKind === "requires" &&
+      boundedDimensionEvidence(candidate, "guard").length > 0
+    )) &&
+    relevant.every((candidate) =>
+      candidate.evidenceIds.length > 0 &&
+      candidate.status !== "DETECTION_GAP" &&
+      candidate.status !== "RUNTIME_BLOCKED" &&
+      (!exact || boundedDimensionEvidence(candidate, dimension).some((id) =>
+        candidate.evidenceIds.includes(id)))
+    );
+  return { evidenceIds, exhaustiveWithinScope };
 }
 
 /** Missing dimension evidence is unresolved, never an exhaustive search. */
@@ -1045,11 +1026,8 @@ export function automaticCounterProofSearch(
       contradicted,
       scenario,
     );
-  // A required dimension is not automatically searched by its mere name.
-  const automaticallySearchable =
-    requiredDimensions.filter((dimension) =>
-      dimensionEvidenceFor(graph, contradicted, dimension).length > 0
-    );
+  // A required dimension is not searched by name alone. Derive each
+  // witness set and its closure once from the current graph.
   const scopeIds = [
     ...new Set([
       ...contradicted.subjectIds,
@@ -1064,14 +1042,14 @@ export function automaticCounterProofSearch(
   // Only typed, scope-relevant dimension witnesses may cross the
   // counterproof -> PROVE/REPORT boundary. Shared scenario membership or
   // one overlapping subject never turns a neighboring source ID into proof.
-  const dimensionReceipts = automaticallySearchable.map((dimension) => ({
-    dimension,
-    scopeIds,
-    evidenceIds: dimensionEvidenceFor(graph, contradicted, dimension),
-    exhaustiveWithinScope: dimensionScopeClosed(
-      graph, contradicted, dimension,
-    ),
-  }));
+  const dimensionReceipts = requiredDimensions.flatMap((dimension) => {
+    const assessment = assessCounterProofDimension(graph, contradicted, dimension);
+    return assessment.evidenceIds.length === 0 ? [] : [{
+      dimension,
+      scopeIds,
+      ...assessment,
+    }];
+  });
   const evidenceIds = unique([
     ...contradicted.evidenceIds,
     ...dimensionReceipts.flatMap((receipt) => receipt.evidenceIds),
@@ -1080,7 +1058,7 @@ export function automaticCounterProofSearch(
   return {
     schemaVersion: 1,
     policy: "bounded-counterproof-search",
-    searchedDimensions: automaticallySearchable,
+    searchedDimensions: dimensionReceipts.map((receipt) => receipt.dimension),
     dimensionReceipts,
     scopeIds,
     evidenceIds,
@@ -1089,14 +1067,8 @@ export function automaticCounterProofSearch(
     // This does not establish whole-map completeness or Minecraft runtime
     // correctness; missing source witnesses remain outstanding obligations.
     exhaustiveWithinScope:
-      requiredDimensions.every((dimension) =>
-        automaticallySearchable.includes(dimension) &&
-        dimensionScopeClosed(
-          graph,
-          contradicted,
-          dimension,
-        )
-      ),
+      dimensionReceipts.length === requiredDimensions.length &&
+      dimensionReceipts.every((receipt) => receipt.exhaustiveWithinScope),
     conclusion:
       blocking.length > 0
         ? "BLOCKING_PROOF_FOUND"
