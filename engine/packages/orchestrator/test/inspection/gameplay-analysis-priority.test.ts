@@ -26,6 +26,39 @@ describe("gameplay analysis priority", () => {
   });
 
 
+  it("ranks exact objective and outcome subjects ahead of unrelated mechanics without borrowing sibling scope", () => {
+    const subject = (id: string, kind: string, evidenceIds = ["e:" + id]) => ({
+      id, kind, label: id, evidenceIds, orphan: false,
+    });
+    const graph = {
+      components: [
+        subject("objective:wave", "objective"), subject("outcome:win", "outcome"),
+        subject("mechanic:shop", "mechanic"), subject("objective:duplicate", "objective"),
+        subject("objective:duplicate", "objective"), subject("objective:unplaced", "objective"),
+        subject("objective:no-evidence", "objective", []),
+      ],
+      scenarios: [{
+        sourceSubjectIds: ["objective:wave", "outcome:win", "mechanic:shop",
+          "objective:duplicate", "objective:no-evidence"],
+        componentIds: ["objective:wave", "outcome:win", "mechanic:shop",
+          "objective:duplicate", "objective:no-evidence"],
+      }],
+      knowledgeRequirements: [],
+    } as any;
+    const priorities = deriveGameplayAnalysisPriorities({
+      gameplayClosure: { surfaces: [] },
+      surfaceDiscovery: { surfaceIds: [
+        "mechanic:shop", "objective:wave", "outcome:win", "runtime:terminal-outcome",
+        "objective:duplicate", "objective:unplaced", "objective:no-evidence",
+      ] },
+      arenas: { detected: false },
+    } as any, { exposures: [], releaseBlocking: 0 } as any, graph);
+    expect(priorities.filter(item => item.criticality === "high").map(item => item.surfaceId).sort())
+      .toEqual(["objective:wave", "outcome:win", "runtime:terminal-outcome"]);
+    expect(priorities.slice(0, 3).every(item => item.proofDepth === "deep")).toBe(true);
+    expect(priorities).toHaveLength(7);
+  });
+
   it("promotes unguarded high-impact developer capability to its own deep priority", () => {
     const priorities = deriveGameplayAnalysisPriorities(
       {

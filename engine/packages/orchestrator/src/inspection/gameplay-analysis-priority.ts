@@ -54,6 +54,8 @@ function factorsForSurface(
         "world-mutation",
         "multiplayer",
       ];
+    case "runtime:terminal-outcome":
+      return ["terminal-transition"];
     case "runtime:state":
       return [
         "shared-state",
@@ -100,6 +102,8 @@ function criticalityForSurface(
   surfaceId: string,
 ): AuditGameplayCriticality {
   switch (surfaceId) {
+    case "runtime:arena":
+    case "runtime:terminal-outcome":
     case "runtime:arena-capacity":
     case "runtime:arena-lifecycle":
     case "runtime:arena-cleanup":
@@ -192,6 +196,27 @@ export function deriveGameplayAnalysisPriorities(
     );
   }
 
+  // The scenario compiler already classifies selected-map subjects. Rank
+  // exact, uniquely owned objective/outcome surfaces, not keyword labels
+  // or every sibling component that merely shares a scenario. Navigation
+  // priority is not a defect verdict or proof of the outcome.
+  const componentCounts = new Map<string, number>();
+  for (const component of scenarioGraph?.components ?? []) {
+    componentCounts.set(component.id, (componentCounts.get(component.id) ?? 0) + 1);
+  }
+  const placedSubjects = new Set<string>();
+  for (const scenario of scenarioGraph?.scenarios ?? []) {
+    const components = new Set(scenario.componentIds);
+    for (const id of scenario.sourceSubjectIds) {
+      if (components.has(id)) placedSubjects.add(id);
+    }
+  }
+  const criticalSubjects = new Set((scenarioGraph?.components ?? [])
+    .filter(component => componentCounts.get(component.id) === 1 &&
+      !component.orphan && component.evidenceIds.some(id => id.trim().length > 0) &&
+      placedSubjects.has(component.id) &&
+      (component.kind === "objective" || component.kind === "outcome"))
+    .map(component => component.id));
   const surfacePriorities = world.surfaceDiscovery.surfaceIds
     .map((surfaceId) => {
       const base = assessAuditRisk({
@@ -203,7 +228,8 @@ export function deriveGameplayAnalysisPriorities(
             capabilities,
           ),
         unresolved: unknown.has(surfaceId),
-        criticality: criticalityForSurface(surfaceId),
+        criticality: criticalSubjects.has(surfaceId)
+          ? "high" : criticalityForSurface(surfaceId),
       });
       const domain =
         SURFACE_KNOWLEDGE_DOMAIN[surfaceId];

@@ -68,6 +68,7 @@ export function auditArenaNativeSpatialContent(
   options: {
     marginChunks?: number;
     dimensionId?: number;
+    observationsTruncated?: boolean;
     regionPlan?: ArenaRegionPlan;
     includedVolumes?: readonly ArenaRegionPlan["volumes"][number][];
   } = {},
@@ -104,7 +105,7 @@ export function auditArenaNativeSpatialContent(
     ).values(),
   ];
 
-  if (observations.length === 0) {
+  if (observations.length === 0 || options.observationsTruncated === true) {
     return {
       status: "not-available",
       region,
@@ -112,7 +113,9 @@ export function auditArenaNativeSpatialContent(
       replicas: discovery.replicas.map((replica) => ({
         arenaId: replica.arenaId,
         status: "not-available",
-        reason: "No hashed native chunk records were available for comparison.",
+        reason: options.observationsTruncated === true
+          ? "Native chunk-record observations are incomplete."
+          : "No hashed native chunk records were available for comparison.",
       })),
     };
   }
@@ -136,6 +139,18 @@ export function auditArenaNativeSpatialContent(
           },
         );
 
+  if (canonical.records === 0) {
+    return {
+      status: "not-available",
+      canonical, region, regions,
+      replicas: discovery.replicas.map(replica => ({
+        arenaId: replica.arenaId,
+        status: "not-available",
+        reason: "The canonical arena has no observed chunk records; an empty hash cannot establish equivalence.",
+      })),
+    };
+  }
+
   const replicas = discovery.replicas.map((replica, index) => {
     const offset = discovery.offsets[index];
     if (!offset) {
@@ -152,12 +167,14 @@ export function auditArenaNativeSpatialContent(
         z: offset.z,
       })
     );
-    if (translatedRegions.some((item) => item === undefined)) {
+    // Raw fingerprints normalize X/Z chunk offsets only, not vertical
+    // subchunk coordinates or embedded NBT positions.
+    if (offset.y !== 0 || translatedRegions.some((item) => item === undefined)) {
       return {
         arenaId: replica.arenaId,
         status: "voxel-proof-required" as const,
         reason:
-          "Arena translation is not chunk-aligned; raw chunk-record hashes cannot prove voxel equivalence without decoding block coordinates.",
+          "Arena translation is vertical or not horizontally chunk-aligned; raw chunk-record hashes cannot prove voxel equivalence without decoding block coordinates.",
       };
     }
 
@@ -196,7 +213,8 @@ export function auditArenaNativeSpatialContent(
   return {
     status: replicas.some((item) => item.status === "voxel-proof-required")
       ? "voxel-proof-required"
-      : "chunk-record-proof",
+      : replicas.length === 0 || replicas.some(item => item.status === "not-available")
+        ? "not-available" : "chunk-record-proof",
     canonical,
     replicas,
     region,

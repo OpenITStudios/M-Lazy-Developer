@@ -1527,7 +1527,7 @@ Mutation Footprint
 
 Classify residuals by later gameplay consequence.
 
-For repeated arenas/regions, normalize to a baseline, compare topology/geometry/native evidence, reuse proof only for equivalent replicas, and route divergent replicas back into FORMALIZE/EVALUATE/PROVE.
+For repeated arenas/regions, normalize to a baseline, compare topology/geometry/native evidence, reuse proof only for equivalent replicas, and route divergent replicas back into FORMALIZE/EVALUATE/PROVE. Progressive native comparison may defer expensive decoding only for nonempty matching fingerprints across uniquely identified replicas in a non-truncated scan; empty canonical evidence, vertical/non-chunk-aligned transforms, incomplete observations and conflicting replica identities cannot authorize that shortcut. Matching native content remains bounded physical evidence, not shared gameplay proof. Exact uniquely owned scenario objective/outcome subjects and the terminal outcome surface receive high investigation priority without transferring priority to every co-placed mechanic or changing audit admission.
 
 ## Knowledge and reliability consumption
 

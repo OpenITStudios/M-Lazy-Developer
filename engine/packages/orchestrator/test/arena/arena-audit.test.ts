@@ -10,6 +10,7 @@ import { assessStructureTransitionResidue } from "../../src/inspection/structure
 import { concludeArenaProof } from "../../src/arena/arena-proof-conclusion.js";
 import { deriveArenaProofCoverage } from "../../src/arena/arena-proof-coverage.js";
 import { planArenaProofExecution } from "../../src/arena/arena-proof-execution-plan.js";
+import { auditArenaNativeSpatialContent } from "../../src/arena/arena-native-extraction.js";
 import { assessArenaProofReuse } from "../../src/arena/arena-proof-reuse.js";
 import { deriveArenaRuntimeAdapterRequirements } from "../../src/arena/arena-runtime-adapter-requirements.js";
 
@@ -414,22 +415,45 @@ describe("arena proof coverage", () => {
 // Consolidated suite from engine/packages/orchestrator/test/arena/arena-proof-execution-plan.test.ts
 {
 describe("arena proof execution plan", () => {
-  const nativeMatch = {
-    status: "chunk-record-proof" as const,
-    region: {
-      minChunkX: 0,
-      maxChunkX: 0,
-      minChunkZ: 0,
-      maxChunkZ: 0,
-      dimensionId: 0,
-    },
-    replicas: [{
-      arenaId: "arena-2",
-      status: "chunk-record-proof" as const,
-      reason: "match",
-      matchesCanonical: true,
-    }],
+  const layout = {
+    basis: "topology" as const, confidence: "high" as const,
+    canonical: { arenaId: "arena-1", anchor: { x: 0, y: 0, z: 0 } },
+    replicas: [{ arenaId: "arena-2", anchor: { x: 160, y: 0, z: 0 } }],
+    offsets: [{ x: 160, y: 0, z: 0 }],
   };
+  const observations = [0, 10].map(chunkX => ({
+    chunkX, chunkZ: 0, dimensionId: 0, kind: "subchunk",
+    subChunkIndex: 0, valueHash: "same-record",
+  }));
+  const nativeMatch = auditArenaNativeSpatialContent(layout, observations, { marginChunks: 0 });
+
+  it("never skips voxel comparison on empty, truncated, vertically shifted or duplicate replica evidence", () => {
+    const empty = auditArenaNativeSpatialContent(layout,
+      [{ ...observations[0]!, chunkX: 99 }], { marginChunks: 0 });
+    expect(empty.status).toBe("not-available");
+    expect(empty.replicas[0]?.matchesCanonical).toBeUndefined();
+    const truncated = auditArenaNativeSpatialContent(layout, observations,
+      { marginChunks: 0, observationsTruncated: true });
+    expect(truncated.status).toBe("not-available");
+    const vertical = auditArenaNativeSpatialContent({
+      ...layout, replicas: [{ arenaId: "arena-2", anchor: { x: 160, y: 16, z: 0 } }],
+      offsets: [{ x: 160, y: 16, z: 0 }],
+    }, observations, { marginChunks: 0 });
+    expect(vertical.replicas[0]?.status).toBe("voxel-proof-required");
+    for (const nativeSpatial of [
+      empty, truncated, vertical,
+      { ...nativeMatch, replicas: [...nativeMatch.replicas, ...nativeMatch.replicas] },
+      { ...nativeMatch, replicas: nativeMatch.replicas.map(item => ({
+        ...item, fingerprint: { ...item.fingerprint!, hash: "different" },
+      })) },
+    ]) {
+      const plan = planArenaProofExecution({
+        nativeSpatial, blockEntityRecords: 1, pendingTickRecords: 0,
+        randomTickRecords: 0, actorRecords: 0,
+      });
+      expect(plan.executedLayers).toEqual(expect.arrayContaining(["voxel", "block-entity"]));
+    }
+  });
 
   it("skips expensive decode when complete native evidence already matches", () => {
     const plan = planArenaProofExecution({

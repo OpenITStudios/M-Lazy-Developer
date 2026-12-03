@@ -3178,12 +3178,12 @@
       "owner": "engine/packages/orchestrator",
       "review": "case-inventory-reviewed",
       "recommendation": "keep",
-      "rationale": "Owner-local feature/lane family: 5 -> 1. Source-level 21 registered it/test callsites and 40 expect() callsites retained verbatim with lexical isolation; TypeScript/Vitest/Minecraft not executed, no measured runtime speedup.",
+      "rationale": "Owner-local feature/lane family: 5 -> 1. Source-level 21 registered it/test callsites and 40 expect() callsites retained verbatim with lexical isolation; TypeScript/Vitest/Minecraft not executed, no measured runtime speedup.\nReviewed prior e04997c to 6500aa6 replica roster/coverage assertions; authored nonempty, truncated, vertical and duplicate native proof regression. NOT_EXECUTED.",
       "triage": {
         "basis": "pinned-source-family-consolidation",
         "owner": "engine/packages/orchestrator",
         "action": "review-merged-file-isolation-and-affected-import-closure",
-        "sourceBlobSha": "e04997c626a353d1533e3c372dc47ddb69d23db4"
+        "sourceBlobSha": "716db79e90409ac6c6d03a7c416e2586b0b7a1c1"
       },
       "functionalArea": "arena-match",
       "mechanicTags": [
@@ -4992,12 +4992,12 @@
       "owner": "engine/packages/orchestrator",
       "review": "source-reviewed",
       "recommendation": "keep",
-      "rationale": "Existing test assertions and lexical bodies unchanged by import-only canonical routing. Exact Git source re-pinned; executable TypeScript/Vitest NOT EXECUTED.",
+      "rationale": "Existing test assertions and lexical bodies unchanged by import-only canonical routing. Exact Git source re-pinned; executable TypeScript/Vitest NOT EXECUTED.\nAuthored exact scenario objective/outcome priority and unplaced/ambiguous negative controls. NOT_EXECUTED.",
       "triage": {
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "owner": "engine/packages/orchestrator",
         "action": "Revisit behavior/consumer equivalence when consolidating; current change only routes the same imported exports to their canonical modules.",
-        "sourceBlobSha": "77add7269011c3544c6f7c40f79655d52a1398c5"
+        "sourceBlobSha": "b064b2b087acdfacc214829430f0646ca079a0df"
       },
       "functionalArea": "gameplay-interpretation",
       "mechanicTags": [],

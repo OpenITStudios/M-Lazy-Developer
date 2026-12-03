@@ -49,13 +49,20 @@ function nativeFullyMatches(
   input: ArenaProofExecutionInput,
 ): boolean {
   const native = input.nativeSpatial;
+  const canonical = native?.canonical;
   return (
     native?.status === "chunk-record-proof" &&
+    canonical !== undefined && canonical.records > 0 &&
     native.replicas.length > 0 &&
+    new Set(native.replicas.map(item => item.arenaId)).size === native.replicas.length &&
     native.replicas.every(
       (item) =>
+        item.arenaId.trim().length > 0 &&
         item.status === "chunk-record-proof" &&
-        item.matchesCanonical === true,
+        item.matchesCanonical === true &&
+        item.fingerprint !== undefined &&
+        item.fingerprint.records === canonical.records &&
+        item.fingerprint.hash === canonical.hash,
     ) &&
     input.nativeObservationsTruncated !== true
   );
@@ -107,7 +114,7 @@ export function planArenaProofExecution(
         : full
           ? "Full arena proof mode explicitly requests decoded voxel comparison."
         : nativeMatch
-          ? "Normalized chunk-record evidence is complete and equal for every replica; progressive mode stops before expensive voxel decode."
+          ? "Nonempty observed chunk-record fingerprints match for every unique replica; progressive mode defers expensive voxel decode within this bounded native evidence scope."
           : "Native evidence is unavailable, truncated, mismatched, or requires coordinate-level proof.",
   });
 
@@ -128,7 +135,7 @@ export function planArenaProofExecution(
           : full
           ? "Full arena proof mode explicitly requests block-entity NBT comparison."
           : nativeMatch
-            ? "Complete equal raw chunk-record evidence already includes block-entity record hashes; targeted NBT decode is deferred."
+            ? "Equal nonempty observed chunk-record fingerprints include the compared block-entity record hashes; targeted NBT decode is deferred within this bounded scope."
             : "Block-entity records exist and cheaper native evidence is not sufficient.",
   });
 

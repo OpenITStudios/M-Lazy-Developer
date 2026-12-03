@@ -378,6 +378,9 @@ async function inspectPreparedArtifact(
             ],
           );
 
+    const nativeObservationsIncomplete = nativeWorldDb.status !== "scanned" ||
+      nativeWorldDb.truncated === true || nativeWorldDb.chunkSignalsTruncated === true ||
+      nativeWorldDb.chunkContentObservationsTruncated === true;
     const arenaNativeSpatial =
       spatialLayout === undefined ||
       (!fullArenaProofRequested &&
@@ -387,6 +390,7 @@ async function inspectPreparedArtifact(
             spatialLayout,
             nativeWorldDb.chunkContentObservations ?? [],
             {
+              observationsTruncated: nativeObservationsIncomplete,
               ...(effectiveRegionPlan === undefined
                 ? {}
                 : { regionPlan: effectiveRegionPlan }),
@@ -405,10 +409,7 @@ async function inspectPreparedArtifact(
               "progressive",
             ...(arenaNativeSpatial === undefined
               ? {} : { nativeSpatial: arenaNativeSpatial }),
-            nativeObservationsTruncated:
-              nativeWorldDb
-                .chunkContentObservationsTruncated ??
-              false,
+            nativeObservationsTruncated: nativeObservationsIncomplete,
             blockEntityRecords:
               nativeWorldDb.blockEntityRecords,
             pendingTickRecords:
