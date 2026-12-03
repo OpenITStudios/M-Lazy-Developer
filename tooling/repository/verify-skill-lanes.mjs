@@ -17,8 +17,8 @@ if(JSON.stringify(registered)!==JSON.stringify(two) ||
 }
 const required={
  "m-bedrock-system-improvement":[
-   "## One development sequence","DEFINE","INVESTIGATE","DESIGN","IMPLEMENT",
-   "VERIFY","COMMIT & STOP","BENCHMARK","Skills Probe","## Forbidden","## STOP"],
+   "## One development sequence","Understand → Solve → Verify → Close",
+   "BENCHMARK","Skills Probe","## Forbidden","## STOP"],
  "m-bedrock-map-testing":[
    "## Four user-facing stages","LOAD = internal TARGET + DISCOVERY",
    "UNDERSTAND = internal UNDERSTAND + FORMALIZE",

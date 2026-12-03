@@ -13,20 +13,14 @@ M-Bedrock uses minimum sufficient execution rather than broad rescans.
 
 ## Canonical flow
 
-```text
-engineering task
-→ explicit task route
-→ minimum sufficient evidence plan
-→ deterministic result reuse
-→ diagnosis / repair
-→ changed semantic nodes
-→ reverse dependency affected closure
-→ bounded AI context
-→ selective validation
-→ semantic proof reuse
-→ zero-waste benchmark
-→ STOP
-```
+Zero-Waste describes optional engine mechanisms within AgentSkill's existing workflow, not a separate required work sequence.
+
+- Understand: route to the current owner and obtain minimum sufficient evidence.
+- Solve: reuse valid deterministic results; diagnose or apply a separately authorized repair.
+- Verify: trace changed semantic nodes and their affected closure; use bounded AI context, selective validation and valid proof reuse only where needed.
+- Close: report the actual result and stop.
+
+Benchmark only for an explicitly scoped measurement or a decision that needs cost/quality evidence under existing permissions. No routine benchmark, new session, cache or AI request is required to finish an ordinary task.
 
 ## Owners
 

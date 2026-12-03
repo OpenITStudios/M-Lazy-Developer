@@ -302,6 +302,8 @@ async function main(): Promise<void> {
     runSelectedMapAudit,
     applySelectedMapAuditModelResponses,
     projectSelectedMapAuditModelHandoff,
+    projectSelectedMapAuditHandoffSnapshot,
+    pageSelectedMapAuditHandoffSnapshot,
     formatSelectedMapAuditFinalReport,
   } = orchestrator;
   const knowledge = await knowledgeLoader.loadKnowledgeDirectory(resolve("engine/knowledge"));
@@ -399,12 +401,15 @@ async function main(): Promise<void> {
       scope: "wall-clock process observations, not Minecraft runtime proof or speedup",
     }) + "\n");
   }
-  if (handoffSavePath !== undefined) {
-    const { projectSelectedMapAuditHandoffSnapshot } = orchestrator;
+  // Reuse the saved projection for the requested page; do not rebuild the
+  // shared source context and investigation plan in the same invocation.
+  const handoffSnapshot = handoffSavePath === undefined ? undefined
+    : projectSelectedMapAuditHandoffSnapshot(resolvedAudit);
+  if (handoffSavePath !== undefined && handoffSnapshot !== undefined) {
     const { writeHandoffSnapshot } = await import("./handoff-snapshot.js");
     const saved = await writeHandoffSnapshot(
       handoffSavePath,
-      projectSelectedMapAuditHandoffSnapshot(resolvedAudit),
+      handoffSnapshot,
       expectedSourceCommit!,
     );
     process.stderr.write("HANDOFF_SNAPSHOT " + JSON.stringify({
@@ -424,7 +429,9 @@ async function main(): Promise<void> {
       )).html : undefined;
   const output = html !== undefined ? html : handoff
     ? JSON.stringify(
-        projectSelectedMapAuditModelHandoff(resolvedAudit, handoffOffset, 12, handoffBatchOffset),
+        handoffSnapshot === undefined
+          ? projectSelectedMapAuditModelHandoff(resolvedAudit, handoffOffset, 12, handoffBatchOffset)
+          : pageSelectedMapAuditHandoffSnapshot(handoffSnapshot, handoffOffset, 12, handoffBatchOffset),
         null,
         compact ? undefined : 2,
       ) + "\n"

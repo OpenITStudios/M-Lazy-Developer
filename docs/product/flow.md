@@ -13,9 +13,9 @@ lifecycle: ACTIVE
 
 ## Executable production map audits in ChatGPT Chat
 
-For a full selected-map test, source reading is not an alternative to an available engine invocation. Pin both the GitHub `Local` commit and the selected `.mcworld` SHA-256, retrieve the existing GitHub source snapshot at that commit, verify its tar checksum, `.portable-provenance.json` and Node/dependency environment, and execute the canonical `apps/cli/src/audit.ts` using both `--expected-source-sha` and `--expected-sha256`. The existing GitHub `Package Source Snapshot` no longer runs on pushes and MUST NOT be used as routine CI. In ChatGPT use an exact-HEAD artifact if already available, or reconstruct a read-only current-source workspace from a pinned earlier snapshot plus authenticated GitHub blob-verified deltas, identifying that evidence level explicitly. Execute canonical checks directly in ChatGPT, never in Actions. An older snapshot can only provide historical-engine evidence.
+The [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) owns current-source delivery, canonical CLI invocation, provenance and incomplete-result handling. Full audits require the exact selected map and current engine; source-only review remains useful but is not a completed engine run. Never dispatch the manual source transport or CI to compensate for unavailable evidence.
 
-A `BLOCKED` canonical report is a real but incomplete engine execution, not a complete audit; retain the report, exact open obligations, model handoff, and the next deciding source/proof operation. An unavailable current package is an explicit delivery blocker; it must never be silently replaced by a handful of isolated source tests. A source-only inspection can still independently establish bounded facts. No ChatGPT tool without a Minecraft runtime may certify a live player session, multiplayer network timing, client rendering or Education import.
+For continuation, report admission and exact open obligations from the [Master Audit](../analysis/master-selected-map-audit-workflow.md#reproducible-cross-chat-audit-identity-and-operator-result).
 
 ## Product acceptance scope: ChatGPT only
 
@@ -303,9 +303,9 @@ Adopt the **source-reviewed developer's method and its negative controls**, not 
 
 | ZIP method family | Existing flow | Boundary |
 |---|---|---|
-| `bedrock-agent-team`, `bedrock-project-setup` | **IMPROVE SYSTEM: DEFINE / INVESTIGATE / DESIGN** | Identify one owner, target edition, source/proof contract; no new agent-team hierarchy or scaffold. |
-| `bedrock-git-workflow` | **IMPROVE SYSTEM: IMPLEMENT / COMMIT & STOP** | Pinned GitHub source, cohesive patch, confirmed SHA; no upstream branch/release permission imported. |
-| `bedrock-testing-policy` + Skills Probe | **IMPROVE SYSTEM: VERIFY** and **TEST MAP: TEST** | Focused positive/negative/runtime-boundary reasoning; Probe PASS/FAIL/BLOCKED/PARTIAL and original client/lock are not current-map gameplay proof, and broad CI is not assumed. |
+| `bedrock-agent-team`, `bedrock-project-setup` | **IMPROVE SYSTEM: Understand / Solve** | Identify one owner, target edition, source/proof contract; no new agent-team hierarchy or scaffold. |
+| `bedrock-git-workflow` | **IMPROVE SYSTEM: Solve / Close** | Pinned GitHub source, cohesive patch, confirmed SHA; no upstream branch/release permission imported. |
+| `bedrock-testing-policy` + Skills Probe | **IMPROVE SYSTEM: Verify** and **TEST MAP: TEST** | Focused positive/negative/runtime-boundary reasoning; Probe PASS/FAIL/BLOCKED/PARTIAL and original client/lock are not current-map gameplay proof, and broad CI is not assumed. |
 | `bedrock-release-export` | Existing report/export owners, **TEST MAP: REPORT** when relevant | Keep source and edition/release authority; no automatic release or upload. |
 | `bedrock-game-results` | **TEST MAP: UNDERSTAND / TEST**, conditional source-reference method | The selected map's imported-system `scriptEventReceive` callback must have a first strict `event.id` branch for the resolved `daigon:get_all_scoring` literal: `!==` with immediate return or `===` with directly authored branch work. Only exact registration/guard source locators may route the results-related question. Daigon contract adoption, console delivery and BDS runtime remain unproven. |
 | `bedrock-analytics` | **TEST MAP: UNDERSTAND / TEST**, conditional source REFERENCE | The same first-branch, strict `event.id` selection/rejection contract must resolve `mivubi:get_analytics` from the selected map; generic subscribers, nested/unresolved aliases and unrelated callback-body sites abstain. Session/export questions do not assert record delivery, scoring, or mandatory instrumentation. |

@@ -19,7 +19,7 @@ Two **ChatGPT Chat** operator modes select one active internal
 
 ```text
 IMPROVE SYSTEM
-→ DEFINE → INVESTIGATE → DESIGN → IMPLEMENT → VERIFY → COMMIT & STOP
+→ Understand → Solve → Verify → Close (AgentSkill)
 
 TEST MAP
 → one Pre-Audit scope confirmation
