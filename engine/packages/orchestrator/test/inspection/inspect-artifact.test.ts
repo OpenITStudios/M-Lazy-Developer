@@ -245,6 +245,35 @@ describe("inspectArtifact", () => {
     expect(await sha256File(archive)).toBe(fingerprint);
   });
 
+  it("retains source capability evidence after native arena refinement", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-bedrock-world-source-"));
+    const world = join(root, "world");
+    const archive = join(root, "selected.mcworld");
+    await mkdir(world, { recursive: true });
+    await createSyntheticWorldTree(world, false);
+    const scripts = join(world, "behavior_packs/demo/scripts");
+    await mkdir(scripts, { recursive: true });
+    await writeFile(join(scripts, "debug-tool.js"), [
+      'import { world } from "@minecraft/server";',
+      'world.afterEvents.itemUse.subscribe(event => {',
+      '  event.source.sendMessage("debug coordinates");',
+      '});',
+    ].join("\n"));
+    await packageDirectoryDeterministically(world, archive);
+    const result = await inspectArtifact(archive);
+    // A real authored interaction must produce a nonempty source assessment;
+    // comparing two empty outputs would not catch a dropped input.
+    expect(result.capabilityExposure.exposures.length).toBeGreaterThan(0);
+    expect(result.gameplayWorld.capabilityExposure).toMatchObject({
+      exposed: result.capabilityExposure.exposed,
+      potentiallyExposed: result.capabilityExposure.potentiallyExposed,
+      releaseBlocking: result.capabilityExposure.releaseBlocking,
+      unresolved: result.capabilityExposure.unresolved,
+    });
+    expect(result.gameplayWorld.capabilityExposure.exposures.map(item => item.capabilityId))
+      .toEqual(result.capabilityExposure.exposures.map(item => item.capabilityId));
+  });
+
   it("produces byte-identical archives for identical trees", async () => {
     const root = await mkdtemp(join(tmpdir(), "m-bedrock-determinism-"));
     const tree = join(root, "tree");

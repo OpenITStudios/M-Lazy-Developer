@@ -17,6 +17,7 @@ import { analyzeInspectionRuntimeState } from "./inspect-runtime-analysis-stage.
 import { analyzeInspectionEducation } from "./inspect-education-stage.js";
 import { analyzeInspectionCausality } from "./inspect-causality-stage.js";
 import { buildInspectionResult } from "./inspect-result.js";
+import type { GameplayWorldModelSource } from "./gameplay-world-model.js";
 import { prepareInspectionRuntimeEvidence } from "./inspect-runtime-evidence.js";
 import { classifyContentPath } from "../../../../analyzers/discovery/src/index.js";
 import { referenceDiagnostics } from "../../../../analyzers/diagnostics/src/index.js";
@@ -147,6 +148,8 @@ export async function inspectDirectory(
   sourceInventoryReuse?: InspectionFileInventoryReuse,
   /** Selected-artifact complete native DB scan only; never a source guess. */
   nativePermanentTickingAreas?: number,
+  /** Internal archive refinement: forward the current world source once. */
+  onGameplayWorldSource?: (source: GameplayWorldModelSource) => void,
 ): Promise<InspectDirectoryResult> {
   const runtimeEvidenceStage =
     prepareInspectionRuntimeEvidence({
@@ -582,6 +585,7 @@ export async function inspectDirectory(
       ...(nativePermanentTickingAreas === undefined
         ? {} : { nativePermanentTickingAreas }),
       gameplayIntent,
+      entityEventEvidence,
       parsedFunctions,
       parsedScripts,
       crossFileCallEdges,
@@ -746,6 +750,7 @@ export async function inspectDirectory(
     sourceIndex,
     semanticIr,
     gameplayIntent,
+    objectiveAuthority,
     contractSourceFiles:
       contractSources.length,
     gameplayIntentRuntime,
@@ -763,7 +768,7 @@ export async function inspectDirectory(
       ? {}
       : { mapClassification }),
       diagnostics,
-    }),
+    }, onGameplayWorldSource),
     sourceIndexWork,
   };
 }

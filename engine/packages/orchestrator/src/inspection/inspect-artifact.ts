@@ -43,7 +43,7 @@ import { deriveArenaRepeatedRunValidationPlan } from "../arena/arena-repeated-ru
 import { localizeArenaRepairSources } from "../arena/arena-repair-localization.js";
 import { bridgeArenaRepairLocalization } from "../arena/arena-repair-bridge.js";
 import { arenaProofLayerEnabled, planArenaProofExecution } from "../arena/arena-proof-execution-plan.js";
-import { deriveGameplayWorldModel } from "./gameplay-world-model.js";
+import { deriveGameplayWorldModel, type GameplayWorldModelSource } from "./gameplay-world-model.js";
 import { projectGameplaySemanticModel } from "./gameplay-semantic-model.js";
 import { projectMapEngineeringAssessment } from "./map-engineering-assessment.js";
 import { refreshHiddenGameplayDefectsForWorld } from "./hidden-gameplay-defect-analysis.js";
@@ -180,6 +180,7 @@ async function inspectPreparedArtifact(
       }
     }
     const nativeWorldDbElapsedMs = Math.max(0, performance.now() - nativeStartedAt);
+    let gameplayWorldSource: GameplayWorldModelSource | undefined;
     const result = await inspectDirectory(
       workingRoot,
       artifactId,
@@ -198,7 +199,11 @@ async function inspectPreparedArtifact(
         nativeWorldDb.permanentTickingAreaRecords !== undefined
           ? nativeWorldDb.permanentTickingAreaRecords
           : undefined,
+      source => { gameplayWorldSource = source; },
     );
+    if (gameplayWorldSource === undefined) {
+      throw new Error("Inspection did not provide its current gameplay world source.");
+    }
 
     const levelName = await readFile(
       join(workingRoot, "levelname.txt"),
@@ -915,109 +920,12 @@ async function inspectPreparedArtifact(
         : { replicaProofQuality }),
     };
 
-    const finalGameplayWorld =
-      deriveGameplayWorldModel({
-        artifactId,
-        intent: result.gameplayIntent.model,
-        arena: finalArenaAnalysis,
-        scriptSpatial: result.scriptSpatial,
-        // An absent demand is not evidence that every analysis domain ran.
-        ...(result.spatialAuthority === undefined
-          ? {}
-          : {
-              spatialAuthority:
-                result.spatialAuthority,
-            }),
-        persistenceSource:
-          result.persistenceSource,
-        combatLifecycle:
-          result.combatLifecycle,
-        combatRuntime:
-          result.combatRuntime,
-        combatPolicy:
-          result.combatPolicy,
-        chunkLifecycle:
-          result.chunkLifecycle,
-        rewardSources:
-          result.rewardSources,
-        economyPolicy:
-          result.economyPolicy,
-        inventoryLifecycle:
-          result.inventoryLifecycle,
-        inventoryPolicy:
-          result.inventoryPolicy,
-        inventoryRestoreOwnership:
-          result.inventoryRestoreOwnership,
-        worldRuleAuthority:
-          result.worldRuleAuthority,
-        playerCapabilitySurfaces:
-          result.playerCapabilitySurfaces,
-        clientMutationReconciliation:
-          result.clientMutationReconciliation,
-        capabilityMutationFootprint:
-          result.capabilityMutationFootprint,
-        semanticIr: {
-          stateSurfaces:
-            result.semanticIr.stateSurfaces,
-          stateOperations:
-            result.semanticIr.stateOperations,
-        },
-        broadWrites:
-          result.stateAnalysis.broadWrites,
-        entityAiStack:
-          result.entityAiStack,
-        routeNavigationEnvironment:
-          result.routeNavigationEnvironment,
-        ...(result.gameplayWorld.analysisDemand === undefined
-          ? {} : { analysisDemand: result.gameplayWorld.analysisDemand }),
-        platformKnowledge:
-          result.gameplayWorld.platformKnowledge,
-        structures: {
-          definitions: result.structures,
-          loads:
-            result.structureRuntime.loads,
-          unresolvedLoads:
-            result.structureRuntime
-              .unresolvedLoads,
-          placements:
-            result.structureRuntime
-              .structurePlacements.length +
-            result.scriptSpatial
-              .structurePlacements.length,
-          runtimeLogicLoads:
-            result.structureRuntime
-              .runtimeLogicLoads,
-          transitionResidueRisks:
-            result.gameplayWorld.structures
-              .transitionResidueRisks,
-          transitionResidueUnresolved:
-            result.gameplayWorld.structures
-              .transitionResidueUnresolved,
-          loadCorrelations:
-            result.gameplayWorld.structures
-              .loadCorrelations,
-          transitionResidue:
-            result.gameplayWorld.structures
-              .transitionResidue,
-        },
-        entities: {
-          definitions: result.entities,
-          knowledgePrerequisiteGaps:
-            result.entityKnowledge
-              .prerequisiteGaps,
-          staticAnalysisLimits:
-            result.entityKnowledge
-              .staticAnalysisLimits,
-        },
-        boundaries: {
-          records:
-            result.gameplayBoundaries
-              .records.length,
-          unresolvedNames:
-            result.gameplayBoundaries
-              .unresolvedNames,
-        },
-      });
+    // Native evidence changes the arena input, not the already-observed
+    // objective, progression, capability or other gameplay source fields.
+    const finalGameplayWorld = deriveGameplayWorldModel({
+      ...gameplayWorldSource,
+      arena: finalArenaAnalysis,
+    });
 
     const finalGameplaySemantic =
       projectGameplaySemanticModel(

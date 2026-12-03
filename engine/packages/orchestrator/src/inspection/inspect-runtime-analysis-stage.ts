@@ -76,6 +76,7 @@ import {
 } from "./interaction-lifecycle-analysis.js";
 import {
   deriveEntityEventExternalEvidence,
+  type EntityEventExternalEvidence,
 } from "./entity-event-evidence.js";
 import {
   deriveProgressionActiveStateValues,
@@ -94,6 +95,8 @@ export interface InspectionRuntimeAnalysisInput {
   target: InspectTargetProfile;
   nativePermanentTickingAreas?: number;
   gameplayIntent?: GameplayIntentModel;
+  /** Already-derived evidence from the same parsed functions and scripts. */
+  entityEventEvidence?: readonly EntityEventExternalEvidence[];
   parsedFunctions: InspectionSourceIndex["parsedFunctions"];
   parsedScripts: InspectionSourceIndex["parsedScripts"];
   /** Reuse the selected-artifact ESM call resolution already sent to Semantic IR. */
@@ -337,7 +340,7 @@ export function analyzeInspectionRuntimeState(
     parsedScriptModels, crossFileCalls,
   );
 
-  const entityEventEvidence =
+  const entityEventEvidence = input.entityEventEvidence ??
     deriveEntityEventExternalEvidence(
       parsedFunctionModels,
       parsedScriptModels,

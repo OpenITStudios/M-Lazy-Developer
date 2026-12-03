@@ -104,6 +104,8 @@ the exact selected source, not source assertions alone.
 
 Within the same fingerprint-bound prepared audit, reuse successful source parsing, cross-file call edges and source-only Semantic IR when pack attachment and manifest-root scope are unchanged. Caller-supplied state authority contracts bypass IR reuse. Keep bounded, independent temporary snapshots; oversized/unsupported snapshots and failed parsing fall back to recomputation. Re-evaluate Knowledge demand, gameplay analysis, evidence admission and diagnostics; never reuse a previous proof result merely because source bytes match.
 
+Within each inspection, pass the already-derived objective authority and entity event evidence to their downstream consumers. Construct the gameplay world input once; native arena refinement updates that input's arena field, not a second hand-maintained list of gameplay inputs. Recompute world-dependent conclusions against the enriched evidence without dropping progression, capability exposure, objective authority or unsupported-surface signals.
+
 ## Advisory context on demand
 
 Keep the complete canonical task list and evidence ledger; enrich only the requested direct handoff page with Knowledge and developer/Probe references. JSON, final brief and HTML do not require this advisory task enrichment. Snapshot export, responses and timing/benchmark measurements retain the full context. The internal scoped range is a presentation cost boundary, not proof or a new audit mode.

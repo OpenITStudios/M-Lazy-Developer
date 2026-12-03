@@ -24,9 +24,10 @@ import { analyzeKnowledgeRuntime } from "./knowledge-runtime-analysis.js";
 import { analyzeInspectionRuntimeState } from "./inspect-runtime-analysis-stage.js";
 import { analyzeInspectionEducation } from "./inspect-education-stage.js";
 import { analyzeInspectionCausality } from "./inspect-causality-stage.js";
-import { deriveGameplayWorldModel } from "./gameplay-world-model.js";
+import { deriveGameplayWorldModel, type GameplayWorldModelSource } from "./gameplay-world-model.js";
 import {
   assessObjectiveAuthorityDeclarations,
+  type ObjectiveAuthorityAssessment,
 } from "./state-authority-analysis.js";
 import { projectGameplaySemanticModel } from "./gameplay-semantic-model.js";
 import { projectMapEngineeringAssessment } from "./map-engineering-assessment.js";
@@ -74,6 +75,8 @@ export interface InspectionResultInput {
   sourceIndex: SourceIndex;
   semanticIr: SemanticIr;
   gameplayIntent: GameplayIntentModel;
+  /** Same-pass authority assessment already used for diagnostics. */
+  objectiveAuthority?: readonly ObjectiveAuthorityAssessment[];
   contractSourceFiles: number;
   gameplayIntentRuntime: GameplayIntentRuntimeAnalysis;
   runtimeEvidenceStage: RuntimeEvidenceStage;
@@ -273,6 +276,7 @@ function transactionSummary(
 
 export function buildInspectionResult(
   input: InspectionResultInput,
+  onGameplayWorldSource?: (source: GameplayWorldModelSource) => void,
 ): InspectDirectoryResult {
   const {
     graph,
@@ -454,14 +458,14 @@ export function buildInspectionResult(
         developerToolRelease,
     });
 
-  const objectiveAuthority =
+  const objectiveAuthority = input.objectiveAuthority ??
     assessObjectiveAuthorityDeclarations(
       input.gameplayIntent,
       input.target.stateAuthorityContracts ??
         [],
     );
 
-  const gameplayWorld = deriveGameplayWorldModel({
+  const gameplayWorldSource: GameplayWorldModelSource = {
     artifactId: input.artifactId,
     intent: input.gameplayIntent,
     arena: baseArenaAnalysis,
@@ -570,7 +574,12 @@ export function buildInspectionResult(
         gameplayBoundaries.unresolvedNames,
     },
     unsupportedSurfaceSignals,
-  });
+  };
+  const gameplayWorld = deriveGameplayWorldModel(gameplayWorldSource);
+  // The archive caller can refine only arena evidence without reconstructing
+  // or dropping the other already-derived source inputs. Do not publish this
+  // intermediate input in InspectDirectoryResult or persist it across passes.
+  onGameplayWorldSource?.(gameplayWorldSource);
 
   // Ambiguous targets are not resolved execution evidence: include them
   // in Discovery's unresolved reference accounting without choosing a pack.
