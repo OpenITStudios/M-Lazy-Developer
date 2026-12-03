@@ -582,6 +582,47 @@ describe("inspection semantic IR", () => {
     expect(deferred(cleared).some(item => item.surfaceId === late.id)).toBe(true);
   });
 
+  it("shares state ownership evidence without treating deletion as a value producer", () => {
+    const source = { artifactId: "map:negative", relativePath: "scripts/state.js" };
+    const parsed = parseScriptFile("state", [
+      'import { world } from "@minecraft/server";',
+      'world.getDynamicProperty("missing");',
+      'world.setDynamicProperty("missing", void 0);',
+      'world.setDynamicProperty("removed", void 0);',
+      'world.setDynamicProperty("unused", 1);',
+      'world.setDynamicProperty("paired", 1);',
+      'world.getDynamicProperty("paired");',
+      'world.setDynamicProperty("paired", void 0);',
+    ].join("\n"), source);
+    const ir = buildInspectionSemanticIr({ parsedScripts: [{ parsed }], parsedFunctions: [] });
+    const surface = (key: string) => ir.state.surfaces.find(item =>
+      item.ref.kind === "dynamic-property" && item.ref.key === key)!.id;
+    const result = analyzeSharedResourceOwnership(ir);
+    const kinds = (key: string) => result.negativeSpace
+      .filter(item => item.subjectId === surface(key)).map(item => item.kind).sort();
+    expect(kinds("missing")).toEqual(["consumer-without-producer", "reset-without-baseline"]);
+    expect(kinds("removed")).toEqual(["reset-without-baseline"]);
+    expect(kinds("unused")).toEqual(["producer-without-consumer"]);
+    expect(kinds("paired")).toEqual([]);
+    const removed = result.records.find(item => item.surfaceId === surface("removed"))!;
+    expect(removed.writerRegionIds).toEqual(removed.clearerRegionIds);
+    expect(removed.writerRegionIds).toHaveLength(1);
+    expect(result.negativeSpace.find(item => item.subjectId === removed.surfaceId)?.evidenceIds)
+      .toEqual(removed.evidenceIds);
+    // Read-like operations share the reverse index; clear is destructive,
+    // not a producing write. Use the same source sites for this IR contrast.
+    for (const operation of ["enumerate", "size"] as const) {
+      const changed = { ...ir, state: { ...ir.state, operations: ir.state.operations.map(item =>
+        item.surfaceId === surface("missing") && item.operation === "read"
+          ? { ...item, operation }
+          : item.surfaceId === surface("missing") && item.operation === "delete"
+            ? { ...item, operation: "clear" as const } : item) } };
+      const signals = analyzeSharedResourceOwnership(changed).negativeSpace
+        .filter(item => item.subjectId === surface("missing")).map(item => item.kind).sort();
+      expect(signals).toEqual(["consumer-without-producer", "reset-without-baseline"]);
+    }
+  });
+
   it("preserves distinct scoreboard participants at the same source site and objective", () => {
     const source = { artifactId: "map:score", relativePath: "functions/score.mcfunction" };
     const build = (operator: string, other = "@p") => {

@@ -1,3 +1,4 @@
+import { findNegativeSpace, type NegativeSpaceSignal } from "../../../diagnostic-reasoning/src/index.js";
 import type {
   SemanticIr,
 } from "../../../semantic-ir/src/index.js";
@@ -72,11 +73,13 @@ export function analyzeSharedResourceOwnership(
 ): {
   readonly records: readonly SharedResourceOwnershipRecord[];
   readonly signals: readonly SharedResourceOwnershipSignal[];
+  readonly negativeSpace: readonly NegativeSpaceSignal[];
 } {
   const bySurface = new Map<
     string,
     {
       readers: Set<string>;
+      hasValueWrite: boolean;
       writers: Set<string>;
       clearers: Set<string>;
       evidence: Set<string>;
@@ -86,6 +89,7 @@ export function analyzeSharedResourceOwnership(
   for (const operation of ir.state.operations) {
     const current = bySurface.get(operation.surfaceId) ?? {
       readers: new Set<string>(),
+      hasValueWrite: false,
       writers: new Set<string>(),
       clearers: new Set<string>(),
       evidence: new Set<string>(),
@@ -97,6 +101,7 @@ export function analyzeSharedResourceOwnership(
     ) {
       current.readers.add(operation.executionRegionId);
     }
+    if (operation.operation === "write") current.hasValueWrite = true;
     if (
       operation.operation === "write" ||
       operation.operation === "clear" ||
@@ -123,6 +128,7 @@ export function analyzeSharedResourceOwnership(
 
   const records: SharedResourceOwnershipRecord[] = [];
   const signals: SharedResourceOwnershipSignal[] = [];
+  const negativeSpace: NegativeSpaceSignal[] = [];
 
   for (const [surfaceId, state] of bySurface) {
     const deferredWriters = [...state.writers].filter(regionId =>
@@ -148,6 +154,18 @@ export function analyzeSharedResourceOwnership(
       evidenceIds: [...state.evidence].sort(),
     };
     records.push(record);
+    // A destructive mutation is a writer for ownership but cannot produce
+    // a value. A separate write does not establish a restored baseline or
+    // a reachable producer; only a missing write is a source gap here.
+    negativeSpace.push(...findNegativeSpace({
+      subjectId: surfaceId,
+      hasProducer: state.hasValueWrite,
+      hasConsumer: state.readers.size > 0,
+      hasReset: state.clearers.size > 0,
+      ...(state.clearers.size > 0 && !state.hasValueWrite
+        ? { hasBaselineRestore: false } : {}),
+      evidenceIds: record.evidenceIds,
+    }));
 
     if (state.writers.size > 1 && !authorityBound) {
       signals.push({
@@ -205,5 +223,6 @@ export function analyzeSharedResourceOwnership(
     signals: signals.sort((a, b) =>
       a.id.localeCompare(b.id)
     ),
+    negativeSpace,
   };
 }

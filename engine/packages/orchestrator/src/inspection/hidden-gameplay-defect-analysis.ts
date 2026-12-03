@@ -10,7 +10,6 @@ import {
   buildGameplayAuditScenarioPreset,
   detectGameplayDegradation,
   findDesignConsistencyAnomalies,
-  findNegativeSpace,
   prioritizeTemporalInteraction,
   type DesignConsistencyAnomaly,
   type GameplayCapabilityDeliveryAssessment,
@@ -323,62 +322,6 @@ function mechanicAssessments(
         evidenceIds,
       });
     });
-}
-
-function negativeSpaceFromState(
-  ir: SemanticIr,
-): readonly NegativeSpaceSignal[] {
-  const bySurface = new Map<
-    string,
-    {
-      read: boolean;
-      write: boolean;
-      clear: boolean;
-      evidenceIds: string[];
-    }
-  >();
-
-  for (const operation of ir.state.operations) {
-    const current = bySurface.get(
-      operation.surfaceId,
-    ) ?? {
-      read: false,
-      write: false,
-      clear: false,
-      evidenceIds: [],
-    };
-
-    if (operation.operation === "read") {
-      current.read = true;
-    }
-    if (
-      operation.operation === "write" ||
-      operation.operation === "delete"
-    ) {
-      current.write = true;
-    }
-    if (
-      operation.operation === "clear" ||
-      operation.operation === "delete"
-    ) {
-      current.clear = true;
-    }
-
-    current.evidenceIds.push(operation.id);
-    bySurface.set(operation.surfaceId, current);
-  }
-
-  return [...bySurface.entries()].flatMap(
-    ([surfaceId, state]) =>
-      findNegativeSpace({
-        subjectId: surfaceId,
-        hasProducer: state.write,
-        hasConsumer: state.read,
-        hasReset: state.clear,
-        ...(state.clear ? { hasBaselineRestore: state.write } : {}),
-        evidenceIds: state.evidenceIds,
-      }),
-  );
 }
 
 function temporalRisksFromIr(
@@ -899,8 +842,8 @@ export function analyzeHiddenGameplayDefects(
     materialIntentChallenges(input.intent);
   const mechanicCompleteness =
     mechanicAssessments(input.intent);
-  const negativeSpace =
-    negativeSpaceFromState(input.semanticIr);
+  const { negativeSpace, ...sharedResourceOwnership } =
+    analyzeSharedResourceOwnership(input.semanticIr);
   const temporalRisks =
     temporalRisksFromIr(input.semanticIr);
   const designConsistency =
@@ -928,10 +871,6 @@ export function analyzeHiddenGameplayDefects(
       intent: input.intent,
       graph: scenarioGraph,
     });
-  const sharedResourceOwnership =
-    analyzeSharedResourceOwnership(
-      input.semanticIr,
-    );
   const compoundBoundaries =
     analyzeCompoundBoundaries(
       input.world,
