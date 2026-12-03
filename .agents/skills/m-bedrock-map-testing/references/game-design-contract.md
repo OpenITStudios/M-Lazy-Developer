@@ -4,7 +4,7 @@ Used before gameplay bug discovery.
 
 ## Purpose
 
-Reconstruct the selected world version as a player experience before classifying defects.
+Reconstruct the selected world version as a player experience before classifying defects. For direct ChatGPT comparison, apply the [approved design binding rule](../../../../docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review) in the existing Pre-Audit and UNDERSTAND stages. Keep independently approved Expected Behavior separate from actual source; an unbound design or implementation-only assumption cannot prove a mismatch.
 
 ## Required Model
 
@@ -157,7 +157,8 @@ available in the current conversation**, not an installed REA server or a
 separate audit engine. Follow the selected-map Pre-Audit confirmation and the
 same TARGET → DISCOVERY → UNDERSTAND → FORMALIZE → EVALUATE → PROVE → REPORT flow.
 Use the selected `.mcworld` (not a prior map or an extracted historical sample)
-as the only current gameplay authority.
+as the only current implementation authority. Any separately supplied design
+must meet the approved design binding rule; it is not implementation evidence.
 
 ### 1. Verify artifact and inventory before tracing
 

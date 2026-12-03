@@ -11,25 +11,65 @@ lifecycle: ACTIVE
 
 ## Current gameplay authority
 
-For a normal map audit:
+One exact Selected Map Version remains the only source of current
+implementation evidence. Expected Behavior and Actual Behavior are distinct
+authority domains; implementation alone cannot prove intended design.
 
 ```text
-Selected Map Version
-= one current gameplay evidence universe
-```
+selected map + explicitly bound approved design (when supplied)
+→ Expected Behavior
 
-Inside that artifact:
-
-```text
-explicit authored gameplay signals
-→ Gameplay Contract / expected behavior
-
-executable source + artifact state + runtime observation
-→ Actual Behavior
+selected map source + artifact state + applicable observations
+→ Actual Behavior at the observed proof tier
 
 Expected ≠ Actual
-→ diagnosis
+→ scoped diagnosis and counterproof
 ```
+
+### Approved design binding for ChatGPT source review
+
+Within the existing TEST MAP Pre-Audit confirmation and UNDERSTAND stage,
+ChatGPT may compare a separately supplied approved PRD/Game Design against
+the exact selected map. This is a narrow expected-behavior authority, not
+another map, an actual-behavior source, a new workflow, or repair permission.
+
+- Pin the selected map SHA-256. Read the exact design content and identify
+  its document ID, immutable revision/digest (SHA-256 for bytes when
+  available), and exact rule/section locator. If immutable identity cannot
+  be established, retain the design as a reference only.
+- Establish explicit approval and applicability to that map revision/digest
+  in the existing Pre-Audit confirmation. A document's self-declared
+  approved status, a filename, matching title, historical approval or
+  similar mechanic is insufficient. Record the approved rule scope (game,
+  mode, phase, mechanic, actor and conditions as applicable); no approval
+  is inherited by other maps or revisions.
+- Compare only the approved, unambiguous rule in its exact scope with
+  independent current-map implementation evidence. Check exceptions,
+  guards, alternative writers, missing implementation and player impact.
+  A confirmed source-level contradiction may support a Design Mismatch
+  in the direct ChatGPT report; it is not runtime evidence. A missing
+  feature requires sufficient applicable source inventory and negative
+  evidence; a missing name alone does not prove absence.
+- If no bound approved rule applies, use current-map authored design
+  evidence with its existing proof limitations. Unresolved approval,
+  conflicting applicable approved rules, unclear scope or insufficient
+  evidence remains an open question, never a confirmed issue or PASS.
+  A changed map digest or design revision requires fresh binding.
+- Preserve both rule and implementation locators in the same finding and
+  the report's map/design identity. No extra report schema or persisted
+  authority registry is required.
+
+**Programmatic boundary:** the current `runSelectedMapAudit()` and
+`GameplayContract.evidenceScope = "selected-artifact-only"` still admit
+selected-artifact evidence only. Until the engine's input, evidence,
+revision, contract, diagnostic and report consumers are integrated,
+the external approved-design comparison is a clearly labelled direct
+ChatGPT source-review result within TEST MAP. Never relabel a design
+document as selected-artifact evidence, inject it into runtime target
+configuration or model responses, manufacture a canonical issue/receipt,
+or change canonical admission. If the engine runs, preserve its output
+unchanged and distinguish any direct source-review findings in the same
+operator report.
 
 ## Not current authority
 
@@ -41,9 +81,9 @@ These are archive/reference only:
 - Technical Docs;
 - changelogs;
 - other maps;
-- external design/reference documents.
+- unbound, unapproved or stale external design/reference documents.
 
-They may be used only for an explicitly requested comparison/history task.
+They remain reference/history only unless a design is newly supplied and explicitly bound under the rule above.
 
 ## Hard rules
 

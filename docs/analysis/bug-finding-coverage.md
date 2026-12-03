@@ -35,7 +35,7 @@ No layer replaces another.
 
 ## Evidence roles
 
-The selected artifact is the only current gameplay authority.
+The selected artifact is the only current implementation authority. In direct ChatGPT source review, expected behavior may additionally come from an independently approved rule bound under the [Authority Model](../system/authority-model.md#approved-design-binding-for-chatgpt-source-review). Keep its coverage separate from the programmatic selected-artifact-only proof ledger.
 
 - Engine analyzers and semantic models derive evidence from it.
 - Platform knowledge/rules may support a claim only when applicable to the selected runtime profile.

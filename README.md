@@ -4,6 +4,8 @@
 
 The working goal is to inspect `.mcworld` evidence (scripts, functions, manifests, NBT/LevelDB, structures and spatial data when accessible), reconstruct authored game design, distinguish intended behavior from credible defects, and preserve precisely scoped proof limits. ChatGPT can perform supported analysis without running a repository program. Source commits do not prove TypeScript execution or live Minecraft gameplay.
 
+For direct ChatGPT source review, a separately supplied approved PRD may define Expected Behavior only when explicitly bound to the exact selected map and rule scope. See the [Authority Model](docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The optional programmatic audit remains selected-artifact-only; its findings and control status must not be rewritten by this comparison.
+
 ## Branch authority
 
 ```text

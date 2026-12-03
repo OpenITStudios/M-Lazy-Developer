@@ -435,7 +435,7 @@ confirmed Pre-Audit Plan
 → npm run audit -- <selected.mcworld> [--brief | --handoff] [--developer-practice] [--responses answers.json]
 ~~~
 
-Only one selected artifact/version is authoritative.
+Only one selected artifact/version is authoritative for current implementation. For direct ChatGPT review, apply the [approved design binding rule](../system/authority-model.md#approved-design-binding-for-chatgpt-source-review) in the same Pre-Audit confirmation and UNDERSTAND/TEST flow. Preserve the canonical engine result and its selected-artifact-only evidence; the rule does not authorize new model responses or an alternate proof gate.
 
 Model exchange is a projection of the existing `runSelectedMapAudit()` output, not a new audit, state owner, proof gate, or report schema.
 

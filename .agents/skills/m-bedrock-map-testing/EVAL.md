@@ -2,8 +2,11 @@
 
 Evaluate the one active TEST MAP skill (LOAD → UNDERSTAND → TEST → REPORT) against source-grounded developer methods and independent Probe evidence; these are review scenarios, not claims of executed Minecraft tests:
 - pins exactly one Selected Map Version;
-- derives Gameplay Contract only from that artifact;
-- does not borrow intent from stale/external sources;
+- derives the programmatic Gameplay Contract only from that artifact;
+- for direct ChatGPT review, admits an independently approved design only when exact map digest, immutable design revision, approval and rule scope are bound under the Authority Model;
+- rejects stale, draft, self-approved, wrong-map, wrong-mode and ambiguous design; rebinds after map/design revision changes;
+- a bound rule requiring five players versus independently verified current source allowing only four supports a scoped Design Mismatch after counterproof, while same-name maps or incomplete source coverage do not;
+- preserves canonical engine status and evidence separately; no external design becomes a selected-artifact witness;
 - accounts for every discovered gameplay surface;
 - proves the classified relevant-source inventory balances indexed files, explicit parse failures, and unsupported gameplay-sensitive residue;
 - does not confuse balanced classified-source inventory with proof that every possible unknown format has been recognized;

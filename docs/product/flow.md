@@ -25,9 +25,9 @@ The existing canonical report remains the unmodified source of truth. If its `co
 
 ## Single source of truth
 
-For gameplay audit, one exact selected `.mcworld` is the only current gameplay authority.
+One exact selected `.mcworld` is the only current implementation authority. Direct ChatGPT source review may compare an explicitly approved design bound to the exact selected map and rule scope under the [Authority Model](../system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The programmatic audit remains selected-artifact-only.
 
-Historical QA, old map versions, Development/Source, changelogs, and external documents may support comparison/calibration only. They never silently define current Expected Behavior.
+Historical QA, old map versions, Development/Source, changelogs, and unbound external documents may support comparison/calibration only. They never silently define current Expected Behavior.
 
 ## Publisher-aligned Bedrock skills and Skills Probe evidence
 

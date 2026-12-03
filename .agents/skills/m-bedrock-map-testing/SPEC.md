@@ -10,10 +10,10 @@ Understand and test gameplay contradictions from one selected immutable map vers
 explicit selected .mcworld
 or
 single current root .mcworld
-→ sole current gameplay evidence universe
+→ sole current implementation evidence universe
 ```
 
-Older versions, raw/development source, previous QA, Technical Docs, changelogs, other maps, and external documents are archive/reference only.
+Older versions, raw/development source, previous QA, Technical Docs, changelogs, other maps, and unbound external documents are archive/reference only. Direct ChatGPT review may use an approved design explicitly bound to the selected map and scope according to the [Authority Model](../../../docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The programmatic contract remains selected-artifact-only.
 
 ## Required entry state
 
@@ -22,6 +22,7 @@ target artifact pinned
 + map version pinned
 + gameplay surfaces inventoried from that artifact
 + Gameplay Contract derived from that artifact
++ optional bound approved design for direct ChatGPT comparison
 + readiness = READY | scoped-safe PARTIAL
 ```
 
@@ -31,6 +32,7 @@ target artifact pinned
 
 ```text
 selected artifact authored gameplay signals
++ optional explicitly bound approved design (direct ChatGPT only)
 → Expected Behavior
 
 selected artifact source contradictions OR observed runtime evidence
@@ -54,7 +56,7 @@ Expected ≠ Actual
 
 ## Limit
 
-Missing intent stays unknown. Never fill it from another version or stale documentation.
+Missing intent stays unknown. Never fill it from another version or stale documentation. Preserve external design provenance separately; do not admit it to canonical engine evidence or overwrite canonical status.
 ## ZIP method and Probe boundary
 
 - `skills/bedrock/source-lock.json` owns independently pinned native methods/modules; `experiments/developer-practice-signals.json` owns reviewed developer patterns and separately locked Skills Probe results. The existing `engine/packages/orchestrator/src/workflow/resource-context.ts` selects only relevant, version-applicable patterns after exact selected-map locator and typed Semantic IR evidence (at most two hints).

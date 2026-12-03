@@ -70,8 +70,8 @@ Avoid parallel names such as `todo`, `next-to-do`, `current-work`, `misc`, `late
 
 | Canonical term | Meaning | Canonical location |
 |---|---|---|
-| Selected Map Version | Exact `.mcworld` currently being audited; sole current gameplay truth | selected current root artifact |
-| Gameplay Contract | Scoped expected behavior derived only from the Selected Map Version | `engine/packages/gameplay-intent/` |
+| Selected Map Version | Exact `.mcworld` currently being audited; sole current implementation evidence universe | selected current root artifact |
+| Gameplay Contract | Scoped expected behavior; current programmatic contract is selected-artifact-only | `engine/packages/gameplay-intent/` |
 | Actual Behavior | What current source/artifact/runtime does | analyzers + behavior/runtime layers |
 | Confirmed Defect | Evidence-proven gameplay contradiction; not user approval | diagnostic/bug-report bridge |
 | Approved Bug | Confirmed defect explicitly approved in chat for report/repair flow | `engine/packages/bug-report/src/review.ts` |
@@ -97,7 +97,7 @@ Avoid parallel names such as `todo`, `next-to-do`, `current-work`, `misc`, `late
 
 **Map Audit** has one canonical stage sequence, defined in [Map Audit Naming Contract](../analysis/map-audit-naming-contract.md) and owned programmatically by `map-audit-admission.ts`. Its user-facing result is the `Map Audit Report`, not an authorized repair. This document defines cross-workflow terms only; it does not own a second map-audit stage list.
 
-`Selected Map Version` is the audit's current gameplay authority. `Gameplay Contract` is scoped expected behavior; `Actual Behavior` is selected-source/runtime evidence; `Confirmed Defect` is an evidence-backed causal conclusion rather than user approval. After REPORT, an explicitly requested **separate Repair workflow** may use an `Approved Bug`, `Repair Contract`, `Authorized Repair` and repair verification. Approval, map mutation, and packaging must never be implied by a map audit.
+`Selected Map Version` is the audit's current implementation authority. For direct ChatGPT review, independent approved Expected Behavior is governed by the [Authority Model](authority-model.md#approved-design-binding-for-chatgpt-source-review); it is not an engine evidence record. `Gameplay Contract` is scoped expected behavior; `Actual Behavior` is selected-source/runtime evidence; `Confirmed Defect` is an evidence-backed causal conclusion rather than user approval. After REPORT, an explicitly requested **separate Repair workflow** may use an `Approved Bug`, `Repair Contract`, `Authorized Repair` and repair verification. Approval, map mutation, and packaging must never be implied by a map audit.
 
 Internal terms such as Gameplay Intent, `repair-eligible`, causal proof state, semantic keys, and evidence IDs stay internal unless technical detail is requested. Do not use `Confirmed Defect` and `Approved Bug` interchangeably.
 
