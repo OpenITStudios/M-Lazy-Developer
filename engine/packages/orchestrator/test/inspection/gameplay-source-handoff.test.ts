@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sourceFlowCandidates, compileGameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-compiler.js";
 import { buildInspectionSemanticIr } from "../../src/diagnosis/semantic-ir-stage.js";
+import { prepareScopedImpactPathSearch, provenImpactPathFrom } from "../../src/inspection/gameplay-impact-path.js";
 import { parseScriptFile } from "../../../../analyzers/scripts/src/index.js";
 import type { SemanticIr } from "../../../semantic-ir/src/index.js";
 import type { GameplayIntentModel } from "../../../gameplay-intent/src/index.js";
@@ -449,6 +450,46 @@ describe("cross-region source handoff tracing", () => {
         ? { ...edge, kind: "owns" as const } : edge),
     });
     expect(structuralFirstHop?.impactPathComponentIds).toEqual([]);
+
+    // Prepare once, query distinct links, and preserve the standalone result.
+    const prepare = (intent: GameplayIntentModel, allowed = new Set(intent.nodes.map(node => node.id))) => {
+      const selected = new Set(intent.evidence.map(item => item.id));
+      const implementation = new Set(intent.evidence.filter(item =>
+        item.origin === "source-code" || item.origin === "command").map(item => item.id));
+      const byId = new Map(intent.evidence.map(item => [item.id, item]));
+      return { find: prepareScopedImpactPathSearch(allowed, intent, selected, implementation, byId),
+        selected, implementation, byId, allowed };
+    };
+    const prepared = prepare(base);
+    const first = base.edges[0]!;
+    expect(prepared.find(first.to, first)).toEqual(provenImpactPathFrom(
+      first.to, prepared.allowed, base, prepared.selected, first, prepared.implementation, prepared.byId));
+    expect(prepared.find(first.to, first).impactPathComponentIds).toEqual([
+      "mechanic:trigger", "state:armed", "outcome:result",
+    ]);
+    expect(prepared.find("outcome:aaa").impactPathComponentIds).toEqual([]);
+    expect(prepared.find("state:armed").impactPathComponentIds).toEqual([
+      "state:armed", "outcome:result",
+    ]);
+    expect(prepared.find(first.to, { ...first, evidenceIds: ["source:alternate"] }).impactPathComponentIds)
+      .toEqual([]);
+    expect(prepare(base, new Set(["mechanic:trigger", "state:armed"]))
+      .find(first.to, first).impactPathComponentIds).toEqual([]);
+
+    // Duplicate intermediate nodes, edges and evidence cannot supply
+    // a source-to-goal witness even if one row looks valid.
+    for (const ambiguous of [
+      { ...base, nodes: [...base.nodes, { ...base.nodes[1]! }] },
+      { ...base, edges: [...base.edges, { ...base.edges[2]! }] },
+      { ...base, evidence: [...base.evidence, { ...base.evidence[1]! }] },
+      { ...base, evidence: [...base.evidence, { ...design, scope: "external-reference" as const }] },
+    ]) {
+      expect(prepare(ambiguous).find(first.to, first).impactPathComponentIds).toEqual([]);
+      expect(firstLink(ambiguous)?.impactPathComponentIds).toEqual([]);
+    }
+    expect(prepared.find(first.to, first).impactPathComponentIds).toEqual([
+      "mechanic:trigger", "state:armed", "outcome:result",
+    ]);
   });
 
   it("keeps an orphan state mutation as source evidence without supporting a mechanic or journey", () => {
