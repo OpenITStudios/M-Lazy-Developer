@@ -302,8 +302,6 @@ export function assessReadyResolutionSaturation(
     graph, resolution.causalLinkId,
   );
   const knownEvidenceIds = new Set(authorizedEvidenceIds);
-  const causalEvidenceIds = link === undefined
-    ? [] : causalSourceEvidenceIds(link);
   const contradictionEvidenceIds = link?.evidenceIds.filter(nonEmpty) ?? [];
   const evidenceIds = [
     ...new Set([

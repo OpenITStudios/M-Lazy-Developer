@@ -198,7 +198,11 @@ export interface InspectDirectoryResult {
   rewardSources: RewardSourceAnalysis;
   economyPolicy: EconomyBehaviorContractAnalysis;
   releaseIdentity: ReleaseIdentityAnalysis;
-  /** @deprecated Composite compatibility view. Prefer gameplaySemantic + engineeringAssessment. */
+  /** @deprecated As a general-purpose consumer view. The internal
+   * GameplayWorldModel still composes analysis inputs required by the audit.
+   * Prefer gameplaySemantic or engineeringAssessment for their respective
+   * concerns; do not remove this field before equivalent consumers exist.
+   */
   gameplayWorld: GameplayWorldModel;
   gameplayDiscoveryClosure:
     GameplayDiscoveryClosure;

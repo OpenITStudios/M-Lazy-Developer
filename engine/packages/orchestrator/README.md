@@ -153,9 +153,12 @@ Failed native reads are retried rather than silently promoted to success.
 File reuse is bound to the selected artifact ID and fingerprint, and each
 pass receives its own inventory objects and LevelDB summary copy.
 
-**Gameplay/source parsing, Semantic IR, diagnosis and proof still run again**
-for expanded RIG demand. Their mutable graphs are not cached without a
-measured bottleneck and equivalent end-to-end results. The reuse is transient,
+Source parsing and cross-file call edges can also be reused from the same
+successful, bounded parsed-source snapshot with matching pack attachment.
+Source-only Semantic IR can be rehydrated when that snapshot and manifest
+roots match and caller state-authority contracts do not require rebuilding.
+Failed or incompatible snapshots fall back to the canonical builders.
+Demand-dependent diagnosis and proof are recomputed; reuse is transient,
 not a persistent cache, competing audit entrypoint or Minecraft runtime proof.
 The standalone `inspectArtifact()` signature and existing TARGET → REPORT
 stage gates remain unchanged.
@@ -214,7 +217,14 @@ engineeringAssessment
 → capacity, lifecycle convergence, cleanup, isolation, proof, contract/runtime gaps
 
 gameplayWorld
-→ deprecated compatibility composite only
+→ compatibility result field; still consumed by existing audit paths
 ```
 
-This prevents QA state from becoming gameplay meaning and prevents inferred gameplay structure from being treated as engineering proof.
+The internal `GameplayWorldModel` in `inspection/gameplay-world-model.ts`
+remains an active composition of analyzer results. Both named consumer
+projections derive from it; neither is a complete replacement for all of its
+internal analysis inputs. Retire the compatibility result field only after
+its consumers have equivalent, correctly scoped inputs. Do not rename or
+delete the internal model merely because the result field is deprecated.
+
+This prevents QA state from becoming gameplay meaning and prevents inferred gameplay structure from being treated as engineering proof. Naming authority remains [Canonical Naming](../../../docs/system/canonical-naming.md).
