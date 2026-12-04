@@ -10339,7 +10339,7 @@
         "owner": "tooling/repository",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "5766bb079e7b69bc7651c20445960674d0e00412"
+        "sourceBlobSha": "c85b569157cf9c1139e1250058f99c0854818079"
       },
       "recommendation": "keep",
       "rationale": "Paired agent-eval comparison logic: input/receipt identity, frozen expected routing, no unsupported promotion, and confounded negative controls.",

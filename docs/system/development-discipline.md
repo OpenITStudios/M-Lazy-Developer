@@ -135,12 +135,20 @@ across comparison pairs. At least two independent pairs and exactly one
 changed component are needed for an observational component verdict.
 
 The scorer uses the existing frozen skill routing/procedure expectations
-to count declared correctness, never a model-authored PASS. A missing or
-reused receipt, mismatched task, multiple changed components, incomplete
-assertions, or inconsistent results is `confounded`; equal quality is
-`no observed effect`. Latency/token deltas remain informational, not
-substitutes for quality or unobserved proof. A proposed reusable lesson
-requires improvement across two distinct evaluation cases and remains
+to compare each required check, never a model-authored PASS. A previously
+passing check that fails is a regression even if the aggregate score rises;
+mixed gains and losses cannot earn `helped`. A missing or reused receipt,
+mismatched task, multiple changed components, incomplete assertions, or
+inconsistent results is `confounded`; equal quality is `no observed effect`.
+The separate `efficiencyReview` reports latency and total-token reductions
+as metric-specific review candidates only with complete paired counters,
+all candidate checks passing, no check regression, reductions on at least
+two distinct cases and no increase in that metric. Missing counters,
+trade-offs and incomplete quality remain explicit; this is neither an
+automatic adoption decision nor an independently attested speedup.
+A proposed reusable lesson requires all candidate checks passing and
+improvements across two distinct evaluation cases (not merely two pairs)
+and remains
 `REVIEWABLE_CANDIDATE_NOT_ADOPTED` because matching receipt bytes still do
 not prove who produced them, that an executor actually ran, or that the
 edited harness caused the observed change. A hash verifies integrity

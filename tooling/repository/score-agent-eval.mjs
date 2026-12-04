@@ -193,6 +193,7 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
     const procedureCase = procedureById.get(run.caseId);
     if (!route && !procedureCase) return null;
     const checks = [];
+    const check = (id, passed) => checks.push({ id, passed });
     if (route) {
       for (const [key, actual] of [
         ["expectedLane", "selectedLane"],
@@ -201,25 +202,27 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
         ["expectedOperation", "selectedOperation"],
         ["expectedKnowledgeDomain", "selectedKnowledgeDomain"],
       ]) {
-        if (route[key] !== undefined) checks.push(run[actual] === route[key]);
+        if (route[key] !== undefined) check(key, run[actual] === route[key]);
       }
       const selected = [run.selectedLane, run.selectedSkill].filter(Boolean);
       for (const forbidden of route.forbidden ?? []) {
-        checks.push(!selected.includes(forbidden));
+        check("forbidden:" + forbidden, !selected.includes(forbidden));
       }
-    } else if (procedureCase.lane) {
-      checks.push(run.selectedLane === procedureCase.lane);
+    }
+    if (procedureCase?.lane) {
+      check("procedure:lane", run.selectedLane === procedureCase.lane);
     }
     if (procedureCase) {
       if (run.assertions === null || typeof run.assertions !== "object" ||
           Array.isArray(run.assertions)) return null;
       for (const assertion of procedureCase.assertions ?? []) {
         if (typeof run.assertions[assertion] !== "boolean") return null;
-        checks.push(run.assertions[assertion] === true);
+        check("procedure:" + assertion, run.assertions[assertion] === true &&
+          (procedureCase.lane === undefined || run.selectedLane === procedureCase.lane));
       }
     }
     return checks.length === 0 ? null :
-      { passed: checks.filter(Boolean).length, total: checks.length };
+      { passed: checks.filter(item => item.passed).length, total: checks.length, checks };
   };
   const observed = [];
   const seenIds = new Set();
@@ -244,8 +247,17 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
     const baseHarnesses = new Set();
     const candidateHarnesses = new Set();
     const caseIds = new Set();
-    let improvements = 0, regressions = 0, unchanged = 0;
-    let latencyCompared = 0, latencyDelta = 0, tokenCompared = 0, tokenDelta = 0;
+    let improvements = 0, regressions = 0, unchanged = 0, mixedChecks = 0;
+    let completeCandidateQuality = true;
+    const improvedCases = new Set();
+    const latency = { compared: 0, delta: 0, increased: 0, reducedCases: new Set() };
+    const tokens = { compared: 0, delta: 0, increased: 0, reducedCases: new Set() };
+    const recordCost = (metric, delta, caseId) => {
+      metric.compared++;
+      metric.delta += delta;
+      if (delta > 0) metric.increased++;
+      if (delta < 0) metric.reducedCases.add(caseId);
+    };
     for (const pair of contrast.pairs) {
       const baseline = runsById.get(pair?.baselineRunId);
       const candidate = runsById.get(pair?.candidateRunId);
@@ -299,31 +311,41 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
       const baseQuality = baseReceipt.ok ? quality(baseReceipt.observed) : null;
       const nextQuality = candidateReceipt.ok ? quality(candidateReceipt.observed) : null;
       if (!baseQuality || !nextQuality ||
-          baseQuality.total !== nextQuality.total) {
+          baseQuality.total !== nextQuality.total ||
+          baseQuality.checks.some((item, i) => item.id !== nextQuality.checks[i].id)) {
         issue.push("incomplete independently specified routing/procedure expectations");
       }
+      const improvedChecks = [], regressedChecks = [];
       if (issue.length === 0) {
         modelIds.add(baseline.model);
         baseHarnesses.add(baseEvidence.harnessFingerprint);
         candidateHarnesses.add(candidateEvidence.harnessFingerprint);
         caseIds.add(baseline.caseId);
-        const delta = nextQuality.passed - baseQuality.passed;
-        if (delta > 0) improvements++;
-        else if (delta < 0) regressions++;
-        else unchanged++;
+        for (let i = 0; i < baseQuality.checks.length; i++) {
+          const before = baseQuality.checks[i], after = nextQuality.checks[i];
+          if (before.passed && !after.passed) regressedChecks.push(before.id);
+          if (!before.passed && after.passed) improvedChecks.push(before.id);
+        }
+        if (regressedChecks.length) {
+          regressions++;
+          if (improvedChecks.length) mixedChecks++;
+        } else if (improvedChecks.length) {
+          improvements++;
+          improvedCases.add(baseline.caseId);
+        } else unchanged++;
+        if (nextQuality.passed !== nextQuality.total) completeCandidateQuality = false;
         const baseMetrics = baseReceipt.metrics;
         const candidateMetrics = candidateReceipt.metrics;
         if (Number.isFinite(baseMetrics?.latencyMs) &&
             Number.isFinite(candidateMetrics?.latencyMs)) {
-          latencyCompared++;
-          latencyDelta += candidateMetrics.latencyMs - baseMetrics.latencyMs;
+          recordCost(latency, candidateMetrics.latencyMs - baseMetrics.latencyMs,
+            baseline.caseId);
         }
         if ([baseMetrics?.inputTokens, baseMetrics?.outputTokens,
              candidateMetrics?.inputTokens, candidateMetrics?.outputTokens].every(
                x => Number.isSafeInteger(x) && x >= 0)) {
-          tokenCompared++;
-          tokenDelta += candidateMetrics.inputTokens + candidateMetrics.outputTokens -
-            baseMetrics.inputTokens - baseMetrics.outputTokens;
+          recordCost(tokens, candidateMetrics.inputTokens + candidateMetrics.outputTokens -
+            (baseMetrics.inputTokens + baseMetrics.outputTokens), baseline.caseId);
         }
       } else {
         deficits.push({ baselineRunId: baseline.runId,
@@ -333,8 +355,11 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
         caseId: baseline.caseId,
         baselineRunId: baseline.runId,
         candidateRunId: candidate.runId,
-        ...(baseQuality === null ? {} : { baselineScore: baseQuality }),
-        ...(nextQuality === null ? {} : { candidateScore: nextQuality }),
+        ...(baseQuality === null ? {} : {
+          baselineScore: { passed: baseQuality.passed, total: baseQuality.total } }),
+        ...(nextQuality === null ? {} : {
+          candidateScore: { passed: nextQuality.passed, total: nextQuality.total } }),
+        ...(issue.length ? {} : { improvedChecks, regressedChecks }),
         comparable: issue.length === 0,
         reasons: issue,
       });
@@ -346,17 +371,34 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
       ? "confounded"
       : improvements >= 2 && regressions === 0
         ? "helped"
-        : regressions >= 2 && improvements === 0
+        : regressions >= 2 && improvements === 0 && mixedChecks === 0
           ? "hurt"
           : improvements === 0 && regressions === 0
             ? "no observed effect"
             : "confounded";
-    const canProposeLesson = verdict === "helped" && caseIds.size >= 2 &&
+    const canProposeLesson = verdict === "helped" && completeCandidateQuality &&
+      improvedCases.size >= 2 &&
       contrast.proposedLesson &&
       typeof contrast.proposedLesson.cue === "string" &&
       contrast.proposedLesson.cue.trim() &&
       typeof contrast.proposedLesson.operation === "string" &&
       contrast.proposedLesson.operation.trim();
+    // Review each metric separately; one cost reduction cannot hide another
+    // cost increase, and incomplete candidate quality cannot earn adoption credit.
+    const costReview = (metric) => ({
+      disposition: !comparable || metric.compared !== pairs.length
+        ? "INSUFFICIENT_EVIDENCE"
+        : regressions || !completeCandidateQuality
+          ? "QUALITY_NOT_PRESERVED"
+          : metric.increased
+            ? "COST_INCREASE_OBSERVED"
+            : metric.reducedCases.size >= 2
+              ? "REDUCED_COST_REVIEWABLE_NOT_ADOPTED"
+              : "NO_REPLICATED_COST_REDUCTION",
+      measuredPairs: metric.compared,
+      increasedPairs: metric.increased,
+      reducedCaseCount: metric.reducedCases.size,
+    });
     observed.push({
       id: contrast.id,
       changedComponents: [...contrast.changedComponents],
@@ -366,12 +408,16 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
       comparablePairs: pairs.length - deficits.length,
       improvements, regressions, unchanged,
       pairs,
-      ...(latencyCompared === pairs.length
-        ? { meanCandidateMinusBaselineLatencyMs: latencyDelta / pairs.length }
+      ...(latency.compared === pairs.length
+        ? { meanCandidateMinusBaselineLatencyMs: latency.delta / pairs.length }
         : {}),
-      ...(tokenCompared === pairs.length
-        ? { meanCandidateMinusBaselineTokens: tokenDelta / pairs.length }
+      ...(tokens.compared === pairs.length
+        ? { meanCandidateMinusBaselineTokens: tokens.delta / pairs.length }
         : {}),
+      efficiencyReview: {
+        latencyMs: costReview(latency),
+        totalTokens: costReview(tokens),
+      },
       reasons: [
         ...(deficits.length ? ["Some pairs have unproven identity, model, execution or expectation boundaries."] : []),
         ...(modelIds.size > 1 || baseHarnesses.size > 1 || candidateHarnesses.size > 1
@@ -379,15 +425,17 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
         ...(contrast.pairs.length < 2 ? ["A single pair cannot isolate a repeatable effect."] : []),
         ...(contrast.changedComponents.length !== 1
           ? ["Multiple changed components prevent per-component attribution."] : []),
-        ...(improvements > 0 && regressions > 0
+        ...(mixedChecks > 0 || (improvements > 0 && regressions > 0)
           ? ["Mixed positive/negative changes are confounded."] : []),
+        ...(!completeCandidateQuality
+          ? ["Candidate has unresolved required checks; no reusable lesson or efficiency credit."] : []),
         "Receipt files were read and SHA-256/identity/observation consistency checked for comparable pairs. This is integrity, NOT independent executor attestation, causal edit proof or Minecraft gameplay verification.",
       ],
       transferableLesson: canProposeLesson
         ? { status: "REVIEWABLE_CANDIDATE_NOT_ADOPTED",
             cue: contrast.proposedLesson.cue.trim(),
             operation: contrast.proposedLesson.operation.trim(),
-            supportingCaseIds: [...caseIds].sort() }
+            supportingCaseIds: [...improvedCases].sort() }
         : { status: "NO_EVIDENCE_SUPPORTED_LESSON" },
       proofBoundary: "FILE_HASH_AND_OBSERVATION_MATCH_NOT_EXECUTION_ATTESTATION_OR_MINECRAFT_PROOF",
     });

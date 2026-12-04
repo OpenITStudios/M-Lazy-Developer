@@ -110,6 +110,59 @@ test("regression and equal quality stay distinct from efficiency claims", () => 
   assert.equal(equal.verdict, "no observed effect");
   assert.ok(equal.meanCandidateMinusBaselineLatencyMs < 0);
   assert.equal(equal.transferableLesson.status, "NO_EVIDENCE_SUPPORTED_LESSON");
+  assert.equal(equal.efficiencyReview.latencyMs.disposition,
+    "REDUCED_COST_REVIEWABLE_NOT_ADOPTED");
+  assert.equal(equal.efficiencyReview.totalTokens.disposition,
+    "NO_REPLICATED_COST_REDUCTION");
+});
+
+test("net gains cannot conceal a previously passing procedure check", () => {
+  const x = makePayload(true, true);
+  const procedures = JSON.parse(readFileSync(".agents/evals/skill-procedure.json", "utf8")).cases;
+  const cases = ["test-map-readonly", "improve-system-source"];
+  for (const [i, r] of x.runs.runs.entries()) {
+    const c = procedures.find(item => item.id === cases[Math.floor(i / 2)]);
+    r.caseId = c.id;
+    r.assertions = Object.fromEntries(c.assertions.map((key, j) =>
+      [key, i % 2 === 0 ? j === 0 : j !== 0]));
+  }
+  const result = reflect(x);
+  assert.equal(result.verdict, "confounded");
+  assert.equal(result.improvements, 0);
+  assert.equal(result.regressions, 2);
+  assert.deepEqual(result.pairs[0].regressedChecks,
+    ["procedure:selected-map source authority"]);
+  assert.ok(result.pairs[0].candidateScore.passed > result.pairs[0].baselineScore.passed);
+  assert.equal(result.transferableLesson.status, "NO_EVIDENCE_SUPPORTED_LESSON");
+  assert.equal(result.efficiencyReview.latencyMs.disposition, "QUALITY_NOT_PRESERVED");
+  // A partial improvement can be useful for investigation but not a reusable lesson.
+  for (const [i, r] of x.runs.runs.entries()) {
+    const keys = Object.keys(r.assertions);
+    r.assertions = Object.fromEntries(keys.map((key, j) =>
+      [key, i % 2 === 0 ? j === 0 : j < 2]));
+  }
+  const partial = reflect(x);
+  assert.equal(partial.verdict, "helped");
+  assert.equal(partial.transferableLesson.status, "NO_EVIDENCE_SUPPORTED_LESSON");
+});
+
+test("efficiency requires full candidate quality, replicated distinct cases and bound counters", () => {
+  const failed = reflect(makePayload(false, false));
+  assert.equal(failed.efficiencyReview.latencyMs.disposition, "QUALITY_NOT_PRESERVED");
+  const repeated = makePayload(true, true);
+  repeated.runs.runs[2].caseId = repeated.runs.runs[3].caseId = "audit-id-01";
+  repeated.runs.runs[2].selectedLane = repeated.runs.runs[3].selectedLane =
+    "m-bedrock-map-testing";
+  assert.equal(reflect(repeated).efficiencyReview.latencyMs.disposition,
+    "NO_REPLICATED_COST_REDUCTION");
+  const missing = makePayload(true, true);
+  delete missing.runs.runs[1].latencyMs;
+  assert.equal(reflect(missing).efficiencyReview.latencyMs.disposition, "INSUFFICIENT_EVIDENCE");
+  const tradeoff = makePayload(true, true);
+  tradeoff.runs.runs[3].outputTokens++;
+  const review = reflect(tradeoff).efficiencyReview;
+  assert.equal(review.latencyMs.disposition, "REDUCED_COST_REVIEWABLE_NOT_ADOPTED");
+  assert.equal(review.totalTokens.disposition, "COST_INCREASE_OBSERVED");
 });
 
 test("single pairs, multiple changes and mixed outcomes are confounded", () => {
