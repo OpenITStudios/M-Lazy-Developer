@@ -1,6 +1,8 @@
 import type { BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
 import {
   isCurrentArtifactSourceEvidence,
+  isSelectedArtifactApprovedDesignEvidence,
+  hasIndependentApprovedDesignEvidence,
   uniqueGameplayIntentEvidenceById,
   uniqueGameplayIntentNodesById,
   type GameplayIntentModel,
@@ -1298,11 +1300,43 @@ function sharedResourceGameplayAnchors(
           !owned.scenario.componentIds.includes(resourceId) ||
           !owned.scenario.componentIds.includes(gameplayId) ||
           !gameplay.evidenceIds.some(id => current(id) && gameplayComponent.evidenceIds.includes(id))) continue;
+      // Reuse the compiler's bounded, directed impact path. Only extend
+      // an exact resource-starting link; a reverse/structural association
+      // or a path borrowed from a runtime/domain anchor is navigation only.
+      const path = link.impactPathComponentIds;
+      const pathEvidence = link.impactPathEvidenceIds.map(id => evidence.get(id));
+      const terminalId = path[path.length - 1];
+      const terminal = terminalId === undefined ? undefined : nodes.get(terminalId);
+      const terminalComponent = terminalId === undefined ? undefined : components.get(terminalId);
+      const terminalSupported = link.status === "PROVEN" &&
+        path.length > 2 && path[0] === resourceId && path[1] === gameplayId &&
+        new Set(path).size === path.length &&
+        path.every(id => owned.scenario.componentIds.includes(id) &&
+          nodes.has(id) && nodes.get(id)?.status !== "hypothesis" &&
+          components.get(id)?.kind === nodes.get(id)?.kind) &&
+        terminal?.status === "authored" &&
+        (terminal.kind === "objective" || terminal.kind === "outcome") &&
+        terminalComponent !== undefined &&
+        pathEvidence.every(item => item !== undefined &&
+          ((current(item.id) && (item.origin === "source-code" || item.origin === "command")) ||
+           isSelectedArtifactApprovedDesignEvidence(item))) &&
+        terminal.evidenceIds.some(id => terminalComponent.evidenceIds.includes(id) &&
+          link.impactPathEvidenceIds.includes(id) &&
+          isSelectedArtifactApprovedDesignEvidence(evidence.get(id)) &&
+          hasIndependentApprovedDesignEvidence([
+            ...pathEvidence.filter(item => item?.origin !== "game-design-spec"),
+            evidence.get(id),
+          ]));
       for (const id of matched) {
         if (!resource.evidenceIds.includes(id) || !resourceComponent.evidenceIds.includes(id)) continue;
         const ids = anchors.get(id) ?? new Set<string>();
         ids.add(resourceId);
         ids.add(gameplayId);
+        if (terminalSupported && terminalId !== undefined &&
+            link.impactPathEvidenceIds.includes(id) &&
+            (evidence.get(id)?.origin === "source-code" || evidence.get(id)?.origin === "command")) {
+          ids.add(terminalId);
+        }
         anchors.set(id, ids);
       }
     }

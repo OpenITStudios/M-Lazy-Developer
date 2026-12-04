@@ -399,6 +399,23 @@ describe("terminal collision C6 source evaluation", () => {
     expect(prepareScenarioSourceCoverage(valid, selected)({ ...scenario }).links).toEqual([]);
   });
 
+  it("does not close C6/C9 from membership or location links alone", () => {
+    for (const intentEdgeKind of ["participates-in", "located-in"] as const) {
+      const structural = graph({ link: { intentEdgeKind } });
+      const coverage = prepareScenarioSourceCoverage(structural, selected)(scenario);
+      expect(coverage.links).toEqual([]);
+      expect(coverage.evidenceIds).toEqual([]);
+      expect(assess({ graph: structural }).complete).toBe(false);
+    }
+    const material = graph({ link: { intentEdgeKind: "produces" } });
+    expect(prepareScenarioSourceCoverage(material, selected)(scenario).links)
+      .toEqual(material.causalLinks);
+    expect(assess({ graph: material }).complete).toBe(true);
+    // The existing runtime-domain/unspecified-kind admission and knowledge
+    // contracts are not globally tightened by this structural exclusion.
+    expect(prepareScenarioSourceCoverage(graph(), selected)(scenario).links).toHaveLength(1);
+  });
+
   it("does not use unrelated or missing knowledge receipts", () => {
     for (const receipts of [
       [],

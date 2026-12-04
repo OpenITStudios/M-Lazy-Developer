@@ -5625,10 +5625,10 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "3926864052b1ca404ce0a6ad2f8c4214b0475655"
+        "sourceBlobSha": "3a66d858924db87998c994a4ce05f93771ac2346"
       },
       "recommendation": "keep",
-      "rationale": "Source/knowledge closure rejects foreign or detached receipts and unresolved terminal races.",
+      "rationale": "Source/knowledge closure rejects foreign or detached receipts and unresolved terminal races.\nAuthored C6/C9 structural membership/location rejection and material-link preservation; NOT_EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",
@@ -6433,10 +6433,10 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-obligation-and-replica-proof-boundaries",
-        "sourceBlobSha": "e9a305fdc795e3a52bdded9107a07a97cdd7fd6f"
+        "sourceBlobSha": "e5bf47dfba598a95aad9e7a8c2fb8b32ae461680"
       },
       "recommendation": "keep",
-      "rationale": "Includes all prior audit obligation cases and the unclassified replica divergence regression merged from the retired single-case suite; same canonical deriveAuditObligations source owner and explicit FORMALIZE/validation evidence checks. Source reviewed, execution not verified. Source-only caught setter exception false/null handling uses a single throw candidate and no known rollback/retry; original guarded boolean path remains. Regression authored, native Vitest NOT_EXECUTED.\nReviewed intervening source-test delta from 29ce07f to a114db0 (imported receiver failure-path obligation and typed source-relation scope cases); approved design rule coverage and exact selected-source routing assertions authored. NOT_EXECUTED.",
+      "rationale": "Includes all prior audit obligation cases and the unclassified replica divergence regression merged from the retired single-case suite; same canonical deriveAuditObligations source owner and explicit FORMALIZE/validation evidence checks. Source reviewed, execution not verified. Source-only caught setter exception false/null handling uses a single throw candidate and no known rollback/retry; original guarded boolean path remains. Regression authored, native Vitest NOT_EXECUTED.\nReviewed intervening source-test delta from 29ce07f to a114db0 (imported receiver failure-path obligation and typed source-relation scope cases); approved design rule coverage and exact selected-source routing assertions authored. NOT_EXECUTED.\nAuthored exact resource-to-approved-outcome navigation and negative controls; NOT_EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",

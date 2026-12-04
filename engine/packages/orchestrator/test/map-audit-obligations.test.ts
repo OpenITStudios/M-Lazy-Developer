@@ -918,6 +918,72 @@ describe("reusable blind-spot obligations", () => {
     }
   });
 
+  it("reuses a resource-starting impact path as an outcome investigation anchor only", () => {
+    const resource = { id: "resource:round", kind: "resource", status: "authored", evidenceIds: ["op:write"] };
+    const mechanic = { id: "mechanic:round", kind: "mechanic", status: "authored", evidenceIds: ["source:mechanic"] };
+    const outcome = { id: "outcome:round", kind: "outcome", status: "authored", evidenceIds: ["design:goal"] };
+    const intent = {
+      artifactId: "selected-map", nodes: [resource, mechanic, outcome],
+      evidence: [
+        ...["op:write", "source:mechanic"].map(id => ({
+          id, origin: "source-code", scope: "selected-artifact", locator: "scripts/round.ts:2:1",
+        })),
+        { id: "design:goal", origin: "game-design-spec", scope: "selected-artifact",
+          designStatus: "approved", locator: "design/gameplay.json#/outcomes/round" },
+      ], edges: [], invariants: [], unknowns: [],
+    };
+    const link = {
+      id: "link:resource-round", scenarioId: "scenario:round",
+      fromComponentId: resource.id, toComponentId: mechanic.id,
+      componentIds: [resource.id, mechanic.id], subjectIds: [resource.id, mechanic.id],
+      evidenceIds: ["op:write"], intentEdgeKind: "produces", status: "PROVEN",
+      knowledgeRequirementIds: [], dimensionEvidence: {},
+      impactPathComponentIds: [resource.id, mechanic.id, outcome.id],
+      impactPathEvidenceIds: ["op:write", "source:mechanic", "design:goal"],
+      reason: "Source path to approved outcome, not execution",
+    };
+    const scenario = {
+      id: link.scenarioId, label: "round",
+      componentIds: [resource.id, mechanic.id, outcome.id], causalLinkIds: [link.id],
+      sourceSubjectIds: [mechanic.id], requiredKnowledgeIds: [], composedScenarioIds: [],
+    };
+    const candidate = { ...graph, scenarios: [scenario],
+      components: [resource, mechanic, outcome], causalLinks: [link] };
+    const signal = { id: "shared-resource:multi-writer:state:round",
+      kind: "multi-writer-without-authority", surfaceId: "state:round",
+      regionIds: ["writer", "cleanup"], evidenceIds: ["op:write", "op:clear"],
+      reason: "Competing source mutations" };
+    const obligation = (g = candidate, i = intent) => derive({
+      graph: g, intent: i, sharedResourceSignals: [signal],
+    }).find(item => item.id === signal.id);
+    const result = obligation();
+    expect(result?.subjectIds).toEqual([mechanic.id, outcome.id, resource.id, signal.surfaceId].sort());
+    expect(result?.stage).toBe("EVALUATE");
+    expect(result?.evidenceIds).toEqual(["op:clear", "op:write"]);
+    expect(result?.missingProof).toContain("player consequence");
+    const invalidLinks = [
+      { ...link, status: "DETECTION_GAP" },
+      { ...link, impactPathComponentIds: [mechanic.id, resource.id, outcome.id] },
+      { ...link, impactPathEvidenceIds: ["source:mechanic", "design:goal"] },
+      { ...link, impactPathComponentIds: [resource.id, mechanic.id, "state:foreign", outcome.id] },
+    ];
+    for (const invalid of invalidLinks) {
+      const pending = obligation({ ...candidate, causalLinks: [invalid] });
+      expect(pending?.subjectIds).toEqual([mechanic.id, resource.id, signal.surfaceId].sort());
+      expect(pending?.stage).toBe("EVALUATE");
+    }
+    for (const changed of [
+      { ...intent, evidence: intent.evidence.map(item =>
+        item.id === "design:goal" ? { ...item, designStatus: "draft" } : item) },
+      { ...intent, evidence: intent.evidence.map(item =>
+        item.id === "design:goal" ? { ...item, locator: "scripts/round.ts:2:1" } : item) },
+      { ...intent, evidence: [...intent.evidence, { ...intent.evidence[2]! }] },
+    ]) {
+      expect(obligation(candidate, changed)?.subjectIds)
+        .toEqual([mechanic.id, resource.id, signal.surfaceId].sort());
+    }
+  });
+
   it("preserves the earliest causal blocker when graph and resolution share an ID", () => {
     const linkGraph = baseGraph("DETECTION_GAP");
     const obligations = derive({

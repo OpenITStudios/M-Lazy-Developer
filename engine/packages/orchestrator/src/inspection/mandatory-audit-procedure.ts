@@ -71,7 +71,11 @@ export function prepareScenarioSourceCoverage(
       const owned = uniqueGameplayCausalLinkScope(graph, id, ambiguous);
       if (owned?.scenario !== scenario) return [];
       const link = owned.link;
+      // Membership/location relations can be source-grounded but do not
+      // by themselves evaluate a material causal interaction or terminal.
       if (link.status === "DETECTION_GAP" ||
+          link.intentEdgeKind === "participates-in" ||
+          link.intentEdgeKind === "located-in" ||
           link.fromComponentId === link.toComponentId ||
           !scenario.componentIds.includes(link.fromComponentId) ||
           !scenario.componentIds.includes(link.toComponentId) ||
@@ -1788,7 +1792,7 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
           requiredCrossSystemScenarioLabels.size > 0,
           missingCrossSystemLabels.length === 0 &&
             unboundCrossSystemScenarios.length === 0,
-          "Every required cross-system scenario must bind selected-source components and a scoped evidenced causal link that is not classified DETECTION_GAP; a preset name or unsupported inferred edge is insufficient.",
+          "Every required cross-system scenario must bind selected-source components and a scoped evidenced causal link that is not classified DETECTION_GAP; a preset name, membership/location relation alone or unsupported inferred edge is insufficient.",
           sourceBoundCrossSystemEvidenceIds,
         ),
         obligation(
