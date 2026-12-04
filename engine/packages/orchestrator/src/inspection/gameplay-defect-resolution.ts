@@ -711,13 +711,7 @@ function validateResolution(
         issues.push(link.id +
           ": counter-proof exhaustion is not established by canonical dimension witnesses.");
       }
-      const scopedEvidenceIds = new Set(graph.causalLinks
-        .filter((candidate) =>
-          candidate.scenarioId === link.scenarioId &&
-          (candidate.id === link.id ||
-            overlapping(candidate.subjectIds, link.subjectIds) ||
-            overlapping(candidate.componentIds, link.componentIds))
-        )
+      const scopedEvidenceIds = new Set(dimensionCandidates(graph, link, false)
         .flatMap((candidate) => [
           ...candidate.evidenceIds,
           ...Object.values(candidate.dimensionEvidence ?? {}).flat(),
@@ -917,12 +911,12 @@ const EXACT_COUNTERPROOF_DIMENSIONS = new Set<CounterProofSearchDimension>([
 function dimensionCandidates(
   graph: GameplayScenarioGraph,
   contradicted: GameplayCausalLink,
-  dimension: CounterProofSearchDimension,
+  exact: boolean,
 ): readonly GameplayCausalLink[] {
   return graph.causalLinks.filter((candidate) =>
     candidate.scenarioId === contradicted.scenarioId &&
     (
-      EXACT_COUNTERPROOF_DIMENSIONS.has(dimension)
+      exact
         ? sameCommitTarget(candidate, contradicted) &&
           sameModeledScope(candidate, contradicted)
         : candidate.id === contradicted.id ||
@@ -940,6 +934,7 @@ function assessCounterProofDimension(
   graph: GameplayScenarioGraph,
   contradicted: GameplayCausalLink,
   dimension: CounterProofSearchDimension,
+  candidates = dimensionCandidates(graph, contradicted, EXACT_COUNTERPROOF_DIMENSIONS.has(dimension)),
 ): { readonly evidenceIds: readonly string[]; readonly exhaustiveWithinScope: boolean } {
   const componentHints: Readonly<Record<CounterProofSearchDimension, readonly string[]>> = {
     owner: ["runtime:arena", "runtime:persistence", "runtime:inventory", "runtime:state", "runtime:chunks"],
@@ -955,42 +950,29 @@ function assessCounterProofDimension(
     representation: ["runtime:client-reconciliation"],
   };
   const exact = EXACT_COUNTERPROOF_DIMENSIONS.has(dimension);
-  const candidates = dimensionCandidates(graph, contradicted, dimension);
-  const evidenceIds = unique(candidates
-    .filter((candidate) =>
-      // Hints constrain neighboring witnesses, not the exact target.
-      candidate.id === contradicted.id ||
-      componentHints[dimension].length === 0 ||
-      candidate.componentIds.some((id) => componentHints[dimension].includes(id))
-    )
-    .flatMap((candidate) => {
-      const witnesses = boundedDimensionEvidence(candidate, dimension);
-      return exact
-        ? witnesses.filter((id) => candidate.evidenceIds.includes(id))
-        : witnesses;
-    }));
-  // Witness collection and closure share the same candidate set, but closure
-  // must also consider candidates whose evidence was excluded by the hints.
-  const relevant = candidates.filter((candidate) =>
-    exact ||
-    candidate.id === contradicted.id ||
-    boundedDimensionEvidence(candidate, dimension).length > 0
-  );
-  const exhaustiveWithinScope = evidenceIds.length > 0 &&
-    relevant.length > 0 &&
-    // An authored return guard does not exhaust alternative blocking guards.
-    !(dimension === "guard" && relevant.some((candidate) =>
-      candidate.intentEdgeKind === "requires" &&
-      boundedDimensionEvidence(candidate, "guard").length > 0
-    )) &&
-    relevant.every((candidate) =>
-      candidate.evidenceIds.length > 0 &&
-      candidate.status !== "DETECTION_GAP" &&
-      candidate.status !== "RUNTIME_BLOCKED" &&
-      (!exact || boundedDimensionEvidence(candidate, dimension).some((id) =>
-        candidate.evidenceIds.includes(id)))
-    );
-  return { evidenceIds, exhaustiveWithinScope };
+  const witnesses: string[] = [];
+  let hasRelevant = false;
+  let exhaustive = true;
+  for (const candidate of candidates) {
+    const raw = boundedDimensionEvidence(candidate, dimension);
+    const admitted = exact ? raw.filter(id => candidate.evidenceIds.includes(id)) : raw;
+    // Hints constrain witness collection, never the closure of relevant scope.
+    if (candidate.id === contradicted.id || componentHints[dimension].length === 0 ||
+        candidate.componentIds.some(id => componentHints[dimension].includes(id))) {
+      for (const id of admitted) witnesses.push(id);
+    }
+    if (!exact && candidate.id !== contradicted.id && raw.length === 0) continue;
+    hasRelevant = true;
+    if (candidate.evidenceIds.length === 0 ||
+        candidate.status === "DETECTION_GAP" || candidate.status === "RUNTIME_BLOCKED" ||
+        (exact && admitted.length === 0) ||
+        // An authored return guard does not exhaust alternative blocking guards.
+        (dimension === "guard" && candidate.intentEdgeKind === "requires" && raw.length > 0)) {
+      exhaustive = false;
+    }
+  }
+  const evidenceIds = unique(witnesses);
+  return { evidenceIds, exhaustiveWithinScope: evidenceIds.length > 0 && hasRelevant && exhaustive };
 }
 
 /** Missing dimension evidence is unresolved, never an exhaustive search. */
@@ -1046,8 +1028,15 @@ export function automaticCounterProofSearch(
   // Only typed, scope-relevant dimension witnesses may cross the
   // counterproof -> PROVE/REPORT boundary. Shared scenario membership or
   // one overlapping subject never turns a neighboring source ID into proof.
+  // At most two candidate scopes per current search; dimensions still decide
+  // their own witnesses and exhaustion. Neither scope survives this invocation.
+  let exactCandidates: readonly GameplayCausalLink[] | undefined;
+  let relatedCandidates: readonly GameplayCausalLink[] | undefined;
   const dimensionReceipts = requiredDimensions.flatMap((dimension) => {
-    const assessment = assessCounterProofDimension(graph, contradicted, dimension);
+    const candidates = EXACT_COUNTERPROOF_DIMENSIONS.has(dimension)
+      ? (exactCandidates ??= dimensionCandidates(graph, contradicted, true))
+      : (relatedCandidates ??= dimensionCandidates(graph, contradicted, false));
+    const assessment = assessCounterProofDimension(graph, contradicted, dimension, candidates);
     return assessment.evidenceIds.length === 0 ? [] : [{
       dimension,
       scopeIds,

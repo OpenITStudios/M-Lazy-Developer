@@ -546,6 +546,47 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(open.exhaustiveWithinScope).toBe(false);
   });
 
+  it("preserves exact versus related witness scope and closure when dimensions share candidates", () => {
+    const base = graph.causalLinks[0]!;
+    const target = {
+      ...base, evidenceIds: ["source:scope", "source:owner"],
+      dimensionEvidence: { scope: ["source:scope"], owner: ["source:owner"] },
+    };
+    const related = {
+      ...target, id: "link:related", toComponentId: "policy:other",
+      evidenceIds: ["source:related-owner", "source:foreign-scope"],
+      dimensionEvidence: { owner: ["source:related-owner"], scope: ["source:foreign-scope"] },
+      status: "PROVEN" as const,
+    };
+    const hiddenClosure = {
+      ...related, id: "link:unresolved-no-owner-hint", componentIds: ["policy:other"],
+      evidenceIds: ["source:unresolved-owner"],
+      dimensionEvidence: { owner: ["source:unresolved-owner"] },
+      status: "DETECTION_GAP" as const,
+    };
+    const foreign = {
+      ...related, id: "link:foreign", scenarioId: "scenario:foreign",
+      evidenceIds: ["source:foreign-owner"],
+      dimensionEvidence: { owner: ["source:foreign-owner"] },
+    };
+    const current = { ...graph, causalLinks: [target, related, hiddenClosure, foreign] };
+    const search = automaticCounterProofSearch(current, target, graph.scenarios[0]);
+    expect(search.dimensionReceipts.find(item => item.dimension === "scope"))
+      .toMatchObject({ evidenceIds: ["source:scope"], exhaustiveWithinScope: true });
+    expect(search.dimensionReceipts.find(item => item.dimension === "owner"))
+      .toMatchObject({ evidenceIds: ["source:owner", "source:related-owner"],
+        exhaustiveWithinScope: false });
+    expect(search.evidenceIds).not.toContain("source:foreign-owner");
+    expect(search.evidenceIds).not.toContain("source:foreign-scope");
+    expect(search.evidenceIds).not.toContain("source:unresolved-owner");
+    const resolved = automaticCounterProofSearch({
+      ...current, causalLinks: [target, related, foreign],
+    }, target, graph.scenarios[0]);
+    expect(resolved.dimensionReceipts.find(item => item.dimension === "owner"))
+      .toMatchObject({ evidenceIds: ["source:owner", "source:related-owner"],
+        exhaustiveWithinScope: true });
+  });
+
   it("does not accept an authored exclusion without an exact exclusion witness", () => {
     const authored: GameplayScenarioGraph = {
       ...graph,
