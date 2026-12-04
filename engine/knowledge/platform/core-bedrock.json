@@ -249,7 +249,8 @@
       ],
       "diagnosticHints": [
         "Ambiguous destination selectors can invalidate teleport assumptions."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.component-groups-event-driven",
@@ -360,7 +361,7 @@
       "id": "entity.navigation-required-for-pathing",
       "domain": "navigation",
       "subject": "navigation",
-      "statement": "Entity movement/pathfinding behavior depends on movement/navigation components such as minecraft:movement, movement.basic and navigation variants.",
+      "statement": "Movement and navigation components govern ordinary authored entity locomotion and pathfinding. Check active movement/navigation configuration before attributing a stuck entity to coordinates; built-in behavior and runtime environment may also affect movement.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -382,7 +383,8 @@
       ],
       "diagnosticHints": [
         "When an entity is stuck, inspect active navigation/movement components before blaming coordinates alone."
-      ]
+      ],
+      "classification": "derived-rule"
     },
     {
       "id": "entity.navigation-generic-capabilities",

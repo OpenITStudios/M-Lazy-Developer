@@ -200,7 +200,8 @@
       "riskSurfaces": [
         "command-chain",
         "orientation"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "structure.command-chain-directional",
@@ -223,7 +224,8 @@
       "riskSurfaces": [
         "command-chain",
         "conditional-execution"
-      ]
+      ],
+      "classification": "engine-fact"
     }
   ]
 }

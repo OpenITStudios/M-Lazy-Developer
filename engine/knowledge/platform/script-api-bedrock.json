@@ -920,7 +920,7 @@
       "id": "script.property-world-scoreboard-current",
       "domain": "script-api",
       "subject": "world.scoreboard",
-      "statement": "The current World API exposes scoreboard as a read-only Scoreboard property.",
+      "statement": "The World reference reviewed on 2026-12-04 declares scoreboard as a read-only Scoreboard property. This describes the property binding, not the mutability of the returned scoreboard or its historical introduction version.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -936,7 +936,8 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.signature.entity-apply-knockback-2.0",
@@ -1150,7 +1151,7 @@
       "id": "script.execution.receiver-restricted-operations",
       "domain": "script-api",
       "subject": "restricted-execution receiver operations",
-      "statement": "Current @minecraft/server documentation marks multiple World, Dimension, Entity, Player, and PlayerInputPermissions mutating operations as unavailable in restricted-execution contexts.",
+      "statement": "Restricted execution limits API calls by the privilege declared for each operation. Check the exact receiver/member and target module; do not reject every state-changing operation categorically, because explicitly permitted exceptions such as world.sendMessage exist.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -1172,13 +1173,14 @@
       ],
       "riskSurfaces": [
         "script-execution-privilege"
-      ]
+      ],
+      "classification": "derived-rule"
     },
     {
       "id": "script.production-portfolio.current-stable-surface",
       "domain": "script-api",
       "subject": "production-observed current stable Script API surface",
-      "statement": "Representative production Defense maps use current stable World, System, Dimension, Entity, Player, Scoreboard, ScoreboardObjective, and WorldAfterEvents symbols. These symbols are registered as current-stable knowledge without inventing historical introduction versions.",
+      "statement": "Current Script API references identify World, System, Dimension, Entity, Player, Scoreboard, ScoreboardObjective and WorldAfterEvents symbols. They do not prove the module version that first introduced each symbol or availability in a selected map. Use the exact compatibility-matrix entry and target profile; historical portfolio use is not platform evidence.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -1196,12 +1198,13 @@
         "ms-world-after-events-current"
       ],
       "capabilityTags": [
-        "script-production-observed",
-        "script-stable"
+        "script-stable",
+        "script-version"
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "derived-rule"
     }
   ]
 }

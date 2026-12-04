@@ -144,6 +144,14 @@
       "authority": "official",
       "confidence": "documented",
       "retrievedDate": "2026-09-23"
+    },
+    {
+      "id": "ms-melee-attack-detail",
+      "title": "Entity Documentation - minecraft:behavior.melee_attack",
+      "url": "https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitygoals/minecraftbehavior_melee_attack?view=minecraft-bedrock-stable",
+      "authority": "official",
+      "confidence": "documented",
+      "retrievedDate": "2026-12-04"
     }
   ],
   "facts": [
@@ -548,7 +556,7 @@
       "id": "entity.attack.melee-damage-component",
       "domain": "entity-ai",
       "subject": "minecraft:behavior.melee_attack",
-      "statement": "Typical melee combat combines melee attack behavior with minecraft:attack damage configuration.",
+      "statement": "The documented minecraft:behavior.melee_attack requires a target and minecraft:attack to work properly; the latter defines attack damage. The 1.26.0 reference also notes stricter schema validation. Do not infer working combat merely from the presence of the goal.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -556,7 +564,8 @@
         ]
       },
       "sourceIds": [
-        "ms-ai-components"
+        "ms-ai-components",
+        "ms-melee-attack-detail"
       ],
       "capabilityTags": [
         "entity-ai",
@@ -564,7 +573,8 @@
       ],
       "riskSurfaces": [
         "attack-execution"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.sensor.environment-conditional-event",

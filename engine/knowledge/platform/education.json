@@ -64,6 +64,22 @@
       "authority": "official",
       "confidence": "documented",
       "retrievedDate": "2026-09-23"
+    },
+    {
+      "id": "edu-code-builder-changelog",
+      "title": "Minecraft Education Change Log",
+      "url": "https://edusupport.minecraft.net/hc/en-us/articles/360047556451-Minecraft-Education-Change-Log",
+      "authority": "official",
+      "confidence": "documented",
+      "retrievedDate": "2026-12-04"
+    },
+    {
+      "id": "edu-code-builder-support",
+      "title": "Code Builder in Minecraft Education",
+      "url": "https://edusupport.minecraft.net/hc/en-us/articles/360047116992-Code-Builder-in-Minecraft-Education",
+      "authority": "official",
+      "confidence": "documented",
+      "retrievedDate": "2026-12-04"
     }
   ],
   "facts": [
@@ -202,34 +218,37 @@
       "id": "education.code-builder.support",
       "domain": "education",
       "subject": "code-builder",
-      "statement": "Minecraft Education includes Code Builder with block-based coding, JavaScript and Python workflows.",
+      "statement": "Minecraft Education provides in-game Code Builder with block coding, JavaScript and Python workflows in its documented service feature list. Editor availability is version-dependent; the Education changelog records Python Notebooks deprecation/removal, which is not the same as removal of Python from every coding workflow.",
       "applicability": {
         "editions": [
           "education"
         ]
       },
       "sourceIds": [
-        "ms-education-service"
+        "ms-education-service",
+        "edu-code-builder-changelog"
       ],
       "capabilityTags": [
         "education:code-builder"
       ],
       "riskSurfaces": [
         "education-profile"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.agent.code-builder-companion",
       "domain": "education",
       "subject": "agent",
-      "statement": "The Agent is a coding companion used by Minecraft Education Code Builder/MakeCode lessons and can be programmed to perform actions in the world.",
+      "statement": "Minecraft Education Code Builder can program the Agent to act in the world. Agent operations that perform cheats or command-like changes can require Operator permissions; do not assume the Agent has the player's permissions.",
       "applicability": {
         "editions": [
           "education"
         ]
       },
       "sourceIds": [
-        "minecraft-education-agent"
+        "minecraft-education-agent",
+        "edu-code-builder-support"
       ],
       "capabilityTags": [
         "education:agent",
@@ -238,7 +257,8 @@
       "riskSurfaces": [
         "education-profile",
         "agent-runtime"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.allow.build-permission",
@@ -313,7 +333,7 @@
       "id": "education.specialty-block-identifiers",
       "domain": "education",
       "subject": "education-specialty-blocks",
-      "statement": "Current Bedrock block listings include minecraft:allow, minecraft:deny, and minecraft:border_block identifiers.",
+      "statement": "The reviewed Bedrock block listing contains minecraft:allow, minecraft:deny and minecraft:border_block. Recognize these identifiers in source data, but their presence in a listing does not prove placement, permission or barrier behavior in a particular edition/build.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -328,7 +348,8 @@
       ],
       "riskSurfaces": [
         "education-profile"
-      ]
+      ],
+      "classification": "derived-rule"
     }
   ]
 }
