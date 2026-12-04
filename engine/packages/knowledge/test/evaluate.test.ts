@@ -1,6 +1,6 @@
 // Consolidated same-owner knowledge source tests; full original lexical blocks preserved.
 import { describe, expect, it } from "vitest";
-import { assessKnowledgeRelations, validationPlanFromAssessments, assessKnowledgeFreshness, createKnowledgeChangeCandidate, evaluateKnowledgeApplicabilityV2, validateKnowledgeClaimV2, effectiveKnowledge, validateKnowledgeCatalog, mergeKnowledgeCatalogs } from "../src/index.js";
+import { assessKnowledgeRelations, validationPlanFromAssessments, assessKnowledgeFreshness, createKnowledgeChangeCandidate, evaluateKnowledgeApplicabilityV2, runtimeConstraintFromLegacyKnowledgeApplicability, knowledgeFactApplies, validateKnowledgeClaimV2, effectiveKnowledge, validateKnowledgeCatalog, mergeKnowledgeCatalogs } from "../src/index.js";
 import type { KnowledgeCatalog, KnowledgeClaimV2, KnowledgeRelationKind } from "../src/index.js";
 import type { MinecraftRuntimeProfile } from "../../runtime-profile/src/index.js";
 
@@ -211,6 +211,21 @@ describe("knowledge claim applicability and provenance contracts", () => {
     }).state).toBe("does-not-apply");
   });
 
+  it("preserves format bounds and requires exact subject evidence", () => {
+    const constraint = runtimeConstraintFromLegacyKnowledgeApplicability({
+      editions: ["education"],
+      versions: { minFormatVersion: "1.26.20", maxFormatVersion: "1.26.40" },
+    });
+    expect(constraint).toMatchObject({ minFormatVersion: "1.26.20", maxFormatVersion: "1.26.40" });
+    const profile = { ...partialProfile, packs: { formatVersions: ["1.26.30"] } };
+    expect(evaluateKnowledgeApplicabilityV2(constraint, profile).state).toBe("unknown");
+    expect(evaluateKnowledgeApplicabilityV2(constraint, profile).missing).toContain("subject-format-version");
+    expect(evaluateKnowledgeApplicabilityV2(constraint, profile, "1.26.10").state).toBe("does-not-apply");
+    expect(evaluateKnowledgeApplicabilityV2(constraint, profile, "1.26.30").state).toBe("applies");
+    expect(evaluateKnowledgeApplicabilityV2(constraint, profile, "1.26.50").state).toBe("does-not-apply");
+    expect(evaluateKnowledgeApplicabilityV2(constraint, profile, "beta").state).toBe("unknown");
+  });
+
   it("requires provenance appropriate to the claim class", () => {
     const claim: KnowledgeClaimV2 = {
       schemaVersion: 2,
@@ -337,6 +352,20 @@ describe("knowledge catalog", () => {
       }],
     };
     expect(validateKnowledgeCatalog(assumptionCatalog)).toEqual([]);
+  });
+
+  it("does not promote beta or malformed versions into stable scoped facts", () => {
+    const fact = {
+      ...catalog.facts[0]!,
+      applicability: {
+        editions: ["bedrock" as const],
+        versions: { minFormatVersion: "1.26.20", scriptModule: "@minecraft/server", scriptModuleVersion: "2.6.0" },
+      },
+    };
+    const profile = { edition: "bedrock" as const, formatVersion: "1.26.20", scriptModules: { "@minecraft/server": "2.6.0" } };
+    expect(knowledgeFactApplies(fact, profile)).toBe(true);
+    expect(knowledgeFactApplies(fact, { ...profile, scriptModules: { "@minecraft/server": "2.6.0-beta" } })).toBe(false);
+    expect(knowledgeFactApplies(fact, { ...profile, formatVersion: "1.26.20-invalid" })).toBe(false);
   });
 
   it("builds edition-specific effective knowledge", () => {

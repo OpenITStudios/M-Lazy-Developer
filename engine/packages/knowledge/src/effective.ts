@@ -5,7 +5,7 @@ import type {
   KnowledgeRelation,
   VersionScope,
 } from "./types.js";
-import { compareVersions } from "./version.js";
+import { compareDottedNumericVersions, compareScriptSemver } from "../../runtime-profile/src/index.js";
 
 function versionMatches(
   profile: EffectiveKnowledgeProfile,
@@ -13,37 +13,29 @@ function versionMatches(
 ): boolean {
   if (!scope) return true;
 
-  if (
-    scope.minMinecraftVersion &&
-    (!profile.minecraftVersion ||
-      compareVersions(profile.minecraftVersion, scope.minMinecraftVersion) < 0)
-  ) return false;
-
-  if (
-    scope.maxMinecraftVersion &&
-    (!profile.minecraftVersion ||
-      compareVersions(profile.minecraftVersion, scope.maxMinecraftVersion) > 0)
-  ) return false;
-
-  if (
-    scope.minFormatVersion &&
-    (!profile.formatVersion ||
-      compareVersions(profile.formatVersion, scope.minFormatVersion) < 0)
-  ) return false;
-
-  if (
-    scope.maxFormatVersion &&
-    (!profile.formatVersion ||
-      compareVersions(profile.formatVersion, scope.maxFormatVersion) > 0)
-  ) return false;
+  const bounds = [
+    [profile.minecraftVersion, scope.minMinecraftVersion, "min"],
+    [profile.minecraftVersion, scope.maxMinecraftVersion, "max"],
+    [profile.formatVersion, scope.minFormatVersion, "min"],
+    [profile.formatVersion, scope.maxFormatVersion, "max"],
+  ] as const;
+  for (const [actual, bound, direction] of bounds) {
+    if (!bound) continue;
+    const comparison = actual === undefined
+      ? undefined
+      : compareDottedNumericVersions(actual, bound);
+    if (comparison === undefined ||
+        (direction === "min" && comparison < 0) ||
+        (direction === "max" && comparison > 0)) return false;
+  }
 
   if (scope.scriptModule) {
     const actual = profile.scriptModules?.[scope.scriptModule];
     if (!actual) return false;
-    if (
-      scope.scriptModuleVersion &&
-      compareVersions(actual, scope.scriptModuleVersion) < 0
-    ) return false;
+    if (scope.scriptModuleVersion) {
+      const comparison = compareScriptSemver(actual, scope.scriptModuleVersion);
+      if (comparison === undefined || comparison < 0) return false;
+    }
   }
 
   return true;

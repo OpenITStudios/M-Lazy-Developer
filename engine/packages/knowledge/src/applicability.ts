@@ -18,6 +18,8 @@ export interface KnowledgeRuntimeConstraint {
   experimentsAll?: readonly string[];
   minProductVersion?: string;
   maxProductVersionInclusive?: string;
+  minFormatVersion?: string;
+  maxFormatVersion?: string;
   scriptModules?: Readonly<Record<string, {
     minVersion?: string;
     maxVersionExclusive?: string;
@@ -51,6 +53,7 @@ function unknownDecision(
 export function evaluateKnowledgeApplicabilityV2(
   constraint: KnowledgeRuntimeConstraint,
   profile: MinecraftRuntimeProfile,
+  subjectFormatVersion?: string,
 ): KnowledgeApplicabilityDecision {
   const reasons: string[] = [];
   const missing: string[] = [];
@@ -106,6 +109,33 @@ export function evaluateKnowledgeApplicabilityV2(
         missing: [],
       };
     }
+  }
+
+  // Product version and aggregate pack inventory are not exact subject evidence.
+  const formatBounds = [
+    [constraint.minFormatVersion, "min"],
+    [constraint.maxFormatVersion, "max"],
+  ] as const;
+  for (const [bound, direction] of formatBounds) {
+    if (!bound) continue;
+    const comparison = subjectFormatVersion === undefined
+      ? undefined
+      : compareDottedNumericVersions(subjectFormatVersion, bound);
+    if (comparison === undefined) {
+      missing.push("subject-format-version");
+    } else if (
+      (direction === "min" && comparison < 0) ||
+      (direction === "max" && comparison > 0)
+    ) {
+      return {
+        state: "does-not-apply",
+        reasons: ["Subject format version is outside the claim scope."],
+        missing: [],
+      };
+    }
+  }
+  if (missing.includes("subject-format-version")) {
+    reasons.push("Exact subject format version is required for this claim.");
   }
 
   for (const experiment of constraint.experimentsAll ?? []) {
@@ -274,6 +304,8 @@ export function runtimeConstraintFromLegacyKnowledgeApplicability(
     ...(versions?.maxMinecraftVersion === undefined
       ? {}
       : { maxProductVersionInclusive: versions.maxMinecraftVersion }),
+    ...(versions?.minFormatVersion === undefined ? {} : { minFormatVersion: versions.minFormatVersion }),
+    ...(versions?.maxFormatVersion === undefined ? {} : { maxFormatVersion: versions.maxFormatVersion }),
     ...(scriptModules === undefined ? {} : { scriptModules }),
   };
 }
