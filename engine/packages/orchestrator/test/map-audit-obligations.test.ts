@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { analyzeSharedResourceOwnership } from "../src/inspection/shared-resource-ownership.js";
 import {
   deriveAuditObligations,
   deriveApprovedDesignObligations,
@@ -799,12 +800,64 @@ describe("reusable blind-spot obligations", () => {
       negativeSpace: extra.negativeSpace ?? [],
       temporalRisks: extra.temporalRisks ?? [],
       discoveryChallenges: [],
-      sharedResourceSignals: [],
+      sharedResourceSignals: extra.sharedResourceSignals ?? [],
       compoundBoundaries: [],
       accumulationGrowth: [],
       ...(extra.capabilityExposure === undefined ? {} : { capabilityExposure: extra.capabilityExposure }),
       ...(extra.replicaDivergenceIds === undefined ? {} : { replicaDivergenceIds: extra.replicaDivergenceIds }),
     });
+
+  it("keeps exact shared-resource mutation routes and investigation questions distinct", () => {
+    const operation = (id: string, surfaceId: string, executionRegionId: string, kind: string) =>
+      ({ id, surfaceId, executionRegionId, operation: kind });
+    const operations = [
+      operation("op:write", "state:round", "writer", "write"),
+      operation("op:clear", "state:round", "cleanup", "clear"),
+      operation("op:read", "state:round", "reader", "read"),
+      operation("op:cleanup-read", "state:round", "cleanup", "read"),
+      operation("op:foreign", "state:other", "foreign", "write"),
+    ];
+    const ir = {
+      state: { operations, authorityBindings: [] },
+      execution: {
+        regions: ["writer", "cleanup", "reader", "foreign", "schedule", "callback"]
+          .map(id => ({ id })),
+        edges: [{ id: "call:cleanup", from: "callback", to: "cleanup",
+          kind: "synchronous-call", resolution: "resolved" }],
+      },
+      temporal: { relations: [{ id: "schedule:cleanup", from: "schedule", to: "callback",
+        kind: "deferred", resolution: "resolved" }] },
+    } as unknown as Parameters<typeof analyzeSharedResourceOwnership>[0];
+    const result = analyzeSharedResourceOwnership(ir);
+    const ids = (kind: string) => result.signals.find(signal => signal.kind === kind)?.evidenceIds;
+    expect(ids("multi-writer-without-authority")).toEqual(["op:clear", "op:write"]);
+    expect(ids("deferred-writer-without-generation-proof")).toEqual([
+      "call:cleanup", "op:clear", "schedule:cleanup",
+    ]);
+    expect(ids("higher-order-shared-resource")).toEqual([
+      "op:cleanup-read", "op:clear", "op:read", "op:write",
+    ].sort());
+    expect(result.records.find(row => row.surfaceId === "state:round")?.evidenceIds)
+      .toContain("op:read");
+    const obligations = derive({ sharedResourceSignals: result.signals })
+      .filter(item => item.source === "shared-resource");
+    expect(obligations).toHaveLength(3);
+    expect(obligations.every(item => item.stage === "EVALUATE" &&
+      item.validationGroupKey === "shared-resource:state:round")).toBe(true);
+    expect(obligations.find(item => item.id.includes(":multi-writer:"))?.missingProof)
+      .toContain("competing mutation");
+    expect(obligations.find(item => item.id.includes(":deferred-writer:"))?.validationTest)
+      .toContain("stale work");
+    expect(obligations.find(item => item.id.includes(":higher-order:"))?.validationTest)
+      .toContain("pairwise safety");
+    const unrelated = analyzeSharedResourceOwnership({
+      ...ir, state: { ...ir.state, operations: [
+        operation("op:write", "state:round", "writer", "write"),
+        operation("op:foreign", "state:other", "foreign", "write"),
+      ] } as unknown as typeof ir.state,
+    });
+    expect(unrelated.signals).toEqual([]);
+  });
 
   it("preserves the earliest causal blocker when graph and resolution share an ID", () => {
     const linkGraph = baseGraph("DETECTION_GAP");

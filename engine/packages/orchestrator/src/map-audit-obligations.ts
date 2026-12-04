@@ -1690,6 +1690,20 @@ export function deriveAuditObligations(input: {
   }
 
   for (const signal of input.sharedResourceSignals) {
+    const checks = signal.kind === "multi-writer-without-authority"
+      ? {
+          missingProof: "Exact competing mutation reachability, authority and mutual exclusion for the listed writer regions.",
+          validationTest: "Compare the listed writers on this exact resource and check scope, arbitration and ordering at their shared lifecycle boundary.",
+        }
+      : signal.kind === "deferred-writer-without-generation-proof"
+        ? {
+            missingProof: "Activation, generation guard placement and ownership for the listed deferred mutation routes.",
+            validationTest: "Trace the listed scheduling and mutation witnesses; compare current-generation work with stale work after cleanup or reuse.",
+          }
+        : {
+            missingProof: "Joint reachability, ordering and ownership across the listed reader and writer regions.",
+            validationTest: "Check the combined interaction on this resource around lifecycle boundaries; pairwise safety alone is insufficient.",
+          };
     items.push(normalize({
       id: signal.id,
       source: "shared-resource",
@@ -1698,10 +1712,9 @@ export function deriveAuditObligations(input: {
         "Resolve shared-resource ownership for " +
         signal.surfaceId,
       reason: signal.reason,
-      missingProof:
-        "Mutual exclusion, authoritative ownership, generation scope, and ordering proof across writers.",
-      validationTest:
-        "Prove shared-resource ownership across overlap, cleanup, retry, reconnect, and reuse. Promote only if competing/stale writes can reach a wrong gameplay state.",
+      missingProof: checks.missingProof,
+      validationTest: checks.validationTest +
+        " Promote only if the interaction can reach a wrong gameplay state.",
       validationGroupKey:
         "shared-resource:" + signal.surfaceId,
       subjectIds: [signal.surfaceId],

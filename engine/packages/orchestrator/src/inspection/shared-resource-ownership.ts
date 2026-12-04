@@ -83,6 +83,7 @@ export function analyzeSharedResourceOwnership(
       writers: Set<string>;
       clearers: Set<string>;
       evidence: Set<string>;
+      mutationEvidenceByRegion: Map<string, Set<string>>;
     }
   >();
 
@@ -93,6 +94,7 @@ export function analyzeSharedResourceOwnership(
       writers: new Set<string>(),
       clearers: new Set<string>(),
       evidence: new Set<string>(),
+      mutationEvidenceByRegion: new Map<string, Set<string>>(),
     };
     if (
       operation.operation === "read" ||
@@ -108,6 +110,9 @@ export function analyzeSharedResourceOwnership(
       operation.operation === "delete"
     ) {
       current.writers.add(operation.executionRegionId);
+      const mutations = current.mutationEvidenceByRegion.get(operation.executionRegionId) ?? new Set<string>();
+      mutations.add(operation.id);
+      current.mutationEvidenceByRegion.set(operation.executionRegionId, mutations);
     }
     if (
       operation.operation === "clear" ||
@@ -167,20 +172,26 @@ export function analyzeSharedResourceOwnership(
       evidenceIds: record.evidenceIds,
     }));
 
+    // Keep exact mutation witnesses separate from the full resource inventory.
+    // A reader in another region must not stand in for a competing write.
+    const mutationEvidence = (regions: Iterable<string>) => new Set(
+      [...regions].flatMap(id => [...(state.mutationEvidenceByRegion.get(id) ?? [])]),
+    );
+
     if (state.writers.size > 1 && !authorityBound) {
       signals.push({
         id: "shared-resource:multi-writer:" + surfaceId,
         kind: "multi-writer-without-authority",
         surfaceId,
         regionIds: [...state.writers].sort(),
-        evidenceIds: record.evidenceIds,
+        evidenceIds: [...mutationEvidence(state.writers)].sort(),
         reason:
           "Multiple execution regions can write the same state surface without an explicit authority binding. Mutual exclusion, generation scope, and lifecycle ownership require proof.",
       });
     }
 
     if (deferredWriters.length > 0) {
-      const evidenceIds = new Set(record.evidenceIds);
+      const evidenceIds = mutationEvidence(deferredWriters);
       const visited = new Set<string>();
       for (const writer of deferredWriters) {
         let region: string | undefined = writer;
