@@ -1,8 +1,45 @@
 import { buildGameplayAuditScenarioPreset } from "../../../diagnostic-reasoning/src/index.js";
 import { describe, expect, it } from "vitest";
-import { expandGameplayKnowledgeRequirementIds, knowledgeIdsForRequirement } from "../../src/inspection/gameplay-scenario-knowledge.js";
+import {
+  assessScenarioKnowledgeReceipt, expandGameplayKnowledgeRequirementIds,
+  hasScenarioKnowledgeReceiptOwner, knowledgeIdsForRequirement, satisfiedScenarioKnowledgeReceipt,
+} from "../../src/inspection/gameplay-scenario-knowledge.js";
 
 describe("gameplay scenario knowledge selection", () => {
+  it("distinguishes structural ownership, matched incomplete receipt and sufficient proof", () => {
+    const requirement = {
+      id: "knowledge:s1:state", scenarioId: "s1", domain: "state-flow" as const,
+      reason: "State", capabilityIds: [], dependsOnRequirementIds: [],
+      subjectIds: [], componentIds: [],
+    };
+    const receipt = {
+      requirementId: requirement.id, scenarioId: requirement.scenarioId,
+      domain: requirement.domain, status: "SATISFIED" as const,
+      evidenceIds: ["source:state"], knowledgeIds: [], capabilityIdsUsed: [],
+      subjectIds: [], componentIds: [], reason: "Source witness",
+    };
+    const graph = { knowledgeRequirements: [requirement], knowledgeReceipts: [receipt] };
+    const assess = (input: typeof graph) =>
+      assessScenarioKnowledgeReceipt(input, requirement.id, requirement.scenarioId);
+    expect(assess(graph)?.satisfiedReceipt).toBe(receipt);
+    expect(satisfiedScenarioKnowledgeReceipt(graph, requirement)).toBe(receipt);
+    expect(satisfiedScenarioKnowledgeReceipt(graph, { ...requirement, domain: "chunk-simulation" }))
+      .toBeUndefined();
+    const empty = { ...receipt, evidenceIds: [] };
+    const incomplete = { ...graph, knowledgeReceipts: [empty] };
+    expect(assess(incomplete)?.receipt).toBe(empty);
+    expect(assess(incomplete)?.satisfiedReceipt).toBeUndefined();
+    expect(satisfiedScenarioKnowledgeReceipt(incomplete, requirement)).toBeUndefined();
+    const foreign = { ...receipt, scenarioId: "foreign" };
+    const conflict = { ...graph, knowledgeReceipts: [receipt, foreign] };
+    expect(assess(conflict)?.receipt).toBeUndefined();
+    expect(hasScenarioKnowledgeReceiptOwner(conflict, receipt)).toBe(true);
+    expect(hasScenarioKnowledgeReceiptOwner(conflict, foreign)).toBe(false);
+    expect(assess({ ...graph, knowledgeRequirements: [requirement, { ...requirement }] }))
+      .toBeUndefined();
+  });
+
+
   it("expands direct requirements through the existing RIG prerequisite topology", () => {
     const requirements = [
       {

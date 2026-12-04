@@ -55,8 +55,7 @@ import type {
   GameplaySourceFlowCandidate,
 } from "./inspection/gameplay-scenario-model.js";
 import {
-  satisfiedScenarioKnowledgeReceipt,
-  uniqueScenarioKnowledgeRequirement,
+  assessScenarioKnowledgeReceipt,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import {
   requiredCounterProofDimensions,
@@ -831,27 +830,17 @@ function knowledgeContextFor(
   world: GameplayWorldModel,
 ): readonly AuditModelTaskKnowledgeContext[] {
   return unique(requirementIds).flatMap<AuditModelTaskKnowledgeContext>((requirementId) => {
-    const requirement = uniqueScenarioKnowledgeRequirement(
-      graph, requirementId, scenarioId,
-    );
+    const assessment = assessScenarioKnowledgeReceipt(graph, requirementId, scenarioId);
     // Preserve unresolved Knowledge IDs as task context without choosing a
     // foreign/duplicate owner or borrowing a SATISFIED receipt as evidence.
-    if (requirement === undefined) return [{
+    if (assessment === undefined) return [{
       requirementId,
       domain: "unresolved",
       status: "MISSING_RECEIPT",
       capabilityIds: [],
       evidenceIds: [],
     }];
-    const admitted = satisfiedScenarioKnowledgeReceipt(graph, requirement);
-    const receipts = graph.knowledgeReceipts.filter(
-      (item) => item.requirementId === requirementId,
-    );
-    const scoped = receipts.length === 1 &&
-      receipts[0]?.scenarioId === requirement.scenarioId &&
-      receipts[0].domain === requirement.domain
-        ? receipts[0]
-        : undefined;
+    const { requirement, receipt: scoped, satisfiedReceipt: admitted } = assessment;
     return [{
       requirementId,
       domain: requirement.domain,

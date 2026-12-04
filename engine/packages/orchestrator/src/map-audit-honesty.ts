@@ -12,6 +12,7 @@ import type {
 import type {
   GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
+import { hasScenarioKnowledgeReceiptOwner } from "./inspection/gameplay-scenario-knowledge.js";
 import type {
   AuditIssueProjection,
 } from "./map-audit-issue-projection.js";
@@ -90,12 +91,7 @@ function unresolvedGraphResidueIds(
   // A receipt without its scenario/domain Knowledge requirement owner is
   // unresolved structural residue even if it advertises SATISFIED.
   for (const receipt of graph.knowledgeReceipts) {
-    const owned = graph.knowledgeRequirements.some((requirement) =>
-      requirement.id === receipt.requirementId &&
-      requirement.scenarioId === receipt.scenarioId &&
-      requirement.domain === receipt.domain
-    );
-    if (receipt.status !== "SATISFIED" || !owned) {
+    if (receipt.status !== "SATISFIED" || !hasScenarioKnowledgeReceiptOwner(graph, receipt)) {
       ids.add("knowledge-gap:" + receipt.requirementId);
     }
   }

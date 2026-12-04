@@ -36,34 +36,47 @@ export function uniqueScenarioKnowledgeRequirement(
     : undefined;
 }
 
-/**
- * The canonical source-scoped Knowledge proof condition for checkpoints,
- * Audit Obligations, PROVE saturation and REPORT taxonomy consumers.
- * A status flag alone, a duplicate ID, or an empty evidence list is not proof.
+/** Resolve one current Knowledge owner and its unique matching receipt.
+ * A matched receipt may still be incomplete; only satisfiedReceipt is proof.
  */
+export function assessScenarioKnowledgeReceipt(
+  graph: Pick<GameplayScenarioGraph, "knowledgeRequirements" | "knowledgeReceipts">,
+  requirementId: string,
+  scenarioId: string,
+) {
+  const requirement = uniqueScenarioKnowledgeRequirement(graph, requirementId, scenarioId);
+  if (requirement === undefined) return undefined;
+  // A foreign second receipt with the same ID also makes ownership ambiguous.
+  const receipts = graph.knowledgeReceipts.filter(item => item.requirementId === requirementId);
+  const receipt = receipts.length === 1 &&
+    receipts[0]?.scenarioId === scenarioId &&
+    receipts[0].domain === requirement.domain ? receipts[0] : undefined;
+  const satisfiedReceipt = receipt?.status === "SATISFIED" &&
+    receipt.evidenceIds.length > 0 ? receipt : undefined;
+  return { requirement, receipt, satisfiedReceipt };
+}
+
+/** The canonical source-scoped Knowledge proof condition. */
 export function satisfiedScenarioKnowledgeReceipt(
   graph: Pick<GameplayScenarioGraph, "knowledgeRequirements" | "knowledgeReceipts">,
   requirement: GameplayKnowledgeRequirement,
 ): GameplayKnowledgeReceipt | undefined {
-  const owner = uniqueScenarioKnowledgeRequirement(
-    graph, requirement.id, requirement.scenarioId,
-  );
-  if (owner === undefined || owner.domain !== requirement.domain) {
-    return undefined;
-  }
-  // Requirement IDs identify receipts graph-wide. A second receipt
-  // carrying this ID from a foreign scenario/domain makes ownership
-  // ambiguous; do not accept only the convenient matching subset.
-  const receipts = graph.knowledgeReceipts.filter((item) =>
-    item.requirementId === requirement.id
-  );
-  return receipts.length === 1 &&
-    receipts[0]?.scenarioId === requirement.scenarioId &&
-    receipts[0].domain === requirement.domain &&
-    receipts[0].status === "SATISFIED" &&
-    receipts[0].evidenceIds.length > 0
-      ? receipts[0]
-      : undefined;
+  const assessment = assessScenarioKnowledgeReceipt(graph, requirement.id, requirement.scenarioId);
+  return assessment?.requirement.domain === requirement.domain
+    ? assessment.satisfiedReceipt : undefined;
+}
+
+/** Structural ownership is not unique ownership or sufficient proof.
+ * Preserve detached receipts as obligations even when marked SATISFIED.
+ */
+export function hasScenarioKnowledgeReceiptOwner(
+  graph: Pick<GameplayScenarioGraph, "knowledgeRequirements">,
+  receipt: GameplayKnowledgeReceipt,
+): boolean {
+  return graph.knowledgeRequirements.some(requirement =>
+    requirement.id === receipt.requirementId &&
+    requirement.scenarioId === receipt.scenarioId &&
+    requirement.domain === receipt.domain);
 }
 
 const registry = createAnalysisCapabilityRegistry(

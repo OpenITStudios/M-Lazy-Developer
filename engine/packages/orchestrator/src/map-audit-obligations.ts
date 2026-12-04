@@ -13,8 +13,8 @@ import type {
   GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
 import {
-  satisfiedScenarioKnowledgeReceipt,
-  uniqueScenarioKnowledgeRequirement,
+  assessScenarioKnowledgeReceipt,
+  hasScenarioKnowledgeReceiptOwner,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import { SELECTED_MAP_AUDIT_STAGE_ORDER } from "./map-audit-admission.js";
 import {
@@ -253,25 +253,11 @@ export function unresolvedKnowledgeRequirements(
     // The requirement ID is the canonical RIG identity. Duplicate owners,
     // including identical copies or IDs reused by a different scenario,
     // cannot borrow one receipt to claim complete Knowledge coverage.
-    const uniqueOwner = uniqueScenarioKnowledgeRequirement(
-      graph, requirement.id, requirement.scenarioId,
-    ) !== undefined;
-    const receipts = graph.knowledgeReceipts.filter((receipt) =>
-      receipt.requirementId === requirement.id
-    );
-    const matchedReceipt = receipts.length === 1 &&
-      receipts[0]?.scenarioId === requirement.scenarioId &&
-      receipts[0].domain === requirement.domain
-        ? receipts[0]
-        : undefined;
-    if (satisfiedScenarioKnowledgeReceipt(graph, requirement) !== undefined) {
-      return [];
-    }
+    const assessment = assessScenarioKnowledgeReceipt(graph, requirement.id, requirement.scenarioId);
+    if (assessment?.satisfiedReceipt !== undefined) return [];
     return [{
       requirement,
-      ...(uniqueOwner && matchedReceipt !== undefined
-        ? { receipt: matchedReceipt }
-        : {}),
+      ...(assessment?.receipt === undefined ? {} : { receipt: assessment.receipt }),
     }];
   });
 }
@@ -367,11 +353,7 @@ function graphObligations(
   // Do not transfer its unscoped evidence into causal proof. The earliest
   // outstanding work is FORMALIZE, before any PROVE knowledge saturation.
   for (const receipt of graph.knowledgeReceipts) {
-    if (graph.knowledgeRequirements.some((requirement) =>
-      requirement.id === receipt.requirementId &&
-      requirement.scenarioId === receipt.scenarioId &&
-      requirement.domain === receipt.domain
-    )) continue;
+    if (hasScenarioKnowledgeReceiptOwner(graph, receipt)) continue;
 
     items.push(normalize({
       id: "knowledge-gap:" + receipt.requirementId,
