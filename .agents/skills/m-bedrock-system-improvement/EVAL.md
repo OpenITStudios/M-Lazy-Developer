@@ -32,6 +32,15 @@ These scenarios exercise the existing IMPROVE SYSTEM contract as **manual review
 - **Selected-map guard:** invoking a Matt Pocock reference while testing a selected `.mcworld` never changes the TEST MAP lane, permits source mutation or turns a static observation into Minecraft runtime proof.
 - **Effectiveness:** a baseline/candidate comparison without independent, matching case/receipt evidence cannot establish improved agent behavior. The frozen scored corpus and permission profile remain unchanged.
 
+## Adaptive Harness scenarios (manual review, not executed)
+
+- **Premature selection:** a material detector change has two feasible alternatives and a known unexamined acceptance risk. Keep the baseline, compare distinct candidates and challenge the strongest before closing; do not commit every trial.
+- **Best candidate retention:** a later trial saves source lines or tokens but regresses a required check. Reject it, retain the prior admissible candidate and report regression separately from cost. An inconclusive result is not a win.
+- **Adaptive rounds:** a third review identifies a new concrete in-scope blind spot and a feasible distinguishing check. Continue only if justified by remaining budget, evidence and expected benefit; if the next check has no decision value, stop even before three rounds. A clear deterministic fix skips recursive comparison.
+- **Retry and scope pressure:** two failed attempts without new discriminating evidence require reclassification/STOP; unrelated cleanup and held tests do not become authorized because a round remains. No new runner, store, branch or Skill.
+- **Composition and learning:** compatible candidates require their own exact combined review; same-agent review and authored tests do not establish independent behavioral gains or a reusable lesson. Retain the behavioral baseline pending matching authorized evidence and owner review.
+- **Cost-aware pilot:** the proposed single-pass/adaptive contrast freezes conditions and acceptance, keeps evaluator-only labels private, counts rejected-round cost and uses independent preservation cases. Missing or incomparable observations remain NOT_MEASURED; do not change the frozen scored corpus.
+
 ## Complete repair and naming scenarios
 
 - Several related symptoms share one owner: consolidate the root-cause correction and remove superseded branches after consumer checks instead of stacking independent patches.

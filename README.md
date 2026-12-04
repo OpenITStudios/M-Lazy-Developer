@@ -41,7 +41,7 @@ These are two **ChatGPT Chat task modes**. Both reuse the same canonical GitHub 
 | Improve system, detectors, knowledge, Skills/Probe, UI or repository | **IMPROVE SYSTEM** | `AGENTS.md` → `.agents/skills/m-bedrock-system-improvement/SKILL.md` → owning code/source | One bounded verified source change and Local commit |
 | Understand and test one supplied map | **TEST MAP** | `AGENTS.md` → `.agents/skills/m-bedrock-map-testing/SKILL.md` → selected-map evidence | LOAD → UNDERSTAND → TEST → REPORT with supported findings and explicit proof limits |
 
-TEST MAP never edits engine source. A capability gap requires an explicitly authorized IMPROVE SYSTEM task. Benchmark is a restricted validation operation within IMPROVE SYSTEM; working-copy repair is a separate approved TEST MAP suboperation, not a third lane.
+TEST MAP never edits engine source. A capability gap requires an explicitly authorized IMPROVE SYSTEM task. Benchmark is a restricted validation operation within IMPROVE SYSTEM; working-copy repair is a separate approved TEST MAP suboperation, not a third lane. Material improvements with competing approaches use the [adaptive OITS Harness](docs/system/development-discipline.md#adaptive-recursive-improvement--lazydev-application) within IMPROVE SYSTEM; deterministic fixes remain direct.
 
 **For ChatGPT:** supply the `Local` repository URL and describe the intended outcome. Repository inspection alone is read-only. Normal repository development uses GitHub directly without `DEV.cmd`, a local checkout, or automatic CI.
 
