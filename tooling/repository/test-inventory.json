@@ -5625,7 +5625,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "897586ebc34f1befb002525d0fe572422d5ea64c"
+        "sourceBlobSha": "b03173d06594fe97c8a6ff49699e7a6549538e88"
       },
       "recommendation": "keep",
       "rationale": "Source/knowledge closure rejects foreign or detached receipts and unresolved terminal races.",
@@ -6413,7 +6413,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "1714052012a398560b2c078a232905e24d74a18f"
+        "sourceBlobSha": "c43fa11af199dfce299776042a79c01121f0bc07"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.\n2026-11-02 Developer ZIP evidence-to-report integration: Source-only fallback authoring: selected-artifact evidence may retrieve reference before Gameplay Intent node is classified; current Knowledge remains ungrounded and absent evidence abstains. Authored only; NOT EXECUTED. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.\nScenario-scoped investigation batching: same scenario membership and revision group, distinct or ambiguous scope remains separated; authored regression assertions, NOT EXECUTED.",

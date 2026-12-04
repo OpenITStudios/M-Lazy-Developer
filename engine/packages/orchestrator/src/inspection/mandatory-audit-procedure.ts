@@ -19,6 +19,7 @@ import {
   deriveMandatoryOwnershipRegistry,
   deriveMandatoryProgressionContracts,
   deriveMandatoryStateRegistry,
+  unboundedMandatoryWritableStates,
   mandatoryAuditBlockClosure as blockClosure,
   mandatoryAuditObligation as obligation,
   mandatoryAuditReceipt as receipt,
@@ -201,12 +202,15 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
   const writableStates = stateRegistry.filter(
     (item) => item.writeRegions.length > 0,
   );
-  const unboundedWritableStates = writableStates.filter(
-    (item) =>
-      item.clearRegions.length === 0 &&
-      item.authorityContractIds.length === 0 &&
-      item.staleRisk !== "bounded",
-  );
+  const unboundedWritableStates = unboundedMandatoryWritableStates(writableStates);
+  const unboundedStateIds = new Set(unboundedWritableStates.map(item => item.surfaceId));
+  // The blocking obligation names only unresolved surfaces and their exact
+  // source operations. The checkpoint and registry still retain all state.
+  const unboundedStateEvidence = [
+    ...unboundedStateIds,
+    ...semanticIr.state.operations.filter(item =>
+      unboundedStateIds.has(item.surfaceId)).map(item => item.id),
+  ];
   const explicitOwnership = ownershipRegistry.filter(
     (item) =>
       item.authorityStatus === "explicit-contract",
@@ -396,7 +400,9 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
           writableStates.length > 0,
           unboundedWritableStates.length === 0,
           "Every writable material state must have clear/reset or explicit authority evidence.",
-          writableStates.map((item) => item.surfaceId),
+          unboundedWritableStates.length > 0
+            ? unboundedStateEvidence
+            : writableStates.map((item) => item.surfaceId),
         ),
       ],
     },
@@ -516,12 +522,16 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
           progressionIncomplete.length === 0 && !progressionStageUnresolved,
           "Objectives require source-grounded progression links, outcomes require incoming gameplay effects, and source-named helper functions alone cannot certify phases or player transitions.",
           [
-            ...progressionContracts.flatMap((item) => [
+            ...(progressionIncomplete.length > 0
+              ? progressionIncomplete
+              : progressionStageUnresolved ? [] : progressionContracts
+            ).flatMap((item) => [
+              item.subjectId,
               ...item.inboundEdgeIds,
               ...item.outboundEdgeIds,
             ]),
             ...(progressionStageUnresolved
-              ? sourceStageCandidates.flatMap((item) => item.evidenceIds)
+              ? sourceStageCandidates.flatMap((item) => [item.id, ...item.evidenceIds])
               : []),
           ],
         ),

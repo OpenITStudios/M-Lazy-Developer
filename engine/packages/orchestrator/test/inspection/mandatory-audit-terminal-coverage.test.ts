@@ -94,7 +94,7 @@ function assess(options: {
 
 describe("A4 dynamic-property clear source identity", () => {
   it("does not treat one unknown-key deletion as proof that other keys were reset", async () => {
-    const { deriveMandatoryStateRegistry } = await import(
+    const { deriveMandatoryStateRegistry, unboundedMandatoryWritableStates } = await import(
       "../../src/inspection/mandatory-audit-support.js");
     const surfaces = [
       { id: "state:dynamic:*", ref: { kind: "dynamic-property", key: "*" } },
@@ -109,6 +109,11 @@ describe("A4 dynamic-property clear source identity", () => {
     } as any);
     expect(states.map(item => [item.key, item.staleRisk, item.clearRegions.length]))
       .toEqual([["*", "possible", 1], ["round", "bounded", 1]]);
+    expect(unboundedMandatoryWritableStates(states).map(item => item.surfaceId))
+      .toEqual(["state:dynamic:*"]);
+    expect(unboundedMandatoryWritableStates(states.map(item => ({
+      ...item, authorityContractIds: ["explicit:owner"],
+    })))).toEqual([]);
   });
 });
 

@@ -108,6 +108,62 @@ describe("source-scoped UNDERSTAND checkpoint navigation", () => {
     ).basis).toBe("CHECKPOINT_EVIDENCE_LINK");
   });
 
+  it("prioritizes open obligations over completed siblings and retains exact selected-source context", () => {
+    const completed = Array.from({ length: 5 }, (_, i) => ({
+      id: "state:completed:" + i, kind: "state" as const,
+      label: "Completed state " + i, status: "authored" as const,
+      evidenceIds: ["ev:phase"],
+    }));
+    const model: GameplayIntentModel = { ...intent, nodes: [...completed, ...intent.nodes] };
+    const open = {
+      ...checkpoint("A4", ["ev:phase", "ev:state"]),
+      obligations: [{
+        id: "completed", required: true, satisfied: true,
+        evidenceIds: ["ev:phase"], reason: "Completed sibling",
+      }, {
+        id: "open", required: true, satisfied: false,
+        evidenceIds: ["state:round"], reason: "Unresolved state owner",
+      }],
+    };
+    expect(selectCheckpointIntentSubjects(open, model)).toEqual({
+      subjectIds: ["state:round"], basis: "CHECKPOINT_EVIDENCE_LINK", omittedCandidates: 0,
+    });
+    const packets = deriveAuditModelTaskPackets({
+      admission: { firstBlockingStage: "UNDERSTAND" } as any,
+      procedure: { checkpoints: [open] } as any,
+      graph: { causalLinks: [], knowledgeRequirements: [] } as any,
+      defectResolution: {} as any, world: {} as any,
+      auditRevision: "revision:understand", intent: model,
+    });
+    expect(packets).toHaveLength(1);
+    expect(packets[0]).toMatchObject({
+      subjectIds: ["state:round"],
+      evidenceIds: ["ev:state", "state:round"],
+      evidenceContext: [expect.objectContaining({ id: "ev:state", locator: path + ":14:3" })],
+      unresolvedEvidenceIds: ["state:round"],
+      unresolvedObligationIds: ["open"],
+    });
+    expect(open.evidenceIds).toEqual(["ev:phase", "ev:state"]);
+    expect(open.obligations[0]?.satisfied).toBe(true);
+  });
+
+  it("routes exact progression edge identities only when source-grounded", () => {
+    const model: GameplayIntentModel = {
+      ...intent,
+      edges: [{
+        id: "edge:progression", from: "phase:ready", to: "state:round",
+        kind: "transitions-to", status: "authored", evidenceIds: ["ev:phase"],
+      }, {
+        id: "edge:old", from: "phase:ready", to: "state:round",
+        kind: "transitions-to", status: "authored", evidenceIds: ["ev:external"],
+      }],
+    };
+    expect(selectCheckpointIntentSubjects(checkpoint("A6", ["edge:progression"]), model))
+      .toMatchObject({ subjectIds: ["phase:ready"], basis: "CHECKPOINT_EVIDENCE_LINK" });
+    expect(selectCheckpointIntentSubjects(checkpoint("A7", ["edge:old"]), model).subjectIds)
+      .toEqual([]);
+  });
+
   it("routes A7 only through exact source/unknown proof, never the full map", () => {
     expect(selectCheckpointIntentSubjects(checkpoint("A7"), intent)
       .subjectIds).toEqual([]);

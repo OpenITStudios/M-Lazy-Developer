@@ -868,6 +868,7 @@ function knowledgeContextFor(
 export function selectCheckpointIntentSubjects(
   checkpoint: MandatoryAuditCheckpointReceipt,
   intent: GameplayIntentModel,
+  lookupIndex?: AuditModelIntentLookup,
 ): {
   readonly subjectIds: readonly string[];
   readonly basis?: "CHECKPOINT_EVIDENCE_LINK" | "SOURCE_ROLE_CANDIDATE";
@@ -887,23 +888,31 @@ export function selectCheckpointIntentSubjects(
   const kinds = kindsByCheckpoint[checkpoint.id];
   if (!kinds) return { subjectIds: [], omittedCandidates: 0 };
   const eligibleKinds = new Set(kinds);
-  const evidenceById = new Map(intent.evidence.map(item => [item.id, item]));
-  const receiptIds = new Set([
-    ...checkpoint.evidenceIds,
-    ...checkpoint.obligations
-      .filter(item => item.required && !item.satisfied)
-      .flatMap(item => item.evidenceIds),
-  ]);
+  const evidenceById = (lookupIndex ?? buildAuditModelIntentLookup(intent)).evidenceById;
+  const openIds = checkpoint.obligations
+    .filter(item => item.required && !item.satisfied)
+    .flatMap(item => item.evidenceIds);
+  // Aggregate checkpoint evidence includes completed work. When the open
+  // obligation names its own witnesses, do not let completed siblings take
+  // the bounded selection budget. An unresolved ID is still unresolved.
+  const receiptIds = new Set(openIds.length > 0 ? openIds : checkpoint.evidenceIds);
   const blockedSubjectIds = new Set(intent.unknowns
     .filter(item => receiptIds.has(item.id) ||
-      (item.evidenceIds ?? []).some(id => receiptIds.has(id)))
+      (item.evidenceIds ?? []).some(id => receiptIds.has(id) &&
+        isCurrentArtifactSourceEvidence(evidenceById.get(id))))
     .flatMap(item => item.blockedSubjectIds));
+  const linkedEdgeSubjects = new Set(intent.edges
+    .filter(edge => receiptIds.has(edge.id) && edge.status !== "hypothesis" &&
+      edge.evidenceIds.some(id => isCurrentArtifactSourceEvidence(evidenceById.get(id))))
+    .flatMap(edge => [edge.from, edge.to]));
   const eligible = intent.nodes.filter(node =>
     eligibleKinds.has(node.kind) && node.status !== "hypothesis" &&
     node.evidenceIds.some(id =>
       isCurrentArtifactSourceEvidence(evidenceById.get(id))));
-  const linked = eligible.filter(node => blockedSubjectIds.has(node.id) ||
-    node.evidenceIds.some(id => receiptIds.has(id)));
+  const linked = eligible.filter(node => receiptIds.has(node.id) ||
+    blockedSubjectIds.has(node.id) || linkedEdgeSubjects.has(node.id) ||
+    node.evidenceIds.some(id => receiptIds.has(id) &&
+      isCurrentArtifactSourceEvidence(evidenceById.get(id))));
   // A7 source debt may be enormous: use precise selected-source links only.
   const candidates = linked.length > 0 ? linked :
     checkpoint.id === "A7" ? [] : eligible;
@@ -1046,11 +1055,16 @@ function checkpointPackets(
         .filter((item) => item.required && !item.satisfied)
         .map((item) => item.id)
         .sort();
-      const ids = unique([
-        ...checkpoint.evidenceIds,
-        ...checkpoint.obligations.flatMap((item) => item.evidenceIds),
-      ]);
-      const selection = selectCheckpointIntentSubjects(checkpoint, intent);
+      const openEvidenceIds = checkpoint.obligations
+        .filter(item => item.required && !item.satisfied)
+        .flatMap(item => item.evidenceIds);
+      const ids = unique(stage === "UNDERSTAND" && openEvidenceIds.length > 0
+        ? openEvidenceIds
+        : [
+            ...checkpoint.evidenceIds,
+            ...checkpoint.obligations.flatMap((item) => item.evidenceIds),
+          ]);
+      const selection = selectCheckpointIntentSubjects(checkpoint, intent, lookupIndex);
       const scoped = stage === "EVALUATE"
         ? scopedCheckpointScenarioIndicators(
             checkpoint, graph, scenarioPreset, intent, routedScenarioIds)
@@ -1062,6 +1076,13 @@ function checkpointPackets(
       // proof evidence, which may correctly be empty on DETECTION_GAP.
       const taskEvidenceIds = unique([
         ...ids,
+        // Exact selected-source witnesses of explicitly linked subjects are
+        // question context, not a new checkpoint receipt or closure proof.
+        ...(selection.basis === "CHECKPOINT_EVIDENCE_LINK"
+          ? selection.subjectIds.flatMap(id =>
+              (lookupIndex.nodeById.get(id)?.evidenceIds ?? []).filter(evidenceId =>
+                isCurrentArtifactSourceEvidence(lookupIndex.evidenceById.get(evidenceId))))
+          : []),
         ...scoped.indicators.flatMap(item => item.sourceEvidenceIds),
       ]);
       const evidence = evidenceContext(taskEvidenceIds, intent, lookupIndex);

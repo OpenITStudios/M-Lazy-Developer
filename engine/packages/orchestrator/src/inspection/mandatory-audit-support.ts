@@ -344,6 +344,20 @@ export function deriveMandatoryStateRegistry(
   });
 }
 
+/** A clear region is not necessarily a clear of the exact written state.
+ * Reuse the registry's stale-risk classification rather than overriding it
+ * with the mere presence of a delete/clear operation (e.g. a wildcard key).
+ */
+export function unboundedMandatoryWritableStates(
+  states: readonly MandatoryAuditStateRecord[],
+): readonly MandatoryAuditStateRecord[] {
+  return states.filter(item =>
+    item.writeRegions.length > 0 &&
+    item.authorityContractIds.length === 0 &&
+    item.staleRisk !== "bounded",
+  );
+}
+
 export function deriveMandatoryOwnershipRegistry(
   ir: SemanticIr,
 ): readonly MandatoryAuditOwnershipRecord[] {
