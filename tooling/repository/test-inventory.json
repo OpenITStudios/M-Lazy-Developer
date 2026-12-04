@@ -5625,10 +5625,10 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "3a66d858924db87998c994a4ce05f93771ac2346"
+        "sourceBlobSha": "311858c0fec64a693dd6b0bab4126ded76137ad1"
       },
       "recommendation": "keep",
-      "rationale": "Source/knowledge closure rejects foreign or detached receipts and unresolved terminal races.\nAuthored C6/C9 structural membership/location rejection and material-link preservation; NOT_EXECUTED.",
+      "rationale": "Source/knowledge closure rejects foreign or detached receipts and unresolved terminal races.\nAuthored C6/C9 structural membership/location rejection and material-link preservation; NOT_EXECUTED.\nAuthored batch/standalone causal scope parity and independent sibling coverage; NOT_EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",

@@ -413,7 +413,44 @@ export function uniqueGameplayCausalLinkScope(
   if (ambiguous.scenarioIds.includes(link.scenarioId)) return undefined;
   const scenarios = graph.scenarios.filter(item => item.id === link.scenarioId);
   if (scenarios.length !== 1) return undefined;
-  const scenario = scenarios[0]!;
+  return ownedGameplayCausalLinkScope(link, scenarios[0]!, new Set(ambiguous.componentIds));
+}
+
+/** Batch lookup on one immutable graph. Count identity collisions before
+ * any scope filtering; keep the standalone owner check available for callers
+ * that only inspect one link. No index survives the current review.
+ */
+export function prepareGameplayCausalLinkScope(
+  graph: GameplayScenarioGraph,
+  ambiguous: ReturnType<typeof ambiguousGameplayGraphIds> =
+    ambiguousGameplayGraphIds(graph),
+): (id: string) => ReturnType<typeof uniqueGameplayCausalLinkScope> {
+  const uniqueById = <T extends { readonly id: string }>(rows: readonly T[]) => {
+    const result = new Map<string, T | undefined>();
+    for (const row of rows) {
+      result.set(row.id, result.has(row.id) ? undefined : row);
+    }
+    return result;
+  };
+  const links = uniqueById(graph.causalLinks);
+  const scenarios = uniqueById(graph.scenarios);
+  const ambiguousLinks = new Set(ambiguous.causalLinkIds);
+  const ambiguousScenarios = new Set(ambiguous.scenarioIds);
+  const ambiguousComponents = new Set(ambiguous.componentIds);
+  return id => {
+    const link = links.get(id);
+    if (!link || ambiguousLinks.has(id) || ambiguousScenarios.has(link.scenarioId)) return undefined;
+    const scenario = scenarios.get(link.scenarioId);
+    return scenario === undefined ? undefined :
+      ownedGameplayCausalLinkScope(link, scenario, ambiguousComponents);
+  };
+}
+
+function ownedGameplayCausalLinkScope(
+  link: GameplayCausalLink,
+  scenario: GameplayScenario,
+  ambiguousComponents: ReadonlySet<string>,
+): ReturnType<typeof uniqueGameplayCausalLinkScope> {
   // A causal link is not owned merely because its scenario ID exists.
   // The scenario must explicitly bind this exact link and every component
   // asserted by the link. Scenario Closure already classifies detached links
@@ -422,15 +459,11 @@ export function uniqueGameplayCausalLinkScope(
       link.componentIds.some(id => !scenario.componentIds.includes(id))) {
     return undefined;
   }
-  const ambiguousComponents = new Set(ambiguous.componentIds);
-  const scopeIds = [
-    ...scenario.componentIds,
-    ...link.componentIds,
-    link.fromComponentId,
-    link.toComponentId,
-    ...link.impactPathComponentIds,
-  ];
-  if (scopeIds.some(id => ambiguousComponents.has(id))) return undefined;
+  const ambiguous = (id: string) => ambiguousComponents.has(id);
+  if (scenario.componentIds.some(ambiguous) ||
+      link.componentIds.some(ambiguous) ||
+      ambiguous(link.fromComponentId) || ambiguous(link.toComponentId) ||
+      link.impactPathComponentIds.some(ambiguous)) return undefined;
   return { link, scenario };
 }
 

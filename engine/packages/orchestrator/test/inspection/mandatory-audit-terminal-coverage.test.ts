@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { assessTerminalCollisionSourceCoverage, prepareScenarioSourceCoverage } from "../../src/inspection/mandatory-audit-procedure.js";
+import {
+  prepareGameplayCausalLinkScope,
+  uniqueGameplayCausalLinkScope,
+} from "../../src/inspection/gameplay-scenario-model.js";
 import type {
   GameplayCausalLink,
   GameplayScenario,
@@ -397,6 +401,48 @@ describe("terminal collision C6 source evaluation", () => {
     const independent = { ...valid, components: [...valid.components, foreign, { ...foreign }] };
     expect(prepareScenarioSourceCoverage(independent, selected)(scenario).links).toHaveLength(1);
     expect(prepareScenarioSourceCoverage(valid, selected)({ ...scenario }).links).toEqual([]);
+  });
+
+  it("shares batch causal ownership with the standalone gate without borrowing sibling scope", () => {
+    const valid = graph();
+    const sibling: GameplayScenario = {
+      ...scenario, id: "preset:sibling", causalLinkIds: ["edge:sibling"],
+      componentIds: ["state:sibling", "outcome:sibling"],
+      sourceSubjectIds: ["outcome:sibling"], requiredKnowledgeIds: [],
+    };
+    const siblingLink: GameplayCausalLink = {
+      ...baseLink, id: "edge:sibling", scenarioId: sibling.id,
+      fromComponentId: "state:sibling", toComponentId: "outcome:sibling",
+      componentIds: sibling.componentIds, impactPathComponentIds: [],
+      impactPathEvidenceIds: [], knowledgeRequirementIds: [],
+    };
+    const combined: GameplayScenarioGraph = {
+      ...valid, scenarios: [...valid.scenarios, sibling],
+      causalLinks: [...valid.causalLinks, siblingLink],
+      components: [...valid.components, ...valid.components.map((component, index) => ({
+        ...component, id: index === 0 ? "state:sibling" : "outcome:sibling",
+      }))],
+    };
+    const cases = [
+      combined,
+      { ...combined, causalLinks: [...combined.causalLinks, { ...baseLink }] },
+      { ...combined, scenarios: [...combined.scenarios, { ...scenario }] },
+      { ...combined, components: [...combined.components, { ...combined.components[0]! }] },
+      { ...combined, causalLinks: [{ ...baseLink, componentIds: ["foreign"] }, siblingLink] },
+      { ...combined, scenarios: [{ ...scenario, causalLinkIds: [] }, sibling] },
+    ];
+    for (const candidate of cases) {
+      const resolve = prepareGameplayCausalLinkScope(candidate);
+      for (const id of [baseLink.id, siblingLink.id, "missing", baseLink.id]) {
+        expect(resolve(id)).toEqual(uniqueGameplayCausalLinkScope(candidate, id));
+      }
+      expect(resolve(siblingLink.id)?.scenario).toBe(sibling);
+      expect(resolve(siblingLink.id)?.link).toBe(siblingLink);
+    }
+    const assess = prepareScenarioSourceCoverage(combined, selected);
+    expect(assess(scenario)).toEqual(prepareScenarioSourceCoverage(valid, selected)(scenario));
+    expect(assess(sibling).links).toEqual([siblingLink]);
+    expect(assess(scenario).links).toEqual(valid.causalLinks);
   });
 
   it("does not close C6/C9 from membership or location links alone", () => {

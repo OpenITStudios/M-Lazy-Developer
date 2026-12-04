@@ -8,7 +8,7 @@ import {
 import type { GameplayWorldModel } from "./gameplay-world-model.js";
 import {
   ambiguousGameplayGraphIds,
-  uniqueGameplayCausalLinkScope,
+  prepareGameplayCausalLinkScope,
   type GameplayScenario,
   type GameplayScenarioGraph,
 } from "./gameplay-scenario-model.js";
@@ -65,10 +65,11 @@ export function prepareScenarioSourceCoverage(
   const components = new Map(graph.components.filter(component =>
     !ambiguousComponents.has(component.id)).map(component => [component.id, component]));
   const knowledge = prepareScenarioKnowledgeAssessment(graph);
+  const resolveScope = prepareGameplayCausalLinkScope(graph, ambiguous);
 
   return (scenario: GameplayScenario) => {
     const links = [...new Set(scenario.causalLinkIds)].flatMap(id => {
-      const owned = uniqueGameplayCausalLinkScope(graph, id, ambiguous);
+      const owned = resolveScope(id);
       if (owned?.scenario !== scenario) return [];
       const link = owned.link;
       // Membership/location relations can be source-grounded but do not
@@ -139,9 +140,19 @@ export function assessTerminalCollisionSourceCoverage(input: {
   readonly evidenceIds: readonly string[];
   readonly missing: readonly string[];
 } {
+  const coverage = input.scenario === undefined ? undefined :
+    prepareScenarioSourceCoverage(input.graph, input.selectedSourceEvidenceIds)(input.scenario);
+  return assessTerminalCoverage(input, coverage);
+}
+
+/** Internal composition only: callers cannot substitute a coverage receipt
+ * for the standalone public assessment. C6/C9 use the same current graph.
+ */
+function assessTerminalCoverage(
+  input: Parameters<typeof assessTerminalCollisionSourceCoverage>[0],
+  coverage: ReturnType<ReturnType<typeof prepareScenarioSourceCoverage>> | undefined,
+): ReturnType<typeof assessTerminalCollisionSourceCoverage> {
   const { scenario, graph, selectedSourceEvidenceIds, lifecycle } = input;
-  const coverage = scenario === undefined ? undefined :
-    prepareScenarioSourceCoverage(graph, selectedSourceEvidenceIds)(scenario);
   const links = coverage?.links ?? [];
   const knowledgeReady = coverage?.knowledgeReady === true;
   // A source link elsewhere in the same preset does not establish that
@@ -1414,12 +1425,17 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
         typeof item.locator === "string" && item.locator.trim().length > 0)
       .map(item => item.id),
   );
-  const terminalCoverage = assessTerminalCollisionSourceCoverage({
+  // Prepare once for C6 and C9; a terminal preset in both checkpoints
+  // must not repeat the same source/Knowledge assessment.
+  const assessSourceCoverage = prepareScenarioSourceCoverage(graph, selectedSourceEvidenceIds);
+  const terminalSourceCoverage = terminalScenario === undefined ? undefined :
+    assessSourceCoverage(terminalScenario);
+  const terminalCoverage = assessTerminalCoverage({
     scenario: terminalScenario,
     graph,
     selectedSourceEvidenceIds,
     lifecycle: world.arenas.lifecycle,
-  });
+  }, terminalSourceCoverage);
   const terminalRequired =
     terminalScenario !== undefined ||
     terminalPresetRequired ||
@@ -1701,10 +1717,10 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
   // one of its linked components must have selected-artifact evidence, and
   // the source compiler must not classify the edge as a DETECTION_GAP.
   // RUNTIME_BLOCKED remains valid EVALUATE source coverage, not PROVE success.
-  const assessSourceCoverage = prepareScenarioSourceCoverage(graph, selectedSourceEvidenceIds);
   const crossSystemCoverage = crossSystemScenarios.map(scenario => ({
     scenarioId: scenario.id,
-    ...assessSourceCoverage(scenario),
+    ...(scenario === terminalScenario && terminalSourceCoverage !== undefined
+      ? terminalSourceCoverage : assessSourceCoverage(scenario)),
   }));
   const unboundCrossSystemScenarios = crossSystemCoverage
     .filter(item => item.links.length === 0)

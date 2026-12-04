@@ -15,7 +15,7 @@ import type {
 } from "../../diagnostic-reasoning/src/index.js";
 import {
   ambiguousGameplayGraphIds,
-  uniqueGameplayCausalLinkScope,
+  prepareGameplayCausalLinkScope,
   type GameplayArchitectureNavigation,
   type GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
@@ -1295,12 +1295,15 @@ function sharedResourceGameplayAnchors(
   const ambiguousComponents = new Set(ambiguous.componentIds);
   const components = new Map(graph.components.filter(component =>
     !ambiguousComponents.has(component.id)).map(component => [component.id, component]));
+  // Only prepare the scope lookup if an actual matching witness needs it.
+  let resolveScope: ReturnType<typeof prepareGameplayCausalLinkScope> | undefined;
   for (const link of graph.causalLinks) {
     // Runtime domain projections are not direct resource associations.
     if (link.intentEdgeKind === undefined) continue;
     const matched = link.evidenceIds.filter(id => witnesses.has(id));
     if (matched.length === 0) continue;
-    const owned = uniqueGameplayCausalLinkScope(graph, link.id, ambiguous);
+    resolveScope ??= prepareGameplayCausalLinkScope(graph, ambiguous);
+    const owned = resolveScope(link.id);
     if (owned?.link !== link) continue;
     for (const [resourceId, gameplayId] of [
       [link.fromComponentId, link.toComponentId],
