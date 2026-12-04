@@ -3,6 +3,7 @@ import {
   authoredStateWriteValueSyntax,
   findExclusiveAuthoredBranch,
   semanticIrSummary,
+  semanticIrExecutionTraces,
   semanticIrSourceWriteContinuations,
   sourceSiteStrictlyAfter,
   validateSemanticIr,
@@ -71,6 +72,59 @@ const ir: SemanticIr = {
 };
 
 describe("semantic IR", () => {
+  it("retains ordered trace IDs and exact lexical/precedence branch witnesses", () => {
+    const guardSource = {
+      ...source,
+      range: { lineStart: 10, columnStart: 2, lineEnd: 10, columnEnd: 9 },
+    };
+    const yes = { expression: "ready", branch: "true" as const, source: guardSource };
+    const no = { ...yes, branch: "false" as const };
+    const fixture: SemanticIr = {
+      ...ir,
+      execution: {
+        ...ir.execution,
+        edges: [
+          { ...ir.execution.edges[0]!, id: "edge:z", lexicalGuards: [yes] },
+          { ...ir.execution.edges[0]!, id: "edge:a", precedenceGuards: [no] },
+        ],
+      },
+      state: {
+        ...ir.state,
+        operations: [
+          { ...ir.state.operations[0]!, id: "op:z", lexicalGuards: [yes] },
+          { ...ir.state.operations[0]!, id: "op:a", precedenceGuards: [no] },
+        ],
+      },
+    };
+    const result = semanticIrExecutionTraces(fixture);
+    expect(result.regionsOutsideTraces).toEqual([]);
+    expect(result.traces).toHaveLength(1);
+    expect(result.traces[0]).toMatchObject({
+      executionEdgeIds: ["edge:a", "edge:z"],
+      stateWriteOperationIds: ["op:a", "op:z"],
+      guardedExecutionEdges: [{ edgeId: "edge:z", guards: [yes] }],
+      guardedStateWrites: [{ operationId: "op:z", guards: [yes] }],
+      precedenceGuardedExecutionEdges: [{ edgeId: "edge:a", guards: [no] }],
+      precedenceGuardedStateWrites: [{ operationId: "op:a", guards: [no] }],
+      branchPoints: [{
+        expression: "ready", source: guardSource,
+        branches: [
+          { branch: "true", executionEdgeIds: ["edge:z"],
+            stateWriteOperationIds: ["op:z"], precedenceEvidenceIds: [] },
+          { branch: "false", executionEdgeIds: ["edge:a"],
+            stateWriteOperationIds: ["op:a"], precedenceEvidenceIds: ["edge:a", "op:a"] },
+        ],
+      }],
+    });
+    const reversed = {
+      ...fixture,
+      execution: { ...fixture.execution, edges: [...fixture.execution.edges].reverse() },
+      state: { ...fixture.state, operations: [...fixture.state.operations].reverse() },
+    };
+    expect(semanticIrExecutionTraces(reversed)).toEqual(result);
+  });
+
+
   it("orders continuation calls AFTER the full assignment span, not inside its RHS", () => {
     // The original minified Bedwars readiness RHS contains a call whose
     // start is later than the write START but earlier than its END.

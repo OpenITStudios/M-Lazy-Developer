@@ -389,6 +389,13 @@ export function semanticIrExecutionTraces(ir: SemanticIr): {
         }
       }
     }
+    // Materialize the trace's canonical ordering once. Branch association,
+    // guard receipts and the returned trace consume the same sorted IDs.
+    const executionEdgeIds = sorted(edges);
+    const stateWriteOperationIds = sorted(writes);
+    const returnOutcomeIds = sorted(returnOutcomes);
+    const orderedWorldEffectIds = sorted(worldEffectIds);
+    const resourceActionIds = sorted(resourceActions);
     // Build lexical branch associations from the exact same guard site.
     // Different function regions or different source ranges cannot coalesce
     // merely because their guard expression text happens to match.
@@ -449,24 +456,24 @@ export function semanticIrExecutionTraces(ir: SemanticIr): {
         if (precedingExit) point[guard.branch].precedenceEvidenceIds.add(id);
       }
     };
-    for (const id of sorted(edges)) {
+    for (const id of executionEdgeIds) {
       include(edgeById.get(id)?.lexicalGuards, id, "executionEdgeIds");
       include(edgeById.get(id)?.precedenceGuards, id, "executionEdgeIds", true);
     }
-    for (const id of sorted(writes)) {
+    for (const id of stateWriteOperationIds) {
       include(operationById.get(id)?.lexicalGuards, id, "stateWriteOperationIds");
       include(operationById.get(id)?.precedenceGuards, id, "stateWriteOperationIds", true);
     }
-    for (const id of sorted(returnOutcomes)) {
+    for (const id of returnOutcomeIds) {
       include(outcomeById.get(id)?.lexicalGuards, id, "returnOutcomeIds");
       include(outcomeById.get(id)?.precedenceGuards, id, "returnOutcomeIds", true);
     }
-    for (const id of sorted(worldEffectIds)) {
+    for (const id of orderedWorldEffectIds) {
       const effect = worldEffectById.get(id);
       include(effect?.lexicalGuards, id, "worldEffectIds");
       include(effect?.precedenceGuards, id, "worldEffectIds", true);
     }
-    for (const id of sorted(resourceActions)) {
+    for (const id of resourceActionIds) {
       const action = actionById.get(id);
       include(action?.lexicalGuards, id, "resourceActionIds");
       include(action?.precedenceGuards, id, "resourceActionIds", true);
@@ -504,45 +511,45 @@ export function semanticIrExecutionTraces(ir: SemanticIr): {
       entryRegionId: entry.id,
       entryKind: entry.kind,
       regionIds: sorted(visited),
-      executionEdgeIds: sorted(edges),
+      executionEdgeIds,
       unresolvedExecutionEdgeIds: sorted(unresolved),
       conditionalExecutionEdgeIds: sorted(conditional),
       temporalRelationIds: sorted(times),
       stateOperationIds: sorted(state),
-      stateWriteOperationIds: sorted(writes),
-      returnOutcomeIds: sorted(returnOutcomes),
-      worldEffectIds: sorted(worldEffectIds),
-      resourceActionIds: sorted(resourceActions),
+      stateWriteOperationIds,
+      returnOutcomeIds,
+      worldEffectIds: orderedWorldEffectIds,
+      resourceActionIds,
       resourceReleaseActionIds: sorted(resourceReleases),
-      guardedExecutionEdges: sorted(edges).flatMap(id => {
+      guardedExecutionEdges: executionEdgeIds.flatMap(id => {
         const guards = edgeById.get(id)?.lexicalGuards;
         return guards?.length ? [{ edgeId: id, guards }] : [];
       }),
-      guardedStateWrites: sorted(writes).flatMap(id => {
+      guardedStateWrites: stateWriteOperationIds.flatMap(id => {
         const guards = operationById.get(id)?.lexicalGuards;
         return guards?.length ? [{ operationId: id, guards }] : [];
       }),
-      guardedReturnOutcomes: sorted(returnOutcomes).flatMap(id => {
+      guardedReturnOutcomes: returnOutcomeIds.flatMap(id => {
         const guards = outcomeById.get(id)?.lexicalGuards;
         return guards?.length ? [{ outcomeId: id, guards }] : [];
       }),
-      guardedResourceActions: sorted(resourceActions).flatMap(id => {
+      guardedResourceActions: resourceActionIds.flatMap(id => {
         const guards = actionById.get(id)?.lexicalGuards;
         return guards?.length ? [{ actionId: id, guards }] : [];
       }),
-      precedenceGuardedExecutionEdges: sorted(edges).flatMap(id => {
+      precedenceGuardedExecutionEdges: executionEdgeIds.flatMap(id => {
         const guards = edgeById.get(id)?.precedenceGuards;
         return guards?.length ? [{ edgeId: id, guards }] : [];
       }),
-      precedenceGuardedStateWrites: sorted(writes).flatMap(id => {
+      precedenceGuardedStateWrites: stateWriteOperationIds.flatMap(id => {
         const guards = operationById.get(id)?.precedenceGuards;
         return guards?.length ? [{ operationId: id, guards }] : [];
       }),
-      precedenceGuardedReturnOutcomes: sorted(returnOutcomes).flatMap(id => {
+      precedenceGuardedReturnOutcomes: returnOutcomeIds.flatMap(id => {
         const guards = outcomeById.get(id)?.precedenceGuards;
         return guards?.length ? [{ outcomeId: id, guards }] : [];
       }),
-      precedenceGuardedResourceActions: sorted(resourceActions).flatMap(id => {
+      precedenceGuardedResourceActions: resourceActionIds.flatMap(id => {
         const guards = actionById.get(id)?.precedenceGuards;
         return guards?.length ? [{ actionId: id, guards }] : [];
       }),

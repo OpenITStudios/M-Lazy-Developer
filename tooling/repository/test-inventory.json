@@ -9962,7 +9962,7 @@
         "owner": "engine/packages/semantic-ir",
         "riskHint": "high",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "06dca9ac2efdf56e37e0d5b350c91692240f2881"
+        "sourceBlobSha": "06043581f2748fed9c5cb24717541c5cce94ea87"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
