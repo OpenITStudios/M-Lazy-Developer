@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessTerminalCollisionSourceCoverage } from "../../src/inspection/mandatory-audit-procedure.js";
+import { assessTerminalCollisionSourceCoverage, prepareScenarioSourceCoverage } from "../../src/inspection/mandatory-audit-procedure.js";
 import type {
   GameplayCausalLink,
   GameplayScenario,
@@ -283,6 +283,7 @@ describe("terminal collision C6 source evaluation", () => {
     };
     const candidate: GameplayScenarioGraph = {
       ...graph(),
+      scenarios: [unrelated],
       components: [
         { id: "state:terminal", kind: "state", evidenceIds: ["selected:terminal-state"] },
         { id: "state:other", kind: "state", evidenceIds: ["selected:causal"] },
@@ -290,6 +291,7 @@ describe("terminal collision C6 source evaluation", () => {
       causalLinks: [{
         ...baseLink,
         toComponentId: "state:other",
+        componentIds: ["state:terminal", "state:other"],
         impactPathComponentIds: [],
         impactPathEvidenceIds: [],
       }],
@@ -299,6 +301,48 @@ describe("terminal collision C6 source evaluation", () => {
     expect(result.missing).toContain(
       "source-bound scenario links do not establish an authored terminal outcome or classified multi-ingress path",
     );
+  });
+
+  it("shares exact causal ownership and link Knowledge checks with C9", () => {
+    const valid = graph();
+    const covered = prepareScenarioSourceCoverage(valid, selected)(scenario);
+    expect(covered.links).toEqual(valid.causalLinks);
+    expect(covered.knowledgeReady).toBe(true);
+    expect(covered.evidenceIds).toEqual(["selected:causal"]);
+    expect(covered.knowledgeEvidenceIds).toEqual(["selected:causal"]);
+    for (const invalid of [
+      { ...valid, causalLinks: [...valid.causalLinks, { ...baseLink, scenarioId: "foreign" }] },
+      { ...valid, scenarios: [...valid.scenarios, { ...scenario }] },
+      { ...valid, components: [...valid.components, { ...valid.components[0]! }] },
+      { ...valid, components: valid.components.filter(item => item.id !== baseLink.toComponentId) },
+      graph({ link: { componentIds: [...baseLink.componentIds, "state:foreign"] } }),
+      graph({ link: { impactPathComponentIds: ["outcome:foreign"] } }),
+    ]) {
+      expect(prepareScenarioSourceCoverage(invalid, selected)(scenario).links).toEqual([]);
+      expect(assess({ graph: invalid }).complete).toBe(false);
+    }
+    const missing = graph({ link: {
+      knowledgeRequirementIds: [...baseLink.knowledgeRequirementIds, "knowledge:foreign"],
+    } });
+    const result = prepareScenarioSourceCoverage(missing, selected)(scenario);
+    expect(result.links).toHaveLength(1);
+    expect(result.knowledgeReady).toBe(false);
+    expect(result.missingKnowledgeIds).toEqual(["knowledge:foreign"]);
+    expect(assess({ graph: missing }).complete).toBe(false);
+    // Even a locally satisfied row must be explicitly declared by this scenario.
+    const detached = {
+      ...missing,
+      knowledgeRequirements: [...missing.knowledgeRequirements,
+        { ...missing.knowledgeRequirements[0]!, id: "knowledge:foreign" }],
+      knowledgeReceipts: [...missing.knowledgeReceipts,
+        { ...missing.knowledgeReceipts[0]!, requirementId: "knowledge:foreign" }],
+    };
+    expect(prepareScenarioSourceCoverage(detached, selected)(scenario).knowledgeReady).toBe(false);
+    // Unrelated duplicates outside this exact scope do not block it.
+    const foreign = { ...valid.components[0]!, id: "state:unrelated" };
+    const independent = { ...valid, components: [...valid.components, foreign, { ...foreign }] };
+    expect(prepareScenarioSourceCoverage(independent, selected)(scenario).links).toHaveLength(1);
+    expect(prepareScenarioSourceCoverage(valid, selected)({ ...scenario }).links).toEqual([]);
   });
 
   it("does not use unrelated or missing knowledge receipts", () => {

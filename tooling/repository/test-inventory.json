@@ -5625,7 +5625,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "30573f537f3f105eca4d5faeb5de0bca2acdd498"
+        "sourceBlobSha": "b564065c4f7342a60a520515fa2ea1dab3fcf67a"
       },
       "recommendation": "keep",
       "rationale": "Source/knowledge closure rejects foreign or detached receipts and unresolved terminal races.",

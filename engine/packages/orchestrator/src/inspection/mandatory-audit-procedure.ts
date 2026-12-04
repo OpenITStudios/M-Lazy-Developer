@@ -1,14 +1,21 @@
 import { artifactIdFromFingerprint } from "../../../artifact/src/index.js";
 import type { SemanticIr } from "../../../semantic-ir/src/index.js";
-import type { GameplayIntentModel } from "../../../gameplay-intent/src/index.js";
+import {
+  isCurrentArtifactSourceEvidence,
+  uniqueGameplayIntentEvidenceById,
+  type GameplayIntentModel,
+} from "../../../gameplay-intent/src/index.js";
 import type { GameplayWorldModel } from "./gameplay-world-model.js";
-import type {
-  GameplayScenario,
-  GameplayScenarioGraph,
+import {
+  ambiguousGameplayGraphIds,
+  uniqueGameplayCausalLinkScope,
+  type GameplayScenario,
+  type GameplayScenarioGraph,
 } from "./gameplay-scenario-model.js";
 import {
   satisfiedScenarioKnowledgeReceipt,
   uniqueScenarioKnowledgeRequirement,
+  prepareScenarioKnowledgeAssessment,
 } from "./gameplay-scenario-knowledge.js";
 import type { GameplayDiscoveryClosure } from "./gameplay-discovery-closure.js";
 import type { GameplayBoundaryRegistry } from "./gameplay-boundary-registry.js";
@@ -49,32 +56,57 @@ import type {
  * A domain-only runtime edge or a matching scenario name is not evidence
  * that an authored gameplay dependency was evaluated.
  */
-function sourceBoundScenarioLinks(
-  scenario: GameplayScenario,
+export function prepareScenarioSourceCoverage(
   graph: GameplayScenarioGraph,
   selectedSourceEvidenceIds: ReadonlySet<string>,
-): GameplayScenarioGraph["causalLinks"][number][] {
-  return scenario.causalLinkIds.flatMap((id) =>
-    graph.causalLinks.filter((link) =>
-      link.id === id &&
-      link.scenarioId === scenario.id &&
-      link.status !== "DETECTION_GAP" &&
-      link.fromComponentId !== link.toComponentId &&
-      scenario.componentIds.includes(link.fromComponentId) &&
-      scenario.componentIds.includes(link.toComponentId) &&
-      link.evidenceIds.some((evidenceId) =>
-        selectedSourceEvidenceIds.has(evidenceId)
-      ) &&
-      [link.fromComponentId, link.toComponentId].some((componentId) =>
-        graph.components.some((component) =>
-          component.id === componentId &&
-          component.evidenceIds.some((evidenceId) =>
-            selectedSourceEvidenceIds.has(evidenceId)
-          )
-        )
-      )
-    )
-  );
+) {
+  const ambiguous = ambiguousGameplayGraphIds(graph);
+  const ambiguousComponents = new Set(ambiguous.componentIds);
+  const components = new Map(graph.components.filter(component =>
+    !ambiguousComponents.has(component.id)).map(component => [component.id, component]));
+  const knowledge = prepareScenarioKnowledgeAssessment(graph);
+
+  return (scenario: GameplayScenario) => {
+    const links = [...new Set(scenario.causalLinkIds)].flatMap(id => {
+      const owned = uniqueGameplayCausalLinkScope(graph, id, ambiguous);
+      if (owned?.scenario !== scenario) return [];
+      const link = owned.link;
+      if (link.status === "DETECTION_GAP" ||
+          link.fromComponentId === link.toComponentId ||
+          !scenario.componentIds.includes(link.fromComponentId) ||
+          !scenario.componentIds.includes(link.toComponentId) ||
+          !components.has(link.fromComponentId) ||
+          !components.has(link.toComponentId) ||
+          link.impactPathComponentIds.some(id =>
+            !scenario.componentIds.includes(id) || !components.has(id)) ||
+          !link.evidenceIds.some(id => selectedSourceEvidenceIds.has(id)) ||
+          ![link.fromComponentId, link.toComponentId].some(id =>
+            components.get(id)?.evidenceIds.some(evidenceId =>
+              selectedSourceEvidenceIds.has(evidenceId)))) return [];
+      return [link];
+    });
+    // Do not let a satisfied scenario-level receipt hide an additional
+    // requirement referenced by an admitted causal link.
+    const declared = new Set(scenario.requiredKnowledgeIds);
+    const requiredIds = [...new Set([
+      ...declared, ...links.flatMap(link => link.knowledgeRequirementIds),
+    ])].sort();
+    const missingKnowledgeIds: string[] = [];
+    const knowledgeEvidence = new Set<string>();
+    for (const id of requiredIds) {
+      const receipt = knowledge.assess(id, scenario.id)?.satisfiedReceipt;
+      if (!declared.has(id) || receipt === undefined) missingKnowledgeIds.push(id);
+      else for (const evidenceId of receipt.evidenceIds) knowledgeEvidence.add(evidenceId);
+    }
+    return {
+      links,
+      knowledgeReady: declared.size > 0 && missingKnowledgeIds.length === 0,
+      missingKnowledgeIds,
+      knowledgeEvidenceIds: [...knowledgeEvidence].sort(),
+      evidenceIds: [...new Set(links.flatMap(link =>
+        link.evidenceIds.filter(id => selectedSourceEvidenceIds.has(id))))].sort(),
+    };
+  };
 }
 
 function scenarioKnowledgeAccounted(
@@ -104,10 +136,10 @@ export function assessTerminalCollisionSourceCoverage(input: {
   readonly missing: readonly string[];
 } {
   const { scenario, graph, selectedSourceEvidenceIds, lifecycle } = input;
-  const links = scenario === undefined ? [] :
-    sourceBoundScenarioLinks(scenario, graph, selectedSourceEvidenceIds);
-  const knowledgeReady = scenario !== undefined &&
-    scenarioKnowledgeAccounted(scenario, graph);
+  const coverage = scenario === undefined ? undefined :
+    prepareScenarioSourceCoverage(graph, selectedSourceEvidenceIds)(scenario);
+  const links = coverage?.links ?? [];
+  const knowledgeReady = coverage?.knowledgeReady === true;
   // A source link elsewhere in the same preset does not establish that
   // the authored ending itself was evaluated. Require a source-grounded
   // outcome path, or an explicitly classified multi-ingress terminal race.
@@ -144,9 +176,7 @@ export function assessTerminalCollisionSourceCoverage(input: {
   ];
   return {
     complete: missing.length === 0,
-    evidenceIds: [...new Set(links.flatMap((link) =>
-      link.evidenceIds.filter((id) => selectedSourceEvidenceIds.has(id))
-    ))].sort(),
+    evidenceIds: coverage?.evidenceIds ?? [],
     missing,
   };
 }
@@ -1366,10 +1396,17 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
     );
   const competingTerminalIntent =
     intent.nodes.filter((node) => node.kind === "outcome").length > 1;
+  const selectedSourceEvidenceIds = new Set(
+    [...uniqueGameplayIntentEvidenceById(intent).values()]
+      .filter(item => isCurrentArtifactSourceEvidence(item) &&
+        item.origin !== "game-design-spec" &&
+        typeof item.locator === "string" && item.locator.trim().length > 0)
+      .map(item => item.id),
+  );
   const terminalCoverage = assessTerminalCollisionSourceCoverage({
     scenario: terminalScenario,
     graph,
-    selectedSourceEvidenceIds: selectedEvidenceIds,
+    selectedSourceEvidenceIds,
     lifecycle: world.arenas.lifecycle,
   });
   const terminalRequired =
@@ -1653,27 +1690,23 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
   // one of its linked components must have selected-artifact evidence, and
   // the source compiler must not classify the edge as a DETECTION_GAP.
   // RUNTIME_BLOCKED remains valid EVALUATE source coverage, not PROVE success.
-  const selectedSourceEvidenceIds = selectedEvidenceIds;
-  const sourceBoundCrossSystemLinks = crossSystemScenarios.map((scenario) => ({
+  const assessSourceCoverage = prepareScenarioSourceCoverage(graph, selectedSourceEvidenceIds);
+  const crossSystemCoverage = crossSystemScenarios.map(scenario => ({
     scenarioId: scenario.id,
-    links: sourceBoundScenarioLinks(scenario, graph, selectedSourceEvidenceIds),
+    ...assessSourceCoverage(scenario),
   }));
-  const unboundCrossSystemScenarios = sourceBoundCrossSystemLinks
-    .filter((item) => item.links.length === 0)
-    .map((item) => item.scenarioId)
+  const unboundCrossSystemScenarios = crossSystemCoverage
+    .filter(item => item.links.length === 0)
+    .map(item => item.scenarioId)
     .sort();
   const sourceBoundCrossSystemEvidenceIds = [
-    ...new Set(sourceBoundCrossSystemLinks.flatMap((item) =>
-      item.links.flatMap((link) =>
-        link.evidenceIds.filter((id) => selectedSourceEvidenceIds.has(id))
-      )
-    )),
+    ...new Set(crossSystemCoverage.flatMap(item => item.evidenceIds)),
   ].sort();
-  const unaccountedCrossSystemKnowledge = crossSystemScenarios
-    .filter((scenario) =>
-      !scenarioKnowledgeAccounted(scenario, graph)
-    )
-    .map((scenario) => scenario.id)
+  const unaccountedCrossSystemKnowledge = crossSystemCoverage
+    .filter(item => !item.knowledgeReady)
+    .map(item => item.scenarioId +
+      (item.missingKnowledgeIds.length === 0 ? "" :
+        " [" + item.missingKnowledgeIds.join(", ") + "]"))
     .sort();
   // These are EVALUATE source/world and resource checks, not B4
   // gameplay-intent claims. PROVE still owns actual in-game delivery.
@@ -1701,7 +1734,7 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
         missingCrossSystemLabels.join(", ") + ".",
     ]),
     ...(unboundCrossSystemScenarios.length === 0 ? [] : [
-      "Cross-system scenarios lack supported selected-source causal links (or retain a detection gap): " +
+      "Cross-system scenarios lack a uniquely owned selected-source causal link: " +
         unboundCrossSystemScenarios.join(", ") + ".",
     ]),
     ...(unaccountedCrossSystemKnowledge.length === 0 ? [] : [
@@ -1756,18 +1789,8 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
           requiredCrossSystemScenarioLabels.size > 0,
           missingCrossSystemLabels.length === 0 &&
             unaccountedCrossSystemKnowledge.length === 0,
-          "Each required cross-system scenario must have explicit, satisfied knowledge receipts scoped to its declared requirements.",
-          crossSystemScenarios.flatMap((scenario) =>
-            scenario.requiredKnowledgeIds.flatMap((id) =>
-              graph.knowledgeRequirements
-                .filter((required) =>
-                  required.id === id && required.scenarioId === scenario.id
-                )
-                .flatMap((required) =>
-                  satisfiedScenarioKnowledgeReceipt(graph, required)?.evidenceIds ?? []
-                )
-            )
-          ),
+          "Each required cross-system scenario must have explicit, satisfied knowledge receipts for declared requirements, including those referenced by its admitted causal links.",
+          crossSystemCoverage.flatMap(item => item.knowledgeEvidenceIds),
         ),
         obligation(
           "arena-concurrency-resolved",
