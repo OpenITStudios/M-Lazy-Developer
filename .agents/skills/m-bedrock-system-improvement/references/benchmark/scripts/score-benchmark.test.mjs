@@ -354,6 +354,51 @@ test("frozen positive and negative controls permit only source-claim review reco
     "SOURCE_CLAIM_OUTCOME_COMPARISON_NOT_EXECUTOR_CAUSALITY_OR_MINECRAFT_GAMEPLAY");
 });
 
+test("a previously correct claim cannot be traded for larger aggregate gains or lower cost", () => {
+  const a = outcomePair("claim-regression-a", "b".repeat(64));
+  const b = outcomePair("claim-regression-b", "c".repeat(64));
+  for (const f of [a.baseline, a.candidate]) {
+    for (const [id, line] of [["preserved", 40], ["newly-found", 50]]) {
+      f.expectation.expected.claims.push({
+        id, subject: "Independent authored source operation " + id,
+        expectedClass: "supported", sourceRefs: ["scripts/main.js:" + line],
+        proofCeiling: "STATIC VERIFIED",
+      });
+      f.frozen.observed.gameplayStructure.sourceFlowCandidates[0].sourceSteps.push({
+        id: "src:" + id, kind: "state", executionRegionId: "function:join",
+        source: { artifactId: "selected:map", relativePath: "scripts/main.js",
+          range: {lineStart: line, lineEnd: line, columnStart: 1, columnEnd: 24} },
+      });
+      const supported = f === a.baseline ? id === "preserved" : id === "newly-found";
+      f.result.fullMapReview.decisions.push({
+        claimId: id, observedClass: supported ? "supported" : "unknown",
+        reason: "Independent source claim reviewed against its exact locator.",
+        observedEvidenceIds: supported ? ["src:" + id] : [],
+      });
+    }
+    f.result.metrics.tp += 1;
+    f.result.metrics.fn += 1;
+    f.result.metrics.unknown += 1;
+    f.result.resultClass = "false-negative";
+  }
+  const done = runComparison([a, b], pairs => {
+    for (const p of pairs) {
+      p.baseline.frozen.execution.canonicalAuditReceipt.costObservation =
+        syntheticAuditCost(120, 600, 84);
+      p.candidate.frozen.execution.canonicalAuditReceipt.costObservation =
+        syntheticAuditCost(80, 500, 56);
+    }
+  }, {maximumMeanAuditCallRatio: 0.8});
+  assert.equal(done.status, 0, done.stderr);
+  const result = JSON.parse(done.stdout);
+  assert.equal(result.comparisons[0].baseline.counts.tp, 1);
+  assert.equal(result.comparisons[0].candidate.counts.tp, 2);
+  assert.deepEqual(result.comparisons[0].regressedClaimIds, ["preserved"]);
+  assert.equal(result.comparisons[0].decision, "REGRESSION");
+  assert.equal(result.recommendation, "KEEP_BASELINE");
+  assert.equal(result.costReview.disposition, "QUALITY_REGRESSION_DO_NOT_OPTIMIZE");
+});
+
 test("even one new false-positive forces baseline retention", () => {
   const a = outcomePair("source-case-c", "d".repeat(64));
   const b = outcomePair("source-case-d", "e".repeat(64));

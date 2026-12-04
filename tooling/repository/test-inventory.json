@@ -20,7 +20,7 @@
         "owner": ".agents/skills",
         "riskHint": "low",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "db2c058d06328436e93cbab27859df3610ca59de"
+        "sourceBlobSha": "b29a2970065a3923377e04ad7faae8de8536421b"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.\nPrimary taxonomy correction (same test source SHA): Source review: frozen map-audit scoring checks grounded positives/negatives, missing evidence, false negatives and forged receipts; the primary feature is reliability/benchmark assessment, not repository structure.\nAdded source-level counterexample for QA-navigation-only paired comparison deltas; no native node:test or full-map Harness2 execution was run.",

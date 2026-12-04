@@ -569,7 +569,19 @@ function compareFrozenSourceOutcomes(input) {
       c.receipt.unscorableClaimIds.length === 0 &&
       positive > 0 && negative > 0 &&
       b.receipt.insufficient === 0 && c.receipt.insufficient === 0;
-    const regression = c.counts.fp > b.counts.fp ||
+    // Aggregate gains must not compensate for losing a previously correct
+    // frozen claim (including a correct UNKNOWN). Both decision lists have
+    // already passed the same per-claim evidence and denominator checks.
+    const baselineClasses = new Map(baseline.fullMapReview.decisions.map(
+      item => [item.claimId, item.observedClass]));
+    const candidateClasses = new Map(candidate.fullMapReview.decisions.map(
+      item => [item.claimId, item.observedClass]));
+    const regressedClaimIds = expectedClaims.filter(claim =>
+      baselineClasses.get(claim.id) === claim.expectedClass &&
+      candidateClasses.get(claim.id) !== claim.expectedClass
+    ).map(claim => claim.id).sort();
+    const regression = regressedClaimIds.length > 0 ||
+      c.counts.fp > b.counts.fp ||
       c.counts.fn > b.counts.fn ||
       c.counts.tp < b.counts.tp ||
       c.counts.tn < b.counts.tn ||
@@ -636,6 +648,7 @@ function compareFrozenSourceOutcomes(input) {
       sourceObservationChanged: !sameMaterialEvidence,
       positiveClaims: positive,
       negativeClaims: negative,
+      regressedClaimIds,
       baseline: { counts: b.counts, correctUnknown: b.receipt.correctUnknown },
       candidate: { counts: c.counts, correctUnknown: c.receipt.correctUnknown },
       decision,

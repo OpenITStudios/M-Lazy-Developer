@@ -165,6 +165,8 @@ correct-UNKNOWN behavior retains the baseline. A candidate improving at
 least two independent cases with no regressions is only
 `CANDIDATE_ELIGIBLE_FOR_INDEPENDENT_REVIEW`, never automatically selected,
 applied to the Git source, or treated as Minecraft gameplay proof.
+A previously correct frozen claim becoming incorrect forces baseline retention even if aggregate TP/FP/FN/TN or measured cost improve. The per-pair `regressedClaimIds` expose that loss; correct UNKNOWN is preserved under the same rule.
+
 The comparator is a **Probe → Compose review gate**, not a rollout
 executor or end-to-end Propose–Probe–Compose engine. Neither the generated
 source observations nor reviewer-declared decisions are independently

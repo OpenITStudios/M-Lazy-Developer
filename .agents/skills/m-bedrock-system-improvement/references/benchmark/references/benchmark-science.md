@@ -41,4 +41,4 @@ An improvement should normally avoid material regression in:
 - evidence-tier cost;
 - ChatGPT operator investigation cost, as defined by [Detector Quality Metrics](../../../../../references/detector-quality-metrics.md).
 
-Tradeoffs require explicit justification. Keep direct ChatGPT source-review observations separate from executable canonical benchmark receipts; neither substitutes for the other. Do not treat hardware-resource measurements as ordinary operator acceptance or infer token/time savings from source changes.
+Compare frozen claim IDs individually as well as aggregate counts. Losing a previously correct supported, rejected or UNKNOWN claim is a regression even if other claims improve; it blocks candidate and cost promotion. Tradeoffs require explicit justification. Keep direct ChatGPT source-review observations separate from executable canonical benchmark receipts; neither substitutes for the other. Do not treat hardware-resource measurements as ordinary operator acceptance or infer token/time savings from source changes.
