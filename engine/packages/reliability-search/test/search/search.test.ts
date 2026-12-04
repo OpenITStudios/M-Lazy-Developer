@@ -44,6 +44,61 @@ describe("bounded exhaustive state explorer", () => {
     expect(first.failures).toEqual(second.failures);
   });
 
+  it("detects a skipped eligible start even when its destination is a no-op", () => {
+    const domain = createSessionBoundedDomain({
+      playerIds: ["p1"], arenaIds: ["arena1"],
+    });
+    const scoped: typeof domain = {
+      ...domain,
+      actions: () => [
+        { kind: "assign", playerId: "p1", arenaId: "arena1" },
+        { kind: "start", playerId: "p1" },
+      ],
+    };
+    const options = { maxDepth: 2, maxStates: 10, stopOnFirstFailure: true };
+    // Ineligible start at the initial state is a legitimate no-op.
+    expect(exploreBoundedStateSpace(scoped, options).failures).toEqual([]);
+    const faulty: typeof domain = {
+      ...scoped,
+      apply: (state, action) => action.kind === "start" ? state : scoped.apply(state, action),
+    };
+    const result = exploreBoundedStateSpace(faulty, options);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]).toMatchObject({
+      depth: 2,
+      trace: [
+        { kind: "assign", playerId: "p1", arenaId: "arena1" },
+        { kind: "start", playerId: "p1" },
+      ],
+      failure: [{ invariantId: "multiplayer.start-enters-starting", playerId: "p1" }],
+    });
+    expect(result.transitions.at(-1)).toMatchObject({ noOp: true, action: { kind: "start" } });
+    expect(result.maxDepthReached).toBe(2);
+    expect(result.truncated).toBe(true);
+  });
+
+  it("checks alternate and budget-excluded edges without expanding extra states", () => {
+    for (const maxStates of [1, 2]) {
+      const checked: number[] = [];
+      const result = exploreBoundedStateSpace<number, string, string>({
+        initialState: () => 0,
+        stateId: String,
+        actions: () => ["a", "b"],
+        actionKey: String,
+        apply: () => 1,
+        check: (state) => { checked.push(state); return undefined; },
+        checkTransition: (_before, action) => action === "b" ? "edge-b" : undefined,
+      }, { maxDepth: 1, maxStates });
+      expect(result.failures).toEqual([{
+        stateId: "1", state: 1, trace: ["b"], failure: "edge-b", depth: 1,
+      }]);
+      expect(result.statesExplored).toBe(maxStates);
+      expect(result.transitionsExplored).toBe(2);
+      expect(checked).toEqual(maxStates === 1 ? [0] : [0, 1]);
+      expect(result.truncated).toBe(maxStates === 1);
+    }
+  });
+
   it("canonical state identity ignores insertion order", () => {
     const a = createSessionModel(["arena1", "arena2"]);
     const b = createSessionModel(["arena2", "arena1"]);

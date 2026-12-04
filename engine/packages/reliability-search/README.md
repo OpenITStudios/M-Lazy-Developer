@@ -76,6 +76,10 @@ Only a `passed` receipt may authorize an invariant promotion draft.
 - never treat absence of counterexamples as invariant proof;
 - minimize every reproducible failure before promoting it to the regression corpus.
 
+## Bounded session exploration
+
+State invariants are evaluated once per visited state that is dequeued. The optional action-specific oracle evaluates every already-applied edge, even if the result is a no-op, has been visited, or cannot be enqueued under the state budget. It reuses the Reliability session action contracts rather than scanning the destination state repeatedly. A failing edge retains its actual action trace; its destination need not have been admitted to the visited set. The existing depth/state expansion limits remain unchanged; early stop on an edge failure marks the search truncated. These are synthetic-model checks, not selected-map gameplay evidence.
+
 ## Session mutation oracle
 
 The default session mutation campaign uses Reliability's shared state and action-specific model invariants at completed action boundaries, including skipped start, scoped reset and cross-arena cutscene ownership. A transient violation remains visible even if later recovery restores the final state. A case with a baseline invariant violation or no semantic activation cannot earn a kill; if no valid activated case exists, the result is `invalid`, excluded from scores and adversarial promotion attempts. A changed state with no witnessed invariant violation remains `survived` and exposes a possible oracle gap, not a proven map bug.

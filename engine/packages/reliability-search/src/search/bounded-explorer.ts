@@ -25,6 +25,11 @@ export interface BoundedExplorerDomain<TState, TAction, TFailure> {
   actions(state: TState, depth: number): readonly TAction[];
   apply(state: TState, action: TAction): TState;
   check(state: TState): TFailure | undefined;
+  /** Action-specific oracle, independent of the destination state check.
+   * Called for every evaluated edge, including no-ops and previously visited
+   * or budget-excluded destinations. It does not expand those destinations.
+   */
+  checkTransition?(before: TState, action: TAction, after: TState): TFailure | undefined;
   actionKey(action: TAction): string;
 }
 
@@ -74,7 +79,7 @@ export function exploreBoundedStateSpace<TState, TAction, TFailure>(
   let maxDepthReached = 0;
   let truncated = false;
 
-  while (queue.length > 0) {
+  exploration: while (queue.length > 0) {
     const current = queue.shift()!;
     maxDepthReached = Math.max(maxDepthReached, current.depth);
 
@@ -112,6 +117,23 @@ export function exploreBoundedStateSpace<TState, TAction, TFailure>(
         action,
         noOp,
       });
+
+      const transitionFailure = domain.checkTransition?.(current.state, action, next);
+      if (transitionFailure !== undefined) {
+        const depth = current.depth + 1;
+        maxDepthReached = Math.max(maxDepthReached, depth);
+        failures.push({
+          stateId: nextId,
+          state: next,
+          trace: [...current.trace, action],
+          failure: transitionFailure,
+          depth,
+        });
+        if (options.stopOnFirstFailure) {
+          truncated = true;
+          break exploration;
+        }
+      }
 
       if (noOp || visited.has(nextId)) continue;
       if (visited.size >= options.maxStates) {

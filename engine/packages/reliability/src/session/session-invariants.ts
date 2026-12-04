@@ -89,17 +89,16 @@ export function checkSessionInvariants(
   return violations;
 }
 
-/** Completed transitions in the synthetic session model only.
- * Action-specific contracts are not universal selected-map gameplay rules.
- * Evaluate the result's state invariants here as well, so sequence and
- * mutation callers use one oracle without checking the same state twice.
+/** Action-specific contracts of the synthetic session model only.
+ * Separate from state checks so state-space search can check every edge
+ * without rescanning the same state for every incoming transition.
  */
-export function checkSessionTransitionInvariants(
+export function checkSessionActionInvariants(
   before: MultiplayerSessionModel,
   action: SessionAction,
   after: MultiplayerSessionModel,
 ): SessionInvariantViolation[] {
-  const violations = checkSessionInvariants(after);
+  const violations: SessionInvariantViolation[] = [];
 
   if (action.kind === "start") {
     const previous = before.players[action.playerId];
@@ -135,4 +134,18 @@ export function checkSessionTransitionInvariants(
   }
 
   return violations;
+}
+
+/** Completed transition oracle for sequence and mutation runners.
+ * Synthetic-model contracts are not universal selected-map gameplay rules.
+ */
+export function checkSessionTransitionInvariants(
+  before: MultiplayerSessionModel,
+  action: SessionAction,
+  after: MultiplayerSessionModel,
+): SessionInvariantViolation[] {
+  return [
+    ...checkSessionInvariants(after),
+    ...checkSessionActionInvariants(before, action, after),
+  ];
 }

@@ -1,6 +1,7 @@
 import {
   applySessionAction,
   checkSessionInvariants,
+  checkSessionActionInvariants,
   createSessionModel,
   type MultiplayerSessionModel,
   type SessionAction,
@@ -70,6 +71,10 @@ export function createSessionBoundedDomain(
     apply: applySessionAction,
     check(state) {
       const violations = checkSessionInvariants(state);
+      return violations.length > 0 ? violations : undefined;
+    },
+    checkTransition(before, action, after) {
+      const violations = checkSessionActionInvariants(before, action, after);
       return violations.length > 0 ? violations : undefined;
     },
   };

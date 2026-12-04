@@ -8734,10 +8734,10 @@
         "owner": "engine/packages/reliability-search",
         "riskHint": "medium",
         "action": "verify-selected-suite-and-dependency-consumers",
-        "sourceBlobSha": "b163b307326a7b73da8bac6ca7f880f8b1a0ea55"
+        "sourceBlobSha": "acd13e52e3f12b761afabacdfcf718b0fa008041"
       },
       "recommendation": "keep",
-      "rationale": "Consolidated 6 source test files as one family suite; 20 it()/test() sites and 41 expect() sites retained by static source comparison. Execution/equivalence pending.\nAuthored third-event dependent-order class, blocked-choice and budget regressions. NOT_EXECUTED.",
+      "rationale": "Consolidated 6 source test files as one family suite; 20 it()/test() sites and 41 expect() sites retained by static source comparison. Execution/equivalence pending.\nAuthored third-event dependent-order class, blocked-choice and budget regressions. NOT_EXECUTED.\nAuthored skipped eligible start, valid/ineligible start, alternate and budget-excluded edge contrasts. NOT_EXECUTED.",
       "functionalArea": "audit-diagnosis",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",
