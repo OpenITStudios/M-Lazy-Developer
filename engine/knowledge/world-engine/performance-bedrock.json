@@ -135,12 +135,20 @@
     {
       "id": "performance.relation-profiler-validates-hotpath",
       "domain": "performance",
-      "subject": "suspected-hot-path",
+      "subject": "measured-script-profile",
       "kind": "validates",
-      "object": "measured-script-profile",
+      "object": "suspected-hot-path",
       "classification": "derived-rule",
-      "applicability": { "editions": ["bedrock", "education"] },
-      "sourceIds": ["ms-perf-debugging"]
+      "applicability": {
+        "editions": [
+          "bedrock",
+          "education"
+        ]
+      },
+      "sourceIds": [
+        "ms-perf-debugging"
+      ],
+      "diagnosticHint": "Measured script profiling supports or refutes a suspected hot path; suspicion is not measurement."
     }
   ]
 }

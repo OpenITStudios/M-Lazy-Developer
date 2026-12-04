@@ -191,12 +191,24 @@
     {
       "id": "tick.relation-worldload-gates-world-state",
       "domain": "event-ordering",
-      "subject": "world-ready-state-access",
+      "subject": "worldLoad-or-later",
       "kind": "gates",
-      "object": "worldLoad-or-later",
+      "object": "world-ready-state-access",
       "classification": "derived-rule",
-      "applicability": { "editions": ["bedrock", "education"] },
-      "sourceIds": ["ms-scripting-v2-current"]
+      "applicability": {
+        "editions": [
+          "bedrock",
+          "education"
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
+      },
+      "sourceIds": [
+        "ms-scripting-v2-current"
+      ],
+      "diagnosticHint": "Scripting V2 world-dependent access requires a world-ready execution phase; do not infer a particular operation ran from worldLoad alone."
     }
   ]
 }

@@ -219,9 +219,9 @@
     {
       "id": "inventory.relation-slot-validity-gates-write",
       "domain": "inventory",
-      "subject": "container-slot-write",
+      "subject": "valid-container-slot",
       "kind": "gates",
-      "object": "valid-container-slot",
+      "object": "container-slot-write",
       "classification": "derived-rule",
       "applicability": {
         "editions": [
@@ -231,7 +231,8 @@
       },
       "sourceIds": [
         "ms-inv-slot"
-      ]
+      ],
+      "diagnosticHint": "A successful slot write requires a valid slot handle; validity alone does not establish that a write occurred."
     },
     {
       "id": "inventory.relation-equipment-requires-separate-reset",

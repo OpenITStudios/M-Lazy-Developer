@@ -632,7 +632,7 @@
       "domain": "entity-ai",
       "subject": "minecraft:behavior.move_towards_target",
       "kind": "requires-any",
-      "object": "minecraft:behavior.nearest_attackable_target|minecraft:behavior.hurt_by_target",
+      "object": "targeting:provider|minecraft:behavior.hurt_by_target|current-target",
       "applicability": {
         "editions": [
           "bedrock",
@@ -640,16 +640,20 @@
         ]
       },
       "sourceIds": [
-        "ms-move-target"
+        "ms-move-target",
+        "ms-nearest-target",
+        "ms-nearest-prioritized-target"
       ],
-      "diagnosticHint": "move_towards_target is active but no documented target-producing behavior is available."
+      "diagnosticHint": "No recognized target-provider candidate is configured in this authored state. Verify other target sources and actual target availability; this is not proof that the mob cannot acquire a target.",
+      "diagnosticSeverity": "info",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.stalk-pounce.target-provider",
       "domain": "entity-ai",
       "subject": "minecraft:behavior.stalk_and_pounce_on_target",
       "kind": "requires-any",
-      "object": "minecraft:behavior.nearest_attackable_target|minecraft:behavior.hurt_by_target",
+      "object": "targeting:provider|minecraft:behavior.hurt_by_target|current-target",
       "applicability": {
         "editions": [
           "bedrock",
@@ -657,9 +661,13 @@
         ]
       },
       "sourceIds": [
-        "ms-stalk-pounce"
+        "ms-stalk-pounce",
+        "ms-nearest-target",
+        "ms-nearest-prioritized-target"
       ],
-      "diagnosticHint": "stalk_and_pounce_on_target has no documented target provider."
+      "diagnosticHint": "No recognized target-provider candidate is configured in this authored state. Other target sources may exist; verify the actual target before concluding pounce failure.",
+      "diagnosticSeverity": "info",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.stalk-pounce.attack",
@@ -676,7 +684,8 @@
       "sourceIds": [
         "ms-stalk-pounce"
       ],
-      "diagnosticHint": "stalk_and_pounce_on_target requires minecraft:attack."
+      "diagnosticHint": "stalk_and_pounce_on_target requires minecraft:attack.",
+      "classification": "engine-fact"
     },
     {
       "id": "rel.open-door.path-through-doors",
@@ -693,14 +702,15 @@
       "sourceIds": [
         "ms-open-door"
       ],
-      "diagnosticHint": "open_door is present but path-through-doors capability is absent."
+      "diagnosticHint": "open_door is present but path-through-doors capability is absent.",
+      "classification": "engine-fact"
     },
     {
       "id": "rel.break-door.superseded",
       "domain": "navigation",
-      "subject": "minecraft:behavior.break_door",
+      "subject": "navigation:can_break_doors",
       "kind": "supersedes",
-      "object": "navigation:can_break_doors",
+      "object": "minecraft:behavior.break_door",
       "applicability": {
         "editions": [
           "bedrock",
@@ -710,7 +720,8 @@
       "sourceIds": [
         "ms-break-door"
       ],
-      "diagnosticHint": "Door breaking should be evaluated through navigation can_break_doors semantics."
+      "diagnosticHint": "The documented navigation flag replaces the legacy goal in vanilla behavior. This does not establish that the legacy goal is unsupported in every version.",
+      "classification": "engine-fact"
     },
     {
       "id": "rel.environment-sensor.event",
@@ -726,7 +737,9 @@
       },
       "sourceIds": [
         "ms-environment-sensor"
-      ]
+      ],
+      "diagnosticHint": "A configured trigger can emit its event when its own filters match; component presence does not prove event delivery.",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.entity-sensor.event",
@@ -742,7 +755,9 @@
       },
       "sourceIds": [
         "ms-entity-sensor"
-      ]
+      ],
+      "diagnosticHint": "A configured subsensor can emit its event when its own conditions match; component presence does not prove event delivery.",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.event.component-groups",
@@ -758,7 +773,9 @@
       },
       "sourceIds": [
         "ms-entity-events"
-      ]
+      ],
+      "diagnosticHint": "Only an executed add-component-groups branch can activate a group; remove-only, filtered and randomized events must not be treated as unconditional activation.",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.event.tick-delay",
@@ -775,7 +792,8 @@
       "sourceIds": [
         "ms-entity-events"
       ],
-      "diagnosticHint": "Event component changes are pending until the server-side entity tick applies them."
+      "diagnosticHint": "Event component changes are pending until the server-side entity tick applies them.",
+      "classification": "engine-fact"
     },
     {
       "id": "rel.runtime-identifier.builtin",
@@ -791,7 +809,9 @@
       },
       "sourceIds": [
         "ms-unique-behaviors"
-      ]
+      ],
+      "diagnosticHint": "Some built-in identifiers can contribute behavior beyond authored JSON; not every runtime_identifier implies additional behavior.",
+      "classification": "engine-fact"
     },
     {
       "id": "rel.nearest-target.configured-types",
@@ -808,7 +828,8 @@
       "sourceIds": [
         "ms-nearest-target"
       ],
-      "diagnosticHint": "nearest_attackable_target is active but entity_types contains no configured valid target entries."
+      "diagnosticHint": "nearest_attackable_target is active but entity_types contains no configured valid target entries.",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.nearest-prioritized-target.configured-types",
@@ -825,7 +846,8 @@
       "sourceIds": [
         "ms-nearest-prioritized-target"
       ],
-      "diagnosticHint": "nearest_prioritized_attackable_target is active but entity_types contains no configured valid target entries."
+      "diagnosticHint": "nearest_prioritized_attackable_target is active but entity_types contains no configured valid target entries.",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.ranged-attack.shooter",
@@ -843,7 +865,8 @@
         "ms-ranged-attack",
         "ms-shooter"
       ],
-      "diagnosticHint": "ranged_attack is active but minecraft:shooter is not active in the same state."
+      "diagnosticHint": "ranged_attack is active but minecraft:shooter is not active in the same state.",
+      "classification": "engine-fact"
     },
     {
       "id": "rel.melee-attack.damage",
@@ -858,9 +881,11 @@
         ]
       },
       "sourceIds": [
-        "ms-ai-components"
+        "ms-ai-components",
+        "ms-melee-attack-detail"
       ],
-      "diagnosticHint": "melee_attack is active but minecraft:attack damage component is not active in the same state."
+      "diagnosticHint": "melee_attack is active but minecraft:attack damage component is not active in the same state.",
+      "classification": "engine-fact"
     },
     {
       "id": "rel.environment-sensor.configured-event",
@@ -877,7 +902,8 @@
       "sourceIds": [
         "ms-env-sensor"
       ],
-      "diagnosticHint": "environment_sensor is active but no event trigger is configured."
+      "diagnosticHint": "environment_sensor is active but no event trigger is configured.",
+      "classification": "derived-rule"
     },
     {
       "id": "rel.entity-sensor.configured-event",
@@ -894,7 +920,8 @@
       "sourceIds": [
         "ms-entity-sensor-detail"
       ],
-      "diagnosticHint": "entity_sensor is active but no subsensor event is configured."
+      "diagnosticHint": "entity_sensor is active but no subsensor event is configured.",
+      "classification": "derived-rule"
     },
     {
       "id": "entity.relation-definition-requires-transition-integrity",

@@ -10,6 +10,7 @@ export interface EntityKnowledgeDiagnosticInput {
     subject: string;
     requirement: string;
     message: string;
+    severity?: "info" | "warning";
     stateId: string;
     activeGroups: string[];
     viaEvent?: string;
@@ -31,7 +32,7 @@ export function entityKnowledgeDiagnostics(
   const findings: DiagnosticFinding[] = analysis.findings.map((finding) => ({
     id: idFor(source, `${finding.relationId}:${finding.stateId}`),
     code: "ENTITY_KNOWLEDGE_PREREQUISITE_GAP",
-    severity: "medium",
+    severity: finding.severity === "info" ? "info" : "medium",
     message: finding.message,
     source,
     data: {

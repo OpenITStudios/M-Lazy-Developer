@@ -3120,7 +3120,7 @@
         "owner": "engine/packages/knowledge",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "336132a5183ada7c19ceb33eef7fa519d3d38683"
+        "sourceBlobSha": "90058bf27c08310cea1c41f9c704acc93617d4b7"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
@@ -4910,7 +4910,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "a8c4b0f06e16f2531623bdcebd5b4bc91a29b20a"
+        "sourceBlobSha": "0d740fac767f4dc8730b61dd9b6e0cff10701240"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",

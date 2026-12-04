@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
 import {
   buildKnowledgeGraph,
+  assessKnowledgeRelations,
+  loadKnowledgeDirectory,
   compileDiagnosticTemplates,
   validateKnowledgeCatalog,
   type KnowledgeCatalog,
@@ -16,6 +19,47 @@ const source = {
 };
 
 describe("knowledge reasoning infrastructure", () => {
+  it("keeps prerequisite, replacement and evidence relations in their intended directions", async () => {
+    const loaded = await loadKnowledgeDirectory(
+      fileURLToPath(new URL("../../../knowledge", import.meta.url)),
+    );
+    const ids = [
+      "inventory.relation-slot-validity-gates-write",
+      "tick.relation-worldload-gates-world-state",
+      "rel.break-door.superseded",
+      "performance.relation-profiler-validates-hotpath",
+    ];
+    const catalog: KnowledgeCatalog = {
+      ...loaded,
+      relations: (loaded.relations ?? []).filter((relation) => ids.includes(relation.id)),
+    };
+    expect(catalog.relations).toHaveLength(ids.length);
+    const profile = { edition: "bedrock" as const, scriptModules: { "@minecraft/server": "2.0.0" } };
+    const graph = buildKnowledgeGraph(catalog, profile);
+    expect(graph.edges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: ids[2], from: "navigation:can_break_doors", to: "minecraft:behavior.break_door" }),
+      expect.objectContaining({ id: ids[3], from: "measured-script-profile", to: "suspected-hot-path" }),
+    ]));
+    expect(assessKnowledgeRelations(catalog, profile, {
+      "valid-container-slot": { state: "absent" },
+      "container-slot-write": { state: "present" },
+      "worldLoad-or-later": { state: "absent" },
+      "world-ready-state-access": { state: "present" },
+    }).map((item) => [item.relationId, item.status])).toEqual([
+      [ids[0], "violation"],
+      [ids[1], "violation"],
+    ]);
+    expect(assessKnowledgeRelations(catalog, profile, {
+      "valid-container-slot": { state: "present" },
+      "container-slot-write": { state: "absent" },
+      "worldLoad-or-later": { state: "present" },
+      "world-ready-state-access": { state: "absent" },
+    })).toEqual([]);
+    expect(buildKnowledgeGraph(catalog, {
+      ...profile, scriptModules: { "@minecraft/server": "1.18.0" },
+    }).edges.some((edge) => edge.id === ids[1])).toBe(false);
+  });
+
   it("accepts project:// provenance for project-policy sources", () => {
     const catalog: KnowledgeCatalog = {
       schemaVersion: 1,

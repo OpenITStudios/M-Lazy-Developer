@@ -64,16 +64,22 @@ export function analyzeEntityWithKnowledge(
     sensors += sensorSemantics.length;
     configuredSensorEvents += sensorSemantics.filter((item) => item.emittedEvents.length > 0).length;
     const attackCapabilities = attacks.flatMap((item) => item.capabilities);
+    // These two predicates describe the owning component's configuration.
+    // Other capabilities (such as a target provider for a pursuing goal) are entity-wide.
     const sensorCapabilities = sensorSemantics.flatMap((item) => item.capabilities);
+    const componentCapabilities = new Map(
+      [...targeting, ...sensorSemantics].map((item) => [item.component, item.capabilities] as const),
+    );
 
     for (const finding of assessEntityKnowledge(catalog, profile, {
       activeComponents: state.activeComponents,
       availableCapabilities: [
         ...navigation.capabilities,
-        ...targetingCapabilities,
+        ...targetingCapabilities.filter((value) => value !== "targeting:configured-entity-types"),
         ...attackCapabilities,
-        ...sensorCapabilities,
+        ...sensorCapabilities.filter((value) => value !== "sensor:configured-event"),
       ],
+      componentCapabilities,
     })) {
       findings.push({
         ...finding,
