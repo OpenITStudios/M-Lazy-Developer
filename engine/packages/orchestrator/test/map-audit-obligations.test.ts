@@ -981,6 +981,8 @@ describe("reusable blind-spot obligations", () => {
       { ...direct, status: "DETECTION_GAP" },
       { ...direct, fromComponentId: outcome.id, toComponentId: resource.id },
       { ...direct, intentEdgeKind: "participates-in" },
+      { ...direct, intentEdgeKind: "located-in" },
+      { ...direct, intentEdgeKind: "excludes" },
       { ...direct, impactPathComponentIds: [], impactPathEvidenceIds: [] },
       { ...direct, impactPathEvidenceIds: ["source:mechanic", "design:goal"] },
     ]) {
@@ -994,6 +996,7 @@ describe("reusable blind-spot obligations", () => {
 
     const invalidLinks = [
       { ...link, status: "DETECTION_GAP" },
+      { ...link, intentEdgeKind: "excludes" },
       { ...link, impactPathComponentIds: [mechanic.id, resource.id, outcome.id] },
       { ...link, impactPathEvidenceIds: ["source:mechanic", "design:goal"] },
       { ...link, impactPathComponentIds: [resource.id, mechanic.id, "state:foreign", outcome.id] },

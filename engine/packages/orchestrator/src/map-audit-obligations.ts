@@ -22,6 +22,7 @@ import {
 import {
   prepareScenarioKnowledgeAssessment,
 } from "./inspection/gameplay-scenario-knowledge.js";
+import { isImpactEdgeKind } from "./inspection/gameplay-impact-path.js";
 import { SELECTED_MAP_AUDIT_STAGE_ORDER } from "./map-audit-admission.js";
 import {
   capabilityDeliveryMatchesScope,
@@ -1332,7 +1333,7 @@ function sharedResourceGameplayAnchors(
       const terminalComponent = terminalId === undefined ? undefined : components.get(terminalId);
       const terminalSupported = link.status === "PROVEN" &&
         link.fromComponentId === resourceId && link.toComponentId === gameplayId &&
-        link.intentEdgeKind !== "participates-in" && link.intentEdgeKind !== "located-in" &&
+        isImpactEdgeKind(link.intentEdgeKind) &&
         path.length >= 2 && path[0] === resourceId && path[1] === gameplayId &&
         new Set(path).size === path.length &&
         path.every(id => owned.scenario.componentIds.includes(id) &&

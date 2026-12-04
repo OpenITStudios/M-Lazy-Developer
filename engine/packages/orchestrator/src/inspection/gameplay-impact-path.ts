@@ -15,13 +15,18 @@ const IMPACT_KINDS = new Set<GameplayIntentEdge["kind"]>([
   "wins-by", "loses-by", "requires",
 ]);
 
+/** Shared admission rule for causal impact navigation, not runtime proof. */
+export function isImpactEdgeKind(kind: GameplayIntentEdge["kind"] | undefined): boolean {
+  return kind !== undefined && IMPACT_KINDS.has(kind);
+}
+
 function implementationIdsFor(
   edge: GameplayIntentEdge,
   selectedIds: ReadonlySet<string>,
   implementationIds: ReadonlySet<string>,
   evidenceById: ReadonlyMap<string, GameplayIntentEvidence>,
 ): readonly string[] {
-  if (edge.status !== "authored" || !IMPACT_KINDS.has(edge.kind)) return [];
+  if (edge.status !== "authored" || !isImpactEdgeKind(edge.kind)) return [];
   return [...new Set(edge.evidenceIds.filter(id => {
     const record = evidenceById.get(id);
     return selectedIds.has(id) && implementationIds.has(id) &&
@@ -41,7 +46,7 @@ export function authoredIntentEdgeStatus(
   evidenceById: ReadonlyMap<string, GameplayIntentEvidence>,
 ): GameplayCausalLink["status"] {
   if (edge.status !== "authored") return "DETECTION_GAP";
-  if (IMPACT_KINDS.has(edge.kind)) {
+  if (isImpactEdgeKind(edge.kind)) {
     return implementationIdsFor(edge, selectedIds, implementationIds, evidenceById)
       .length > 0 ? "PROVEN" : "DETECTION_GAP";
   }
