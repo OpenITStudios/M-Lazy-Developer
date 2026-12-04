@@ -8693,7 +8693,7 @@
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "riskHint": "medium",
         "action": "validate-merged-suite-on-affected-change",
-        "sourceBlobSha": "ffea9b1018b46b86c87c0e43af439197e394a357"
+        "sourceBlobSha": "f2568b13fd48d9f7abc054eef89f14b723232712"
       },
       "recommendation": "keep",
       "rationale": "Same-owner, same-feature source test suites grouped without deleting original case or assertion bodies. Exact TypeScript/Vitest isolation and true case redundancy remain unverified.",
@@ -9169,7 +9169,7 @@
         "owner": "engine/packages/reliability",
         "riskHint": "high",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "308454cf894b07c60d143df6d7d2de40b0a5e243"
+        "sourceBlobSha": "29d8f5458854e63dbd4480fad03c648a501d3004"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",

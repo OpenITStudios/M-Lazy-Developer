@@ -107,14 +107,67 @@ describe("session mutation campaign", () => {
     expect(runSessionMutationCampaign([sequence], [disconnect])[0]?.status).toBe("killed");
   });
 
-  it("does not count a changed but invariant-clean state as defect detection", () => {
+  it("detects a skipped start phase at its action boundary", () => {
     const startOnly = { ...sequence, actions: sequence.actions.slice(0, 3) };
     const execution = executeMutatedSession(startOnly, phaseSkip);
+    expect(execution.baselineValid).toBe(true);
+    expect(execution.activated).toBe(true);
+    expect(execution.firstViolationAction).toBe(2);
+    expect(execution.violations.map(item => item.invariantId))
+      .toContain("multiplayer.start-enters-starting");
+    expect(runSessionMutationCampaign([startOnly], [phaseSkip])[0]?.status).toBe("killed");
+  });
+
+  it("does not count changed progress without a witnessed invariant as detection", () => {
+    const changedProgress: StateMutation = {
+      descriptor: { ...phaseSkip.descriptor, id: "fixture:uncovered-progress" },
+      apply(_before, action, after) {
+        if (action.kind !== "progress") return after;
+        const player = after.players[action.playerId];
+        return player === undefined ? after : {
+          ...after,
+          players: { ...after.players, [action.playerId]: { ...player, progress: player.progress + 1 } },
+        };
+      },
+    };
+    const progressOnly = { ...sequence, actions: sequence.actions.slice(0, 5) };
+    const execution = executeMutatedSession(progressOnly, changedProgress);
+    expect(execution.baselineValid).toBe(true);
     expect(execution.activated).toBe(true);
     expect(execution.violations).toEqual([]);
-    expect(runSessionMutationCampaign([startOnly], [phaseSkip])[0]?.status).toBe("survived");
-    expect(runSessionMutationCampaign([startOnly], [phaseSkip], invariantOrStateDiffDetector)[0]?.status)
-      .toBe("killed"); // explicitly requested differential search, not invariant proof
+    expect(runSessionMutationCampaign([progressOnly], [changedProgress])[0]?.status).toBe("survived");
+    expect(runSessionMutationCampaign([progressOnly], [changedProgress], invariantOrStateDiffDetector)[0]?.status)
+      .toBe("killed"); // explicit differential search, not invariant proof
+  });
+
+  it("detects reset progress residue and cross-arena cutscene interference", () => {
+    const reset = SESSION_STATE_MUTATIONS.find(item =>
+      item.descriptor.operator === "reset-preserve-progress")!;
+    const lock = SESSION_STATE_MUTATIONS.find(item =>
+      item.descriptor.operator === "shared-cutscene-lock")!;
+    const resetCase: SessionMutationCase = {
+      ...sequence, actions: [...sequence.actions.slice(0, 5),
+        { kind: "reset-arena", arenaId: "arena1" }],
+    };
+    const parallel: SessionMutationCase = {
+      arenaIds: ["arena1", "arena2"],
+      actions: [
+        { kind: "assign", playerId: "p1", arenaId: "arena1" },
+        { kind: "assign", playerId: "p2", arenaId: "arena2" },
+        { kind: "start", playerId: "p1" },
+        { kind: "start", playerId: "p2" },
+      ],
+    };
+    for (const [testCase, mutation, id] of [
+      [resetCase, reset, "multiplayer.arena-reset-clears-progress"],
+      [parallel, lock, "multiplayer.starting-requires-cutscene"],
+    ] as const) {
+      const execution = executeMutatedSession(testCase, mutation);
+      expect(execution.baselineValid).toBe(true);
+      expect(execution.activated).toBe(true);
+      expect(execution.violations.map(item => item.invariantId)).toContain(id);
+      expect(runSessionMutationCampaign([testCase], [mutation])[0]?.status).toBe("killed");
+    }
   });
 
   it("excludes unactivated and order-only variants from the mutation score and blindspots", () => {
@@ -132,7 +185,7 @@ describe("session mutation campaign", () => {
     expect(blindspotTasksFromMutationResults(result)).toEqual([]);
   });
 
-  it("kills a witnessed reset/progress violation and leaves uncovered phase changes visible", () => {
+  it("kills activated phase, disconnect and shared-lock faults while excluding unactivated reset", () => {
     const results = runSessionMutationCampaign(
       [
         {
@@ -165,7 +218,8 @@ describe("session mutation campaign", () => {
     expect(report.total).toBe(SESSION_STATE_MUTATIONS.length);
     expect(report.killed).toBeGreaterThan(0);
     expect(report.byDomain["state-reset"]?.total).toBeGreaterThan(0);
-    expect(results.find(item => item.descriptor.operator === "phase-skip")?.status).toBe("survived");
+    expect(results.find(item => item.descriptor.operator === "phase-skip")?.status).toBe("killed");
+    expect(results.find(item => item.descriptor.operator === "shared-cutscene-lock")?.status).toBe("killed");
     expect(results.find(item => item.descriptor.operator === "reset-preserve-progress")?.status).toBe("invalid");
   });
 });

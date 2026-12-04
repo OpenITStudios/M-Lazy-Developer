@@ -78,7 +78,7 @@ Only a `passed` receipt may authorize an invariant promotion draft.
 
 ## Session mutation oracle
 
-The default session mutation campaign uses existing model invariants at completed action boundaries. A transient violation remains visible even if later recovery restores the final state. A case with a baseline invariant violation or no semantic activation cannot earn a kill; if no valid activated case exists, the result is `invalid`, excluded from scores and adversarial promotion attempts. A changed state with no witnessed invariant violation remains `survived` and exposes a possible oracle gap, not a proven map bug.
+The default session mutation campaign uses Reliability's shared state and action-specific model invariants at completed action boundaries, including skipped start, scoped reset and cross-arena cutscene ownership. A transient violation remains visible even if later recovery restores the final state. A case with a baseline invariant violation or no semantic activation cannot earn a kill; if no valid activated case exists, the result is `invalid`, excluded from scores and adversarial promotion attempts. A changed state with no witnessed invariant violation remains `survived` and exposes a possible oracle gap, not a proven map bug.
 
 `invariantOrStateDiffDetector` remains available only as an explicit differential search oracle; canonical state divergence is search feedback. Older differential scores are not directly comparable to default invariant-only scores. Neither score proves production detector accuracy or Minecraft gameplay. Existing historical campaign records are not rewritten.
 

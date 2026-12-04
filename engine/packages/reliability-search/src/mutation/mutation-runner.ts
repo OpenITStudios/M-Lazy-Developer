@@ -6,6 +6,7 @@ import type {
 import {
   applySessionAction,
   checkSessionInvariants,
+  checkSessionTransitionInvariants,
   createSessionModel,
 } from "../../../reliability/src/index.js";
 import type { StateMutation } from "./state-mutations.js";
@@ -50,18 +51,22 @@ export function executeMutatedSession(
   const observed = new Map<string, SessionInvariantViolation>();
 
   for (const [index, action] of testCase.actions.entries()) {
-    baseline = applySessionAction(baseline, action);
-    if (checkSessionInvariants(baseline).length > 0) baselineValid = false;
+    const baselineBefore = baseline;
+    baseline = applySessionAction(baselineBefore, action);
+    if (checkSessionTransitionInvariants(baselineBefore, action, baseline).length > 0) {
+      baselineValid = false;
+    }
 
-    const canonicalAfter = applySessionAction(mutated, action);
+    const mutatedBefore = mutated;
+    const canonicalAfter = applySessionAction(mutatedBefore, action);
     const expectedState = canonicalSessionState(canonicalAfter);
-    mutated = mutation.apply(mutated, action, canonicalAfter);
+    mutated = mutation.apply(mutatedBefore, action, canonicalAfter);
     // Detect activation on the immediate action, not the terminal snapshot.
     if (canonicalSessionState(mutated) !== expectedState) activated = true;
 
     // Session actions are completed model transitions. Preserve a witnessed
     // invariant violation even if a subsequent action repairs the state.
-    for (const violation of checkSessionInvariants(mutated)) {
+    for (const violation of checkSessionTransitionInvariants(mutatedBefore, action, mutated)) {
       firstViolationAction ??= index;
       const key = JSON.stringify([violation.invariantId, violation.playerId, violation.arenaId]);
       if (!observed.has(key)) observed.set(key, violation);

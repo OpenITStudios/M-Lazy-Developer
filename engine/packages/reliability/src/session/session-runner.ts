@@ -5,7 +5,7 @@ import {
   type SessionAction,
 } from "./session-model.js";
 import {
-  checkSessionInvariants,
+  checkSessionTransitionInvariants,
   type SessionInvariantViolation,
 } from "./session-invariants.js";
 
@@ -32,8 +32,9 @@ export function runSessionSequence(
   let firstViolation: SessionSequenceStep | undefined;
 
   actions.forEach((action, index) => {
-    model = applySessionAction(model, action);
-    const violations = checkSessionInvariants(model);
+    const before = model;
+    model = applySessionAction(before, action);
+    const violations = checkSessionTransitionInvariants(before, action, model);
     const step = { index, action, model, violations };
     steps.push(step);
     if (!firstViolation && violations.length > 0) firstViolation = step;

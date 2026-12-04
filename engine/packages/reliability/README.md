@@ -32,6 +32,10 @@ Map Compatibility Fingerprint
 = Risk-based Retest Plan
 ```
 
+## Session model oracle
+
+`checkSessionInvariants` checks completed state, including both directions of cutscene ownership. `checkSessionTransitionInvariants` also checks the authored synthetic session action contract (eligible/rejected start and scoped arena reset), and is shared by the sequence and mutation runners. These are synthetic model rules, not automatically applicable to selected Minecraft maps. A real-map finding requires the independent selected-map contract and source evidence. The bounded state explorer continues to check state invariants; transition-specific search requires its own witnessed action boundary.
+
 ## Boundary
 
 - Reliability models evidence and retest/release implications; it does not discover bugs by unbounded search.

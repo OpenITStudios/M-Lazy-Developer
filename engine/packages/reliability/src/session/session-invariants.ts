@@ -1,6 +1,6 @@
 import type {
   MultiplayerSessionModel,
-  PlayerSessionState,
+  SessionAction,
 } from "./session-model.js";
 
 export interface SessionInvariantViolation {
@@ -68,17 +68,69 @@ export function checkSessionInvariants(
   }
 
   for (const arena of Object.values(model.arenas)) {
-    const startingPlayers = arena.activePlayerIds
-      .map((id) => model.players[id])
-      .filter((player): player is PlayerSessionState => player !== undefined)
-      .filter((player) => player.phase === "starting");
+    const hasStartingPlayer = arena.activePlayerIds.some((id) =>
+      model.players[id]?.phase === "starting");
 
-    if (arena.cutsceneActive && startingPlayers.length === 0) {
+    if (arena.cutsceneActive && !hasStartingPlayer) {
       violations.push({
         invariantId: "multiplayer.cutscene-owned-by-arena-session",
         message: `Arena ${arena.arenaId} has an active cutscene without a starting player.`,
         arenaId: arena.arenaId,
       });
+    } else if (!arena.cutsceneActive && hasStartingPlayer) {
+      violations.push({
+        invariantId: "multiplayer.starting-requires-cutscene",
+        message: `Arena ${arena.arenaId} has a starting player but its cutscene is inactive.`,
+        arenaId: arena.arenaId,
+      });
+    }
+  }
+
+  return violations;
+}
+
+/** Completed transitions in the synthetic session model only.
+ * Action-specific contracts are not universal selected-map gameplay rules.
+ * Evaluate the result's state invariants here as well, so sequence and
+ * mutation callers use one oracle without checking the same state twice.
+ */
+export function checkSessionTransitionInvariants(
+  before: MultiplayerSessionModel,
+  action: SessionAction,
+  after: MultiplayerSessionModel,
+): SessionInvariantViolation[] {
+  const violations = checkSessionInvariants(after);
+
+  if (action.kind === "start") {
+    const previous = before.players[action.playerId];
+    const next = after.players[action.playerId];
+    const eligible = previous?.connected === true &&
+      Boolean(previous.arenaId && before.arenas[previous.arenaId]) &&
+      previous.phase === "assigned";
+    if (eligible && next?.phase !== "starting") {
+      violations.push({
+        invariantId: "multiplayer.start-enters-starting",
+        message: `Eligible start for ${action.playerId} did not enter starting.`,
+        playerId: action.playerId,
+      });
+    } else if (!eligible && next?.phase !== previous?.phase) {
+      violations.push({
+        invariantId: "multiplayer.start-respects-admission",
+        message: `Ineligible start changed the phase of ${action.playerId}.`,
+        playerId: action.playerId,
+      });
+    }
+  } else if (action.kind === "reset-arena") {
+    for (const playerId of before.arenas[action.arenaId]?.activePlayerIds ?? []) {
+      const next = after.players[playerId];
+      if (next?.phase !== "assigned" || next.progress !== 0) {
+        violations.push({
+          invariantId: "multiplayer.arena-reset-clears-progress",
+          message: `Reset of arena ${action.arenaId} did not restore assigned phase and zero progress for ${playerId}.`,
+          playerId,
+          arenaId: action.arenaId,
+        });
+      }
     }
   }
 
