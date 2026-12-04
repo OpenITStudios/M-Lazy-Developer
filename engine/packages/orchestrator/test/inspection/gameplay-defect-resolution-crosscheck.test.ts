@@ -513,6 +513,8 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(result.confirmedDefectReadyIds).toEqual(["link:arena-capacity"]);
     expect(result.resolutions[0]?.counterProofSearch?.exhaustiveWithinScope)
       .toBe(true);
+    expect(assessGameplayDefectResolutionGate(witnessed, result.resolutions))
+      .toEqual(result);
   });
 
   it("retains witnessed dimensions while refusing closure for an unresolved exact target", () => {
@@ -784,6 +786,8 @@ describe("non-finding PROVE resolution conservation", () => {
     expect(result.detectionGapIds).toEqual(["link:arena-capacity"]);
     expect(result.confirmedDefectReadyIds).toEqual([]);
     expect(result.issues).toEqual([]);
+    expect(assessGameplayDefectResolutionGate(gapGraph, result.resolutions))
+      .toEqual(result);
   });
 
   it("keeps a typed runtime question as an unresolved non-finding resolution", () => {
@@ -800,6 +804,8 @@ describe("non-finding PROVE resolution conservation", () => {
     expect(result.runtimeProofRequiredIds).toEqual(["link:arena-capacity"]);
     expect(result.confirmedDefectReadyIds).toEqual([]);
     expect(result.resolutions[0]?.narrowRuntimeQuestion).toBeTruthy();
+    expect(assessGameplayDefectResolutionGate(runtimeGraph, result.resolutions))
+      .toEqual(result);
   });
 
   it("rejects attempts to turn an unproven causal gap into a gameplay finding", () => {

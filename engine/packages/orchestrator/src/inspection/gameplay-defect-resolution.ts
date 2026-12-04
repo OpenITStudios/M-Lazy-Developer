@@ -1316,24 +1316,12 @@ export function assessGameplayDefectResolutionGate(
     byId.set(resolution.causalLinkId, resolution);
   }
 
+  // byId contains only admitted resolutions. Reuse them here; the final
+  // inventory check below still validates supplied and generated results.
   const runtimeAndGapResolutions: GameplayDefectResolution[] = [
     ...runtimeBlocked.map((link) => {
       const supplied = byId.get(link.id);
-      if (supplied) {
-        const scenario = graph.scenarios.find(
-          (item) => item.id === link.scenarioId,
-        );
-        issues.push(
-          ...validateResolution(
-            graph,
-            link,
-            supplied,
-            scenario,
-            intent,
-          ),
-        );
-        return supplied;
-      }
+      if (supplied) return supplied;
       const runtimeQuestion = runtimeQuestionFor(link);
       if (runtimeQuestion === undefined) {
         return {
@@ -1364,21 +1352,7 @@ export function assessGameplayDefectResolutionGate(
     }),
     ...detectionGaps.map((link) => {
       const supplied = byId.get(link.id);
-      if (supplied) {
-        const scenario = graph.scenarios.find(
-          (item) => item.id === link.scenarioId,
-        );
-        issues.push(
-          ...validateResolution(
-            graph,
-            link,
-            supplied,
-            scenario,
-            intent,
-          ),
-        );
-        return supplied;
-      }
+      if (supplied) return supplied;
       return {
       causalLinkId: link.id,
       scenarioId: link.scenarioId,
@@ -1397,21 +1371,7 @@ export function assessGameplayDefectResolutionGate(
   const resolutions: GameplayDefectResolution[] = [
     ...contradicted.map((link) => {
     const supplied = byId.get(link.id);
-    if (supplied) {
-      const scenario = graph.scenarios.find(
-        (item) => item.id === link.scenarioId,
-      );
-      issues.push(
-        ...validateResolution(
-          graph,
-          link,
-          supplied,
-          scenario,
-          intent,
-        ),
-      );
-      return supplied;
-    }
+    if (supplied) return supplied;
 
     const scenario = graph.scenarios.find(
       (item) => item.id === link.scenarioId,
