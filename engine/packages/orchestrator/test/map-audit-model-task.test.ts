@@ -2404,6 +2404,72 @@ describe("issue-first current-source navigation", () => {
     }
   });
 
+  it("prioritizes exact shared-resource mutation sites without advancing the audit gate", () => {
+    const surface = "state:round";
+    const obligation = {
+      id: "shared-resource:multi-writer:" + surface,
+      source: "shared-resource", stage: "EVALUATE",
+      title: "Shared state", reason: "Source candidates",
+      missingProof: "Prove competing ownership", validationTest: "Compare exact mutations",
+      validationGroupKey: "shared-resource:" + surface,
+      subjectIds: [surface, "objective:round"], componentIds: ["writer", "cleanup", "objective:round"],
+      evidenceIds: ["op:write", "op:clear", "op:read"],
+    } as any;
+    const evidence = (id: string, locator: string) => ({
+      id, locator, kind: "selected-artifact-evidence", origin: "tag",
+    });
+    const shared = task("resource", {
+      stage: "EVALUATE", unresolvedObligationIds: [obligation.id],
+      componentIds: obligation.componentIds,
+      evidenceContext: [
+        evidence("op:write", "scripts/round.ts"),
+        evidence("op:clear", "scripts/reset.ts"),
+        evidence("op:read", "scripts/unrelated.ts:3:1"),
+      ],
+    });
+    const op = (id: string, region: string, operation: string, path: string, line: number) => ({
+      id, executionRegionId: region, operation, surfaceId: surface,
+      source: { artifactId: "map:pinned", relativePath: path, range: { lineStart: line, columnStart: 2 } },
+    });
+    const operations = [
+      op("op:write", "writer", "write", "scripts/round.ts", 42),
+      op("op:clear", "cleanup", "clear", "scripts/reset.ts", 9),
+      op("op:read", "writer", "read", "scripts/unrelated.ts", 3),
+    ];
+    const checkpoint = task("generic", { stage: "EVALUATE", kind: "CHECKPOINT_REASONING",
+      evidenceContext: [source("scripts/generic.ts:4:2")] });
+    const tasks = [checkpoint, shared];
+    const focus = (rows = operations, candidate = shared, selectedArtifactId = "map:pinned",
+        obligations = [obligation]) => planAuditIssueFirstFocus({
+      tasks: [checkpoint, candidate], obligations, auditRevision: "revision:map",
+      firstBlockingStage: "UNDERSTAND", selectedArtifactId,
+      semanticIr: { state: { operations: rows }, execution: { edges: [], regions: [] } } as any,
+    }, 1);
+    const result = focus();
+    expect(result.suggestions[0]).toMatchObject({ taskId: shared.id,
+      category: "SHARED_RESOURCE_MUTATION", taskOffset: 1,
+      sourceLocators: ["scripts/reset.ts:9:2", "scripts/round.ts:42:2"],
+      nextCheck: obligation.validationTest, proof: "SOURCE_REVIEW_HINT_NOT_BUG_PROOF" });
+    expect(result.canonicalTaskCount).toBe(tasks.length);
+    expect(result.mandatoryFirstBlockingStage).toBe("UNDERSTAND");
+    expect(result.omittedSourceGroups).toBe(1);
+    expect(focus(operations, shared, "map:foreign").suggestions[0]?.taskId).toBe(checkpoint.id);
+    expect(focus([...operations, ...operations], shared).suggestions[0]?.taskId).toBe(checkpoint.id);
+    expect(focus(operations.map(row => ({ ...row, surfaceId: "state:other" })))
+      .suggestions[0]?.taskId).toBe(checkpoint.id);
+    expect(focus(operations, { ...shared, auditRevision: "revision:old" })
+      .suggestions[0]?.taskId).toBe(checkpoint.id);
+    expect(focus(operations, { ...shared, componentIds: ["foreign"] })
+      .suggestions[0]?.taskId).toBe(checkpoint.id);
+    expect(focus(operations, { ...shared, evidenceIds: ["op:read"] })
+      .suggestions[0]?.taskId).toBe(checkpoint.id);
+    expect(focus(operations, { ...shared, evidenceContext: [
+      evidence("op:write", "scripts/other.ts"), evidence("op:clear", "scripts/reset.ts:99:1"),
+    ] }).suggestions[0]?.taskId).toBe(checkpoint.id);
+    expect(focus(operations, shared, "map:pinned", [obligation, { ...obligation }])
+      .suggestions[0]?.taskId).toBe(checkpoint.id);
+  });
+
   it("retains two scenario checks for one template link but one per scenario", () => {
     const make = (id: string, scenarioId: string) => task(id, {
       stage: "PROVE", kind: "COUNTERPROOF_SEARCH", scenarioId,

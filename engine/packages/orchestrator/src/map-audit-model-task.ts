@@ -2188,6 +2188,33 @@ export function planAuditIssueFirstFocus(input: {
     /(?:#[/]\S+|#L[1-9]\d*(?:-L?[1-9]\d*)?(?::[1-9]\d*)?|:[1-9]\d*(?::[1-9]\d*)?)$/.test(locator);
   const positive = (value: number | undefined): value is number =>
     typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+  // Reuse exact selected-map state operation identities for resource
+  // navigation. Build a narrow index only when a resource task needs it.
+  const resourceSurface = (obligation: AuditObligation): string | undefined => {
+    const prefix = "shared-resource:";
+    if (obligation.stage !== "EVALUATE" || obligation.source !== "shared-resource" ||
+        !obligation.validationGroupKey.startsWith(prefix)) return undefined;
+    const surface = obligation.validationGroupKey.slice(prefix.length);
+    return surface && obligation.subjectIds.includes(surface) &&
+      ["multi-writer", "deferred-writer", "higher-order"].some(kind =>
+        obligation.id === prefix + kind + ":" + surface) ? surface : undefined;
+  };
+  let resourceOperations: Map<string, SemanticIr["state"]["operations"][number]> | undefined;
+  const operationsForResourceTasks = () => {
+    if (resourceOperations !== undefined) return resourceOperations;
+    resourceOperations = new Map();
+    const wanted = new Set(input.obligations
+      .filter(o => countIds.get(o.id) === 1 && resourceSurface(o) !== undefined)
+      .flatMap(o => o.evidenceIds));
+    const duplicates = new Set<string>();
+    for (const op of input.semanticIr?.state?.operations ?? []) {
+      if (!wanted.has(op.id)) continue;
+      if (resourceOperations.has(op.id)) duplicates.add(op.id);
+      else resourceOperations.set(op.id, op);
+    }
+    for (const id of duplicates) resourceOperations.delete(id);
+    return resourceOperations;
+  };
   const candidates = input.tasks.flatMap((task, taskOffset) => {
     if (task.auditRevision !== input.auditRevision) return [];
     const obligationId = task.kind === "AUDIT_OBLIGATION" &&
@@ -2247,6 +2274,46 @@ export function planAuditIssueFirstFocus(input: {
           (positive(column) ? ":" + column : "")];
       }));
 
+    const surface = sameStageObligation && resourceSurface(sameStageObligation);
+    const resourceLocators: string[] = [];
+    if (surface && sameStageObligation && input.selectedArtifactId?.trim() &&
+        input.semanticIr && selectedSource.length > 0) {
+      const operations = operationsForResourceTasks();
+      const obligationEvidence = new Set(sameStageObligation.evidenceIds);
+      const regions = new Set(sameStageObligation.componentIds);
+      const taskRegions = new Set(task.componentIds);
+      const contextCounts = new Map<string, number>();
+      for (const e of task.evidenceContext) {
+        contextCounts.set(e.id, (contextCounts.get(e.id) ?? 0) + 1);
+      }
+      const byRegion = new Map<string, Set<string>>();
+      for (const e of selectedSource) {
+        const op = operations.get(e.id);
+        if (!op || contextCounts.get(e.id) !== 1 || !obligationEvidence.has(e.id) ||
+            op.surfaceId !== surface || !regions.has(op.executionRegionId) ||
+            !taskRegions.has(op.executionRegionId) ||
+            !["write", "clear", "delete"].includes(op.operation) ||
+            op.source.artifactId !== input.selectedArtifactId ||
+            !["source-code", "command", "tag", "scoreboard"].includes(e.origin ?? "") ||
+            typeof e.locator !== "string" ||
+            !sourceLocatorMatchesSourceRef(e.locator, op.source) ||
+            !positive(op.source.range?.lineStart)) continue;
+        const column = op.source.range?.columnStart;
+        const locator = op.source.relativePath + ":" + op.source.range!.lineStart +
+          (positive(column) ? ":" + column : "");
+        const sites = byRegion.get(op.executionRegionId) ?? new Set<string>();
+        sites.add(locator);
+        byRegion.set(op.executionRegionId, sites);
+      }
+      // Prefer distinct mutation owners within the existing four-site budget.
+      const groups = [...byRegion].sort(([a], [b]) => a.localeCompare(b))
+        .map(([, sites]) => [...sites].sort());
+      resourceLocators.push(...new Set([
+        ...groups.flatMap(sites => sites.slice(0, 1)),
+        ...groups.flatMap(sites => sites.slice(1)),
+      ]));
+    }
+
     let tier = 99;
     let category = "SOURCE_BOUND_OBLIGATION";
     if (task.causalLinkId && task.scenarioId &&
@@ -2263,19 +2330,23 @@ export function planAuditIssueFirstFocus(input: {
       tier = 3; category = "FALLIBLE_COMMIT_PATH";
     } else if (rootedLocators.length > 0) {
       tier = 4; category = "ROOTED_SOURCE_EFFECT";
+    } else if (resourceLocators.length > 0) {
+      tier = 5; category = "SHARED_RESOURCE_MUTATION";
     } else if (task.kind === "CHECKPOINT_REASONING") {
-      tier = 5; category = "SOURCE_BOUND_CHECKPOINT";
+      tier = 6; category = "SOURCE_BOUND_CHECKPOINT";
     } else if (task.kind === "AUDIT_OBLIGATION" &&
         sameStageObligation !== undefined) {
-      tier = 6;
+      tier = 7;
     } else return [];
 
     // Rooted source effects show the actual grounded operations, not a
     // separate selected-file context attached to the same question.
-    const locators = [...new Set(category === "ROOTED_SOURCE_EFFECT"
-      ? rootedLocators
-      : [...selectedLocators, ...(isFailure && sameStageObligation
-        ? sameStageObligation.subjectIds.filter(precise) : [])])].sort();
+    const locators = category === "SHARED_RESOURCE_MUTATION"
+      ? resourceLocators
+      : [...new Set(category === "ROOTED_SOURCE_EFFECT"
+        ? rootedLocators
+        : [...selectedLocators, ...(isFailure && sameStageObligation
+          ? sameStageObligation.subjectIds.filter(precise) : [])])].sort();
     if (locators.length === 0) return [];
 
     const sourceCheck = task.navigationRoute?.find(s =>
