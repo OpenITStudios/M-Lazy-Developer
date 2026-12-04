@@ -1,4 +1,4 @@
-import { buildKnowledgeGraph } from "./graph.js";
+import { effectiveRelations } from "./effective.js";
 import type {
   EffectiveKnowledgeProfile,
   KnowledgeCatalog,
@@ -47,12 +47,11 @@ export function assessKnowledgeRelations(
   profile: EffectiveKnowledgeProfile,
   evidence: KnowledgeEvidenceMap,
 ): KnowledgeRelationAssessment[] {
-  const graph = buildKnowledgeGraph(catalog, profile);
   const results: KnowledgeRelationAssessment[] = [];
 
-  for (const relation of graph.edges) {
-    const subject = evidenceFor(evidence, relation.from);
-    const object = evidenceFor(evidence, relation.to);
+  for (const relation of effectiveRelations(catalog, profile)) {
+    const subject = evidenceFor(evidence, relation.subject);
+    const object = evidenceFor(evidence, relation.object);
     const evidenceIds = new Set<string>([
       ...(subject.sourceIds ?? []),
       ...(object.sourceIds ?? []),
@@ -66,14 +65,14 @@ export function assessKnowledgeRelations(
       results.push({
         relationId: relation.id,
         kind: relation.kind,
-        subject: relation.from,
-        object: relation.to,
+        subject: relation.subject,
+        object: relation.object,
         status,
         message: status === "violation"
-          ? `${relation.from} requires ${relation.to}, but evidence marks it absent.`
+          ? `${relation.subject} requires ${relation.object}, but evidence marks it absent.`
           : status === "unknown"
-          ? `${relation.from} requires ${relation.to}, but current evidence cannot prove it.`
-          : `${relation.from} requirement ${relation.to} is satisfied.`,
+          ? `${relation.subject} requires ${relation.object}, but current evidence cannot prove it.`
+          : `${relation.subject} requirement ${relation.object} is satisfied.`,
         knowledgeSourceIds: relation.sourceIds,
         evidenceSourceIds: [...evidenceIds],
         ...(relation.diagnosticSeverity === undefined
@@ -100,7 +99,7 @@ export function assessKnowledgeRelations(
 
     if (relation.kind === "requires-any") {
       if (subject.state !== "present") continue;
-      const choices = alternatives(relation.to);
+      const choices = alternatives(relation.object);
       const alternativesEvidence = choices.map((choice) => evidenceFor(evidence, choice));
       const states = alternativesEvidence.map((item) => item.state);
       for (const item of alternativesEvidence) {
@@ -112,14 +111,14 @@ export function assessKnowledgeRelations(
       results.push({
         relationId: relation.id,
         kind: relation.kind,
-        subject: relation.from,
-        object: relation.to,
+        subject: relation.subject,
+        object: relation.object,
         status,
         message: status === "violation"
-          ? `${relation.from} requires one of ${choices.join(", ")}, but all are explicitly absent.`
+          ? `${relation.subject} requires one of ${choices.join(", ")}, but all are explicitly absent.`
           : status === "unknown"
-          ? `${relation.from} requires one of ${choices.join(", ")}, but evidence is incomplete.`
-          : `${relation.from} has a satisfied alternative requirement.`,
+          ? `${relation.subject} requires one of ${choices.join(", ")}, but evidence is incomplete.`
+          : `${relation.subject} has a satisfied alternative requirement.`,
         knowledgeSourceIds: relation.sourceIds,
         evidenceSourceIds: [...evidenceIds],
         ...(relation.diagnosticSeverity === undefined
@@ -152,14 +151,14 @@ export function assessKnowledgeRelations(
       results.push({
         relationId: relation.id,
         kind: relation.kind,
-        subject: relation.from,
-        object: relation.to,
+        subject: relation.subject,
+        object: relation.object,
         status,
         message: status === "violation"
-          ? `${relation.to} is present while required gate ${relation.from} is absent.`
+          ? `${relation.object} is present while required gate ${relation.subject} is absent.`
           : status === "unknown"
-          ? `${relation.to} is present but gate ${relation.from} is unproven.`
-          : `${relation.to} is backed by gate ${relation.from}.`,
+          ? `${relation.object} is present but gate ${relation.subject} is unproven.`
+          : `${relation.object} is backed by gate ${relation.subject}.`,
         knowledgeSourceIds: relation.sourceIds,
         evidenceSourceIds: [...evidenceIds],
         ...(relation.diagnosticSeverity === undefined
@@ -190,12 +189,12 @@ export function assessKnowledgeRelations(
       results.push({
         relationId: relation.id,
         kind: relation.kind,
-        subject: relation.from,
-        object: relation.to,
+        subject: relation.subject,
+        object: relation.object,
         status,
         message: status === "violation"
-          ? `${relation.from} should deactivate ${relation.to}, but both are explicitly present.`
-          : `${relation.from} deactivation of ${relation.to} is reflected in evidence.`,
+          ? `${relation.subject} should deactivate ${relation.object}, but both are explicitly present.`
+          : `${relation.subject} deactivation of ${relation.object} is reflected in evidence.`,
         knowledgeSourceIds: relation.sourceIds,
         evidenceSourceIds: [...evidenceIds],
         ...(relation.diagnosticSeverity === undefined
@@ -228,14 +227,14 @@ export function assessKnowledgeRelations(
       results.push({
         relationId: relation.id,
         kind: relation.kind,
-        subject: relation.from,
-        object: relation.to,
+        subject: relation.subject,
+        object: relation.object,
         status,
         message: status === "violation"
-          ? `${relation.from} should restore ${relation.to}, but evidence marks it absent.`
+          ? `${relation.subject} should restore ${relation.object}, but evidence marks it absent.`
           : status === "unknown"
-          ? `${relation.from} should restore ${relation.to}, but restoration is unverified.`
-          : `${relation.from} restoration of ${relation.to} is satisfied.`,
+          ? `${relation.subject} should restore ${relation.object}, but restoration is unverified.`
+          : `${relation.subject} restoration of ${relation.object} is satisfied.`,
         knowledgeSourceIds: relation.sourceIds,
         evidenceSourceIds: [...evidenceIds],
         ...(relation.diagnosticSeverity === undefined

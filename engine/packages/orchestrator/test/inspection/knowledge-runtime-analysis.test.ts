@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KnowledgeCatalog } from "../../../knowledge/src/index.js";
+import type { RuntimeEvidenceRecord } from "../../../project-model/src/index.js";
 import { analyzeManifest } from "../../../../analyzers/manifest/src/index.js";
 import { parseMcFunction } from "../../../../analyzers/functions/src/index.js";
 import { analyzeKnowledgeRuntime, resolveInspectionKnowledgeProfile } from "../../src/inspection/knowledge-runtime-analysis.js";
@@ -68,6 +69,43 @@ describe("orchestrator knowledge runtime analysis", () => {
     expect(result.evidenceGaps).toBe(2);
     expect(result.validationCases.length).toBeGreaterThan(0);
     expect(result.diagnostics.every((finding) => finding.source?.relativePath === "functions/arena.mcfunction")).toBe(true);
+  });
+
+  it("projects the same scoped knowledge assessments without merging arena evidence", () => {
+    const record = (
+      arenaId: string,
+      predicate: string,
+      state: RuntimeEvidenceRecord["state"],
+    ): RuntimeEvidenceRecord => ({
+      predicate,
+      state,
+      confidence: "observed",
+      scope: { arenaId },
+      sourceRefs: [{ artifactId: "world", relativePath: arenaId + ".json" }],
+    });
+    const result = analyzeKnowledgeRuntime(catalog, { edition: "bedrock" }, [], [], [
+      record("a", "block-write", "present"),
+      record("a", "loaded-target-chunk", "absent"),
+      record("b", "block-write", "present"),
+      record("c", "block-write", "present"),
+      record("c", "loaded-target-chunk", "present"),
+    ]);
+
+    expect(result.violations).toBe(1);
+    expect(result.evidenceGaps).toBe(1);
+    expect(result.platformClaims.map((claim) => [claim.status, claim.evidenceSourceIds])).toEqual([
+      ["violation", ["world:a.json"]],
+      ["unknown", ["world:b.json"]],
+      ["satisfied", ["world:c.json"]],
+    ]);
+    expect(result.validationCases.map((item) => [item.priority, item.evidenceSourceIds])).toEqual([
+      ["high", ["world:a.json"]],
+      ["medium", ["world:b.json"]],
+    ]);
+    expect(result.diagnostics.map((finding) => [finding.data?.status, finding.data?.evidenceSourceIds])).toEqual([
+      ["unknown", ["world:b.json"]],
+      ["violation", ["world:a.json"]],
+    ]);
   });
 
   it("keeps the profile unresolved when edition is genuinely unknown", () => {

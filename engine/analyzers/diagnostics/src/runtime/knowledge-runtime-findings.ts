@@ -3,6 +3,7 @@ import {
   assessKnowledgeRelations,
   type EffectiveKnowledgeProfile,
   type KnowledgeCatalog,
+  type KnowledgeRelationAssessment,
 } from "../../../../packages/knowledge/src/index.js";
 import {
   groupRuntimeEvidenceByScope,
@@ -113,10 +114,14 @@ function causalEvidenceRecordsForScope(
   );
 }
 
-export function knowledgeRuntimeDiagnostics(
+export function analyzeKnowledgeRuntimeEvidence(
   input: KnowledgeRuntimeDiagnosticInput,
-): DiagnosticFinding[] {
+): {
+  diagnostics: DiagnosticFinding[];
+  assessmentsByScope: ReadonlyMap<string, readonly KnowledgeRelationAssessment[]>;
+} {
   const findings: DiagnosticFinding[] = [];
+  const assessmentsByScope = new Map<string, readonly KnowledgeRelationAssessment[]>();
   const scopeIndex = indexRuntimeEvidenceByScopeFields(input.snapshot.records);
 
   for (const [scopeKey, records] of groupRuntimeEvidenceByScope(input.snapshot)) {
@@ -194,11 +199,9 @@ export function knowledgeRuntimeDiagnostics(
       });
     }
 
-    for (const assessment of assessKnowledgeRelations(
-      input.catalog,
-      input.profile,
-      map,
-    )) {
+    const assessments = assessKnowledgeRelations(input.catalog, input.profile, map);
+    assessmentsByScope.set(scopeKey, assessments);
+    for (const assessment of assessments) {
       if (assessment.status === "satisfied") continue;
 
       findings.push({
@@ -248,8 +251,16 @@ export function knowledgeRuntimeDiagnostics(
     }
   }
 
-  return findings.sort((a, b) =>
-    a.code.localeCompare(b.code) ||
-    a.id.localeCompare(b.id)
-  );
+  return {
+    diagnostics: findings.sort((a, b) =>
+      a.code.localeCompare(b.code) || a.id.localeCompare(b.id)
+    ),
+    assessmentsByScope,
+  };
+}
+
+export function knowledgeRuntimeDiagnostics(
+  input: KnowledgeRuntimeDiagnosticInput,
+): DiagnosticFinding[] {
+  return analyzeKnowledgeRuntimeEvidence(input).diagnostics;
 }

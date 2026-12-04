@@ -1,13 +1,12 @@
 import type { DiagnosticFinding } from "../../../diagnostics/src/index.js";
 import {
-  assessKnowledgeRelations,
+  type KnowledgeRelationAssessment,
   validationPlanFromAssessments,
   type EffectiveKnowledgeProfile,
   type KnowledgeCatalog,
   type ValidationCase,
 } from "../../../knowledge/src/index.js";
 import {
-  groupRuntimeEvidenceByScope,
   type RuntimeEvidenceRecord,
   type RuntimeEvidenceSnapshot,
 } from "../../../project-model/src/index.js";
@@ -20,9 +19,8 @@ import { scriptRuntimeEvidence } from "../../../../analyzers/scripts/src/index.j
 import type { ParsedEntityDefinition } from "../../../../analyzers/entities/src/index.js";
 import { entityRuntimeEvidence } from "../../../../analyzers/entities/src/index.js";
 import {
-  knowledgeRuntimeDiagnostics,
+  analyzeKnowledgeRuntimeEvidence,
 } from "../../../../analyzers/diagnostics/src/index.js";
-import { mergeRuntimeEvidenceRecords } from "../../../../analyzers/diagnostics/src/index.js";
 import type { InspectTargetProfile } from "../core/types.js";
 
 export interface InspectionKnowledgeProfileResolution {
@@ -129,10 +127,9 @@ const PLATFORM_KNOWLEDGE_DOMAINS = new Set([
   "persistence",
 ]);
 
-function platformClaimsForSnapshot(
+function platformClaimsFromAssessments(
   catalog: KnowledgeCatalog,
-  profile: EffectiveKnowledgeProfile,
-  snapshot: RuntimeEvidenceSnapshot,
+  assessmentsByScope: ReadonlyMap<string, readonly KnowledgeRelationAssessment[]>,
 ): ApplicablePlatformKnowledgeClaim[] {
   const relationById = new Map(
     (catalog.relations ?? []).map((relation) => [
@@ -148,13 +145,8 @@ function platformClaimsForSnapshot(
   );
   const claims = new Map<string, ApplicablePlatformKnowledgeClaim>();
 
-  for (const [, records] of groupRuntimeEvidenceByScope(snapshot)) {
-    const { map } = mergeRuntimeEvidenceRecords(records);
-    for (const assessment of assessKnowledgeRelations(
-      catalog,
-      profile,
-      map,
-    )) {
+  for (const assessments of assessmentsByScope.values()) {
+    for (const assessment of assessments) {
       const relation = relationById.get(assessment.relationId);
       if (
         relation === undefined ||
@@ -227,17 +219,12 @@ function platformClaimsForSnapshot(
     .slice(0, 32);
 }
 
-function validationCasesForSnapshot(
-  catalog: KnowledgeCatalog,
-  profile: EffectiveKnowledgeProfile,
-  snapshot: RuntimeEvidenceSnapshot,
+function validationCasesFromAssessments(
+  assessmentsByScope: ReadonlyMap<string, readonly KnowledgeRelationAssessment[]>,
 ): ValidationCase[] {
   const cases: ValidationCase[] = [];
-  for (const [scopeKey, records] of groupRuntimeEvidenceByScope(snapshot)) {
-    const { map } = mergeRuntimeEvidenceRecords(records);
-    for (const item of validationPlanFromAssessments(
-      assessKnowledgeRelations(catalog, profile, map),
-    )) {
+  for (const [scopeKey, assessments] of assessmentsByScope) {
+    for (const item of validationPlanFromAssessments(assessments)) {
       cases.push({
         ...item,
         id: item.id + "::" + scopeKey,
@@ -302,21 +289,13 @@ export function analyzeKnowledgeRuntime(
   }
 
   const snapshot: RuntimeEvidenceSnapshot = { schemaVersion: 1, records };
-  const diagnostics = knowledgeRuntimeDiagnostics({
+  const { diagnostics, assessmentsByScope } = analyzeKnowledgeRuntimeEvidence({
     catalog,
     profile: resolution.profile,
     snapshot,
   });
-  const validationCases = validationCasesForSnapshot(
-    catalog,
-    resolution.profile,
-    snapshot,
-  );
-  const platformClaims = platformClaimsForSnapshot(
-    catalog,
-    resolution.profile,
-    snapshot,
-  );
+  const validationCases = validationCasesFromAssessments(assessmentsByScope);
+  const platformClaims = platformClaimsFromAssessments(catalog, assessmentsByScope);
 
   return {
     enabled: true,
