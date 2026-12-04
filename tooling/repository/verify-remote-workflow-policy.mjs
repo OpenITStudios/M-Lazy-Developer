@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 /**
  * Guard the declared ChatGPT Chat workflow and source-execution honesty.
- * Google Drive provides accessible selected .mcworld inputs; GitHub Local
+ * Google Drive provides selected raw ZIP or .mcworld inputs; GitHub Local
  * provides canonical knowledge/source. Optional CLI/report source does not
  * change the operator or turn an unexecuted source contract into proof.
  *
@@ -70,8 +70,8 @@ const requiredPolicy = [
   [
     "docs/system/development-discipline.md",
     [
-      "Current product workflow: Minecraft map checking inside ChatGPT Chat",
-      "actual repository TypeScript execution"
+      "ChatGPT Chat is the operator; GitHub Local owns source/knowledge",
+      "actual script/TypeScript execution and live Minecraft observation"
     ]
   ],
   [
@@ -98,7 +98,7 @@ const requiredPolicy = [
     "docs/product/flow.md",
     [
       "Current operator: ChatGPT Chat",
-      "source-declared programmatic audit flow"
+      "One canonical programmatic audit flow"
     ]
   ],
   [
@@ -111,7 +111,7 @@ const requiredPolicy = [
     "docs/analysis/master-selected-map-audit-workflow.md",
     [
       "ChatGPT Chat is the operator for M-Lazy-Developer map checking",
-      "optional TypeScript implementation flow if actually executed"
+      "canonical TypeScript implementation flow required for a full production audit"
     ]
   ],
   [
