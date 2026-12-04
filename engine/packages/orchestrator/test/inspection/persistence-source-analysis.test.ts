@@ -197,6 +197,10 @@ describe("persistence source analysis", () => {
         }),
       ]).ignoredCommitBeforeFeedback;
     expect(run(source)).toHaveLength(1);
+    expect(run(source.replace("this.storage.updateScore(player, 1);",
+      "void (this.storage.updateScore(player, 1));"))).toHaveLength(1);
+    expect(run(source.replace("this.storage.updateScore(player, 1);",
+      "void (ready && this.storage.updateScore(player, 1));"))).toEqual([]);
     const controls = [
       source.replace("this.storage.updateScore(player, 1);",
         "if (!this.storage.updateScore(player, 1)) return;"),
@@ -349,6 +353,45 @@ describe("persistence source analysis", () => {
       expect(analyzePersistenceSource([fixture]).ignoredCommitBeforeFeedback)
         .toEqual([]);
     }
+  });
+
+  it("recognizes explicit discard and preceding same-block writes without crossing recovery", () => {
+    const parse = (body: readonly string[], callee = "function commit() { if (!store.set('score', 2)) return false; return true; }") =>
+      parseScriptFile("discard", [callee, "function publish() {", ...body, "}"].join("\n"), {
+        artifactId: "fixture:discard", relativePath: "scripts/discard.js",
+      });
+    const inspect = (body: readonly string[], callee?: string) =>
+      analyzePersistenceSource([parse(body, callee)]).ignoredCommitBeforeFeedback;
+    for (const call of ["commit();", "(commit());", "void commit();", "void (commit());"]) {
+      const earlier = inspect(["state.set('done', true);", call, "ui.sendMessage('done');"]);
+      expect(earlier).toHaveLength(1);
+      expect(earlier[0]).toMatchObject({
+        calleeName: "commit", callSource: { range: { lineStart: 4 } },
+        precedingWriteSource: { range: { lineStart: 3 } },
+        laterFeedbackSource: { range: { lineStart: 5 } },
+        proof: "SOURCE_FAILURE_PATH_AND_SUCCESS_CANDIDATE_NOT_PROVEN_BUG",
+      });
+      expect(earlier[0]?.laterWriteSource).toBeUndefined();
+      const later = inspect([call, "ui.sendMessage('done');", "state.set('done', true);"]);
+      expect(later).toHaveLength(1);
+      expect(later[0]?.laterWriteSource?.range?.lineStart).toBe(5);
+    }
+    for (const body of [
+      ["state.set('done', true);", "if (!commit()) return;", "ui.sendMessage('done');"],
+      ["state.set('done', true);", "const ok = commit();", "ui.sendMessage('done');"],
+      ["state.set('done', true);", "void (commit(), retry());", "ui.sendMessage('done');"],
+      ["state.set('done', true);", "void (ready && commit());", "ui.sendMessage('done');"],
+      ["state.set('done', true);", "void commit?.();", "ui.sendMessage('done');"],
+      ["state.set('done', true);", "recover();", "void commit();", "ui.sendMessage('done');"],
+      ["state.set('done', true);", "void commit();", "recover();", "ui.sendMessage('done');"],
+      ["state?.set('done', true);", "void commit();", "ui.sendMessage('done');"],
+      ["state.set('done', true);", "void commit();", "ui?.sendMessage('done');"],
+      ["void commit();", "ui.sendMessage('done');"],
+    ]) expect(inspect(body)).toEqual([]);
+    expect(inspect(["void commit();", "ui.sendMessage('done');", "state.set('done', true);"],
+      "function commit() { if (!store?.set('score', 2)) return false; return true; }")).toEqual([]);
+    expect(inspect(["if (ready) { state.set('done', true); void commit(); }",
+      "ui.sendMessage('done');"])).toHaveLength(1);
   });
 
   it("identifies branch-local state commit before ignored failure and sibling success feedback", () => {

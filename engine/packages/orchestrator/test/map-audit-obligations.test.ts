@@ -321,7 +321,7 @@ describe("audit obligations versus gameplay findings", () => {
       row.id.startsWith("unchecked-commit-before-feedback:"));
     expect(prior).toMatchObject({
       source: "detection-gap", stage: "EVALUATE",
-      reason: expect.stringContaining("preceding branch-local state write"),
+      reason: expect.stringContaining("preceding state write"),
       missingProof: expect.stringContaining("rollback"),
     });
     expect(prior?.subjectIds).toContain("scripts/transactions.ts:8");

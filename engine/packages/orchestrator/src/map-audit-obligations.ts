@@ -1429,7 +1429,7 @@ export function deriveAuditObligations(input: {
   }
 
   // Source-only, bounded A28 investigation: a discarded fallible result
-  // may precede a write/feedback, or follow a branch-local state write
+  // may precede a write/feedback, or follow a source-local state write
   // before unconditional feedback in the same authored caller.
   // Do NOT convert this into an admitted BUG without reachability, rollback
   // and counterexample proof. The ordinary canonical ledger/handoff owns it.
@@ -1451,7 +1451,7 @@ export function deriveAuditObligations(input: {
       ? "the discarded fallible write itself at " + writeWhere +
         " and a following feedback-looking call at "
       : candidate.precedingWriteSource && !candidate.laterWriteSource
-        ? "a preceding branch-local state write at " + writeWhere +
+        ? "a preceding state write at " + writeWhere +
           " and following feedback-looking call at "
         : "a later state write at " + writeWhere +
           " and feedback-looking call at ";

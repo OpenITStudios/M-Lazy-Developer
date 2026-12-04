@@ -115,8 +115,8 @@ export interface IgnoredCommitBeforeFeedbackCandidate {
   readonly failurePropagationPath?: readonly string[];
   /** Existing same-block case: state write after the unchecked call. */
   readonly laterWriteSource?: SourceRef;
-  /** Guarded branch case: state write before the unchecked call, with
-   * subsequent feedback in the enclosing block. Never gameplay proof. */
+  /** Same-block or guarded branch state write before the unchecked call,
+   * with subsequent feedback. Never gameplay proof. */
   readonly precedingWriteSource?: SourceRef;
   /** The discarded cross-file commit itself is the authored write; no
    * unrelated second state write may be inferred as a success path. */
@@ -342,6 +342,20 @@ function sameAuthoredResetRegion(
     path.executionRegion === evidence.executionRegion &&
     path.arenaExpression === evidence.arenaExpression &&
     path.parserExecutionRegion === resetRegion).length === 1;
+}
+
+/** Recognize only a discarded direct call, including explicit void and
+ * parentheses. Assignment, return, await, comma, logical and conditional
+ * expressions may consume or control the result and are not this path.
+ */
+function discardedDirectCall(statement: ts.Statement | undefined): ts.CallExpression | undefined {
+  if (statement === undefined || !ts.isExpressionStatement(statement)) return undefined;
+  let expression = statement.expression;
+  while (ts.isParenthesizedExpression(expression) || ts.isVoidExpression(expression)) {
+    expression = expression.expression;
+  }
+  return ts.isCallExpression(expression) && !ts.isCallChain(expression)
+    ? expression : undefined;
 }
 
 /**
@@ -744,7 +758,7 @@ function ignoredCommitBeforeFeedback(
       return false;
     };
     const isWrite = (node: ts.Node): node is ts.CallExpression =>
-      ts.isCallExpression(node) &&
+      ts.isCallExpression(node) && !ts.isCallChain(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       (node.expression.name.text === "set" ||
        node.expression.name.text === "setDynamicProperty");
@@ -873,36 +887,48 @@ function ignoredCommitBeforeFeedback(
         if (ts.isTryStatement(parent) || ts.isCatchClause(parent)) return;
       }
       for (const [index, statement] of node.statements.entries()) {
-        if (!ts.isExpressionStatement(statement) ||
-            !ts.isCallExpression(statement.expression) ||
-            statement.expression.questionDotToken) continue;
-        const resolved = resolveCall(callerName, statement.expression.expression);
+        const call = discardedDirectCall(statement);
+        if (call === undefined) continue;
+        const resolved = resolveCall(callerName, call.expression);
         const failure = resolved === undefined ? undefined : fallible.get(resolved.key);
         if (!failure) continue;
-        const calleeName = statement.expression.expression.getText(file);
+        const calleeName = call.expression.getText(file);
         let write: SourceRef | undefined;
         let feedback: SourceRef | undefined;
         // Source-visible adjacent siblings only. A branch, try/catch,
         // unmodeled call or possible compensation is a deciding-proof gap:
         // do not gather unrelated nested write/feedback as a success path.
         for (const later of node.statements.slice(index + 1)) {
-          if (!ts.isExpressionStatement(later) ||
-              !ts.isCallExpression(later.expression) ||
-              !ts.isPropertyAccessExpression(later.expression.expression)) break;
-          const method = later.expression.expression.name.text;
+          const nextCall = discardedDirectCall(later);
+          if (!nextCall || !ts.isPropertyAccessExpression(nextCall.expression)) break;
+          const method = nextCall.expression.name.text;
           if (method === "set" || method === "setDynamicProperty") {
-            if (!write) write = site(later.expression);
+            if (!write) write = site(nextCall);
           } else if (feedbackMethods.has(method)) {
-            if (!feedback) feedback = site(later.expression);
+            if (!feedback) feedback = site(nextCall);
           } else break;
           if (write && feedback) break;
         }
-        if (!write || !feedback) continue;
+        // An immediately preceding state write can be the partial commit.
+        // Require immediately following feedback in this alternative shape;
+        // never bridge an intervening unknown effect or recovery branch.
+        let precedingWrite: SourceRef | undefined;
+        if (!write && feedback) {
+          const prior = discardedDirectCall(node.statements[index - 1]);
+          const next = discardedDirectCall(node.statements[index + 1]);
+          if (prior && ts.isPropertyAccessExpression(prior.expression) &&
+              (prior.expression.name.text === "set" || prior.expression.name.text === "setDynamicProperty") &&
+              next && ts.isPropertyAccessExpression(next.expression) &&
+              feedbackMethods.has(next.expression.name.text)) {
+            precedingWrite = site(prior);
+          }
+        }
+        if ((!write && !precedingWrite) || !feedback) continue;
         output.push({
           scriptId: script.identifier,
           callerRegion: ownerRegion(callerName),
           calleeName,
-          callSource: site(statement.expression),
+          callSource: site(call),
           failedReturnSource: failure.failedReturnSource,
           ...(failure.caughtStorageExceptionWriteSource === undefined ? {} : {
             caughtStorageExceptionWriteSource:
@@ -918,7 +944,8 @@ function ignoredCommitBeforeFeedback(
               ...failure.receiverBindingSources,
             ],
           } : {}),
-          laterWriteSource: write,
+          ...(write === undefined ? {} : { laterWriteSource: write }),
+          ...(precedingWrite === undefined ? {} : { precedingWriteSource: precedingWrite }),
           laterFeedbackSource: feedback,
           proof: "SOURCE_FAILURE_PATH_AND_SUCCESS_CANDIDATE_NOT_PROVEN_BUG",
         });
@@ -934,14 +961,12 @@ function ignoredCommitBeforeFeedback(
       if (!ts.isIfStatement(statement) || statement.elseStatement ||
           !ts.isBlock(statement.thenStatement)) continue;
       const branch = statement.thenStatement.statements;
-      const last = branch.at(-1);
-      if (!last || !ts.isExpressionStatement(last) ||
-          !ts.isCallExpression(last.expression) ||
-          last.expression.questionDotToken) continue;
-      const resolved = resolveCall(callerName, last.expression.expression);
+      const call = discardedDirectCall(branch.at(-1));
+      if (!call) continue;
+      const resolved = resolveCall(callerName, call.expression);
       const failure = resolved === undefined ? undefined : fallible.get(resolved.key);
       if (!failure) continue;
-      const calleeName = last.expression.expression.getText(file);
+      const calleeName = call.expression.getText(file);
       let precedingWrite: SourceRef | undefined;
       for (const prior of branch.slice(0, -1)) {
         if (!ts.isExpressionStatement(prior) ||
@@ -976,7 +1001,7 @@ function ignoredCommitBeforeFeedback(
         scriptId: script.identifier,
         callerRegion: ownerRegion(callerName),
         calleeName,
-        callSource: site(last.expression),
+        callSource: site(call),
         failedReturnSource: failure.failedReturnSource,
         ...(failure.caughtStorageExceptionWriteSource === undefined ? {} : {
           caughtStorageExceptionWriteSource:
@@ -1366,10 +1391,8 @@ function crossFileIgnoredWriteBeforeFeedback(
             for (let i = 0; i + 1 < node.statements.length; i += 1) {
               const statement = node.statements[i]!;
               const next = node.statements[i + 1]!;
-              if (!ts.isExpressionStatement(statement) ||
-                  !ts.isCallExpression(statement.expression) ||
-                  !ts.isPropertyAccessExpression(statement.expression.expression)) continue;
-              const call = statement.expression;
+              const call = discardedDirectCall(statement);
+              if (!call || !ts.isPropertyAccessExpression(call.expression)) continue;
               const receiver = call.expression.expression;
               if (call.questionDotToken || call.expression.questionDotToken ||
                   !ts.isPropertyAccessExpression(receiver) ||
