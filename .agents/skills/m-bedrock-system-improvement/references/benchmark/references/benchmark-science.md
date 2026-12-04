@@ -39,6 +39,6 @@ An improvement should normally avoid material regression in:
 - recall;
 - proof strength;
 - evidence-tier cost;
-- runtime/token/context cost.
+- ChatGPT operator investigation cost, as defined by [Detector Quality Metrics](../../../../../references/detector-quality-metrics.md).
 
-Tradeoffs require explicit justification.
+Tradeoffs require explicit justification. Keep direct ChatGPT source-review observations separate from executable canonical benchmark receipts; neither substitutes for the other. Do not treat hardware-resource measurements as ordinary operator acceptance or infer token/time savings from source changes.

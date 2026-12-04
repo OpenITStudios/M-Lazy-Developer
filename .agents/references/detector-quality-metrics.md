@@ -14,14 +14,18 @@ Minimum confusion-matrix metrics:
 - Specificity = TN / (TN + FP);
 - False-positive rate = FP / (FP + TN).
 
-Also record when material:
+## ChatGPT operator efficiency
 
-- proof-strength delta;
-- minimum evidence tier before/after;
-- runtime-cost delta;
-- context/token delta;
-- new ambiguity introduced;
-- severity/disposition drift.
+Apply the [local project policy](../../.agent-standard/project-policy.md) and shared [evaluation contract](../../.agent-standard/core/evaluation-and-improvement.md). Quality and proof are mandatory; efficiency is the cost of reaching the same supported decision, not the number of findings or a hardware score.
+
+Record when material and observable:
+
+- proof-strength delta and minimum evidence tier before/after;
+- source-backed deciding-check position, unnecessary retrieval/tool calls, repeated source/Knowledge reads, investigation loops and human corrections;
+- relevant context size, omitted-but-accounted source obligations, and actual token/time/cost delta only with comparable observed measurements;
+- new ambiguity introduced and severity/disposition drift.
+
+For direct ChatGPT source review, evaluate the operator path separately from canonical engine execution. Source bytes, tool-call counts and eliminated code-level scans are secondary proxies, not measured token savings or behavioral accuracy. Record unavailable measurements as UNMEASURED. CPU/RAM or other runtime resource measurements apply only to a specific, authorized, relevant executable-tool constraint; they are not normal ChatGPT workflow acceptance criteria. Do not infer user-device usage or platform telemetry, schedule a PC/native benchmark, weaken evidence, or reopen a hold to obtain these metrics.
 
 Quality rules:
 

@@ -32,4 +32,4 @@ A material `UNKNOWN` must retain its exact unresolved question and the relevant 
 Treat source indexing, gameplay semantics, relationships, and proof as distinct concerns. Never use Discovery `COMPLETE`, lexical resemblance, matching paths, or contract `sourceRefs` alone as proof of full gameplay understanding or runtime isolation. Preserve unsupported/conflicted evidence without fabricating authority.
 
 ## Quality objective
-Optimize detector quality, not raw finding count. Precision, recall, proof strength, evidence cost, and runtime/context cost are all valid quality dimensions.
+Optimize detector quality, not raw finding count. Use [Detector Quality Metrics](../../../../references/detector-quality-metrics.md) for precision, recall, proof strength and ChatGPT-first investigation cost. Code-level runtime cost is relevant only within the specific authorized execution boundary defined there.
