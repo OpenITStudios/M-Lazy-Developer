@@ -366,8 +366,11 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
     }
     const comparable = deficits.length === 0 && modelIds.size === 1 &&
       baseHarnesses.size === 1 && candidateHarnesses.size === 1 &&
-      contrast.pairs.length >= 2 && contrast.changedComponents.length === 1;
-    const verdict = !comparable
+      contrast.pairs.length >= 2;
+    const singleComponent = contrast.changedComponents.length === 1;
+    // The exact composed harness is itself a candidate, but a matched
+    // outcome comparison cannot identify which changed component caused it.
+    const outcomeVerdict = !comparable
       ? "confounded"
       : improvements >= 2 && regressions === 0
         ? "helped"
@@ -376,6 +379,7 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
           : improvements === 0 && regressions === 0
             ? "no observed effect"
             : "confounded";
+    const verdict = singleComponent ? outcomeVerdict : "confounded";
     const canProposeLesson = verdict === "helped" && completeCandidateQuality &&
       improvedCases.size >= 2 &&
       contrast.proposedLesson &&
@@ -403,6 +407,8 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
       id: contrast.id,
       changedComponents: [...contrast.changedComponents],
       verdict,
+      outcomeVerdict,
+      comparisonScope: singleComponent ? "SINGLE_COMPONENT" : "COMPOSED_CANDIDATE",
       caseCount: caseIds.size,
       pairCount: pairs.length,
       comparablePairs: pairs.length - deficits.length,
@@ -424,7 +430,7 @@ function scoreHarnessContrasts(payload, contrastInput, routingById, procedureByI
           ? ["Contrasts must retain one model and one baseline/candidate harness identity."] : []),
         ...(contrast.pairs.length < 2 ? ["A single pair cannot isolate a repeatable effect."] : []),
         ...(contrast.changedComponents.length !== 1
-          ? ["Multiple changed components prevent per-component attribution."] : []),
+          ? ["Multiple changed components prevent per-component attribution; outcomeVerdict and efficiencyReview apply only to the complete candidate."] : []),
         ...(mixedChecks > 0 || (improvements > 0 && regressions > 0)
           ? ["Mixed positive/negative changes are confounded."] : []),
         ...(!completeCandidateQuality

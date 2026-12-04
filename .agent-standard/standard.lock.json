@@ -4,7 +4,7 @@
   "version": "0.1.0-draft",
   "status": "ADOPTED",
   "sourceRepository": "OpenITStudios/AgentSkill",
-  "sourceCommit": "1da4cd9b6847bf8a1c28459659ef52e7d0dbb7b4",
+  "sourceCommit": "ea07e005786f48a0eea99cc3415058f9a20bbffb",
   "note": "AgentSkill source-only identity: ChatGPT map source inspection remains user-facing. TypeScript audit, native gameplay and host loading NOT_EXECUTED unless directly observed.",
   "files": {
     ".agent-standard/adapters/claude-code.md": "0d45c71425ec134528e3c098d1ba40b52cb4549a554cf0fdde64f5dc262f1eee",
@@ -25,7 +25,7 @@
     ".agent-standard/core/tool-contracts-and-reliability.md": "0645426fa93b826dcf8a7cb04cd083949c7dda86cb1b5da1de152fd0b4745940",
     ".agent-standard/core/user-facing-communication.md": "6e11e60dcc2118e2c43e7e949cf6cdc7d33c71793a9b2a73f0ffc0e9bd35b22a",
     ".agent-standard/core/work-surfaces-and-phase-gates.md": "67d98bc2d3eabec356723e12a4768b299e195d510723e0e3b3b7776bfa0dbc3e",
-    ".agent-standard/methods.json": "96daf8f7c2c7b7b7d5af05975a2ef289a56bb1d5401ead61827267f5643753fb",
+    ".agent-standard/methods.json": "b8b75e8fb7bce25e477fcb1d9d12230c6dbe3d124e15ecc7261c982ae5f650ed",
     ".agents/skills/oits-agent-quality-review/SKILL.md": "6164b5e4d29e9d01f83fa105ad719c32f5fa5ac6cbe79d2f32f0c9bd82259d68",
     ".agents/skills/oits-development-brief/SKILL.md": "e4c0c810fdf03fc2e1554247b13482fcc27eec80da70f771910d17dfea2b8ff1",
     ".agents/skills/oits-repository-audit/SKILL.md": "7d96ebac5c3c640b0a8125585215637c97b879948d532c56ad2c94627b0eead2",

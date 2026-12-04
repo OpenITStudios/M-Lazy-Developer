@@ -151,7 +151,7 @@
       ],
       "prohibitions": [
         "No recursive autopromotion, cloud runners, uncontrolled model experiments or synthetic PASS",
-        "No new workflow, forced Skill loading, hidden evaluator labels, or permission expansion; preserve project-local holds"
+        "No new workflow, forced Skill loading or permission expansion; preserve project-local holds. Keep acceptance-only labels with the evaluator; never expose them to the evaluated agent"
       ],
       "caseIds": {
         "positive": "GOV-093",

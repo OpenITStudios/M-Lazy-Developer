@@ -116,17 +116,21 @@ The scorer uses the existing frozen skill routing/procedure expectations
 to compare each required check, never a model-authored PASS. A previously
 passing check that fails is a regression even if the aggregate score rises;
 mixed gains and losses cannot earn `helped`. A missing or reused receipt,
-mismatched task, multiple changed components, incomplete assertions, or
-inconsistent results is `confounded`; equal quality is `no observed effect`.
-The separate `efficiencyReview` reports latency and total-token reductions
+mismatched task, incomplete assertions or inconsistent results is
+`confounded`; equal quality is `no observed effect`. The existing `verdict`
+continues to require one changed component. The additive `outcomeVerdict`
+compares the exact whole candidate with the baseline; `comparisonScope`
+distinguishes single-component and composed comparisons. A composed result
+requires its own matching receipts and never earns isolated attribution or
+a transferable lesson. The separate `efficiencyReview` reports latency and total-token reductions
 as metric-specific review candidates only with complete paired counters,
 all candidate checks passing, no check regression, reductions on at least
 two distinct cases and no increase in that metric. Missing counters,
 trade-offs and incomplete quality remain explicit; this is neither an
 automatic adoption decision nor an independently attested speedup.
-A proposed reusable lesson requires all candidate checks passing and
-improvements across two distinct evaluation cases (not merely two pairs)
-and remains
+A proposed reusable lesson requires a single-component comparison, all
+candidate checks passing and improvements across two distinct evaluation
+cases (not merely two pairs) and remains
 `REVIEWABLE_CANDIDATE_NOT_ADOPTED` because matching receipt bytes still do
 not prove who produced them, that an executor actually ran, or that the
 edited harness caused the observed change. A hash verifies integrity

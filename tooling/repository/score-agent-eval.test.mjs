@@ -96,6 +96,8 @@ function reflect(pair, mutate) {
 test("replicated independent cases yield reviewable lesson, not automatic adoption", () => {
   const r = reflect(makePayload());
   assert.equal(r.verdict, "helped");
+  assert.equal(r.outcomeVerdict, "helped");
+  assert.equal(r.comparisonScope, "SINGLE_COMPONENT");
   assert.equal(r.improvements, 2);
   assert.equal(r.caseCount, 2);
   assert.equal(r.transferableLesson.status, "REVIEWABLE_CANDIDATE_NOT_ADOPTED");
@@ -165,7 +167,38 @@ test("efficiency requires full candidate quality, replicated distinct cases and 
   assert.equal(review.totalTokens.disposition, "COST_INCREASE_OBSERVED");
 });
 
-test("single pairs, multiple changes and mixed outcomes are confounded", () => {
+test("composed candidates can earn whole-outcome review, never isolated attribution", () => {
+  const compose = (payload) => {
+    payload.contrast.contrasts[0].changedComponents.push("skills");
+    return payload;
+  };
+  const helped = reflect(compose(makePayload()));
+  assert.equal(helped.comparisonScope, "COMPOSED_CANDIDATE");
+  assert.equal(helped.outcomeVerdict, "helped");
+  assert.equal(helped.verdict, "confounded");
+  assert.equal(helped.transferableLesson.status, "NO_EVIDENCE_SUPPORTED_LESSON");
+  assert.equal(helped.efficiencyReview.latencyMs.disposition, "REDUCED_COST_REVIEWABLE_NOT_ADOPTED");
+
+  const regressed = reflect(compose(makePayload(true, false)));
+  assert.equal(regressed.outcomeVerdict, "hurt");
+  assert.equal(regressed.verdict, "confounded");
+  assert.equal(regressed.efficiencyReview.latencyMs.disposition, "QUALITY_NOT_PRESERVED");
+
+  const equal = reflect(compose(makePayload(true, true)));
+  assert.equal(equal.outcomeVerdict, "no observed effect");
+  assert.equal(equal.transferableLesson.status, "NO_EVIDENCE_SUPPORTED_LESSON");
+
+  const mismatch = compose(makePayload());
+  mismatch.contrast.runEvidence[3].harnessFingerprint = fixed("d");
+  const inconsistent = reflect(mismatch);
+  assert.equal(inconsistent.outcomeVerdict, "confounded");
+  assert.equal(inconsistent.efficiencyReview.latencyMs.disposition, "INSUFFICIENT_EVIDENCE");
+  const unexecuted = compose(makePayload());
+  unexecuted.contrast.runEvidence[1].executionStatus = "source-reviewed";
+  assert.equal(reflect(unexecuted).outcomeVerdict, "confounded");
+});
+
+test("single pairs, multiple changes and mixed outcomes are confounded for attribution", () => {
   const x = makePayload();
   x.contrast.contrasts[0].changedComponents.push("skills");
   assert.equal(reflect(x).verdict, "confounded");
