@@ -441,17 +441,12 @@ function semanticDomains(
   node: GameplayIntentNode,
   model: GameplayIntentModel,
   world: GameplayWorldModel,
+  relatedIds: ReadonlySet<string>,
 ): Set<GameplayKnowledgeDomain> {
   const domains = new Set<GameplayKnowledgeDomain>([
     "state-flow",
   ]);
 
-  const relatedIds = new Set(
-    gameplayScenarioNeighborhoodNodeIds(
-      model,
-      node.id,
-    ),
-  );
   const relatedEdges: GameplayIntentEdge[] =
     model.edges.filter(
       (edge) =>
@@ -832,23 +827,41 @@ export function requiredKnowledgeDomainsForPreset(
   return [...domains].sort();
 }
 
+/** One source neighborhood determines both scenario membership and Knowledge
+ * demand. Neither result implies that the source behavior actually runs.
+ */
+export function assessIntentScenarioScope(
+  node: GameplayIntentNode,
+  model: GameplayIntentModel,
+  world: GameplayWorldModel,
+): {
+  readonly componentIds: readonly string[];
+  readonly requiredDomains: readonly GameplayKnowledgeDomain[];
+} {
+  const componentIds = gameplayScenarioNeighborhoodNodeIds(model, node.id);
+  const domains = semanticDomains(node, model, world, new Set(componentIds));
+  if (domains.has("chunk-simulation")) {
+    domains.add("platform-constraints");
+  }
+  return {
+    componentIds,
+    requiredDomains: [...domains]
+      .filter(
+        (domain) =>
+          domain === "chunk-simulation" ||
+          domain === "platform-constraints" ||
+          applicable(world, domain),
+      )
+      .sort(),
+  };
+}
+
 export function requiredKnowledgeDomainsForIntentScenario(
   node: GameplayIntentNode,
   model: GameplayIntentModel,
   world: GameplayWorldModel,
 ): readonly GameplayKnowledgeDomain[] {
-  const domains = semanticDomains(node, model, world);
-  if (domains.has("chunk-simulation")) {
-    domains.add("platform-constraints");
-  }
-  return [...domains]
-    .filter(
-      (domain) =>
-        domain === "chunk-simulation" ||
-        domain === "platform-constraints" ||
-        applicable(world, domain),
-    )
-    .sort();
+  return assessIntentScenarioScope(node, model, world).requiredDomains;
 }
 
 export function buildGameplayKnowledgeRequirements(

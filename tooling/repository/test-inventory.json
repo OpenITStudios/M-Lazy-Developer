@@ -5297,7 +5297,7 @@
         "basis": "pinned-source-case-and-direct-production-consumer-reviewed",
         "owner": "engine/packages/orchestrator",
         "action": "retain-distinct-case; check fixture/positive-negative equivalence before any physical retirement",
-        "sourceBlobSha": "c82173137684d71760707858e60a5154bca81c15",
+        "sourceBlobSha": "b0c8d3c22ec5b3ba81e2aeeb8f96a5e3d9fa0ea6",
         "consumerSymbol": "requiredKnowledgeDomainsForPreset"
       },
       "functionalArea": "gameplay-interpretation",

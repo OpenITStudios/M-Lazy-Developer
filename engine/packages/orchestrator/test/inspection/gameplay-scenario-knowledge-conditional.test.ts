@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   requiredKnowledgeDomainsForPreset,
+  requiredKnowledgeDomainsForIntentScenario,
+  assessIntentScenarioScope,
   uniqueScenarioKnowledgeRequirement,
   satisfiedScenarioKnowledgeReceipt,
   gameplayScenarioNeighborhoodNodeIds,
@@ -315,6 +317,16 @@ describe("conditional gameplay knowledge dependencies", () => {
       .toEqual(["mechanic:selectRound","resource:team-score"]);
     expect(gameplayScenarioNeighborhoodNodeIds(
       model,"resource:authored-source:stage-one")).toEqual([]);
+    // Membership and knowledge demand must describe the same source scope.
+    const scope = assessIntentScenarioScope(nodes[0]!, model, world());
+    expect(scope.componentIds).toEqual(["mechanic:selectRound", "resource:team-score"]);
+    expect(scope.requiredDomains).toContain("inventory-state");
+    expect(scope.requiredDomains).toContain("economy-reward");
+    expect(scope.requiredDomains).toEqual(
+      requiredKnowledgeDomainsForIntentScenario(nodes[0]!, model, world()));
+    const authoredOnly = assessIntentScenarioScope(nodes[2]!, model, world());
+    expect(authoredOnly.componentIds).toEqual([]);
+    expect(authoredOnly.requiredDomains).toEqual(["state-flow"]);
     // Source catalogue and wave tree are NOT deleted from the canonical Intent.
     expect(model.nodes).toHaveLength(5);
     expect(model.edges).toHaveLength(3);

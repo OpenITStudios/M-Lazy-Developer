@@ -17,8 +17,7 @@ import {
   buildGameplayKnowledgeReceipts,
   buildGameplayKnowledgeRequirements,
   expandGameplayKnowledgeRequirementIds,
-  gameplayScenarioNeighborhoodNodeIds,
-  requiredKnowledgeDomainsForIntentScenario,
+  assessIntentScenarioScope,
   requiredKnowledgeDomainsForPreset,
   isAuthoredSourceContentNode,
 } from "./gameplay-scenario-knowledge.js";
@@ -3474,21 +3473,10 @@ export function compileGameplayScenarioGraph(
 
   const scenarios: GameplayScenario[] = scenarioNodes.map((node) => {
     const scenarioId = "scenario:" + node.id;
-    const requiredDomains =
-      requiredKnowledgeDomainsForIntentScenario(
-        node,
-        input.intent,
-        input.world,
-      );
-    scenarioKnowledgeDomains.set(
-      scenarioId,
-      requiredDomains,
+    const { componentIds, requiredDomains } = assessIntentScenarioScope(
+      node, input.intent, input.world,
     );
-    const componentIds =
-      gameplayScenarioNeighborhoodNodeIds(
-        input.intent,
-        node.id,
-      );
+    scenarioKnowledgeDomains.set(scenarioId, requiredDomains);
     const causalLinkIds = input.intent.edges
       .filter(
         (edge) =>
