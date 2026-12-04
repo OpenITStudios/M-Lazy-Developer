@@ -467,6 +467,29 @@ Further pages use `--handoff --handoff-read <scratch.json>
 with **no map positional**. The reader verifies snapshot bytes, source/map
 identity, portable provenance and the original proof boundary before slicing.
 
+**Context consumption (same verified audit):** Keep the complete replay JSON,
+stderr and exit status in authorized scratch storage rather than inserting
+the entire output into the model context. Use the existing `--compact` flag
+when machine-reading JSON; it changes whitespace only. On the first relevant
+page, inspect the shared game-understanding, admission and issue-first
+navigation needed for the requested scope. On later pages, reuse already
+inspected shared fields only while source SHA, map SHA, snapshot digest and
+audit revision still match. Read the exact needed `tasks` rows (global offset,
+task ID, full evidence/Knowledge/proof fields and `resolutionEligible`),
+or `investigationBatches` members with their original offsets, plus page
+counts/next offsets and any changed or not-yet-read shared evidence needed
+for the decision. Inspect the complete obligation ledger from the original
+canonical JSON for coverage; a selected page is not that ledger.
+
+Use available authorized structured JSON reads on the retained verified
+output; do not parse a truncated tool response as a complete page. If exact
+field selection is unavailable, use the existing complete page, not an
+invented projection or a reduced proof contract. Do not reuse shared context
+across different identities or after a fresh response/application audit.
+This is an operator read boundary only: no new CLI flag, schema, task
+filter, cache, or change to report/snapshot bytes or proof admission. Actual
+token/time savings require matched observed ChatGPT runs.
+
 This ephemeral transport is not a second audit engine, source cache, proof
 receipt, gameplay design authority or model-response store. All task IDs,
 original UNKNOWN/obligation records, `resolutionEligible` states and BLOCKED
