@@ -740,18 +740,21 @@ function ignoredCommitBeforeFeedback(
       readonly failedReturnSource: SourceRef;
       readonly caughtStorageExceptionWriteSource?: SourceRef;
     }[] = [];
-    // A direct terminal finally return/throw overrides a return made by
-    // the guarded storage-write branch. Such a branch does NOT establish
-    // that false/null reaches callers; keep its propagation UNKNOWN.
+    // A direct terminal finally return/throw overrides a return from
+    // either try or catch. Such a branch does NOT establish that
+    // false/null reaches callers; keep its propagation UNKNOWN.
     // Only the direct unconditional terminal is modeled. Nested and
     // conditional finalizers remain source-uncertain, never success proof.
     const overriddenByFinally = (node: ts.Node): boolean => {
       for (let ancestor: ts.Node | undefined = node.parent;
            ancestor && ancestor !== fn; ancestor = ancestor.parent) {
-        if (!ts.isBlock(ancestor) ||
-            !ts.isTryStatement(ancestor.parent) ||
-            ancestor.parent.tryBlock !== ancestor) continue;
-        const last = ancestor.parent.finallyBlock?.statements.at(-1);
+        if (!ts.isBlock(ancestor)) continue;
+        const parent = ancestor.parent;
+        const owner = ts.isTryStatement(parent) && parent.tryBlock === ancestor
+          ? parent
+          : ts.isCatchClause(parent) && parent.block === ancestor &&
+              ts.isTryStatement(parent.parent) ? parent.parent : undefined;
+        const last = owner?.finallyBlock?.statements.at(-1);
         if (last && (ts.isReturnStatement(last) ||
                      ts.isThrowStatement(last))) return true;
       }
@@ -816,14 +819,30 @@ function ignoredCommitBeforeFeedback(
       if (!then || !ts.isReturnStatement(then) || !then.expression ||
           (then.expression.kind !== ts.SyntaxKind.FalseKeyword &&
            then.expression.kind !== ts.SyntaxKind.NullKeyword)) return;
-      const condition = node.expression;
+      // Equivalent parenthesized/strict comparisons retain the same
+      // explicit source failure witness. Do not infer loose equality,
+      // compound conditions or API return/exception feasibility.
+      const unparenthesized = (expression: ts.Expression): ts.Expression => {
+        while (ts.isParenthesizedExpression(expression)) expression = expression.expression;
+        return expression;
+      };
+      const failureLiteral = (expression: ts.Expression): boolean =>
+        expression.kind === ts.SyntaxKind.FalseKeyword ||
+        expression.kind === ts.SyntaxKind.NullKeyword;
+      const condition = unparenthesized(node.expression);
       if (ts.isPrefixUnaryExpression(condition) &&
           condition.operator === ts.SyntaxKind.ExclamationToken &&
-          isWrite(condition.operand)) failed.push({ failedReturnSource: site(then) });
-      if (ts.isBinaryExpression(condition) &&
-          condition.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
-          condition.right.kind === ts.SyntaxKind.FalseKeyword &&
-          isWrite(condition.left)) failed.push({ failedReturnSource: site(then) });
+          isWrite(unparenthesized(condition.operand))) {
+        failed.push({ failedReturnSource: site(then) });
+      } else if (ts.isBinaryExpression(condition) &&
+          condition.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken) {
+        const left = unparenthesized(condition.left);
+        const right = unparenthesized(condition.right);
+        if ((isWrite(left) && failureLiteral(right)) ||
+            (isWrite(right) && failureLiteral(left))) {
+          failed.push({ failedReturnSource: site(then) });
+        }
+      }
     });
     if (failed.length > 0) {
       fallible.set(name, {
@@ -967,17 +986,11 @@ function ignoredCommitBeforeFeedback(
       const failure = resolved === undefined ? undefined : fallible.get(resolved.key);
       if (!failure) continue;
       const calleeName = call.expression.getText(file);
-      let precedingWrite: SourceRef | undefined;
-      for (const prior of branch.slice(0, -1)) {
-        if (!ts.isExpressionStatement(prior) ||
-            !ts.isCallExpression(prior.expression) ||
-            !ts.isPropertyAccessExpression(prior.expression.expression)) continue;
-        if (prior.expression.expression.name.text === "set" ||
-            prior.expression.expression.name.text === "setDynamicProperty") {
-          precedingWrite = site(prior.expression);
-        }
-      }
-      if (!precedingWrite) continue;
+      const prior = discardedDirectCall(branch.at(-2));
+      if (!prior || !ts.isPropertyAccessExpression(prior.expression) ||
+          (prior.expression.name.text !== "set" &&
+           prior.expression.name.text !== "setDynamicProperty")) continue;
+      const precedingWrite = site(prior);
       let feedback: SourceRef | undefined;
       for (const later of fn.body.statements.slice(index + 1)) {
         // An intervening branch/exit makes reachability uncertain; abstain.
@@ -986,11 +999,10 @@ function ignoredCommitBeforeFeedback(
             ts.isForStatement(later) || ts.isForOfStatement(later) ||
             ts.isForInStatement(later) || ts.isWhileStatement(later) ||
             ts.isDoStatement(later) || ts.isSwitchStatement(later)) break;
-        if (!ts.isExpressionStatement(later) ||
-            !ts.isCallExpression(later.expression) ||
-            !ts.isPropertyAccessExpression(later.expression.expression)) break;
-        if (feedbackMethods.has(later.expression.expression.name.text)) {
-          feedback = site(later.expression);
+        const nextCall = discardedDirectCall(later);
+        if (!nextCall || !ts.isPropertyAccessExpression(nextCall.expression)) break;
+        if (feedbackMethods.has(nextCall.expression.name.text)) {
+          feedback = site(nextCall);
         }
         // Unmodeled intervening effects may retry, compensate or redirect
         // the outcome. Do not borrow later feedback from another source path.
@@ -1387,6 +1399,9 @@ function crossFileIgnoredWriteBeforeFeedback(
             hasModifier(method, ts.SyntaxKind.StaticKeyword)) continue;
         const visit = (node: ts.Node): void => {
           if (node !== method.body && ts.isFunctionLike(node)) return;
+          // Match the same-file caller recovery boundary: a try/catch/finally
+          // can repair or redirect the outcome outside the local sibling pair.
+          if (ts.isTryStatement(node)) return;
           if (ts.isBlock(node)) {
             for (let i = 0; i + 1 < node.statements.length; i += 1) {
               const statement = node.statements[i]!;
@@ -1422,6 +1437,7 @@ function crossFileIgnoredWriteBeforeFeedback(
                   !hasSourceCoupledSuccess(attempt.tryBlock) ||
                   !ts.isExpressionStatement(next) ||
                   !ts.isCallExpression(next.expression) ||
+                  ts.isCallChain(next.expression) ||
                   !ts.isPropertyAccessExpression(next.expression.expression) ||
                   !feedbackMethods.has(next.expression.expression.name.text))
                 continue;

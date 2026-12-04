@@ -5730,11 +5730,11 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-distinct-source-backed-assertions; reassess-on-source-revision",
-        "sourceBlobSha": "2d026c6be2fa1d1dadf23d93426bf04ad601bc54",
+        "sourceBlobSha": "2ed6aea8c2a6e562821f89f67cf71c329040f157",
         "consumerSymbol": "analyzePersistenceSource"
       },
       "recommendation": "keep",
-      "rationale": "Inspected named scenarios protect exact source ownership, runtime/static proof distinctions, uncertainty or gameplay lifecycle; provisional until full assertion review. Direct two-argument storage-set source sequence is now covered by existing parser-to-persistence regression, including same-block and same-receiver negative controls; source-only, not executable test PASS. Source-only negative cases now prevent a direct unconditional finally return/throw from being treated as a propagated write failure; non-overriding and conditional finalizers retain the original candidate. Regression authored, native Vitest not executed. Source-only caught setter exception false/null handling uses a single throw candidate and no known rollback/retry; original guarded boolean path remains. Regression authored, native Vitest NOT_EXECUTED. Added source negative controls for argument evaluation, opaque receiver and missing setter argument to prevent false attribution of caught exceptions.",
+      "rationale": "Inspected named scenarios protect exact source ownership, runtime/static proof distinctions, uncertainty or gameplay lifecycle; provisional until full assertion review. Direct two-argument storage-set source sequence is now covered by existing parser-to-persistence regression, including same-block and same-receiver negative controls; source-only, not executable test PASS. Source-only negative cases now prevent a direct unconditional finally return/throw from being treated as a propagated write failure; non-overriding and conditional finalizers retain the original candidate. Regression authored, native Vitest not executed. Source-only caught setter exception false/null handling uses a single throw candidate and no known rollback/retry; original guarded boolean path remains. Regression authored, native Vitest NOT_EXECUTED. Added source negative controls for argument evaluation, opaque receiver and missing setter argument to prevent false attribution of caught exceptions. Added equivalent failure predicate, catch/finally propagation, adjacent guarded-write and imported recovery/optional feedback contrasts. NOT_EXECUTED.",
       "functionalArea": "player-state-persistence",
       "mechanicTags": [
         "player.leave",

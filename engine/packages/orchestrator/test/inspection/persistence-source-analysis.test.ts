@@ -220,6 +220,12 @@ describe("persistence source analysis", () => {
         'import { Store } from "./Unrelated.js";'),
       source.replace("this.storage.updateScore(player, 1);",
         "this.storage.updateScore?.(player, 1);"),
+      source.replace('player.sendMessage("Done");',
+        'player?.sendMessage("Done");'),
+      source.replace('player.sendMessage("Done");',
+        'player.sendMessage?.("Done");'),
+      source.replace('this.storage.updateScore(player, 1);\n    player.sendMessage("Done");',
+        'try { this.storage.updateScore(player, 1); player.sendMessage("Done"); } finally { this.reconcile(); }'),
     ];
     for (const control of controls) {
       expect(run(control)).toEqual([]);
@@ -394,6 +400,40 @@ describe("persistence source analysis", () => {
       "ui.sendMessage('done');"])).toHaveLength(1);
   });
 
+  it("recognizes equivalent explicit failure predicates without inferring opaque conditions", () => {
+    const inspect = (predicate: string) => analyzePersistenceSource([
+      parseScriptFile("failure-predicate", [
+        "function commit() {",
+        "  if (" + predicate + ") return false;",
+        "  return true;",
+        "}",
+        "function publish() {",
+        "  commit();",
+        "  state.set('completed', true);",
+        "  ui.sendMessage('done');",
+        "}",
+      ].join("\n"), { artifactId: "fixture:failure-predicate", relativePath: "scripts/predicate.js" }),
+    ]).ignoredCommitBeforeFeedback;
+    for (const predicate of [
+      "!db.set('score', 4)", "!(db.set('score', 4))",
+      "(db.set('score', 4) === false)", "false === (db.set('score', 4))",
+      "db.set('score', 4) === null", "(null) === db.set('score', 4)",
+    ]) {
+      const result = inspect(predicate);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        failedReturnSource: { range: { lineStart: 2 } },
+        callSource: { range: { lineStart: 6 } },
+        proof: "SOURCE_FAILURE_PATH_AND_SUCCESS_CANDIDATE_NOT_PROVEN_BUG",
+      });
+    }
+    for (const predicate of [
+      "db.set('score', 4) == false", "db.set('score', 4) !== false",
+      "true === db.set('score', 4)", "false === db?.set('score', 4)",
+      "null === db.set?.('score', 4)", "!db.set('score', 4) && recover()",
+    ]) expect(inspect(predicate)).toEqual([]);
+  });
+
   it("identifies branch-local state commit before ignored failure and sibling success feedback", () => {
     const source = (body: readonly string[], signature = "finishAscent(player, ready)") =>
       parseScriptFile("transaction", [
@@ -432,6 +472,18 @@ describe("persistence source analysis", () => {
     // Control cases: guarded result, missing state write, unproven feedback
     // reachability, and ambiguous local identity must not be promoted.
     const rejected: { body: string[]; signature?: string }[] = [
+      { body: [
+        "  if (ready) { runtimeDb.set('state', 'complete'); recover(); completeGameplayObjective(); }",
+        "  player.onScreenDisplay.setActionBar('Ascent Complete');",
+      ] },
+      { body: [
+        "  if (ready) { runtimeDb?.set('state', 'complete'); completeGameplayObjective(); }",
+        "  player.onScreenDisplay.setActionBar('Ascent Complete');",
+      ] },
+      { body: [
+        "  if (ready) { runtimeDb.set('state', 'complete'); completeGameplayObjective(); }",
+        "  player?.onScreenDisplay.setActionBar('Ascent Complete');",
+      ] },
       { body: [
         "  if (ready) {",
         "    runtimeDb.set('state', 'complete');",
@@ -693,6 +745,28 @@ describe("persistence source analysis", () => {
     // It can still expose the failed return on the other branch.
     expect(analyzePersistenceSource([parse("if (recover) return true;")])
       .ignoredCommitBeforeFeedback).toHaveLength(1);
+  });
+
+  it("does not propagate guarded failure from catch through a terminal finally", () => {
+    const inspect = (finalizer: string, nested = false) => analyzePersistenceSource([
+      parseScriptFile("catch-finally", [
+        "function commit() {",
+        "  try { attempt(); } catch {",
+        nested
+          ? "    try { db.set('score', 4); } catch { return false; }"
+          : "    if (!db.set('score', 4)) return false;",
+        "  } finally { " + finalizer + " }",
+        "  return true;",
+        "}",
+        "function publish() { commit(); state.set('complete', true); ui.sendMessage('done'); }",
+      ].join("\n"), { artifactId: "fixture:catch-finally", relativePath: "scripts/catch-finally.js" }),
+    ]).ignoredCommitBeforeFeedback;
+    for (const nested of [false, true]) {
+      expect(inspect("return true;", nested)).toEqual([]);
+      expect(inspect("throw new Error('abort');", nested)).toEqual([]);
+      expect(inspect("", nested)).toHaveLength(1);
+      expect(inspect("if (recover) return true;", nested)).toHaveLength(1);
+    }
   });
 
   it("does not borrow success feedback across unknown recovery or control flow", () => {

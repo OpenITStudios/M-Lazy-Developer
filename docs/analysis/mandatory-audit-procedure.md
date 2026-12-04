@@ -1853,6 +1853,8 @@ Mandatory challenges:
 - fail-open behavior allows gameplay after missing prerequisite;
 - fail-closed behavior permanently blocks recovery.
 
+For the existing discarded-commit source investigation, equivalent parenthesized and strict false/null setter comparisons retain the same failure witness. A terminal finally overriding a try/catch return, optional feedback, or an intervening unmodeled recovery between the preceding write and discarded call cannot establish the modeled straight-line pair. Same-file and imported-class callers retain their recovery boundaries; these are investigation limits, not proof of safety.
+
 A partial-failure defect is PROVEN when a reachable failure leaves a player-visible postcondition that violates the transaction contract.
 
 ---
