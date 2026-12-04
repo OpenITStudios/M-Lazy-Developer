@@ -413,7 +413,12 @@ function markdownImpact(
 
 function main(): void {
   const options = parseArgs(process.argv.slice(2));
-  const catalog = buildResourceCatalog();
+  const knowledgeCache = new Map<string, unknown>();
+  const catalog = buildResourceCatalog(
+    options.impact !== undefined || options.trace !== undefined || options.summary
+      ? undefined
+      : knowledgeCache,
+  );
 
   if (options.impact !== undefined) {
     const owner = resolveSourceOwner(
@@ -459,7 +464,7 @@ function main(): void {
     return;
   }
 
-  const graph = buildGraph();
+  const graph = buildGraph(catalog);
   if (options.trace !== undefined) {
     if (options.sourceDependencies) {
       for (const id of [options.trace.from, options.trace.to]) {
@@ -585,8 +590,9 @@ function main(): void {
         : [];
 
     const knowledge = resource.class === "KNOWLEDGE"
-      ? readKnowledgeResourceContext(resource)
+      ? readKnowledgeResourceContext(resource, knowledgeCache)
       : undefined;
+    knowledgeCache.clear();
     // Keep declared source/proof references discoverable by exact ID, but
     // never treat them as runtime use or ranked Graph dependencies.
     const bindingDeclaration = resource.class === "KNOWLEDGE"
@@ -628,6 +634,7 @@ function main(): void {
   const lexicalScores = scoreResourcesLexically(
     catalog.resources,
     options.query,
+    knowledgeCache,
   );
 
   const resources = retrieveResources(
@@ -646,7 +653,6 @@ function main(): void {
   );
 
   const knowledgeByResourceId: Record<string, RetrievedKnowledgeContext> = {};
-  const knowledgeCache = new Map();
   for (const result of resources) {
     if (result.resource.class !== "KNOWLEDGE") continue;
     const knowledge = readKnowledgeResourceContext(result.resource, knowledgeCache);
@@ -655,6 +661,7 @@ function main(): void {
     }
     knowledgeByResourceId[result.resource.id] = knowledge;
   }
+  knowledgeCache.clear();
   const resourceContext = compileResourceContext(
     resources,
     options.limit,

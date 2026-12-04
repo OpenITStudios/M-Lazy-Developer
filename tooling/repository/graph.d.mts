@@ -1,7 +1,7 @@
 import type { CatalogResource, GraphEdge } from "../../engine/packages/analysis-planner/src/retrieval.js";
 
 /** Declarative type view over the existing JavaScript graph builder. */
-export function buildGraph(): {
+export function buildGraph(catalog?: { resources: readonly CatalogResource[] }): {
   schemaVersion: 1;
   edges: GraphEdge[];
 };

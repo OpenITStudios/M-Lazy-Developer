@@ -138,8 +138,7 @@ export function readKnowledgeResourceContext(resource, jsonCache = new Map()) {
   };
 }
 
-export function scoreResourcesLexically(resources, query) {
-  const jsonCache = new Map();
+export function scoreResourcesLexically(resources, query, jsonCache = new Map()) {
   const documents = resources
     .filter((resource) => TEXT_CLASSES.has(resource.class))
     .filter((resource) => resource.lifecycle === "ACTIVE")

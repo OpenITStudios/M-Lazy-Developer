@@ -188,8 +188,10 @@ function registerFactCatalog(
   seen,
   path,
   authority,
+  knowledgeCache,
 ) {
   const catalog = readJson(path);
+  knowledgeCache?.set(path, catalog);
 
   const entries = [
     ...(catalog.facts ?? []),
@@ -220,7 +222,7 @@ function registerFactCatalog(
   }
 }
 
-function catalogKnowledge(resources, seen) {
+function catalogKnowledge(resources, seen, knowledgeCache) {
   const ownership = readJson("engine/knowledge/ownership.json");
 
   for (const config of Object.values(ownership.groups ?? {})) {
@@ -230,6 +232,7 @@ function catalogKnowledge(resources, seen) {
         seen,
         join("engine/knowledge", file).replaceAll("\\", "/"),
         "REFERENCE",
+        knowledgeCache,
       );
     }
   }
@@ -248,6 +251,7 @@ function catalogKnowledge(resources, seen) {
           file,
         ).replaceAll("\\", "/"),
         "CANONICAL",
+        knowledgeCache,
       );
     }
   }
@@ -374,7 +378,8 @@ function catalogSchemas(resources, seen) {
   }
 }
 
-export function buildResourceCatalog() {
+// Optional caller-owned snapshot for a single retrieval; never a persisted store.
+export function buildResourceCatalog(knowledgeCache) {
   const resources = [];
   const seen = new Set();
 
@@ -382,7 +387,7 @@ export function buildResourceCatalog() {
   catalogExamples(resources, seen);
   catalogSourceModules(resources, seen);
   catalogStandaloneSources(resources, seen);
-  catalogKnowledge(resources, seen);
+  catalogKnowledge(resources, seen, knowledgeCache);
   catalogReliability(resources, seen);
   catalogFixtures(resources, seen);
   catalogSchemas(resources, seen);

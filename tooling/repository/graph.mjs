@@ -134,8 +134,7 @@ function addEdge(edges, seen, edge) {
   edges.push(edge);
 }
 
-export function buildGraph() {
-  const catalog = buildResourceCatalog();
+export function buildGraph(catalog = buildResourceCatalog()) {
   const byPath = new Map();
   for (const resource of catalog.resources) {
     if (resource.lifecycle !== "ACTIVE" || resource.locator !== undefined) continue;

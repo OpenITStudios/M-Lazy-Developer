@@ -10,6 +10,7 @@ export function readKnowledgeResourceContext(
 export function scoreResourcesLexically(
   resources: readonly CatalogResource[],
   query: string,
+  jsonCache?: Map<string, unknown>,
 ): Readonly<Record<string, number>>;
 export function scoreSectionsLexically(
   sections: readonly DocumentSection[],

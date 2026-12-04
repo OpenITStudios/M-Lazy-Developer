@@ -253,9 +253,13 @@ const resourceIdPattern =
   /^(document|knowledge|source|reliability|schema|example)\.[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 
 try {
-  const catalog = buildResourceCatalog();
-  const graph = buildGraph();
+  const knowledgeCache = new Map();
+  const catalog = buildResourceCatalog(knowledgeCache);
+  const graph = buildGraph(catalog);
   const sectionIndex = buildDocumentSectionIndex();
+  if (JSON.stringify(graph) !== JSON.stringify(buildGraph())) {
+    failures.push("Shared Catalog changes Resource Graph output.");
+  }
 
   const ids = new Set();
   const locations = new Set();
@@ -393,6 +397,7 @@ try {
     scoreResourcesLexically(
       catalog.resources,
       "inventory reconnect lifecycle",
+      knowledgeCache,
     );
   for (const id of Object.keys(resourceLexicalScores)) {
     if (!byId.has(id)) {
@@ -426,7 +431,11 @@ try {
   // Selected facts and relations must reach the model with exact content,
   // catalog provenance and declared applicability, without a runtime assertion.
   if (relationResource) {
-    const content = readKnowledgeResourceContext(relationResource);
+    const content = readKnowledgeResourceContext(relationResource, knowledgeCache);
+    if (!knowledgeCache.has(relationResource.path) ||
+        JSON.stringify(content) !== JSON.stringify(readKnowledgeResourceContext(relationResource))) {
+      failures.push("Shared Knowledge snapshot changes relation context.");
+    }
     if (
       content?.kind !== "relation" ||
       content.relation?.kind !== "gates" ||
@@ -453,7 +462,11 @@ try {
   if (!factResource) {
     failures.push("Canonical persistence fact resource is missing.");
   } else {
-    const content = readKnowledgeResourceContext(factResource);
+    const content = readKnowledgeResourceContext(factResource, knowledgeCache);
+    if (!knowledgeCache.has(factResource.path) ||
+        JSON.stringify(content) !== JSON.stringify(readKnowledgeResourceContext(factResource))) {
+      failures.push("Shared Knowledge snapshot changes fact context.");
+    }
     if (
       content?.kind !== "fact" ||
       !content.summary.includes("Dynamic properties") ||
@@ -465,6 +478,7 @@ try {
     }
   }
 
+  knowledgeCache.clear();
   const sectionLexicalScores =
     scoreSectionsLexically(
       sectionIndex.sections,
