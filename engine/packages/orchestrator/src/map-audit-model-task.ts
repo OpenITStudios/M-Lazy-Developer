@@ -56,15 +56,13 @@ import type {
   GameplaySourceFlowCandidate,
 } from "./inspection/gameplay-scenario-model.js";
 import {
-  assessScenarioKnowledgeReceipt,
-} from "./inspection/gameplay-scenario-knowledge.js";
-import {
   requiredCounterProofDimensions,
   type CounterProofSearchDimension,
   type GameplayDefectResolutionGate,
 } from "./inspection/gameplay-defect-resolution.js";
 import {
-  sourceBoundAuditEvidence,
+  prepareSourceBoundAuditEvidence,
+  type sourceBoundAuditEvidence,
 } from "./map-audit-proof-saturation.js";
 import {
   SELECTED_MAP_AUDIT_STAGE_ORDER,
@@ -816,11 +814,11 @@ function evidenceContext(
 function knowledgeContextFor(
   requirementIds: readonly string[],
   scenarioId: string,
-  graph: GameplayScenarioGraph,
+  assess: ReturnType<typeof prepareSourceBoundAuditEvidence>["assessKnowledge"],
   world: GameplayWorldModel,
 ): readonly AuditModelTaskKnowledgeContext[] {
   return unique(requirementIds).flatMap<AuditModelTaskKnowledgeContext>((requirementId) => {
-    const assessment = assessScenarioKnowledgeReceipt(graph, requirementId, scenarioId);
+    const assessment = assess(requirementId, scenarioId);
     // Preserve unresolved Knowledge IDs as task context without choosing a
     // foreign/duplicate owner or borrowing a SATISFIED receipt as evidence.
     if (assessment === undefined) return [{
@@ -1705,23 +1703,21 @@ function obligationPackets(
  */
 function scopedCounterProofProgress(
   graph: GameplayScenarioGraph,
-  gate: GameplayDefectResolutionGate,
+  resolution: GameplayDefectResolutionGate["resolutions"][number] | undefined,
   link: GameplayScenarioGraph["causalLinks"][number],
   source: ReturnType<typeof sourceBoundAuditEvidence>,
 ): AuditModelTaskPacket["sourceCounterProofProgress"] | undefined {
-  if (link.status !== "CONTRADICTED" || source?.link !== link) return undefined;
-  const matches = gate.resolutions.filter(item =>
-    item.causalLinkId === link.id);
-  if (matches.length !== 1 ||
-      matches[0]!.disposition !== "COUNTERPROOF_SEARCH_REQUIRED" ||
-      matches[0]!.scenarioId !== link.scenarioId ||
-      matches[0]!.counterProofSearch === undefined) return undefined;
+  if (link.status !== "CONTRADICTED" || source?.link !== link ||
+      resolution === undefined || resolution.causalLinkId !== link.id ||
+      resolution.disposition !== "COUNTERPROOF_SEARCH_REQUIRED" ||
+      resolution.scenarioId !== link.scenarioId ||
+      resolution.counterProofSearch === undefined) return undefined;
 
   // Evidence and navigation consume the same fresh, exact-link search.
   // The prior receipt may originate from a model continuation and must
   // still match this current source assessment before any progress is shown.
   const current = source.counterProofSearch;
-  const prior = matches[0]!.counterProofSearch!;
+  const prior = resolution.counterProofSearch;
   if (current.conclusion !== "NO_BLOCKING_PROOF" ||
       current.exhaustiveWithinScope ||
       prior.schemaVersion !== 1 ||
@@ -1755,6 +1751,7 @@ function provePackets(
   intent: GameplayIntentModel,
   lookupIndex: AuditModelIntentLookup,
   world: GameplayWorldModel,
+  sourceAssessment: ReturnType<typeof prepareSourceBoundAuditEvidence>,
 ): readonly AuditModelTaskPacket[] {
   // The causal link already carries its scenario identity. Do not scan the
   // full scenario list for an unused value on every selected link, and do
@@ -1765,15 +1762,23 @@ function provePackets(
     ...gate.counterProofSearchRequiredIds,
   ]);
 
+  // Keep duplicate resolutions ambiguous, even when their contents agree.
+  const resolutions = new Map<string, GameplayDefectResolutionGate["resolutions"][number] | undefined>();
+  if (gate.counterProofSearchRequiredIds.length > 0) {
+    for (const resolution of gate.resolutions) {
+      const id = resolution.causalLinkId;
+      resolutions.set(id, resolutions.has(id) ? undefined : resolution);
+    }
+  }
   return graph.causalLinks
     .filter((link) => ids.has(link.id))
     .map((link) => {
       const needsTranslation = translationIds.has(link.id);
       // Use the canonical source owner once for both evidence and progress.
       // No neighboring or old receipt may supply evidence for this link.
-      const source = sourceBoundAuditEvidence(graph, link.id);
+      const source = sourceAssessment.forLink(link.id);
       const sourceProgress = needsTranslation ? undefined :
-        scopedCounterProofProgress(graph, gate, link, source);
+        scopedCounterProofProgress(graph, resolutions.get(link.id), link, source);
       const remaining = sourceProgress?.remainingDimensions ?? [];
       const requirementIds = unique(link.knowledgeRequirementIds);
       const ids = source?.evidenceIds ?? EMPTY_TASK_IDS;
@@ -1820,7 +1825,7 @@ function provePackets(
         evidenceContext: evidence.context,
         unresolvedEvidenceIds: evidence.unresolved,
         knowledgeContext:
-          knowledgeContextFor(requirementIds, link.scenarioId, graph, world),
+          knowledgeContextFor(requirementIds, link.scenarioId, sourceAssessment.assessKnowledge, world),
         unresolvedObligationIds: [],
         allowedOutputs:
           needsTranslation
@@ -2537,6 +2542,7 @@ export function deriveAuditModelTaskPackets(input: {
     throw new Error("Model task reference range requires nonnegative safe integers.");
   }
   const lookupIndex = buildAuditModelIntentLookup(input.intent);
+  const sourceAssessment = prepareSourceBoundAuditEvidence(input.graph);
   const userPressure =
     deriveAuditUserIntentSearchPressure(
       input.userIntent,
@@ -2622,7 +2628,7 @@ export function deriveAuditModelTaskPackets(input: {
           knowledgeContext: knowledgeContextFor(
             unique(finding.knowledgeRequirementIds ?? []),
             finding.scenarioId,
-            input.graph,
+            sourceAssessment.assessKnowledge,
             input.world,
           ),
           unresolvedObligationIds: [],
@@ -2748,60 +2754,23 @@ export function deriveAuditModelTaskPackets(input: {
   );
 
   const stage = input.admission.firstBlockingStage;
-  const packets =
-    stage === undefined
-      ? [
-          ...rankedNavigationPackets,
-          ...rankedObligationPackets,
-        ]
-      : stage === "PROVE"
-        ? (() => {
-            const prove = provePackets(
-              input.graph,
-              input.defectResolution,
-              input.auditRevision,
-              input.intent,
-              lookupIndex,
-              input.world,
-            );
-            return prove.length > 0
-              ? [
-                  ...prove,
-                  ...rankedNavigationPackets,
-                  ...rankedObligationPackets,
-                ]
-              : [
-                  ...checkpointPackets(
-                    stage,
-                    input.procedure,
-                    input.auditRevision,
-                    input.intent,
-                    input.graph,
-                    lookupIndex,
-                    input.scenarioPreset,
-                  ),
-                  ...rankedNavigationPackets,
-                  ...rankedObligationPackets,
-                ];
-          })()
-        : [
-            ...checkpointPackets(
-              stage,
-              input.procedure,
-              input.auditRevision,
-              input.intent,
-              input.graph,
-              lookupIndex,
-              input.scenarioPreset,
-            ),
-            ...rankedNavigationPackets,
-            ...rankedObligationPackets,
-          ];
+  const prove = stage === "PROVE" ? provePackets(
+    input.graph, input.defectResolution, input.auditRevision, input.intent,
+    lookupIndex, input.world, sourceAssessment,
+  ) : [];
+  const packets = [
+    ...(stage !== undefined && prove.length === 0 ? checkpointPackets(
+      stage, input.procedure, input.auditRevision, input.intent, input.graph,
+      lookupIndex, input.scenarioPreset,
+    ) : prove),
+    ...rankedNavigationPackets,
+    ...rankedObligationPackets,
+  ];
 
   // Navigation, PROVE and obligation packets may all be valid independent
   // work, but handoff must always introduce the earliest unresolved stage
   // first. Retain intra-stage producer order and every existing task ID.
-  const orderedPackets = [...packets].sort((a, b) =>
+  const orderedPackets = packets.sort((a, b) =>
     SELECTED_MAP_AUDIT_STAGE_ORDER.indexOf(a.stage) -
       SELECTED_MAP_AUDIT_STAGE_ORDER.indexOf(b.stage)
   );

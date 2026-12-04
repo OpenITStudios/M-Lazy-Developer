@@ -6413,7 +6413,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "c69169d3e69860159ad04eb33d2cdbfaea0555db"
+        "sourceBlobSha": "1711728b61f95c227486d04f57cd04ed2f3ecadf"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.\n2026-11-02 Developer ZIP evidence-to-report integration: Source-only fallback authoring: selected-artifact evidence may retrieve reference before Gameplay Intent node is classified; current Knowledge remains ungrounded and absent evidence abstains. Authored only; NOT EXECUTED. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.\nScenario-scoped investigation batching: same scenario membership and revision group, distinct or ambiguous scope remains separated; authored regression assertions, NOT EXECUTED.\nAuthored bounded failure caller retention in both previews and equal-priority mutation-region tie-break contrasts; NOT_EXECUTED.",

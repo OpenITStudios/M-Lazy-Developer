@@ -25,6 +25,8 @@ import {
   type SelectedMapAuditRun,
 } from "../src/map-audit-pipeline.js";
 import {
+  prepareSourceBoundAuditEvidence,
+  sourceBoundAuditEvidence,
   sourceBoundAuditEvidenceIds,
 } from "../src/map-audit-proof-saturation.js";
 import type {
@@ -972,6 +974,65 @@ describe("PROVE model evidence handoff", () => {
     expect(ambiguous).toBeDefined();
     expect(ambiguous?.sourceCounterProofProgress).toBeUndefined();
     expect(ambiguous?.evidenceIds).toEqual([]);
+
+    const secondId = "link:second", secondScenarioId = "scenario:second";
+    const second = { ...link, id: secondId, scenarioId: secondScenarioId,
+      knowledgeRequirementIds: ["requirement:second"] };
+    const requirement: GameplayScenarioGraph["knowledgeRequirements"][number] = {
+      id: "requirement:second", scenarioId: secondScenarioId, domain: "state-flow",
+      reason: "Independent source scope", capabilityIds: ["cap:second"],
+      dependsOnRequirementIds: [], subjectIds: second.subjectIds,
+      componentIds: second.componentIds,
+    };
+    const receipt: GameplayScenarioGraph["knowledgeReceipts"][number] = {
+      requirementId: requirement.id, scenarioId: secondScenarioId, domain: requirement.domain,
+      status: "SATISFIED", evidenceIds: ["evidence:second"], knowledgeIds: [],
+      capabilityIdsUsed: ["cap:second"], subjectIds: second.subjectIds,
+      componentIds: second.componentIds, reason: "Exact source receipt",
+    };
+    const secondScenario = { ...scenario, id: secondScenarioId,
+      causalLinkIds: [secondId], requiredKnowledgeIds: [requirement.id] };
+    const multiple = { ...graph, causalLinks: [link, second],
+      scenarios: [scenario, secondScenario], knowledgeRequirements: [requirement],
+      knowledgeReceipts: [receipt] };
+    const secondResolution = { ...gate.resolutions[0]!, causalLinkId: secondId,
+      scenarioId: secondScenarioId,
+      counterProofSearch: automaticCounterProofSearch(multiple, second, secondScenario) };
+    const both = { ...gate, counterProofSearchRequiredIds: [id, secondId],
+      resolutions: [...gate.resolutions, secondResolution] };
+    const validPackets = deriveAuditModelTaskPackets({
+      ...input, graph: multiple, defectResolution: both,
+    });
+    expect(validPackets.find(item => item.causalLinkId === secondId)
+      ?.sourceCounterProofProgress).toBeDefined();
+    for (const current of [
+      multiple,
+      { ...multiple, knowledgeReceipts: [receipt, { ...receipt }] },
+      { ...multiple, knowledgeRequirements: [requirement, { ...requirement }] },
+      { ...multiple, causalLinks: [link, second, { ...second }] },
+    ]) {
+      const batch = prepareSourceBoundAuditEvidence(current);
+      for (const linkId of [id, secondId, "unknown"]) {
+        expect(batch.forLink(linkId)).toEqual(sourceBoundAuditEvidence(current, linkId));
+      }
+      const packets = deriveAuditModelTaskPackets({
+        ...input, graph: current, defectResolution: {
+          ...both, resolutions: [...both.resolutions, { ...secondResolution }],
+        },
+      });
+      const first = packets.find(item => item.causalLinkId === id);
+      const sibling = packets.find(item => item.causalLinkId === secondId);
+      expect(first?.sourceCounterProofProgress).toEqual(task?.sourceCounterProofProgress);
+      expect(first?.evidenceIds).toEqual(task?.evidenceIds);
+      expect(sibling?.sourceCounterProofProgress).toBeUndefined();
+      expect(sibling?.evidenceIds).toEqual(sourceBoundAuditEvidenceIds(current, secondId));
+      const validKnowledge = current.knowledgeRequirements.length === 1 &&
+        current.knowledgeReceipts.length === 1;
+      expect(sibling?.knowledgeContext[0]?.status).toBe(
+        validKnowledge ? "SATISFIED" : "MISSING_RECEIPT");
+      expect(sibling?.knowledgeContext[0]?.evidenceIds).toEqual(
+        validKnowledge ? receipt.evidenceIds : []);
+    }
 
     // A mirrored ledger obligation can share a source read with its causal
     // task, without disappearing or becoming eligible for a model response.

@@ -10,11 +10,13 @@ import {
   type FamilyProofCriterionReceipt,
 } from "./inspection/gameplay-defect-resolution.js";
 import {
+  prepareGameplayCausalLinkScope,
   uniqueGameplayCausalLinkScope,
   type GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
 import {
   assessScenarioKnowledgeReceipt,
+  prepareScenarioKnowledgeAssessment,
 } from "./inspection/gameplay-scenario-knowledge.js";
 
 export interface AuditProofSaturationCriterion {
@@ -137,10 +139,12 @@ function causalSourceEvidenceIds(
 function assessLinkKnowledge(
   graph: GameplayScenarioGraph,
   link: GameplayScenarioGraph["causalLinks"][number] | undefined,
+  assess: ReturnType<typeof prepareScenarioKnowledgeAssessment>["assess"] =
+    (id, scenarioId) => assessScenarioKnowledgeReceipt(graph, id, scenarioId),
 ) {
   const ids = [...new Set(link?.knowledgeRequirementIds ?? [])].sort();
   const assessments = ids.flatMap(id => {
-    const assessment = assessScenarioKnowledgeReceipt(graph, id, link?.scenarioId ?? "");
+    const assessment = assess(id, link?.scenarioId ?? "");
     return assessment === undefined ? [] : [assessment];
   });
   const satisfied = assessments.flatMap(({ requirement, satisfiedReceipt }) =>
@@ -181,6 +185,24 @@ export function sourceBoundAuditEvidence(
   const owned = uniqueGameplayCausalLinkScope(graph, causalLinkId);
   return owned === undefined ? undefined :
     sourceEvidenceForOwnedLink(graph, owned, assessLinkKnowledge(graph, owned.link));
+}
+
+/** One immutable graph per packet batch. Prepare the existing collision-safe
+ * lookups only when requested; never retain a prior graph or search receipt. */
+export function prepareSourceBoundAuditEvidence(graph: GameplayScenarioGraph) {
+  let scope: ReturnType<typeof prepareGameplayCausalLinkScope> | undefined;
+  let knowledge: ReturnType<typeof prepareScenarioKnowledgeAssessment> | undefined;
+  const assessKnowledge = (id: string, scenarioId: string) =>
+    (knowledge ??= prepareScenarioKnowledgeAssessment(graph)).assess(id, scenarioId);
+  return {
+    assessKnowledge,
+    forLink: (id: string) => {
+      const owned = (scope ??= prepareGameplayCausalLinkScope(graph))(id);
+      return owned === undefined ? undefined : sourceEvidenceForOwnedLink(
+        graph, owned, assessLinkKnowledge(graph, owned.link, assessKnowledge),
+      );
+    },
+  };
 }
 
 export function sourceBoundAuditEvidenceIds(
