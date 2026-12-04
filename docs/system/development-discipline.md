@@ -85,33 +85,11 @@ This same on-demand, capability-checked treatment applies to the other seven rev
 
 ## Evidence-contrast improvement (Harness2 method adapted to ChatGPT)
 
-This is a method within existing IMPROVE SYSTEM, not a new agent, skill,
-database, or replacement for Bedrock semantic analysis. Inspired by
-[google-research/harness2](https://github.com/google-research/harness2)
-(main SHA `6868817518876de8fd170c6a8354daca273b6191`).
+Use the shared [OITS Harness quality improvement loop](../../.agent-standard/core/evaluation-and-improvement.md#quality-improvement-loop--oits-harness-harness²-adapted) within existing IMPROVE SYSTEM. It is the single general method owner; the following are Bedrock/ChatGPT-specific constraints, not another workflow.
 
-For recurring failures, follow **Propose → Probe → Compose → Reflect**:
-
-1. **Baseline:** pin `Local` SHA, the first wrong canonical owner, exact
-   input/evidence identity, source-reproducible symptom and proof ceiling.
-2. **Propose:** contrast a general workflow/tool correction with a
-   Bedrock-semantic correction where relevant. Isolate one variable when
-   feasible, avoid repeated proposals once a deterministic fix is known,
-   and never hardcode a sampled map or edit frozen expectations to pass.
-3. **Probe:** replay against the SAME source, expected contract and negative
-   control. Compare actual differences in execution, cost, failure, or
-   delivered artifact. Source review alone must be labeled STATIC REVIEW,
-   not observed runtime improvement; record missing proof.
-4. **Compose:** choose only a candidate with evidence of improvement and
-   no weaker source ownership, provenance, audit admission, permissions or
-   uncertainty handling. Conflicting/unsupported candidates remain open.
-   Do not use majority vote or AI confidence as evidence.
-5. **Reflect once:** classify each change `helped`, `hurt`,
-   `no observed effect` or `confounded` and cite the contrasting
-   observation. Adopt at most one generalizable lesson only if isolated
-   evidence supports it; otherwise record `NO EVIDENCE-SUPPORTED LESSON`.
-   Persist rules with their EXISTING owner and material decision/proof
-   in the same Git commit, not a parallel experience registry.
+- Pin the Local baseline and candidate revisions, first wrong semantic owner, exact selected input/evidence identity, symptom and proof ceiling. Prefer correction, removal or reuse before proposing competing general workflow/tool and Bedrock-semantic changes.
+- Compare the same selected input, frozen expected contract and negative controls; never hardcode a sampled map. Keep source review distinct from observed execution and preserve source ownership, provenance, audit admission, uncertainty and all holds. Recheck any composed candidate; a combined result is not per-component attribution.
+- Use the existing scorers below for permitted comparisons. Reflect at most one evidence-supported reusable lesson per contrast at its existing owner; otherwise record `NO EVIDENCE-SUPPORTED LESSON`. Domain lessons stay here; central adoption requires its own authorized review. No parallel experience registry.
 
 The existing `score:agent-eval` scorer can accept an **optional
 second, read-only contrasts input** and a third receipt directory

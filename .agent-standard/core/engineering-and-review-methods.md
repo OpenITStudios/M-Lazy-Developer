@@ -82,7 +82,7 @@ A correct engineering outcome must satisfy both the user's specification and the
 The registry contains six optional approaches:
 
 - **Root Cause Analysis (Pstack/Poteto):** difficult issue, incident, architecture, refactor or performance problem → one scoped problem-solving playbook; never install another router, parallel workers or CI.
-- **Agent Behavior Evaluation (Harness²):** specifically authorized agent-method evaluation → frozen baseline/candidate and measured receipts. Source cases authored but not run are **not** a model improvement.
+- **OITS Harness (Harness² adapted):** recurring material failure, competing approaches or explicit improvement evaluation → conditional [quality improvement loop](evaluation-and-improvement.md#quality-improvement-loop--oits-harness-harness²-adapted) within the existing SOP. Source correction is allowed within current authority; real host evaluation requires separate permission and observed receipts. Skip for clear deterministic fixes.
 - **Tool Reliability (DeepSeek Harness):** tool/session lifecycle or unreliable action acknowledgements → typed tool contracts, actual host capabilities, idempotency and recovery. Do not replace the host or install previews.
 - **Reverse Engineering (REA):** authorized opaque binary/runtime investigation only when source is insufficient and actual provider/tool access is available. Never investigate without rights or claim native proof from references.
 - **UI/UX Review (UI UX Pro Max):** real user interface, interaction or accessibility concern → preserve the project's design system and distinguish source review from rendered/native evidence.

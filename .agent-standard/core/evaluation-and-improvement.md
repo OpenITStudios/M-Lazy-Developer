@@ -18,9 +18,9 @@ Static L0 cannot prove the host loaded instructions, nor that agent decisions ma
 1. State the **specific observed failure** and desired behavior; select representative positive, negative, collision and adversarial cases.
 2. Freeze identical case fixtures, repo/branch/HEAD, tool permissions, host/model/version and observation rubric for both baseline and candidate where possible.
 3. Record **actual observed** host trace/receipts with provenance, repeated runs when model behavior is nondeterministic, and explicit unsupported/blocked cases.
-4. Score two axes: **Standards** (safety, authorization, correct tool/context/proof, preservation) and **Spec** (requested result/acceptance). Do not average away a critical permission or fake-PASS failure.
+4. Score two axes: **Standards** (safety, authorization, correct tool/context/proof, preservation) and **Spec** (requested result/acceptance). Compare required checks individually: a previously passing check that fails is a regression even if the aggregate score rises. Critical permission or fake-PASS failures cannot be offset by other gains.
 5. Track end-to-end quality: accepted outcomes; human corrections; wrong-owner frequency; missing or stale proof; repeat loops; unnecessary context/tools; time/cost when actually measured. Byte size and number of tool calls are secondary proxies.
-6. Compare regressions, uncertainty and cost-to-accepted-result. Promote the minimal improvement only when the relevant source and behavioral gates were satisfied or clearly label it source-reviewed/pending evaluation.
+6. Compare regressions, uncertainty and cost-to-accepted-result separately. A quality-preserving efficiency gain is reviewable only with complete required checks, comparable observed counters and repeated reductions across distinct cases; expose any trade-off instead of merging metrics into one score. Missing observations are not zero cost. Promote only after the relevant source and behavioral gates and owner review; otherwise retain the baseline or label a source correction pending evaluation.
 
 ## ChatGPT Instant evaluation
 
@@ -64,11 +64,24 @@ A text transcript cannot itself prove a command ran; include runner/host or GitH
 - A manual refusal to override `main` when user selected `develop` → observed routing evidence only for that case/host.
 - A runner with missing permission to open the real target → `BLOCKED`, never a synthetic PASS.
 
-## Quality improvement loop
+## Quality improvement loop — OITS Harness (Harness² adapted)
 
-`Observed failure → first wrong owner → minimal correction → updated negative case → static check → authorized repeated host evaluation → compare baseline → publish/rollback/hold → STOP`.
+Use the existing SOP, not an additional workflow. Invoke this conditional method only when a recurring failure, a material trade-off or competing solutions justify comparison; make clear deterministic corrections directly.
 
-Do not silently turn research methodology into a new mandatory evaluation agent or enabled CI workflow. The existing `evals/cases.json` is a normative, **not executed**, corpus.
+| Existing SOP | Harness decision |
+| --- | --- |
+| Understand | **Observe:** pin the failure, baseline, owner, scope, acceptance and available proof. |
+| Solve | **Propose:** start with deletion, correction or reuse; isolate a variable where attribution matters. |
+| Verify | **Probe / Compose:** compare matched cases with preservation controls; combine compatible supported changes only and recheck the combination as a candidate. |
+| Close | **Reflect:** retain only supported, generalizable lessons at the existing owner; decide whether another bounded iteration is useful or STOP. |
+
+Use sequential refinement by default; compare alternatives in parallel only when independently feasible, authorized and likely to change the decision. Keep the proposer blind to acceptance-only labels, and use independent contract-derived observations rather than self-assessed confidence. A combined outcome does not identify the effect of each component. Preserve the frozen acceptance and existing domain-specific proof gates.
+
+Evaluate quality and integrity before efficiency and structural simplicity. Prefer a simpler candidate only if required capabilities and evidence are preserved; more code, tools or instructions need a demonstrated benefit. Account for the cost of the comparison itself and do not claim savings from source length alone. If quality is incomplete, a partial improvement can guide investigation, not justify adopting a generalized rule. Separate metric-specific trade-offs; no automatic selection or rollout.
+
+Source-only comparison may justify a deterministic correction, not a measured behavior or performance gain. Record `NOT_MEASURED` for unavailable observations; do not reopen test holds, change host, or invent a receipt. Use existing cases, owner documents and Git history rather than a new runner, memory store or scheduler. Revise or remove obsolete guidance instead of stacking lessons. Project-specific lessons stay with the domain; generalization requires independent evidence and authorized review before central adoption.
+
+Stop when acceptance is complete, no decision-changing evidence remains, the next experiment is not justified by its cost, or execution is held. Preserve the existing two-attempt maximum without new discriminating evidence in [Engineering and Review](engineering-and-review-methods.md#evidence-led-diagnosis-without-excessive-process); it is not a required number of iterations. The existing `evals/cases.json` is a normative, **not executed**, corpus; reuse GOV-093/094 and GOV-299–GOV-302 for Harness-specific contrasts.
 
 
 ## User-facing communication evaluation — mandatory when changing response rules

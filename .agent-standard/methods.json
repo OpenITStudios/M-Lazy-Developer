@@ -130,26 +130,28 @@
     },
     {
       "id": "harness2",
-      "name": "Harness² — controlled comparison of agent methods",
+      "name": "OITS Harness — evidence-driven recursive improvement (Harness² adapted)",
       "group": "conditional",
       "state": "POLICY_ADAPTED_SOURCE_ONLY",
       "triggers": [
-        "Explicitly requested agent-rule or skill quality evaluation with real permission for the relevant checks"
+        "Explicit improvement or evaluation of agent methods, or a material recurring failure or competing solution inside an authorized domain improvement"
       ],
       "negativeTriggers": [
-        "Ordinary product work or no authorized benchmark environment"
+        "Ordinary product work, a clear deterministic correction, or no decision-changing evidence or feasible comparison"
       ],
       "procedure": [
-        "Define observed agent failure and fixed success criteria",
-        "Freeze baseline cases, source revisions and execution settings",
-        "Prepare candidate separately; run only on an actually permitted host",
-        "Compare quality and safety regressions; label unmeasured effects"
+        "Observe and pin the failure, owner, baseline and acceptance; reuse the existing SOP",
+        "Propose the smallest useful alternative, including deletion or reuse; isolate one change when attribution matters",
+        "Probe matched cases with positive and preservation controls; distinguish source review from authorized observed execution",
+        "Compose only supported compatible changes; recheck the combined result and preserve every required safety and quality check",
+        "Reflect only evidence-supported reusable lessons at their existing owner; repeat only with new discriminating evidence and justified cost; otherwise STOP"
       ],
       "sourceOnlyEvidence": [
-        "Authored evaluation cases are source-only until actual repeated executions are available"
+        "Source review can establish structural or deterministic source differences, not measured agent or runtime gains; keep behavioral adoption pending without matched execution evidence"
       ],
       "prohibitions": [
-        "No recursive autopromotion, cloud runners, uncontrolled model experiments or synthetic PASS"
+        "No recursive autopromotion, cloud runners, uncontrolled model experiments or synthetic PASS",
+        "No new workflow, forced Skill loading, hidden evaluator labels, or permission expansion; preserve project-local holds"
       ],
       "caseIds": {
         "positive": "GOV-093",
