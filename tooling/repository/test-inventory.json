@@ -8653,7 +8653,7 @@
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "riskHint": "high",
         "action": "validate-merged-suite-on-affected-change",
-        "sourceBlobSha": "032b6c53b680c6b311d1f999a6346f9077e4c5ce"
+        "sourceBlobSha": "a0417a1d5e32dc3dff1fd1ea380fe8312a65afd4"
       },
       "recommendation": "keep",
       "rationale": "Same-owner, same-feature source test suites grouped without deleting original case or assertion bodies. Exact TypeScript/Vitest isolation and true case redundancy remain unverified.",
@@ -8693,7 +8693,7 @@
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "riskHint": "medium",
         "action": "validate-merged-suite-on-affected-change",
-        "sourceBlobSha": "400d66a7357d8287179d64aba81dd2d3bf062df2"
+        "sourceBlobSha": "ffea9b1018b46b86c87c0e43af439197e394a357"
       },
       "recommendation": "keep",
       "rationale": "Same-owner, same-feature source test suites grouped without deleting original case or assertion bodies. Exact TypeScript/Vitest isolation and true case redundancy remain unverified.",

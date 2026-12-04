@@ -9,6 +9,7 @@ import {
   createSessionModel,
 } from "../../../reliability/src/index.js";
 import type { StateMutation } from "./state-mutations.js";
+import { canonicalSessionState } from "../search/state-identity.js";
 import type {
   MutationScoreReport,
   MutationTestResult,
@@ -37,67 +38,97 @@ export function executeMutatedSession(
   baseline: MultiplayerSessionModel;
   mutated: MultiplayerSessionModel;
   violations: SessionInvariantViolation[];
+  baselineValid: boolean;
+  activated: boolean;
+  firstViolationAction?: number;
 } {
   let baseline = createSessionModel(testCase.arenaIds);
   let mutated = createSessionModel(testCase.arenaIds);
+  let baselineValid = checkSessionInvariants(baseline).length === 0;
+  let activated = false;
+  let firstViolationAction: number | undefined;
+  const observed = new Map<string, SessionInvariantViolation>();
 
-  for (const action of testCase.actions) {
-    const baselineBefore = baseline;
+  for (const [index, action] of testCase.actions.entries()) {
     baseline = applySessionAction(baseline, action);
+    if (checkSessionInvariants(baseline).length > 0) baselineValid = false;
 
-    const mutatedAfterCanonical = applySessionAction(mutated, action);
-    mutated = mutation.apply(mutated, action, mutatedAfterCanonical);
+    const canonicalAfter = applySessionAction(mutated, action);
+    const expectedState = canonicalSessionState(canonicalAfter);
+    mutated = mutation.apply(mutated, action, canonicalAfter);
+    // Detect activation on the immediate action, not the terminal snapshot.
+    if (canonicalSessionState(mutated) !== expectedState) activated = true;
 
-    // baselineBefore intentionally retained as the semantic reference for future operators.
-    void baselineBefore;
+    // Session actions are completed model transitions. Preserve a witnessed
+    // invariant violation even if a subsequent action repairs the state.
+    for (const violation of checkSessionInvariants(mutated)) {
+      firstViolationAction ??= index;
+      const key = JSON.stringify([violation.invariantId, violation.playerId, violation.arenaId]);
+      if (!observed.has(key)) observed.set(key, violation);
+    }
   }
 
   return {
     baseline,
     mutated,
-    violations: checkSessionInvariants(mutated),
+    violations: [...observed.values()],
+    baselineValid,
+    activated,
+    ...(firstViolationAction === undefined ? {} : { firstViolationAction }),
   };
 }
 
-export const invariantOrStateDiffDetector: SessionMutationDetector = (
-  baseline,
-  mutated,
-  violations,
-) => {
-  if (violations.length > 0) {
-    return {
+/** Default oracle: an existing model invariant, not arbitrary output change. */
+export const sessionInvariantDetector: SessionMutationDetector = (
+  _baseline, _mutated, violations,
+) => violations.length > 0
+  ? {
       killed: true,
-      evidence: `Invariant violation: ${violations.map((item) => item.invariantId).join(", ")}`,
-    };
-  }
+      evidence: `Invariant violation: ${violations.map(item => item.invariantId).join(", ")}`,
+    }
+  : { killed: false };
 
-  if (JSON.stringify(baseline) !== JSON.stringify(mutated)) {
+/** Explicit differential search only. State divergence is not independent
+ * evidence that a gameplay defect or a particular invariant was detected. */
+export const invariantOrStateDiffDetector: SessionMutationDetector = (
+  baseline, mutated, violations,
+) => {
+  const result = sessionInvariantDetector(baseline, mutated, violations);
+  if (result.killed) return result;
+  if (canonicalSessionState(baseline) !== canonicalSessionState(mutated)) {
     return {
       killed: true,
       evidence: "Mutated terminal session state diverged from canonical model.",
     };
   }
-
   return { killed: false };
 };
 
 export function runSessionMutationCampaign(
   testCases: readonly SessionMutationCase[],
   mutations: readonly StateMutation[],
-  detector: SessionMutationDetector = invariantOrStateDiffDetector,
+  detector: SessionMutationDetector = sessionInvariantDetector,
 ): MutationTestResult[] {
   const results: MutationTestResult[] = [];
 
   for (const mutation of mutations) {
     let killed: SessionMutationDetectorResult | undefined;
+    let evaluated = false;
+    let invalidBaseline = false;
 
     for (const testCase of testCases) {
       const execution = executeMutatedSession(testCase, mutation);
+      if (!execution.baselineValid) {
+        invalidBaseline = true;
+        continue;
+      }
+      if (!execution.activated) continue;
       const detection = detector(
         execution.baseline,
         execution.mutated,
         execution.violations,
       );
+      evaluated = true;
       if (detection.killed) {
         killed = detection;
         break;
@@ -106,8 +137,13 @@ export function runSessionMutationCampaign(
 
     results.push({
       descriptor: mutation.descriptor,
-      status: killed ? "killed" : "survived",
-      ...(killed?.evidence ? { evidence: killed.evidence } : {}),
+      status: killed ? "killed" : evaluated ? "survived" : "invalid",
+      ...(killed?.evidence ? { evidence: killed.evidence } :
+        !evaluated ? {
+          evidence: invalidBaseline
+            ? "No activated mutation on an invariant-valid baseline."
+            : "Mutation did not change canonical session state at any tested action.",
+        } : {}),
     });
   }
 

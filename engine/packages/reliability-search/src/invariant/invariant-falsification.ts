@@ -79,6 +79,7 @@ function mutationRows(
   return history.flatMap((record) =>
     (record.mutationReport?.results ?? [])
       .filter((result) =>
+        result.status !== "invalid" &&
         relevant.has(
           result.descriptor.operator,
         )
@@ -195,7 +196,7 @@ export function assessInvariantFalsification(
       contradictionEvidence: [],
       campaignIds: [],
       reasons: [
-        "No relevant adversarial mutation operator was exercised.",
+        "No valid relevant adversarial mutation operator was exercised.",
       ],
     };
   }

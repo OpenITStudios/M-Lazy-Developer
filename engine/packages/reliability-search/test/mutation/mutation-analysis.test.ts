@@ -1,5 +1,6 @@
 // Source-preserving consolidation: original test cases remain in isolated lexical blocks.
 import { describe, expect, it } from "vitest";
+import { executeMutatedSession, invariantOrStateDiffDetector, type StateMutation, type SessionMutationCase } from "../../src/index.js";
 import { mutateFunctionReference, mutateScoreboardObjective, mutateTagFilterOmission, mutateTiming, SESSION_STATE_MUTATIONS, mutateAbsoluteCoordinates, mutateCommandSource, mutateSelectorScope, mutateStructureReference, mutationScoreReport, runSessionMutationCampaign, aggregateBlindspotTasks, blindspotTasksFromMutationResults, recommendSearchBudget, summarizeOperatorEffectiveness } from "../../src/index.js";
 
 // Consolidated suite from engine/packages/reliability-search/test/mutation/extended-mutations.test.ts
@@ -78,7 +79,60 @@ describe("Bedrock-specific source mutations", () => {
 });
 
 describe("session mutation campaign", () => {
-  it("kills reset/progress and phase mutations with targeted session cases", () => {
+  const sequence: SessionMutationCase = {
+    arenaIds: ["arena1"],
+    actions: [
+      { kind: "join", playerId: "p1" },
+      { kind: "assign", playerId: "p1", arenaId: "arena1" },
+      { kind: "start", playerId: "p1" },
+      { kind: "begin-playing", playerId: "p1" },
+      { kind: "progress", playerId: "p1", amount: 3 },
+      { kind: "disconnect", playerId: "p1" },
+      { kind: "reconnect", playerId: "p1" },
+    ],
+  };
+  const disconnect = SESSION_STATE_MUTATIONS.find(item =>
+    item.descriptor.operator === "disconnect-preserve-progress")!;
+  const phaseSkip = SESSION_STATE_MUTATIONS.find(item =>
+    item.descriptor.operator === "phase-skip")!;
+
+  it("detects a witnessed transition violation even after the final state recovers", () => {
+    const execution = executeMutatedSession(sequence, disconnect);
+    expect(execution.baselineValid).toBe(true);
+    expect(execution.activated).toBe(true);
+    expect(execution.baseline).toEqual(execution.mutated);
+    expect(execution.firstViolationAction).toBe(5);
+    expect(execution.violations.map(item => item.invariantId))
+      .toContain("multiplayer.disconnect-resets-progress");
+    expect(runSessionMutationCampaign([sequence], [disconnect])[0]?.status).toBe("killed");
+  });
+
+  it("does not count a changed but invariant-clean state as defect detection", () => {
+    const startOnly = { ...sequence, actions: sequence.actions.slice(0, 3) };
+    const execution = executeMutatedSession(startOnly, phaseSkip);
+    expect(execution.activated).toBe(true);
+    expect(execution.violations).toEqual([]);
+    expect(runSessionMutationCampaign([startOnly], [phaseSkip])[0]?.status).toBe("survived");
+    expect(runSessionMutationCampaign([startOnly], [phaseSkip], invariantOrStateDiffDetector)[0]?.status)
+      .toBe("killed"); // explicitly requested differential search, not invariant proof
+  });
+
+  it("excludes unactivated and order-only variants from the mutation score and blindspots", () => {
+    const reorder: StateMutation = {
+      descriptor: { ...phaseSkip.descriptor, id: "fixture:order-only" },
+      apply(_before, _action, after) {
+        return { ...after, arenas: Object.fromEntries(Object.entries(after.arenas).reverse()) };
+      },
+    };
+    const result = runSessionMutationCampaign([
+      { arenaIds: ["arena1", "arena2"], actions: [{ kind: "join", playerId: "p1" }] },
+    ], [disconnect, reorder]);
+    expect(result.map(item => item.status)).toEqual(["invalid", "invalid"]);
+    expect(mutationScoreReport(result)).toMatchObject({ killed: 0, survived: 0, invalid: 2, score: 0 });
+    expect(blindspotTasksFromMutationResults(result)).toEqual([]);
+  });
+
+  it("kills a witnessed reset/progress violation and leaves uncovered phase changes visible", () => {
     const results = runSessionMutationCampaign(
       [
         {
@@ -111,6 +165,8 @@ describe("session mutation campaign", () => {
     expect(report.total).toBe(SESSION_STATE_MUTATIONS.length);
     expect(report.killed).toBeGreaterThan(0);
     expect(report.byDomain["state-reset"]?.total).toBeGreaterThan(0);
+    expect(results.find(item => item.descriptor.operator === "phase-skip")?.status).toBe("survived");
+    expect(results.find(item => item.descriptor.operator === "reset-preserve-progress")?.status).toBe("invalid");
   });
 });
 }

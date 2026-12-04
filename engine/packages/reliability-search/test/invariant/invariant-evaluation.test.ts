@@ -74,7 +74,7 @@ const candidate: MinedInvariantCandidate = {
 };
 
 function campaign(
-  status: "killed" | "survived",
+  status: "killed" | "survived" | "invalid",
 ): CampaignHistoryRecord {
   return {
     schemaVersion: 1,
@@ -85,7 +85,7 @@ function campaign(
       total: 1,
       killed: status === "killed" ? 1 : 0,
       survived: status === "survived" ? 1 : 0,
-      invalid: 0,
+      invalid: status === "invalid" ? 1 : 0,
       score: status === "killed" ? 1 : 0,
       byDomain: {},
       results: [{
@@ -116,6 +116,15 @@ describe("invariant adversarial promotion gate", () => {
         receipt,
       ).eligible,
     ).toBe(false);
+  });
+
+  it("does not qualify an invariant using only invalid mutation attempts", () => {
+    const receipt = assessInvariantFalsification(candidate, {
+      campaignHistory: [campaign("invalid")],
+    });
+    expect(receipt.disposition).toBe("insufficient");
+    expect(receipt.attemptedMutationOperators).toEqual([]);
+    expect(draftInvariantPromotion(candidate, receipt).eligible).toBe(false);
   });
 
   it("permits drafting only after a relevant mutation is killed", () => {
