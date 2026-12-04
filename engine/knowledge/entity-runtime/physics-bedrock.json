@@ -32,6 +32,14 @@
       "authority": "official",
       "confidence": "documented",
       "retrievedDate": "2026-09-24"
+    },
+    {
+      "id": "ms-physics-knockback-component",
+      "title": "Entity Documentation - minecraft:apply_knockback_rules",
+      "url": "https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_apply_knockback_rules?view=minecraft-bedrock-stable",
+      "authority": "official",
+      "confidence": "documented",
+      "retrievedDate": "2026-12-04"
     }
   ],
   "facts": [
@@ -159,7 +167,7 @@
       "id": "physics.knockback-rules-version-sensitive",
       "domain": "physics",
       "subject": "minecraft:apply_knockback_rules",
-      "statement": "Recent Bedrock versions introduced and then changed apply_knockback_rules semantics, including power scaling and knockback mode, making knockback behavior version-sensitive.",
+      "statement": "Bedrock introduced apply_knockback_rules experimentally in 1.26.20; the stable component requires entity format 1.26.30. The 1.26.40 notes document changed horizontal power scaling and knockback_mode; inspect the target component and version.",
       "classification": "engine-fact",
       "applicability": {
         "editions": [
@@ -167,12 +175,13 @@
           "education"
         ],
         "versions": {
-          "minFormatVersion": "1.26.20"
+          "minFormatVersion": "1.26.30"
         }
       },
       "sourceIds": [
         "ms-physics-update-12620",
-        "ms-physics-update-12640"
+        "ms-physics-update-12640",
+        "ms-physics-knockback-component"
       ],
       "capabilityTags": [
         "knockback",
@@ -187,7 +196,7 @@
       "id": "physics.pushability-version-sensitive",
       "domain": "physics",
       "subject": "minecraft:pushable_by_entity",
-      "statement": "Entity pushability semantics changed in format version 1.26.40 through require_collision_overlap defaults, so crowd movement and pushing behavior can differ across format versions.",
+      "statement": "Bedrock 1.26.40 defaults require_collision_overlap to true for entity format 1.26.40 or newer and false for older formats. Compare the entity format and explicit preset value before inferring crowd movement.",
       "classification": "engine-fact",
       "applicability": {
         "editions": [
