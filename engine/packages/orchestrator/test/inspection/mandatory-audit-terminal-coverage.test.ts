@@ -122,6 +122,10 @@ describe("A3/A6 source-grounded progression distinction", () => {
     const { deriveMandatoryProgressionContracts } = await import(
       "../../src/inspection/mandatory-audit-support.js");
     const intent = {
+      evidence: ["source:name", "source:objective", "source:outcome"].map(id => ({
+        id, scope: "selected-artifact", origin: "source-code",
+        locator: "scripts/game.ts:1:1", summary: id,
+      })),
       nodes: [
         { id: "objective:format-helper", kind: "objective", status: "inferred", evidenceIds: ["source:name"] },
         { id: "phase:stage-helper", kind: "phase", status: "hypothesis", evidenceIds: ["source:name"] },
@@ -129,9 +133,9 @@ describe("A3/A6 source-grounded progression distinction", () => {
         { id: "outcome:win", kind: "outcome", status: "authored", evidenceIds: ["source:outcome"] },
       ],
       edges: [
-        { id: "call:helper", from: "objective:real", to: "objective:format-helper", kind: "requires", status: "inferred" },
-        { id: "call:result", from: "objective:real", to: "outcome:win", kind: "requires", status: "inferred" },
-        { id: "flow:win", from: "objective:real", to: "outcome:win", kind: "transitions-to", status: "authored" },
+        { id: "call:helper", from: "objective:real", to: "objective:format-helper", kind: "requires", status: "inferred", evidenceIds: ["source:name"] },
+        { id: "call:result", from: "objective:real", to: "outcome:win", kind: "requires", status: "inferred", evidenceIds: ["source:objective"] },
+        { id: "flow:win", from: "objective:real", to: "outcome:win", kind: "transitions-to", status: "authored", evidenceIds: ["source:outcome"] },
       ],
     } as any;
     const progress = deriveMandatoryProgressionContracts(intent);
@@ -139,6 +143,60 @@ describe("A3/A6 source-grounded progression distinction", () => {
     expect(progress.find(item => item.kind === "objective")?.outboundEdgeIds).toEqual(["flow:win"]);
     expect(progress.find(item => item.kind === "objective")?.dependencyEdgeIds).toEqual(["call:helper", "call:result"]);
     expect(progress.find(item => item.kind === "outcome")?.inboundEdgeIds).toEqual(["flow:win"]);
+  });
+});
+
+describe("A6 current-source progression coverage", () => {
+  it("requires grounded endpoints and edge evidence; preserves authored unresolved subjects", async () => {
+    const { deriveMandatoryProgressionContracts, incompleteMandatoryProgressionContracts } = await import(
+      "../../src/inspection/mandatory-audit-support.js");
+    const evidence = [
+      { id: "ev:phase", origin: "source-code", scope: "selected-artifact" },
+      { id: "ev:objective", origin: "source-code", scope: "selected-artifact" },
+      { id: "ev:outcome", origin: "source-code", scope: "selected-artifact" },
+      { id: "ev:edge", origin: "source-code", scope: "selected-artifact" },
+      { id: "ev:old", origin: "historical-diff", scope: "external-reference" },
+      { id: "ev:runtime", origin: "runtime-observation", scope: "selected-artifact" },
+    ];
+    const nodes = [
+      { id: "phase:start", kind: "phase", status: "authored", evidenceIds: ["ev:phase"] },
+      { id: "objective:round", kind: "objective", status: "authored", evidenceIds: ["ev:objective"] },
+      { id: "outcome:win", kind: "outcome", status: "authored", evidenceIds: ["ev:outcome"] },
+    ];
+    const enter = { id: "edge:entry", from: "phase:start", to: "objective:round",
+      kind: "transitions-to", status: "authored", evidenceIds: ["ev:edge"] };
+    const finish = { id: "edge:finish", from: "objective:round", to: "outcome:win",
+      kind: "wins-by", status: "authored", evidenceIds: ["ev:edge"] };
+    const project = (edges: unknown[], sources = evidence, subjects = nodes) =>
+      deriveMandatoryProgressionContracts({ nodes: subjects, edges, evidence: sources } as any);
+    const valid = project([enter, finish]);
+    expect(incompleteMandatoryProgressionContracts(valid)).toEqual([]);
+    for (const evidenceIds of [[], ["ev:old"], ["ev:runtime"], ["ev:missing"]]) {
+      const contracts = project([enter, { ...finish, evidenceIds }]);
+      expect(contracts.map(item => item.subjectId)).toEqual(nodes.map(node => node.id));
+      expect(incompleteMandatoryProgressionContracts(contracts).map(item => item.subjectId))
+        .toEqual(["objective:round", "outcome:win"]);
+    }
+    const reversed = project([enter, { ...finish, from: finish.to, to: finish.from }]);
+    expect(incompleteMandatoryProgressionContracts(reversed).map(item => item.subjectId))
+      .toEqual(["objective:round", "outcome:win"]);
+    const unsupported = project([enter, finish], evidence,
+      nodes.map(node => node.id === "outcome:win" ? { ...node, evidenceIds: ["ev:old"] } : node));
+    expect(incompleteMandatoryProgressionContracts(unsupported).map(item => item.subjectId))
+      .toEqual(["objective:round", "outcome:win"]);
+    const duplicate = project([enter, finish], [...evidence,
+      { id: "ev:edge", origin: "historical-diff", scope: "external-reference" }]);
+    expect(incompleteMandatoryProgressionContracts(duplicate)).toHaveLength(3);
+    const detached = project([enter, { ...finish, to: "outcome:missing" }]);
+    expect(incompleteMandatoryProgressionContracts(detached).map(item => item.subjectId))
+      .toEqual(["objective:round", "outcome:win"]);
+    const hypothetical = project([enter, { ...finish, status: "hypothesis" }]);
+    expect(incompleteMandatoryProgressionContracts(hypothetical).map(item => item.subjectId))
+      .toEqual(["objective:round", "outcome:win"]);
+    // A source-backed inferred relation retains structural context; it does
+    // not become an authored transition or a native gameplay receipt.
+    expect(project([enter, { ...finish, status: "inferred" }])[1]?.outboundEdgeIds)
+      .toEqual(["edge:finish"]);
   });
 });
 

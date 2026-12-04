@@ -1,5 +1,6 @@
 import {
   deriveUnknownGameplayEvidenceInquiry,
+  isCurrentArtifactSourceEvidence,
   type GameplayIntentModel,
   type UnknownGameplayEvidenceInquiry,
 } from "../../gameplay-intent/src/index.js";
@@ -464,18 +465,6 @@ function unique(values: readonly string[]): string[] {
   return [...new Set(
     values.filter((value) => value.trim().length > 0),
   )].sort();
-}
-
-const SOURCE_EVIDENCE_ORIGINS = new Set([
-  "game-design-spec", "source-code", "manifest", "command",
-  "scoreboard", "tag", "dialogue", "translation", "structure", "world-db",
-]);
-function isCurrentArtifactSourceEvidence(
-  evidence: GameplayIntentModel["evidence"][number] | undefined,
-): evidence is GameplayIntentModel["evidence"][number] {
-  return evidence !== undefined &&
-    evidence.scope === "selected-artifact" &&
-    SOURCE_EVIDENCE_ORIGINS.has(evidence.origin);
 }
 
 // A lookup suggestion uses only source-grounded selected-map mechanics.

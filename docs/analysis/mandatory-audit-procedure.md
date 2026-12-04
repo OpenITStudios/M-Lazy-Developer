@@ -807,7 +807,7 @@ Progression Contract per material objective/mechanic.
 
 ### Closure Rule
 
-Every required progression chain reaches a grounded player-visible transition or is explicitly unresolved. Bare source function names (including objective/phase-looking helpers) remain Intent/A7 navigation candidates, not mandatory A6 progress contracts. Technical `requires`/ownership edges are retained as dependencies but do not establish player-visible progression. If objective/phase candidates exist without a grounded material stage, A6 remains PARTIAL rather than being marked complete or not applicable.
+Every required progression chain reaches a grounded player-visible transition or is explicitly unresolved. Bare source function names (including objective/phase-looking helpers) remain Intent/A7 navigation candidates, not mandatory A6 progress contracts. Technical `requires`/ownership edges are retained as dependencies but do not establish player-visible progression. Progression coverage requires current selected-artifact source evidence on the relation and both non-hypothetical endpoints. Detached, historical, ambiguous-evidence and self-only relations cannot close progression. Terminal outcomes require incoming flow; an incoming terminal edge cannot substitute for an objective's exit. This is structural source coverage, not proof of native player-visible execution. If objective/phase candidates exist without a grounded material stage, A6 remains PARTIAL rather than being marked complete or not applicable.
 
 ---
 

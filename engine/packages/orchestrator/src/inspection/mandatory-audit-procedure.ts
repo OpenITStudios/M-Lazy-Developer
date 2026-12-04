@@ -18,6 +18,7 @@ import { capabilityDeliveryMatchesScope } from "./gameplay-defect-resolution.js"
 import {
   deriveMandatoryOwnershipRegistry,
   deriveMandatoryProgressionContracts,
+  incompleteMandatoryProgressionContracts,
   deriveMandatoryStateRegistry,
   unboundedMandatoryWritableStates,
   mandatoryAuditBlockClosure as blockClosure,
@@ -264,22 +265,7 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
     item.kind === "objective" || item.kind === "phase");
   const progressionStageUnresolved =
     sourceStageCandidates.length > 0 && !hasGroundedStage;
-  const progressionIncomplete = progressionContracts.filter(
-    (item) =>
-      item.kind === "objective"
-        ? item.inboundEdgeIds.length === 0 ||
-          (
-            item.effectEdgeIds.length === 0 &&
-            item.transitionEdgeIds.length === 0 &&
-            item.terminalEdgeIds.length === 0
-          )
-        : item.kind === "outcome"
-          ? item.inboundEdgeIds.length === 0 &&
-            item.terminalEdgeIds.length === 0
-          : item.inboundEdgeIds.length === 0 &&
-            item.transitionEdgeIds.length === 0 &&
-            item.outboundEdgeIds.length === 0,
-  );
+  const progressionIncomplete = incompleteMandatoryProgressionContracts(progressionContracts);
   const checkpoint: MandatoryAuditCheckpointReceipt[] = [];
 
   const fingerprint = input.artifactFingerprint;

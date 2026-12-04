@@ -1,4 +1,5 @@
 import type {
+  GameplayIntentEvidence,
   GameplayIntentEvidenceOrigin,
   GameplayIntentModel,
 } from "./types.js";
@@ -97,6 +98,17 @@ export function isSelectedArtifactGameplayContractOrigin(
   origin: GameplayIntentEvidenceOrigin,
 ): boolean {
   return selectedArtifactGameplayContractOrigins.has(origin);
+}
+
+/** Current artifact source context, including world data; not runtime proof
+ * or approval of a gameplay contract. */
+export function isCurrentArtifactSourceEvidence(
+  evidence: GameplayIntentEvidence | undefined,
+): evidence is GameplayIntentEvidence {
+  return evidence !== undefined &&
+    evidence.scope === "selected-artifact" &&
+    (isSelectedArtifactGameplayContractOrigin(evidence.origin) ||
+      evidence.origin === "world-db");
 }
 
 export function selectedArtifactGameplayContractEvidenceIds(

@@ -1,5 +1,11 @@
 import type { SemanticIr } from "../../../semantic-ir/src/index.js";
-import type { GameplayIntentModel } from "../../../gameplay-intent/src/index.js";
+import {
+  isCurrentArtifactSourceEvidence,
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
+  type GameplayIntentEdge,
+  type GameplayIntentModel,
+} from "../../../gameplay-intent/src/index.js";
 import type { GameplayDiscoveryClosure } from "./gameplay-discovery-closure.js";
 
 export type MandatoryAuditBlock =
@@ -417,9 +423,34 @@ export function deriveMandatoryProgressionContracts(
     "produces", "consumes", "resets", "persists",
     "transitions-to", "recovers-to", "wins-by", "loses-by",
   ]);
-  const authoredFlowNodes = new Set(intent.edges
-    .filter((edge) => edge.status === "authored" && flowKinds.has(edge.kind))
-    .flatMap((edge) => [edge.from, edge.to]));
+  const evidenceById = uniqueGameplayIntentEvidenceById(intent);
+  const nodeById = uniqueGameplayIntentNodesById(intent);
+  const hasSource = (ids: readonly string[]) =>
+    ids.some(id => isCurrentArtifactSourceEvidence(evidenceById.get(id)));
+  const groundedNodes = new Set([...nodeById.values()]
+    .filter(node => node.status !== "hypothesis" && hasSource(node.evidenceIds))
+    .map(node => node.id));
+  const incoming = new Map<string, GameplayIntentEdge[]>();
+  const outgoing = new Map<string, GameplayIntentEdge[]>();
+  const append = (index: Map<string, GameplayIntentEdge[]>, id: string, edge: GameplayIntentEdge) => {
+    const edges = index.get(id);
+    if (edges === undefined) index.set(id, [edge]);
+    else edges.push(edge);
+  };
+  const grounded = (edge: GameplayIntentEdge) =>
+    edge.from !== edge.to &&
+    groundedNodes.has(edge.from) && groundedNodes.has(edge.to) &&
+    hasSource(edge.evidenceIds);
+  const authoredFlowNodes = new Set<string>();
+  for (const edge of intent.edges) {
+    if (edge.status === "hypothesis") continue;
+    append(incoming, edge.to, edge);
+    append(outgoing, edge.from, edge);
+    if (edge.status === "authored" && flowKinds.has(edge.kind) && grounded(edge)) {
+      authoredFlowNodes.add(edge.from);
+      authoredFlowNodes.add(edge.to);
+    }
+  }
   return intent.nodes
     .filter((node) =>
       (node.kind === "objective" ||
@@ -429,12 +460,10 @@ export function deriveMandatoryProgressionContracts(
       (node.status === "authored" || authoredFlowNodes.has(node.id))
     )
     .map((node) => {
-      const allInbound = intent.edges.filter((edge) =>
-        edge.to === node.id && edge.status !== "hypothesis");
-      const allOutbound = intent.edges.filter((edge) =>
-        edge.from === node.id && edge.status !== "hypothesis");
-      const inbound = allInbound.filter((edge) => flowKinds.has(edge.kind));
-      const outbound = allOutbound.filter((edge) => flowKinds.has(edge.kind));
+      const allInbound = incoming.get(node.id) ?? [];
+      const allOutbound = outgoing.get(node.id) ?? [];
+      const inbound = allInbound.filter(edge => flowKinds.has(edge.kind) && grounded(edge));
+      const outbound = allOutbound.filter(edge => flowKinds.has(edge.kind) && grounded(edge));
       // Preserve every technical requires/ownership witness for follow-up;
       // such a witness must not satisfy an entry or exit progression gate.
       const incident = [...allInbound, ...allOutbound];
@@ -445,9 +474,7 @@ export function deriveMandatoryProgressionContracts(
               edge.from === node.id
                 ? edge.to
                 : edge.from;
-            const other = intent.nodes.find(
-              (item) => item.id === otherId,
-            );
+            const other = nodeById.get(otherId);
             return other !== undefined &&
               (
                 other.kind === "state" ||
@@ -473,10 +500,12 @@ export function deriveMandatoryProgressionContracts(
         entryEdgeIds:
           allInbound
             .filter((edge) =>
-              edge.kind === "produces" ||
-              edge.kind === "transitions-to" ||
-              edge.kind === "recovers-to" ||
-              edge.kind === "participates-in"
+              grounded(edge) && (
+                edge.kind === "produces" ||
+                edge.kind === "transitions-to" ||
+                edge.kind === "recovers-to" ||
+                edge.kind === "participates-in"
+              )
             )
             .map((edge) => edge.id)
             .sort(),
@@ -510,7 +539,7 @@ export function deriveMandatoryProgressionContracts(
             .map((edge) => edge.id)
             .sort(),
         terminalEdgeIds:
-          incident
+          [...inbound, ...outbound]
             .filter((edge) =>
               edge.kind === "wins-by" ||
               edge.kind === "loses-by"
@@ -519,6 +548,24 @@ export function deriveMandatoryProgressionContracts(
             .sort(),
       };
     });
+}
+
+/** Direction matters: an outcome must receive an effect, not merely name
+ * a terminal edge that leaves it. An incoming terminal edge is not an
+ * objective's exit. This is structural coverage, not gameplay execution. */
+export function incompleteMandatoryProgressionContracts(
+  contracts: readonly MandatoryAuditProgressionRecord[],
+): readonly MandatoryAuditProgressionRecord[] {
+  return contracts.filter(item =>
+    item.kind === "objective"
+      ? item.inboundEdgeIds.length === 0 ||
+        (item.effectEdgeIds.length === 0 &&
+          item.transitionEdgeIds.length === 0 &&
+          !item.terminalEdgeIds.some(id => item.outboundEdgeIds.includes(id)))
+      : item.kind === "outcome"
+        ? item.inboundEdgeIds.length === 0
+        : item.inboundEdgeIds.length === 0 && item.outboundEdgeIds.length === 0,
+  );
 }
 
 export function mandatoryAuditBlockClosure(
