@@ -3,6 +3,31 @@ import type {
   GameplayIntentModel,
 } from "./types.js";
 
+/** Unique identity lookup for one Intent model. Count collisions before
+ * any scope filtering: even an external record can make an ID ambiguous.
+ * This is an index, not a proof or source-scope decision.
+ */
+function uniqueIntentRecordsById<T extends { readonly id: string }>(
+  records: readonly T[],
+): ReadonlyMap<string, T> {
+  const byId = new Map<string, T>();
+  const ambiguous = new Set<string>();
+  for (const record of records) {
+    if (byId.has(record.id)) ambiguous.add(record.id);
+    else byId.set(record.id, record);
+  }
+  for (const id of ambiguous) byId.delete(id);
+  return byId;
+}
+
+export function uniqueGameplayIntentEvidenceById(model: GameplayIntentModel) {
+  return uniqueIntentRecordsById(model.evidence ?? []);
+}
+
+export function uniqueGameplayIntentNodesById(model: GameplayIntentModel) {
+  return uniqueIntentRecordsById(model.nodes ?? []);
+}
+
 export type GameplayAuthorityDomain =
   | "intended-gameplay"
   | "actual-behavior"

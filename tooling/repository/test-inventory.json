@@ -6473,7 +6473,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-distinct-case; check fixture/positive-negative equivalence before any physical retirement",
-        "sourceBlobSha": "44ec3167acaea594a7f5cc1454a7a7ca9185f316",
+        "sourceBlobSha": "cf4cf094fcd066d9a8b9e03b2d4b8401f9919eb3",
         "consumerSymbol": "projectMapAuditOutputV2"
       },
       "recommendation": "keep",

@@ -11,6 +11,8 @@ import type {
 } from "../../../../analyzers/scripts/src/index.js";
 import {
   reconstructMapNativePlayerFacingContracts,
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
   type GameplayIntentModel,
 } from "../../../gameplay-intent/src/index.js";
 import type { GameplayArchitectureNavigation } from "../inspection/gameplay-scenario-model.js";
@@ -60,20 +62,7 @@ function authoredUiMessageRoutes(model: GameplayIntentModel): readonly {
     a.method.localeCompare(b.method));
 }
 
-/** A duplicate evidence ID cannot supply an exact source locator in any
- * read-only operator view, even if one record belongs to the selected map.
- * This mirrors the canonical report's fail-closed ownership requirement.
- */
-function uniquelyOwnedIntentEvidence(model: GameplayIntentModel) {
-  const byId = new Map<string, GameplayIntentModel["evidence"][number]>();
-  const duplicates = new Set<string>();
-  for (const evidence of model.evidence) {
-    if (byId.has(evidence.id)) duplicates.add(evidence.id);
-    else byId.set(evidence.id, evidence);
-  }
-  for (const id of duplicates) byId.delete(id);
-  return byId;
-}
+type IntentEvidenceIndex = ReturnType<typeof uniqueGameplayIntentEvidenceById>;
 
 function pendingCounterproofSearch(
   finding: MapAuditOutputV2["bugs"][number],
@@ -105,7 +94,7 @@ function pendingCounterproofSearch(
  */
 function formatSourceBoundGameplayFlowReview(
   report: MapAuditOutputV2,
-  intent: GameplayIntentModel,
+  evidenceById: IntentEvidenceIndex,
 ): readonly string[] {
   type Stage = (typeof CANONICAL_PLAYER_FLOW_STAGES)[number];
   // Only operator-friendly labels are local. Canonical stage names and
@@ -136,7 +125,7 @@ function formatSourceBoundGameplayFlowReview(
   }));
   const compact = (value: string): string =>
     value.replace(/\s+/g, " ").trim().slice(0, 120);
-  const selectedEvidence = new Map([...uniquelyOwnedIntentEvidence(intent)]
+  const selectedEvidence = new Map([...evidenceById]
     .filter(([, evidence]) => evidence.scope === "selected-artifact"));
   const locatorFor = (ids: readonly string[]): readonly string[] =>
     [...new Set(ids.flatMap(id => {
@@ -479,13 +468,9 @@ function formatSelectedMapProbeCoverage(
 function formatObjectiveStateSourceContexts(
   report: MapAuditOutputV2,
   intent: GameplayIntentModel,
+  evidenceById: IntentEvidenceIndex,
 ): readonly string[] {
-  const evidenceById = uniquelyOwnedIntentEvidence(intent);
-  const counts = new Map<string, number>();
-  for (const node of intent.nodes) counts.set(node.id,
-    (counts.get(node.id) ?? 0) + 1);
-  const nodes = new Map(intent.nodes.filter(node =>
-    counts.get(node.id) === 1).map(node => [node.id, node] as const));
+  const nodes = uniqueGameplayIntentNodesById(intent);
   const authoredSequences = [...nodes.values()].filter(node =>
     node.id.startsWith("objective:source-state-sequence:"))
     .flatMap(node => {
@@ -732,7 +717,7 @@ export function formatSelectedMapAuditFinalReport(input: {
   const concise = (value: string | undefined): string =>
     (value ?? "").replace(/\s+/g, " ").trim().slice(0, 500) ||
     "Belum dirinci dalam bukti audit";
-  const evidenceById = uniquelyOwnedIntentEvidence(intent);
+  const evidenceById = uniqueGameplayIntentEvidenceById(intent);
   const sourceLocatorsFor = (ids: readonly string[]): readonly string[] =>
     [...new Set(ids.flatMap(id => {
       const evidence = evidenceById.get(id);
@@ -1054,8 +1039,8 @@ export function formatSelectedMapAuditFinalReport(input: {
   renderGroup("Design Mismatch", mismatches);
   // Keep the same authored gameplay and QA evidence, but after admitted
   // findings so code/QA inventory never obscures actionable map outcomes.
-  out.push(...formatSourceBoundGameplayFlowReview(report, intent));
-  out.push(...formatObjectiveStateSourceContexts(report, intent));
+  out.push(...formatSourceBoundGameplayFlowReview(report, evidenceById));
+  out.push(...formatObjectiveStateSourceContexts(report, intent, evidenceById));
   out.push(...technical);
   out.push(...formatSelectedMapProbeCoverage(report, intent));
 
@@ -1308,7 +1293,7 @@ export function formatSelectedMapAuditBrief(input: {
   const contentCollections = input.contentCollections ?? [];
   const concise = (value: string): string =>
     value.replace(/\s+/g, " ").trim().slice(0, 300) || "unresolved";
-  const evidenceById = uniquelyOwnedIntentEvidence(intent);
+  const evidenceById = uniqueGameplayIntentEvidenceById(intent);
   const features = report.gameplayStructure?.features ?? [];
   // A source-localized stage is navigational content, not a player state,
   // proof of a wave, or a causal link. Keep namespace/pack ownership intact.
@@ -1441,8 +1426,8 @@ export function formatSelectedMapAuditBrief(input: {
         : "See independently grounded win/lose conditions; runtime NOT proven."),
     "",
   ];
-  out.push(...formatSourceBoundGameplayFlowReview(report, intent));
-  out.push(...formatObjectiveStateSourceContexts(report, intent));
+  out.push(...formatSourceBoundGameplayFlowReview(report, evidenceById));
+  out.push(...formatObjectiveStateSourceContexts(report, intent, evidenceById));
   const playerSession = input.playerSessionLifecycle;
   if (playerSession && (
       playerSession.playerJoinSubscriptions +

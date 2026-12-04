@@ -211,6 +211,23 @@ describe("Map Audit Output V2 projection", () => {
       },
     };
     const report = projectMapAuditOutputV2(projectionInput);
+    const model = inspection.gameplayIntent.model;
+    const withModel = (changedModel: any) => projectMapAuditOutputV2({
+      ...projectionInput,
+      inspection: { ...inspection, gameplayIntent: { model: changedModel } },
+    });
+    // The same source ID may not authorize any report section after a
+    // collision, even if the other record belongs to external evidence.
+    const ambiguousEvidence = withModel({
+      ...model, evidence: [...model.evidence, {
+        ...model.evidence[0], scope: "external-reference", locator: "old.json",
+      }],
+    });
+    expect(ambiguousEvidence.gameDesign.objectiveGrounding).toBe("unresolved");
+    const ambiguousNode = withModel({
+      ...model, nodes: [...model.nodes, { ...model.nodes[0] }],
+    });
+    expect(ambiguousNode.gameDesign.objectiveGrounding).toBe("unresolved");
     expect(report.bugs[0]?.issue).toBe("Progression does not complete.");
     expect(report.bugs[0]?.playerImpact).toBe("Progression blocks.");
     expect(report.bugs[1]?.issue).toBe("Progression does not complete.");

@@ -6,6 +6,8 @@ import type {
 } from "../../game-design-spec/src/index.js";
 import {
   hasIndependentApprovedDesignEvidence,
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
   type GameplayIntentEdge,
   type GameplayIntentModel,
   type GameplayIntentNode,
@@ -414,43 +416,14 @@ function nodeText(
   return value || undefined;
 }
 
-/** Duplicated evidence IDs have no unique current-artifact owner. */
-function uniquelyOwnedSelectedEvidence(model: GameplayIntentModel) {
-  const byId = new Map<string, GameplayIntentModel["evidence"][number]>();
-  const ambiguous = new Set<string>();
-  for (const evidence of model.evidence ?? []) {
-    if (byId.has(evidence.id)) ambiguous.add(evidence.id);
-    else byId.set(evidence.id, evidence);
-  }
-  for (const id of ambiguous) byId.delete(id);
-  for (const [id, evidence] of byId) {
-    if (evidence.scope !== "selected-artifact") byId.delete(id);
-  }
-  return byId;
-}
-
-function selectedSourceIds(model: GameplayIntentModel): Set<string> {
-  return new Set(uniquelyOwnedSelectedEvidence(model).keys());
-}
-
-/** Duplicate node IDs cannot author a unique gameplay relationship. */
-function uniquelyOwnedNodes(model: GameplayIntentModel) {
-  const byId = new Map<string, GameplayIntentNode>();
-  const ambiguous = new Set<string>();
-  for (const node of model.nodes ?? []) {
-    if (byId.has(node.id)) ambiguous.add(node.id);
-    else byId.set(node.id, node);
-  }
-  for (const id of ambiguous) byId.delete(id);
-  return byId;
-}
+type IntentEvidenceIndex = ReturnType<typeof uniqueGameplayIntentEvidenceById>;
+type IntentNodeIndex = ReturnType<typeof uniqueGameplayIntentNodesById>;
 
 function independentlyAuthoredDesign(
-  model: GameplayIntentModel,
+  selected: IntentEvidenceIndex,
   ids: readonly string[],
 ): boolean {
-  const byId = uniquelyOwnedSelectedEvidence(model);
-  return hasIndependentApprovedDesignEvidence(ids.map(id => byId.get(id)));
+  return hasIndependentApprovedDesignEvidence(ids.map(id => selected.get(id)));
 }
 
 /**
@@ -472,14 +445,14 @@ function summarizeSourceAlternatives(
     (omitted > 0 ? "; +" + omitted + " further candidates." : ".");
 }
 
-function summarizeSourceObjectives(model: GameplayIntentModel): {
+function summarizeSourceObjectives(
+  selected: IntentEvidenceIndex,
+  nodes: IntentNodeIndex,
+): {
   readonly text: string;
   readonly grounding: "authored" | "inferred" | "unresolved";
 } {
-  const selected = selectedSourceIds(model);
-  const uniqueNodes = uniquelyOwnedNodes(model);
-  const candidates = (model.nodes ?? []).filter(node =>
-    uniqueNodes.get(node.id) === node &&
+  const candidates = [...nodes.values()].filter(node =>
     node.kind === "objective" && node.status !== "hypothesis" &&
     node.evidenceIds.some(id => selected.has(id)))
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -518,7 +491,7 @@ function summarizeSourceObjectives(model: GameplayIntentModel): {
   return {
     text: nodeText(node) ?? "Unresolved from selected artifact.",
     grounding: node.status === "authored" &&
-      independentlyAuthoredDesign(model, node.evidenceIds)
+      independentlyAuthoredDesign(selected, node.evidenceIds)
       ? "authored" : "inferred",
   };
 }
@@ -540,12 +513,12 @@ function edgeStatement(
 function outcomeFor(
   model: GameplayIntentModel,
   kind: "wins-by" | "loses-by",
+  nodes: IntentNodeIndex,
+  source: IntentEvidenceIndex,
 ): {
   readonly text: string;
   readonly grounding: "authored" | "inferred" | "unresolved";
 } | undefined {
-  const nodes = uniquelyOwnedNodes(model);
-  const source = selectedSourceIds(model);
   const current = (ids: readonly string[]) =>
     ids.some(id => source.has(id));
   const candidates = (model.edges ?? []).filter(edge =>
@@ -567,7 +540,7 @@ function outcomeFor(
   return {
     text: edgeStatement(edge, nodes),
     grounding: edge.status === "authored" &&
-      independentlyAuthoredDesign(model, edge.evidenceIds)
+      independentlyAuthoredDesign(source, edge.evidenceIds)
       ? "authored" : "inferred",
   };
 }
@@ -653,10 +626,10 @@ function projectFinding(
 function projectSelectedMapQaCoverage(
   inspection: InspectArtifactResult,
   relatedFindings: readonly AuditIssueProjection[],
+  selectedIds: IntentEvidenceIndex,
+  byNode: IntentNodeIndex,
 ): MapAuditQaCoverage {
   const intent = inspection.gameplayIntent.model;
-  const selectedIds = selectedSourceIds(intent);
-  const byNode = uniquelyOwnedNodes(intent);
   const preset = inspection.hiddenGameplayDefects.auditScenarioPreset;
   const graph = inspection.hiddenGameplayDefects.scenarioAudit.graph;
   const activityCandidates = intent.nodes.flatMap(node => {
@@ -1016,19 +989,21 @@ export function projectMapAuditOutputV2(input: {
   }
   const model =
     input.inspection.gameplayIntent.model;
-  const nodes = uniquelyOwnedNodes(model);
-  const sourceIds = selectedSourceIds(model);
+  // All report sections use the same current Intent identity indexes.
+  const nodes = uniqueGameplayIntentNodesById(model);
+  const sourceIds = new Map([...uniqueGameplayIntentEvidenceById(model)]
+    .filter(([, evidence]) => evidence.scope === "selected-artifact"));
   const isCurrent = (ids: readonly string[]): boolean =>
     ids.some(id => sourceIds.has(id));
   const currentEdge = (edge: GameplayIntentEdge): boolean =>
     isCurrent(edge.evidenceIds) &&
     isCurrent(nodes.get(edge.from)?.evidenceIds ?? []) &&
     isCurrent(nodes.get(edge.to)?.evidenceIds ?? []);
-  const objectiveSummary = summarizeSourceObjectives(model);
+  const objectiveSummary = summarizeSourceObjectives(sourceIds, nodes);
   const objective = objectiveSummary.text;
   const objectiveGrounding = objectiveSummary.grounding;
-  const win = outcomeFor(model, "wins-by");
-  const lose = outcomeFor(model, "loses-by");
+  const win = outcomeFor(model, "wins-by", nodes, sourceIds);
+  const lose = outcomeFor(model, "loses-by", nodes, sourceIds);
   const winCondition = win?.text ?? "Unresolved from selected artifact.";
   const loseCondition = lose?.text ?? "Unresolved from selected artifact.";
 
@@ -1296,7 +1271,7 @@ export function projectMapAuditOutputV2(input: {
     qaCoverage: projectSelectedMapQaCoverage(input.inspection, [
       ...input.issueLanes.BUG,
       ...input.issueLanes.DESIGN_MISMATCH,
-    ]),
+    ], sourceIds, nodes),
     evidenceScope: {
       mode: "selected-map-version-only",
       selectedArtifact:
