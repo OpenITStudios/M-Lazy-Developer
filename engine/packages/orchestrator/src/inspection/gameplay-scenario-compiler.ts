@@ -17,7 +17,7 @@ import {
   buildGameplayKnowledgeReceipts,
   buildGameplayKnowledgeRequirements,
   expandGameplayKnowledgeRequirementIds,
-  assessIntentScenarioScope,
+  prepareIntentScenarioScope,
   requiredKnowledgeDomainsForPreset,
   isAuthoredSourceContentNode,
 } from "./gameplay-scenario-knowledge.js";
@@ -3280,8 +3280,7 @@ export function compileGameplayScenarioGraph(
   // A classified name-only declaration is not an observed gameplay flow.
   // Do not promote hypothetical source structure into a player-facing
   // scenario until other selected-artifact evidence grounds that subject.
-  const purposeEvidenceById = new Map(input.intent.evidence.map(
-    item => [item.id, item] as const));
+  const purposeEvidenceById = evidenceById;
   const scenarioNodes = input.intent.nodes.filter(
     (node) => SCENARIO_NODE_KINDS.has(node.kind) &&
       node.status !== "hypothesis" &&
@@ -3471,18 +3470,18 @@ export function compileGameplayScenarioGraph(
 
   const scenarioKnowledgeDomains = new Map<string, readonly import("./gameplay-scenario-model.js").GameplayKnowledgeDomain[]>();
 
+  const assessScenarioScope = prepareIntentScenarioScope(input.intent, input.world);
   const scenarios: GameplayScenario[] = scenarioNodes.map((node) => {
     const scenarioId = "scenario:" + node.id;
-    const { componentIds, requiredDomains } = assessIntentScenarioScope(
-      node, input.intent, input.world,
-    );
+    const { componentIds, requiredDomains } = assessScenarioScope(node);
+    const componentIdSet = new Set(componentIds);
     scenarioKnowledgeDomains.set(scenarioId, requiredDomains);
     const causalLinkIds = input.intent.edges
       .filter(
         (edge) =>
           !sourceCallOnlyDependency(edge) &&
-          componentIds.includes(edge.from) &&
-          componentIds.includes(edge.to),
+          componentIdSet.has(edge.from) &&
+          componentIdSet.has(edge.to),
       )
       .map((edge) => "edge:scenario:" + node.id + ":" + edge.id);
 

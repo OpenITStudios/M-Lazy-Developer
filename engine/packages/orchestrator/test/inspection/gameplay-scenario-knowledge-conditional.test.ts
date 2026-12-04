@@ -3,6 +3,7 @@ import {
   requiredKnowledgeDomainsForPreset,
   requiredKnowledgeDomainsForIntentScenario,
   assessIntentScenarioScope,
+  prepareIntentScenarioScope,
   uniqueScenarioKnowledgeRequirement,
   satisfiedScenarioKnowledgeReceipt,
   gameplayScenarioNeighborhoodNodeIds,
@@ -270,6 +271,49 @@ describe("conditional gameplay knowledge dependencies", () => {
     expect(domains).not.toContain(
       "economy-reward",
     );
+  });
+  it("reuses one directional traversal across anchors without bridging shared boundaries", () => {
+    const nodes: GameplayIntentModel["nodes"] = [
+      { id: "mechanic:a", kind: "mechanic", label: "A", status: "authored", evidenceIds: [] },
+      { id: "mechanic:b", kind: "mechanic", label: "B", status: "authored", evidenceIds: [] },
+      { id: "phase:shared", kind: "phase", label: "Shared", status: "authored", evidenceIds: [] },
+      { id: "resource:a", kind: "resource", label: "A resource", status: "authored", evidenceIds: [] },
+      { id: "resource:authored-content:pool", kind: "resource", label: "Content", status: "authored", evidenceIds: [] },
+      { id: "actor:unrelated", kind: "actor", label: "Other", status: "authored", evidenceIds: [] },
+    ];
+    const edges: GameplayIntentModel["edges"] = [
+      { id: "a-phase", from: "mechanic:a", to: "phase:shared", kind: "produces", status: "authored", evidenceIds: [] },
+      { id: "b-phase", from: "mechanic:b", to: "phase:shared", kind: "produces", status: "authored", evidenceIds: [] },
+      { id: "a-resource", from: "mechanic:a", to: "resource:a", kind: "requires", status: "inferred", evidenceIds: [] },
+      { id: "cycle", from: "resource:a", to: "mechanic:a", kind: "owns", status: "authored", evidenceIds: [] },
+      { id: "content", from: "mechanic:a", to: "resource:authored-content:pool", kind: "owns", status: "authored", evidenceIds: [] },
+      { id: "hypothesis", from: "mechanic:a", to: "actor:unrelated", kind: "owns", status: "hypothesis", evidenceIds: [] },
+      { id: "missing", from: "mechanic:a", to: "actor:missing", kind: "owns", status: "authored", evidenceIds: [] },
+      { id: "reverse-requires", from: "actor:unrelated", to: "phase:shared", kind: "requires", status: "authored", evidenceIds: [] },
+    ];
+    const model: GameplayIntentModel = {
+      schemaVersion: 1, id: "graph:direction", nodes, edges,
+      evidence: [], unknowns: [], invariants: [],
+    };
+    const selectedWorld = world();
+    const assess = prepareIntentScenarioScope(model, selectedWorld);
+    expect(assess(nodes[0]!).componentIds).toEqual([
+      "mechanic:a", "phase:shared", "resource:a",
+    ]);
+    expect(assess(nodes[1]!).componentIds).toEqual(["mechanic:b", "phase:shared"]);
+    expect(assess(nodes[2]!).componentIds).toEqual([
+      "mechanic:a", "mechanic:b", "phase:shared", "resource:a",
+    ]);
+    expect(assess(nodes[0]!).requiredDomains).toContain("inventory-state");
+    expect(assess(nodes[1]!).requiredDomains).not.toContain("inventory-state");
+    expect(assess(nodes[4]!).componentIds).toEqual([]);
+    for (const node of nodes) {
+      expect(assess(node)).toEqual(assessIntentScenarioScope(node, model, selectedWorld));
+      expect(assess(node).componentIds).toEqual(gameplayScenarioNeighborhoodNodeIds(model, node.id));
+    }
+    expect(assess(nodes[0]!).componentIds).toEqual([
+      "mechanic:a", "phase:shared", "resource:a",
+    ]);
   });
   it("keeps source-only stage/wave/choice ownership outside causal scenarios while preserving real resources", () => {
     const evidence = {id:"e:source",origin:"source-code" as const,

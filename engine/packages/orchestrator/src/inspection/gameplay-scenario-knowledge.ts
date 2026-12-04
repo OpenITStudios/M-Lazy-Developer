@@ -333,108 +333,70 @@ const SCENARIO_STOP_NODE_KINDS =
     "spatial-region",
   ]);
 
-function scenarioTraversalNeighbor(
-  model: GameplayIntentModel,
-  edge: GameplayIntentEdge,
-  currentId: string,
-): string | undefined {
-  if (edge.status === "hypothesis") return undefined;
-
-  if (SCENARIO_STRUCTURAL_EDGE_KINDS.has(edge.kind)) {
-    if (edge.from === currentId) return edge.to;
-    if (edge.to === currentId) return edge.from;
-    return undefined;
+/**
+ * Prepare directional adjacency once for the current Intent snapshot.
+ * A scenario still owns its own visited set; shared phases, objectives,
+ * outcomes, policies and spatial boundaries cannot bridge sibling scopes.
+ * This index preserves the previous traversal, not new causal proof.
+ */
+function prepareGameplayScenarioNeighborhood(model: GameplayIntentModel) {
+  const known = new Set(model.nodes
+    .filter(node => !isAuthoredSourceContentNode(node))
+    .map(node => node.id));
+  const nodeById = new Map<string, GameplayIntentNode>();
+  for (const node of model.nodes) {
+    // Preserve the previous Array.find first-match behavior.
+    if (!nodeById.has(node.id)) nodeById.set(node.id, node);
   }
-
-  if (SCENARIO_FORWARD_EDGE_KINDS.has(edge.kind)) {
-    if (edge.from === currentId) return edge.to;
-    if (edge.to !== currentId) return undefined;
-
-    const current = model.nodes.find(
-      (node) => node.id === currentId,
-    );
-    if (
-      current !== undefined &&
-      (
-        current.kind === "objective" ||
-        current.kind === "outcome" ||
-        current.kind === "phase"
-      ) &&
-      SCENARIO_REVERSE_CONTEXT_EDGE_KINDS.has(edge.kind)
-    ) {
-      return edge.from;
+  const neighbors = new Map<string, Set<string>>();
+  const connect = (from: string, to: string): void => {
+    const existing = neighbors.get(from);
+    if (existing) existing.add(to);
+    else neighbors.set(from, new Set([to]));
+  };
+  for (const edge of model.edges) {
+    if (edge.status === "hypothesis" ||
+        !known.has(edge.from) || !known.has(edge.to)) continue;
+    if (SCENARIO_STRUCTURAL_EDGE_KINDS.has(edge.kind)) {
+      connect(edge.from, edge.to);
+      connect(edge.to, edge.from);
+    } else if (SCENARIO_FORWARD_EDGE_KINDS.has(edge.kind)) {
+      connect(edge.from, edge.to);
+      const targetKind = nodeById.get(edge.to)?.kind;
+      if ((targetKind === "objective" ||
+           targetKind === "outcome" ||
+           targetKind === "phase") &&
+          SCENARIO_REVERSE_CONTEXT_EDGE_KINDS.has(edge.kind)) {
+        connect(edge.to, edge.from);
+      }
     }
   }
 
-  return undefined;
+  return (anchorId: string): readonly string[] => {
+    if (!known.has(anchorId)) return [];
+    const visited = new Set([anchorId]);
+    const queue = [anchorId];
+    for (let cursor = 0; cursor < queue.length; cursor++) {
+      const current = queue[cursor]!;
+      const node = nodeById.get(current);
+      if (current !== anchorId &&
+          (node === undefined || SCENARIO_STOP_NODE_KINDS.has(node.kind))) continue;
+      for (const neighbor of neighbors.get(current) ?? []) {
+        if (visited.has(neighbor)) continue;
+        visited.add(neighbor);
+        queue.push(neighbor);
+      }
+    }
+    return [...visited].sort();
+  };
 }
 
-function scenarioTraversalCanExpand(
-  model: GameplayIntentModel,
-  nodeId: string,
-  anchorId: string,
-): boolean {
-  if (nodeId === anchorId) return true;
-  const node = model.nodes.find(
-    (item) => item.id === nodeId,
-  );
-  if (node === undefined) return false;
-  return !SCENARIO_STOP_NODE_KINDS.has(node.kind);
-}
-
-/**
- * Derive the semantic component closure for one gameplay scenario.
- *
- * This is intentionally not an undirected N-hop neighborhood. Directional
- * dependency edges follow authored flow, while structural ownership/scope
- * edges may be traversed both ways. Shared phase/objective/outcome/policy/
- * spatial nodes are included as context but stop traversal so they cannot
- * bridge unrelated sibling mechanics into the same scenario.
- */
+/** Standalone lookup uses the same directional scenario traversal. */
 export function gameplayScenarioNeighborhoodNodeIds(
   model: GameplayIntentModel,
   anchorId: string,
 ): readonly string[] {
-  const known = new Set(
-    model.nodes.filter(node => !isAuthoredSourceContentNode(node))
-      .map((node) => node.id),
-  );
-  if (!known.has(anchorId)) return [];
-
-  const visited = new Set<string>([anchorId]);
-  const queue = [anchorId];
-
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (
-      !scenarioTraversalCanExpand(
-        model,
-        current,
-        anchorId,
-      )
-    ) {
-      continue;
-    }
-
-    for (const edge of model.edges) {
-      const neighbor = scenarioTraversalNeighbor(
-        model,
-        edge,
-        current,
-      );
-      if (
-        neighbor === undefined ||
-        !known.has(neighbor) ||
-        visited.has(neighbor)
-      ) {
-        continue;
-      }
-      visited.add(neighbor);
-      queue.push(neighbor);
-    }
-  }
-
-  return [...visited].sort();
+  return prepareGameplayScenarioNeighborhood(model)(anchorId);
 }
 
 function semanticDomains(
@@ -458,28 +420,18 @@ function semanticDomains(
     relatedIds.has(item.id)
   );
 
-  if (
-    relatedNodes.some((item) =>
-      item.kind === "actor" || item.kind === "role"
-    )
-  ) {
-    add(domains, "entity-behavior");
-  }
   const hasActor = relatedNodes.some(
     (item) =>
       item.kind === "actor" || item.kind === "role",
   );
+  if (hasActor) add(domains, "entity-behavior");
   const hasSpatialRegion = relatedNodes.some(
     (item) => item.kind === "spatial-region",
   );
   if (hasActor && hasSpatialRegion) {
     add(domains, "chunk-simulation");
   }
-  if (
-    relatedNodes.some((item) =>
-      item.kind === "spatial-region"
-    )
-  ) {
+  if (hasSpatialRegion) {
     add(domains, "spatial-authority");
     add(domains, "world-structure");
   }
@@ -830,30 +782,41 @@ export function requiredKnowledgeDomainsForPreset(
 /** One source neighborhood determines both scenario membership and Knowledge
  * demand. Neither result implies that the source behavior actually runs.
  */
+export function prepareIntentScenarioScope(
+  model: GameplayIntentModel,
+  world: GameplayWorldModel,
+): (node: GameplayIntentNode) => {
+  readonly componentIds: readonly string[];
+  readonly requiredDomains: readonly GameplayKnowledgeDomain[];
+} {
+  const neighborhood = prepareGameplayScenarioNeighborhood(model);
+  return node => {
+    const componentIds = neighborhood(node.id);
+    const domains = semanticDomains(node, model, world, new Set(componentIds));
+    if (domains.has("chunk-simulation")) {
+      domains.add("platform-constraints");
+    }
+    return {
+      componentIds,
+      requiredDomains: [...domains]
+        .filter(
+          (domain) =>
+            domain === "chunk-simulation" ||
+            domain === "platform-constraints" ||
+            applicable(world, domain),
+        )
+        .sort(),
+    };
+  };
+}
+
+/** Preserve the standalone caller contract. */
 export function assessIntentScenarioScope(
   node: GameplayIntentNode,
   model: GameplayIntentModel,
   world: GameplayWorldModel,
-): {
-  readonly componentIds: readonly string[];
-  readonly requiredDomains: readonly GameplayKnowledgeDomain[];
-} {
-  const componentIds = gameplayScenarioNeighborhoodNodeIds(model, node.id);
-  const domains = semanticDomains(node, model, world, new Set(componentIds));
-  if (domains.has("chunk-simulation")) {
-    domains.add("platform-constraints");
-  }
-  return {
-    componentIds,
-    requiredDomains: [...domains]
-      .filter(
-        (domain) =>
-          domain === "chunk-simulation" ||
-          domain === "platform-constraints" ||
-          applicable(world, domain),
-      )
-      .sort(),
-  };
+) {
+  return prepareIntentScenarioScope(model, world)(node);
 }
 
 export function requiredKnowledgeDomainsForIntentScenario(
