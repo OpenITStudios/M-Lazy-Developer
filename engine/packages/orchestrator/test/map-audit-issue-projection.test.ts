@@ -3,6 +3,7 @@ import { assessAuditHonesty } from "../src/map-audit-honesty.js";
 import { assessReadyResolutionSaturation } from "../src/map-audit-proof-saturation.js";
 import {
   projectAllAuditIssues,
+  projectNeedValidationAuditIssues,
   projectReadyAuditIssues,
   projectionContext,
 } from "../src/map-audit-issue-projection.js";
@@ -11,7 +12,7 @@ import {
   automaticCounterProofSearch,
 } from "../src/inspection/gameplay-defect-resolution.js";
 import {
-  projectAllNeedValidationAuditIssues,
+  projectAllNeedValidationAuditIssues as legacyPendingProjection,
 } from "../src/map-audit-validation-projection.js";
 import type {
   GameplayScenarioGraph,
@@ -250,7 +251,7 @@ describe("EVALUATE to PROVE to issue projection", () => {
       }],
       knowledgeReceipts: [],
     };
-    const pending = projectAllNeedValidationAuditIssues(incomplete, proof);
+    const pending = projectNeedValidationAuditIssues(incomplete, proof);
     expect(pending).toHaveLength(1);
     expect(pending[0]?.status).toBe("NEED_VALIDATION");
     expect(pending[0]?.evidenceIds).not.toContain("foreign:invented");
@@ -388,7 +389,7 @@ describe("EVALUATE to PROVE to issue projection", () => {
 
     const honestyInput = (sourceGraph: GameplayScenarioGraph,
       sourceGate: GameplayDefectResolutionGate,
-      visibleIssues: ReturnType<typeof projectAllNeedValidationAuditIssues> | typeof proven) => ({
+      visibleIssues: ReturnType<typeof projectNeedValidationAuditIssues> | typeof proven) => ({
       graph: sourceGraph,
       gate: sourceGate,
       gameplayClosure: {
@@ -448,7 +449,7 @@ describe("EVALUATE to PROVE to issue projection", () => {
       }],
     };
     expect(projectReadyAuditIssues(pendingGraph, provenGate)).toEqual([]);
-    const pending = projectAllNeedValidationAuditIssues(pendingGraph, provenGate);
+    const pending = projectNeedValidationAuditIssues(pendingGraph, provenGate);
     expect(pending.map((item) => item.status)).toEqual(["NEED_VALIDATION"]);
     expect(pending[0]?.knowledgeRequirementIds).toEqual([requirementId]);
     const unresolvedHonesty = assessAuditHonesty(
@@ -510,7 +511,7 @@ describe("EVALUATE to PROVE to issue projection", () => {
     expect(projectReadyAuditIssues(updatedGraph, proof)).toEqual([]);
     // A proven same-target exclusion is not merely an incomplete proof
     // criterion. Do not downgrade a rejected hypothesis into a QA issue.
-    expect(projectAllNeedValidationAuditIssues(updatedGraph, proof)).toEqual([]);
+    expect(projectNeedValidationAuditIssues(updatedGraph, proof)).toEqual([]);
     expect(projectAllAuditIssues(updatedGraph, proof)).toEqual([]);
   });
 
@@ -588,18 +589,23 @@ describe("unconfirmed bulk resolution projection", () => {
     };
     expect(projectReadyAuditIssues(graph, mixed))
       .toEqual(projectReadyAuditIssues(graph, gate));
-    expect(projectAllNeedValidationAuditIssues(graph, mixed))
-      .toEqual(projectAllNeedValidationAuditIssues(graph, gate));
+    expect(projectNeedValidationAuditIssues(graph, mixed))
+      .toEqual(projectNeedValidationAuditIssues(graph, gate));
     const pending: GameplayDefectResolutionGate = {
       ...mixed,
       confirmedDefectReadyIds: [],
     };
     expect(projectReadyAuditIssues(graph, pending)).toEqual([]);
-    expect(projectAllNeedValidationAuditIssues(graph, pending)).toEqual([]);
+    expect(projectNeedValidationAuditIssues(graph, pending)).toEqual([]);
   });
 });
 
 describe("map audit issue projection", () => {
+  it("keeps the old pending projection export bound to the canonical owner", () => {
+    expect(legacyPendingProjection).toBe(projectNeedValidationAuditIssues);
+  });
+
+
   it("projects PROVEN and NEED_VALIDATION together while retaining both status views", () => {
     const { familyProof: _omitted, ...unproven } = gate.resolutions[1]!;
     const mixed = { ...gate, resolutions: [gate.resolutions[0]!, unproven] };
@@ -611,7 +617,7 @@ describe("map audit issue projection", () => {
     expect(all.filter(issue => issue.status === "PROVEN"))
       .toEqual(projectReadyAuditIssues(graph, mixed));
     expect(all.filter(issue => issue.status === "NEED_VALIDATION"))
-      .toEqual(projectAllNeedValidationAuditIssues(graph, mixed));
+      .toEqual(projectNeedValidationAuditIssues(graph, mixed));
     expect(all[1]).toMatchObject({
       missingProofCriteria: expect.arrayContaining([
         expect.objectContaining({ id: "reconciliation-exhausted" }),
@@ -639,7 +645,7 @@ describe("map audit issue projection", () => {
       confirmedDefectReadyIds: ["link:capacity"],
       resolutions: [incomplete],
     };
-    expect(projectAllNeedValidationAuditIssues(graph, unfinished)
+    expect(projectNeedValidationAuditIssues(graph, unfinished)
       .map((item) => item.causalLinkId)).toEqual(["link:capacity"]);
 
     const runtimeGraph: GameplayScenarioGraph = {
@@ -650,7 +656,7 @@ describe("map audit issue projection", () => {
           : link),
     };
     expect(projectReadyAuditIssues(runtimeGraph, unfinished)).toEqual([]);
-    expect(projectAllNeedValidationAuditIssues(runtimeGraph, unfinished)).toEqual([]);
+    expect(projectNeedValidationAuditIssues(runtimeGraph, unfinished)).toEqual([]);
 
     const blocked: GameplayDefectResolutionGate = {
       ...unfinished,
@@ -659,8 +665,8 @@ describe("map audit issue projection", () => {
         disposition: "BLOCKING_COUNTERPROOF" as const,
       }],
     };
-    expect(projectAllNeedValidationAuditIssues(graph, blocked)).toEqual([]);
-    expect(projectAllNeedValidationAuditIssues(graph, {
+    expect(projectNeedValidationAuditIssues(graph, blocked)).toEqual([]);
+    expect(projectNeedValidationAuditIssues(graph, {
       ...unfinished,
       resolutions: [{ ...incomplete, scenarioId: "scenario:progression" }],
     })).toEqual([]);
@@ -680,7 +686,7 @@ describe("map audit issue projection", () => {
     expect(assessGameplayDefectResolutionGate(duplicateLink).status)
       .toBe("BLOCKED");
     expect(projectReadyAuditIssues(duplicateLink, gate)).toEqual([]);
-    expect(projectAllNeedValidationAuditIssues(duplicateLink, unfinished))
+    expect(projectNeedValidationAuditIssues(duplicateLink, unfinished))
       .toEqual([]);
 
     const duplicateScenario: GameplayScenarioGraph = {
@@ -695,7 +701,7 @@ describe("map audit issue projection", () => {
     expect(assessGameplayDefectResolutionGate(duplicateScenario).status)
       .toBe("BLOCKED");
     expect(projectReadyAuditIssues(duplicateScenario, gate)).toEqual([]);
-    expect(projectAllNeedValidationAuditIssues(duplicateScenario, unfinished))
+    expect(projectNeedValidationAuditIssues(duplicateScenario, unfinished))
       .toEqual([]);
 
     // An otherwise uniquely named causal link is NOT a scenario-owned
@@ -715,7 +721,7 @@ describe("map audit issue projection", () => {
       expect(projectionContext(detached, "link:capacity", []))
         .toBeUndefined();
       expect(projectReadyAuditIssues(detached, gate)).toEqual([]);
-      expect(projectAllNeedValidationAuditIssues(detached, unfinished))
+      expect(projectNeedValidationAuditIssues(detached, unfinished))
         .toEqual([]);
     }
 
@@ -740,7 +746,7 @@ describe("map audit issue projection", () => {
       .toBe("BLOCKED");
     expect(projectReadyAuditIssues(duplicatedComponent, gate))
       .toEqual([]);
-    expect(projectAllNeedValidationAuditIssues(duplicatedComponent, unfinished))
+    expect(projectNeedValidationAuditIssues(duplicatedComponent, unfinished))
       .toEqual([]);
 
     // Whole-map identity remains unresolved, but unrelated graph-component
@@ -754,7 +760,7 @@ describe("map audit issue projection", () => {
         label: "Other independent duplicate",
       }],
     };
-    expect(projectAllNeedValidationAuditIssues(
+    expect(projectNeedValidationAuditIssues(
       unrelatedComponentDuplicate, unfinished,
     ).map(item => item.causalLinkId)).toEqual(["link:capacity"]);
   });
@@ -810,7 +816,7 @@ describe("map audit issue projection", () => {
         ...item, status: "MISSING_REQUIRED_KNOWLEDGE" as const,
       })),
     };
-    const unresolved = projectAllNeedValidationAuditIssues(missingKnowledge, supplied)
+    const unresolved = projectNeedValidationAuditIssues(missingKnowledge, supplied)
       .find((item) => item.causalLinkId === "link:capacity");
     expect(unresolved?.status).toBe("NEED_VALIDATION");
     expect(unresolved?.knowledgeRequirementIds).toEqual([requirementId]);
@@ -829,7 +835,7 @@ describe("map audit issue projection", () => {
     const ready = projectReadyAuditIssues(staleScope, gate);
     expect(ready.find((item) => item.causalLinkId === "link:capacity"))
       .toBeUndefined();
-    const pending = projectAllNeedValidationAuditIssues(staleScope, gate)
+    const pending = projectNeedValidationAuditIssues(staleScope, gate)
       .find((item) => item.causalLinkId === "link:capacity");
     expect(pending?.status).toBe("NEED_VALIDATION");
     expect(pending?.validationReason).toContain(
@@ -868,7 +874,7 @@ describe("map audit issue projection", () => {
       withoutFamilyProof,
     );
     const unresolved =
-      projectAllNeedValidationAuditIssues(
+      projectNeedValidationAuditIssues(
         graph,
         withoutFamilyProof,
       );

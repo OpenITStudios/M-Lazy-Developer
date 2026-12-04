@@ -5,7 +5,7 @@ import {
 } from "../src/map-audit-obligations.js";
 import {
   projectNeedValidationAuditIssues,
-} from "../src/map-audit-validation-projection.js";
+} from "../src/map-audit-issue-projection.js";
 
 function baseGraph(status: string) {
   return {

@@ -52,6 +52,21 @@ export function resolveRelativeSourceImport(fromFile, specifier, sourceRoot = pr
 }
 
 
+/** A single re-export declaration, without local implementation or side
+ * effects. Named exports are compatibility paths too; they do not imply
+ * that every export of the target is exposed by the alias.
+ */
+export function pureReExportSpecifier(filePath, content) {
+  const file = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  if (file.parseDiagnostics.length !== 0 || file.statements.length !== 1) return undefined;
+  const statement = file.statements[0];
+  return ts.isExportDeclaration(statement) &&
+    statement.moduleSpecifier && ts.isStringLiteralLike(statement.moduleSpecifier) &&
+    (!statement.exportClause || ts.isNamedExports(statement.exportClause)) &&
+    !statement.attributes
+    ? statement.moduleSpecifier.text : undefined;
+}
+
 // Derive actual imports from AST, never from text in comments, template strings
 // or generated source examples (which previously produced phantom edges).
 // Optional fifth argument collects unresolved source call sites. Existing

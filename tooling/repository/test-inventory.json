@@ -6393,7 +6393,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "low",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "68f94eb9c7720608a86a63ac3040e3277145e6ef"
+        "sourceBlobSha": "0723571d2c63213d8340467eac68062c952cbcdf"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
@@ -6433,7 +6433,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-obligation-and-replica-proof-boundaries",
-        "sourceBlobSha": "a4984a536213b2a60787cd1bf172b8252cdf640b"
+        "sourceBlobSha": "2cec60819ee87e5663120117f5288c9b94d81070"
       },
       "recommendation": "keep",
       "rationale": "Includes all prior audit obligation cases and the unclassified replica divergence regression merged from the retired single-case suite; same canonical deriveAuditObligations source owner and explicit FORMALIZE/validation evidence checks. Source reviewed, execution not verified. Source-only caught setter exception false/null handling uses a single throw candidate and no known rollback/retry; original guarded boolean path remains. Regression authored, native Vitest NOT_EXECUTED.\nReviewed intervening source-test delta from 29ce07f to a114db0 (imported receiver failure-path obligation and typed source-relation scope cases); approved design rule coverage and exact selected-source routing assertions authored. NOT_EXECUTED.",
@@ -10359,7 +10359,7 @@
         "owner": "tooling/repository",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "ff0775964999dd63a6be27b4ea9bec661e8d0bcb"
+        "sourceBlobSha": "37699fd71cf912547647438716fed5698ac8201d"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",

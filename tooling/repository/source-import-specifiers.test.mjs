@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { importSpecifiers, resolveRelativeSourceImport, sourceSyntaxInventory } from "./source-import-specifiers.mjs";
+import { importSpecifiers, pureReExportSpecifier, resolveRelativeSourceImport, sourceSyntaxInventory } from "./source-import-specifiers.mjs";
 import { authoredLinks, buildSourceDependencyGraph, resolveSourceOwner } from "./graph.mjs";
 
 describe("canonical repository import discovery", () => {
@@ -50,9 +50,33 @@ describe("canonical repository import discovery", () => {
         canonicalTarget: targetPath, internalConsumers: [consumer],
         externalConsumersVerified: false,
       });
+      const namedAlias = "engine/packages/orchestrator/src/legacy-named.ts";
+      writeFileSync(join(root, namedAlias),
+        'export { Contract as OldContract } from "./legacy.js";');
+      const chain = run("./audit-source-hygiene.mjs", "--aliases-json");
+      expect(chain.status).toBe(0);
+      const rows = JSON.parse(chain.stdout).aliases;
+      expect(rows).toEqual(expect.arrayContaining([
+        expect.objectContaining({ alias: namedAlias, canonicalTarget: aliasPath,
+          targetIsReExport: true, family: "root" }),
+        expect.objectContaining({ alias: aliasPath, canonicalTarget: targetPath,
+          targetIsReExport: false,
+          internalConsumers: expect.arrayContaining([consumer, namedAlias]) }),
+      ]));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it("recognizes only pure re-exports as alias paths", () => {
+    expect(pureReExportSpecifier("alias.ts",
+      '/* compatibility */ export { A as B } from "./owner.js";')).toBe("./owner.js");
+    expect(pureReExportSpecifier("alias.ts",
+      'export * from "./owner.js"; export const local = 1;')).toBeUndefined();
+    expect(pureReExportSpecifier("alias.ts",
+      'import "./setup.js"; export * from "./owner.js";')).toBeUndefined();
+    expect(pureReExportSpecifier("alias.ts",
+      '// export * from "./owner.js";')).toBeUndefined();
   });
 
   it("keeps type-only imports separate from runtime imports", () => {

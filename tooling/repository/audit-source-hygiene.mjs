@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
-import { importSpecifiers, resolveRelativeSourceImport } from "./source-import-specifiers.mjs";
+import { importSpecifiers, pureReExportSpecifier, resolveRelativeSourceImport } from "./source-import-specifiers.mjs";
 
 const ROOT = process.cwd();
 const SOURCE_ROOTS = ["apps", "engine/packages", "engine/analyzers", "engine/adapters"];
@@ -77,13 +77,19 @@ const orphanCandidates = [...inbound.entries()]
 // Include in-repository tests when identifying direct consumers; this remains
 // informational because third-party deep imports cannot be enumerated here.
 const orchestratorSource = resolve(ROOT, "engine/packages/orchestrator/src");
-const PURE_ALIAS_RE = /^\s*(?:\/\*[\s\S]*?\*\/\s*)?export \* from ["']\.\/(arena|core|inspection|diagnosis|repair|reliability|reporting|workflow|release)\/[^"']+["'];?\s*$/;
-const flatAliasFiles = existsSync(orchestratorSource)
-  ? readdirSync(orchestratorSource, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
-    .map((entry) => resolve(orchestratorSource, entry.name))
-    .filter((file) => PURE_ALIAS_RE.test(readFileSync(file, "utf8")))
-  : [];
+// Include root-to-root named compatibility exports as well as family aliases.
+const aliasTargets = new Map();
+if (existsSync(orchestratorSource)) {
+  for (const entry of readdirSync(orchestratorSource, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
+    const file = resolve(orchestratorSource, entry.name);
+    const specifier = pureReExportSpecifier(file, readFileSync(file, "utf8"));
+    const match = specifier?.match(/^\.\/(?:(arena|core|inspection|diagnosis|repair|reliability|reporting|workflow|release)\/)?[^/]+\.js$/);
+    if (!match) continue;
+    aliasTargets.set(file, { specifier, family: match[1] ?? "root" });
+  }
+}
+const flatAliasFiles = [...aliasTargets.keys()];
 const aliasSet = new Set(flatAliasFiles);
 const aliasConsumers = new Map(flatAliasFiles.map((file) => [file, new Set()]));
 const inspectRoots = ["apps", "engine", "tooling", ".agents", "experiments"];
@@ -92,7 +98,8 @@ for (const root of inspectRoots) {
   const full = resolve(ROOT, root);
   if (!existsSync(full)) continue;
   for (const file of walk(full, false)) {
-    if (aliasSet.has(file)) continue;
+    // Re-export chains are consumers too. Do not hide an upstream alias
+    // when estimating whether its target path can be retired.
     scannedConsumerSourceFiles += 1;
     const sourceText = readFileSync(file, "utf8");
     for (const { specifier } of importSpecifiers(file, sourceText)) {
@@ -125,16 +132,20 @@ const noInRepoConsumer = flatAliasFiles.filter(
 // Machine-readable projection of the same alias/consumer evidence; no second registry.
 if (aliasesJsonOnly) {
   const aliases = flatAliasFiles.map((file) => {
-    const source = readFileSync(file, "utf8");
-    const target = source.match(/export \* from ["'](\.\/[^"']+)["']/)?.[1];
-    const resolvedTarget = target ? resolveRelativeImport(file, target) : undefined;
+    const { specifier, family } = aliasTargets.get(file);
+    const resolvedTarget = resolveRelativeImport(file, specifier);
+    const targetIsReExport = resolvedTarget !== undefined &&
+      pureReExportSpecifier(resolvedTarget, readFileSync(resolvedTarget, "utf8")) !== undefined;
     return {
       alias: relative(ROOT, file).replaceAll("\\", "/"),
       canonicalTarget: resolvedTarget
         ? relative(ROOT, resolvedTarget).replaceAll("\\", "/")
         : null,
       canonicalTargetResolved: Boolean(resolvedTarget),
-      family: source.match(PURE_ALIAS_RE)?.[1] ?? null,
+      // canonicalTarget is the resolved direct target, not proof of a
+      // final implementation when it is itself a re-export.
+      targetIsReExport,
+      family,
       internalConsumers: [...aliasConsumers.get(file)].sort(),
       externalConsumersVerified: false,
     };
@@ -181,9 +192,7 @@ console.log("  aliases without resolved in-repository consumers:", noInRepoConsu
 console.log("  zero-consumer candidates are NOT safe-delete proof: external deep imports may exist.");
 const aliasFamilies = new Map();
 for (const alias of flatAliasFiles) {
-  const content = readFileSync(alias, "utf8");
-  const family = content.match(PURE_ALIAS_RE)?.[1];
-  if (!family) continue;
+  const { family } = aliasTargets.get(alias);
   const current = aliasFamilies.get(family) ?? { aliases: 0, referenced: 0, unreferenced: [] };
   current.aliases += 1;
   if ((aliasConsumers.get(alias)?.size ?? 0) > 0) current.referenced += 1;
