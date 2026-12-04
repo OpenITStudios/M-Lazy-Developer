@@ -19,6 +19,13 @@ Evaluate detector improvement **within IMPROVE SYSTEM (REFERENCE ONLY)**:
 - The source fix changes one layer but its consumer still reports COMPLETE incorrectly: the skill requires end-to-end propagation and regression acceptance before completion.
 - Static verification without test execution is reported as source-verified only; CI remains optional, not a mandatory development gate.
 
+## Discriminating oracle review scenarios (not executed)
+
+- A removed generation guard permits an old deferred callback to modify a new run: the independently specified same-owner invariant and exact consumer distinguish the faulty variant from the valid baseline; an unrelated warning does not count as detection.
+- Renaming a synthetic arena consistently or reordering unordered metadata preserves the scoped behavior: the detector must not report a new defect merely because serialized output changed. A genuinely different owner or a documented order-sensitive operation is not presumed equivalent.
+- A forbidden intermediate duplicate grant is later compensated: a clean terminal snapshot alone cannot prove the invariant held at the material commit boundary. A permitted provisional state is not automatically a defect.
+- A baseline already fails, a mutant is unactivated/equivalent, or no authorized execution exists: retain the actual ambiguity and proof limit, never report a measured kill or invent a score. Do not change frozen evaluation expectations or add a second runner.
+
 ## Development Operating Standard scenarios
 
 - **Unstructured prompt:** infer a bounded engineering goal, distinguish user requirements from technical hypotheses, and ask only for a decision-changing ambiguity.
