@@ -232,6 +232,11 @@ describe("gameplay defect resolution crosscheck depth", () => {
       "link:arena-capacity",
     ]);
     expect(result.confirmedDefectReadyIds).toEqual([]);
+    expect(result.resolutions[0]?.counterProofEvidenceIds).toEqual(["source:exact-guard"]);
+    expect(result.resolutions[0]?.counterProofSearch).toEqual(
+      automaticCounterProofSearch(withExactGuard, withExactGuard.causalLinks[0]!, withExactGuard.scenarios[0]),
+    );
+    expect(result.resolutions[0]?.counterProofSearch?.conclusion).toBe("BLOCKING_PROOF_FOUND");
   });
 
   it("does not suppress a defect without complete subject scope and an explicit scope witness", () => {
@@ -515,6 +520,20 @@ describe("gameplay defect resolution crosscheck depth", () => {
       .toBe(true);
     expect(assessGameplayDefectResolutionGate(witnessed, result.resolutions))
       .toEqual(result);
+    expect(result.resolutions[0]?.counterProofSearch).toEqual(
+      automaticCounterProofSearch(witnessed, witnessed.causalLinks[0]!, witnessed.scenarios[0]),
+    );
+    // The previously accepted receipt must not survive loss of a current witness.
+    const changed: GameplayScenarioGraph = {
+      ...witnessed,
+      causalLinks: [{ ...witnessed.causalLinks[0]!,
+        dimensionEvidence: { ...dimensionEvidence, scope: [] },
+      }],
+    };
+    const rejected = assessGameplayDefectResolutionGate(changed, result.resolutions);
+    expect(rejected.status).toBe("BLOCKED");
+    expect(rejected.confirmedDefectReadyIds).toEqual([]);
+    expect(rejected.counterProofSearchRequiredIds).toEqual(["link:arena-capacity"]);
   });
 
   it("retains witnessed dimensions while refusing closure for an unresolved exact target", () => {

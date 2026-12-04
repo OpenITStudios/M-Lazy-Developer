@@ -645,7 +645,8 @@ function validateResolution(
 
 
   if (resolution.disposition === "CONFIRMED_DEFECT_READY") {
-    if (blockingCounterProofFor(graph, link).length > 0) {
+    const blocking = blockingCounterProofFor(graph, link);
+    if (blocking.length > 0) {
       issues.push(
         link.id +
           ": confirmed defect cannot override source-proven blocking counter-proof at the same commit target.",
@@ -699,7 +700,8 @@ function validateResolution(
         ...link.componentIds,
       ]);
       const searchScopeIds = unique(search.scopeIds);
-      const canonicalSearch = automaticCounterProofSearch(graph, link, scenario);
+      const requiredDimensions = requiredCounterProofDimensions(graph, link, scenario);
+      const canonicalSearch = buildCounterProofSearch(graph, link, requiredDimensions, blocking);
       if (
         searchScopeIds.length !== linkScopeIds.size ||
         searchScopeIds.some((id) => !linkScopeIds.has(id))
@@ -763,12 +765,6 @@ function validateResolution(
           );
         }
       }
-      const requiredDimensions =
-        requiredCounterProofDimensions(
-          graph,
-          link,
-          scenario,
-        );
       const missingDimensions =
         requiredDimensions.filter(
           (dimension) =>
@@ -1006,12 +1002,20 @@ export function automaticCounterProofSearch(
   scenario:
     GameplayScenarioGraph["scenarios"][number] | undefined,
 ): CounterProofSearchReceipt {
-  const requiredDimensions =
-    requiredCounterProofDimensions(
-      graph,
-      contradicted,
-      scenario,
-    );
+  return buildCounterProofSearch(
+    graph, contradicted,
+    requiredCounterProofDimensions(graph, contradicted, scenario),
+    blockingCounterProofFor(graph, contradicted),
+  );
+}
+
+// Private callers reuse only inputs derived from this graph and link.
+function buildCounterProofSearch(
+  graph: GameplayScenarioGraph,
+  contradicted: GameplayCausalLink,
+  requiredDimensions: readonly CounterProofSearchDimension[],
+  blocking: readonly string[],
+): CounterProofSearchReceipt {
   // A required dimension is not searched by name alone. Derive each
   // witness set and its closure once from the current graph.
   const scopeIds = [
@@ -1021,10 +1025,6 @@ export function automaticCounterProofSearch(
     ]),
   ].sort();
 
-  const blocking = blockingCounterProofFor(
-    graph,
-    contradicted,
-  );
   // Only typed, scope-relevant dimension witnesses may cross the
   // counterproof -> PROVE/REPORT boundary. Shared scenario membership or
   // one overlapping subject never turns a neighboring source ID into proof.
@@ -1391,23 +1391,11 @@ export function assessGameplayDefectResolutionGate(
       link.reason.trim().length > 0 &&
       scope.length > 0 &&
       link.evidenceIds.length > 0;
-    const blockingCounterProofEvidenceIds =
-      blockingCounterProofFor(
-        graph,
-        link,
-      );
-    const automaticSearch =
-      automaticCounterProofSearch(
-        graph,
-        link,
-        scenario,
-      );
-    const requiredDimensions =
-      requiredCounterProofDimensions(
-        graph,
-        link,
-        scenario,
-      );
+    const blockingCounterProofEvidenceIds = blockingCounterProofFor(graph, link);
+    const requiredDimensions = requiredCounterProofDimensions(graph, link, scenario);
+    const automaticSearch = buildCounterProofSearch(
+      graph, link, requiredDimensions, blockingCounterProofEvidenceIds,
+    );
     const missingAutomaticDimensions =
       requiredDimensions.filter(
         (dimension) =>
