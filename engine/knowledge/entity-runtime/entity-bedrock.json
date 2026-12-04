@@ -170,7 +170,8 @@
       ],
       "diagnosticHints": [
         "Do not assume add/remove component-group effects are visible to later filters in the same event sequence."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.event.cross-entity-tick-order",
@@ -193,7 +194,8 @@
         "tick-ordering",
         "cross-entity-events",
         "multiplayer-concurrency"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.environment-sensor-fires-events",
@@ -316,7 +318,8 @@
         "target-acquisition",
         "navigation",
         "entity-stuck"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.stalk-pounce-needs-target-attack",

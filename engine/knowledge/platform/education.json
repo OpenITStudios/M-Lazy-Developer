@@ -91,7 +91,8 @@
       ],
       "diagnosticHints": [
         "Commands executed from NPC dialogue may depend on initiator context rather than @s."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.npc.initiator-only-dialogue-context",
@@ -119,7 +120,8 @@
       ],
       "diagnosticHints": [
         "Do not interpret @initiator as equivalent to @s; in NPC dialogue @s is the NPC while @initiator is the interacting player."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.npc.dialogue-open-loaded-ticking",
@@ -146,7 +148,8 @@
       ],
       "diagnosticHints": [
         "A valid dialogue command can still fail operationally if its NPC is not loaded/ticking."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.npc.dialogue-change-player-scope",
@@ -169,7 +172,8 @@
       "riskSurfaces": [
         "npc-dialogue",
         "multiplayer-state"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.npc.multiple-commands-order",

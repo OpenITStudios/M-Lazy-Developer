@@ -217,13 +217,14 @@
         "chunk-lifecycle",
         "entity-ai",
         "command-block-runtime"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "chunks.tickingarea-exception",
       "domain": "chunks",
       "subject": "tickingarea",
-      "statement": "Ticking areas remain active regardless of player proximity and are an exception to normal simulation-distance activity.",
+      "statement": "Command ticking areas remain active without nearby players. This does not guarantee natural mob spawning without a player in simulation distance or completion of a particular gameplay operation.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -238,7 +239,8 @@
       ],
       "riskSurfaces": [
         "chunk-lifecycle"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "chunks.tickingarea-preload-order",
@@ -289,7 +291,7 @@
       "id": "chunks.tickingarea-limits",
       "domain": "chunks",
       "subject": "tickingarea-limits",
-      "statement": "A world can have up to 10 ticking areas; documented ticking areas may contain up to 100 chunks, and circle radius is limited to 0–4 chunks.",
+      "statement": "Documented command ticking-area limits are 10 areas per world, up to 100 chunks per area, and a maximum circle radius of 4 chunks. These are not the pack-scoped Script API TickingAreaManager capacity limits.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -306,7 +308,8 @@
       "riskSurfaces": [
         "resource-limit",
         "chunk-lifecycle"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "chunks.chunk-size-horizontal",

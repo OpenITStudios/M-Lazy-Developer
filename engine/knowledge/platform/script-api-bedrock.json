@@ -296,6 +296,14 @@
       "authority": "official",
       "confidence": "documented",
       "retrievedDate": "2026-09-23"
+    },
+    {
+      "id": "ms-scripting-v2-overview",
+      "title": "Scripting V2 Overview",
+      "url": "https://learn.microsoft.com/en-us/minecraft/creator/documents/scripting/v2-overview?view=minecraft-bedrock-stable",
+      "authority": "official",
+      "confidence": "documented",
+      "retrievedDate": "2026-12-04"
     }
   ],
   "facts": [
@@ -320,29 +328,36 @@
       ],
       "riskSurfaces": [
         "script-execution-privilege"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.execution.early-startup",
       "domain": "script-api",
       "subject": "system.beforeEvents.startup",
-      "statement": "Initial script load and system.beforeEvents.startup callbacks use early-execution privilege, where only APIs marked for early execution are available.",
+      "statement": "In Scripting V2, initial script evaluation and system.beforeEvents.startup use early-execution privileges. World-dependent operations must wait until worldLoad or another phase that permits the operation.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-script-execution-privilege",
-        "ms-system-before-events"
+        "ms-system-before-events",
+        "ms-scripting-v2-overview"
       ],
       "capabilityTags": [
         "script-early-execution"
       ],
       "riskSurfaces": [
         "script-startup"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.execution.after-events-default",
@@ -364,7 +379,8 @@
       ],
       "riskSurfaces": [
         "script-lifecycle"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.dynamic-properties.world-entity-stable-1.7",

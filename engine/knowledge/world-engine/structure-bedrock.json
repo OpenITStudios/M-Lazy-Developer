@@ -63,7 +63,8 @@
       "riskSurfaces": [
         "entity-spawn",
         "structure-runtime"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "structure.load.blocks-default-true",
@@ -84,13 +85,14 @@
       ],
       "riskSurfaces": [
         "structure-runtime"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "structure.load.integrity-probabilistic",
       "domain": "structures",
       "subject": "structure-integrity",
-      "statement": "Integrity controls the percentage likelihood that each block loads; values below 100 intentionally produce partial structures.",
+      "statement": "Structure integrity specifies the probability of loading each block. The default is 100 (all blocks); 0 loads none. Intermediate values permit partial placement but do not guarantee that any particular block is omitted.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -106,7 +108,8 @@
       "riskSurfaces": [
         "probabilistic-structure",
         "partial-load"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "structure.load.seed-integrity",
@@ -127,7 +130,8 @@
       ],
       "riskSurfaces": [
         "determinism"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "structure.load.transform",
@@ -150,7 +154,8 @@
       "riskSurfaces": [
         "coordinate-transform",
         "orientation"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "structure.block-save-entities",
