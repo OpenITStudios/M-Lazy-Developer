@@ -200,6 +200,56 @@ describe("A6 current-source progression coverage", () => {
   });
 });
 
+describe("C1–C5 conditional domain applicability", () => {
+  it("distinguishes source absence, demand without coverage, and detected source", async () => {
+    const { mandatoryAuditDomainCoverage, mandatoryAuditReceipt } = await import(
+      "../../src/inspection/mandatory-audit-support.js");
+    const domains = ["combat-lifecycle", "inventory-state", "economy-reward",
+      "persistence-recovery", "temporal-ownership"];
+    for (const domain of domains) {
+      const base = {
+        domain, label: domain, sourceDetected: false, semanticDemand: false,
+        discoverySupportsAbsence: true, requirementIds: [],
+        detectedReason: "Detected source",
+      };
+      const absent = mandatoryAuditDomainCoverage(base);
+      expect(absent.status).toBe("NOT_APPLICABLE");
+      expect(absent.obligations).toEqual([]);
+      const unknown = mandatoryAuditDomainCoverage({
+        ...base, discoverySupportsAbsence: false,
+      });
+      expect(unknown.status).toBe("OPEN");
+      expect(unknown.reason).toContain("incomplete");
+      for (const requested of [
+        { semanticDemand: true, requirementIds: [] },
+        { semanticDemand: false, requirementIds: ["requirement:scenario"] },
+        { semanticDemand: true, requirementIds: ["requirement:scenario"] },
+      ]) {
+        const missing = mandatoryAuditDomainCoverage({ ...base, ...requested });
+        expect(missing.status).toBe("OPEN");
+        expect(missing.reason).toContain("matching source coverage is missing");
+        expect(missing.obligations).toEqual([expect.objectContaining({
+          id: domain + "-source-coverage", required: true, satisfied: false,
+          evidenceIds: ["analysis:" + domain, ...requested.requirementIds],
+        })]);
+        expect(mandatoryAuditReceipt("C1", "EVALUATE", domain,
+          missing.status, missing.reason, [], [], { obligations: missing.obligations })
+          .blocksPublication).toBe(true);
+      }
+      const detected = mandatoryAuditDomainCoverage({
+        ...base, sourceDetected: true, semanticDemand: true,
+        requirementIds: ["requirement:scenario"],
+      });
+      expect(detected).toEqual({
+        status: "CLOSED", reason: "Detected source", obligations: [],
+      });
+      expect(mandatoryAuditDomainCoverage({
+        ...base, sourceDetected: true, detectedStatus: "PARTIAL",
+      }).status).toBe("PARTIAL");
+    }
+  });
+});
+
 describe("terminal collision C6 source evaluation", () => {
   it("closes bounded source evaluation with one exact link and scenario-scoped knowledge", () => {
     expect(assess()).toEqual({

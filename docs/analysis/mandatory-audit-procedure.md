@@ -1648,6 +1648,8 @@ and adequate coverage; ambiguous or missing source stays `UNRESOLVED`.
 Do not run a family solely because it appears in the template, and do not
 skip it solely because a string, filename or standard phase name is absent.
 
+For EVALUATE C1–C5, use the same conditional coverage decision for status, reason and unresolved obligation. Existing analyzed domain demand or an exact Scenario Graph knowledge requirement keeps missing source coverage OPEN, including before the bounded demand reconciliation pass. A requirement is navigation context, not proof that its mechanic exists. Detected source continues through the existing domain-specific obligations; only complete discovery with no source signal or demand permits NOT_APPLICABLE.
+
 ### Join selection
 
 Only generate cross-family joins when both families are applicable and share at least one material resource, owner, lifecycle boundary, selector, or commit target.

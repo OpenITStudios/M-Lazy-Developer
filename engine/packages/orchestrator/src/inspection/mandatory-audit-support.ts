@@ -239,6 +239,49 @@ export function positiveNotApplicable(
   );
 }
 
+/** One applicability decision for conditional domain checkpoints. Demand is
+ * a reason to investigate, never evidence that the domain was implemented.
+ * The existing receipt still owns closure and required-obligation handling. */
+export function mandatoryAuditDomainCoverage(input: {
+  readonly domain: string;
+  readonly label: string;
+  readonly sourceDetected: boolean;
+  readonly semanticDemand: boolean;
+  readonly discoverySupportsAbsence: boolean;
+  readonly requirementIds: readonly string[];
+  readonly detectedStatus?: "CLOSED" | "PARTIAL";
+  readonly detectedReason: string;
+}): Pick<MandatoryAuditCheckpointReceipt, "status" | "reason" | "obligations"> {
+  if (input.sourceDetected) return {
+    status: input.detectedStatus ?? "CLOSED",
+    reason: input.detectedReason,
+    obligations: [],
+  };
+  if (input.semanticDemand || input.requirementIds.length > 0) {
+    const reason = input.label +
+      " is required by analysis or scenario demand, but matching source coverage is missing.";
+    return {
+      status: "OPEN",
+      reason,
+      obligations: [mandatoryAuditObligation(
+        input.domain + "-source-coverage", true, false, reason,
+        ["analysis:" + input.domain, ...input.requirementIds],
+      )],
+    };
+  }
+  return input.discoverySupportsAbsence
+    ? {
+        status: "NOT_APPLICABLE",
+        reason: "No " + input.label + " source or demand remains after complete discovery.",
+        obligations: [],
+      }
+    : {
+        status: "OPEN",
+        reason: input.label + " applicability remains unresolved while source or semantic discovery is incomplete.",
+        obligations: [],
+      };
+}
+
 export interface MandatoryAuditPersistenceProjection {
   readonly propertyId: string;
   readonly growth: string;

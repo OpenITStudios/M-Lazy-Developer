@@ -24,6 +24,7 @@ import {
   mandatoryAuditBlockClosure as blockClosure,
   mandatoryAuditObligation as obligation,
   mandatoryAuditReceipt as receipt,
+  mandatoryAuditDomainCoverage,
   positiveNotApplicable,
 } from "./mandatory-audit-support.js";
 export type {
@@ -1158,32 +1159,47 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
     },
   ));
 
+  // Scenario requirements can precede the next bounded analysis pass.
+  // Keep the actual analyzed demand separate; missing domain work must not
+  // be presented as absence merely because its analyzer has not found it.
+  const scenarioRequirementIdsByDomain = new Map<string, string[]>();
+  for (const requirement of graph.knowledgeRequirements) {
+    const ids = scenarioRequirementIdsByDomain.get(requirement.domain);
+    if (ids === undefined) scenarioRequirementIdsByDomain.set(requirement.domain, [requirement.id]);
+    else ids.push(requirement.id);
+  }
+  const domainCoverage = (
+    domain: NonNullable<GameplayWorldModel["analysisDemand"]>[number],
+    label: string,
+    sourceDetected: boolean,
+    detectedReason: string,
+    detectedStatus: "CLOSED" | "PARTIAL" = "CLOSED",
+  ) => mandatoryAuditDomainCoverage({
+    domain, label, sourceDetected, detectedReason, detectedStatus,
+    semanticDemand: demanded.has(domain),
+    requirementIds: scenarioRequirementIdsByDomain.get(domain) ?? [],
+    discoverySupportsAbsence,
+  });
+
   const combatApplicable =
     world.combat.hurtHandlers > 0 ||
     world.combat.deathHandlers > 0 ||
     world.combat.damageApplications > 0;
+  const combatCoverage = domainCoverage(
+    "combat-lifecycle", "combat lifecycle", combatApplicable,
+    "Combat lifecycle obligations are evaluated; contradictions flow into PROVE.",
+  );
   checkpoint.push(receipt(
     "C1",
     "EVALUATE",
     "Combat Lifecycle",
-    combatApplicable
-      ? "CLOSED"
-      : positiveNotApplicable(
-          discovery,
-          demanded.has("combat-lifecycle"),
-          combatApplicable,
-        )
-        ? "NOT_APPLICABLE"
-        : "OPEN",
-    combatApplicable
-      ? "Combat lifecycle obligations are evaluated; contradictions flow into PROVE."
-      : discoverySupportsAbsence
-        ? "No combat intent or runtime combat surface remains after complete discovery."
-        : "Combat applicability is unresolved while discovery is incomplete.",
+    combatCoverage.status,
+    combatCoverage.reason,
     ["analysis:combat-lifecycle"],
     ["CombatLifecycleContract"],
     {
       obligations: [
+        ...combatCoverage.obligations,
         obligation(
           "combat-capability-executed",
           combatApplicable,
@@ -1211,28 +1227,21 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
     world.inventory.regions > 0 ||
     world.inventory.grantRegions > 0 ||
     world.inventory.dropRegions > 0;
+  const inventoryCoverage = domainCoverage(
+    "inventory-state", "inventory lifecycle", inventoryApplicable,
+    "Inventory lifecycle obligations are evaluated.",
+  );
   checkpoint.push(receipt(
     "C2",
     "EVALUATE",
     "Inventory Lifecycle",
-    inventoryApplicable
-      ? "CLOSED"
-      : positiveNotApplicable(
-          discovery,
-          demanded.has("inventory-state"),
-          inventoryApplicable,
-        )
-        ? "NOT_APPLICABLE"
-        : "OPEN",
-    inventoryApplicable
-      ? "Inventory lifecycle obligations are evaluated."
-      : discoverySupportsAbsence
-        ? "No inventory intent or lifecycle surface remains after complete discovery."
-        : "Inventory applicability is unresolved while discovery is incomplete.",
+    inventoryCoverage.status,
+    inventoryCoverage.reason,
     ["analysis:inventory-state"],
     ["InventoryLifecycleContract"],
     {
       obligations: [
+        ...inventoryCoverage.obligations,
         obligation(
           "inventory-capability-executed",
           inventoryApplicable,
@@ -1256,28 +1265,21 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
   ));
 
   const economyApplicable = world.economy.sourceKinds.length > 0;
+  const economyCoverage = domainCoverage(
+    "economy-reward", "reward/economy", economyApplicable,
+    "Reward/economy obligations are evaluated.",
+  );
   checkpoint.push(receipt(
     "C3",
     "EVALUATE",
     "Reward / Economy Contract",
-    economyApplicable
-      ? "CLOSED"
-      : positiveNotApplicable(
-          discovery,
-          demanded.has("economy-reward"),
-          economyApplicable,
-        )
-        ? "NOT_APPLICABLE"
-        : "OPEN",
-    economyApplicable
-      ? "Reward/economy obligations are evaluated."
-      : discoverySupportsAbsence
-        ? "No reward/economy intent or source remains after complete discovery."
-        : "Reward/economy applicability is unresolved while discovery is incomplete.",
+    economyCoverage.status,
+    economyCoverage.reason,
     ["analysis:economy-reward"],
     ["RewardEconomyContract"],
     {
       obligations: [
+        ...economyCoverage.obligations,
         obligation(
           "economy-capability-executed",
           economyApplicable,
@@ -1303,47 +1305,38 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
   ));
 
   const persistenceApplicable = (world.persistence?.properties ?? 0) > 0;
+  const persistenceCoverage = domainCoverage(
+    "persistence-recovery", "persistent gameplay state", persistenceApplicable,
+    "Persistence scope/lifetime evidence is projected across lifecycle boundaries.",
+    (world.persistence?.unknownScope ?? 0) > 0 ||
+      (world.persistence?.unknownLifetime ?? 0) > 0 ? "PARTIAL" : "CLOSED",
+  );
   checkpoint.push(receipt(
     "C4",
     "EVALUATE",
     "Persistence Matrix",
-    persistenceApplicable
-      ? (world.persistence?.unknownScope ?? 0) > 0 ||
-        (world.persistence?.unknownLifetime ?? 0) > 0
-        ? "PARTIAL"
-        : "CLOSED"
-      : discoverySupportsAbsence &&
-          !demanded.has("persistence-recovery")
-        ? "NOT_APPLICABLE"
-        : "OPEN",
-    persistenceApplicable
-      ? "Persistence scope/lifetime evidence is projected across lifecycle boundaries."
-      : discoverySupportsAbsence
-        ? "No persistent gameplay state remains after complete discovery."
-        : "Persistence applicability cannot close while discovery is incomplete.",
+    persistenceCoverage.status,
+    persistenceCoverage.reason,
     ["analysis:persistence-recovery"],
     ["PersistenceMatrix"],
+    { obligations: persistenceCoverage.obligations },
   ));
 
+  const deferredCoverage = domainCoverage(
+    "temporal-ownership", "deferred/periodic gameplay work", deferredRelations.length > 0,
+    "Deferred/periodic work is enumerated with guard evidence; unsafe work flows into contradiction analysis.",
+  );
   checkpoint.push(receipt(
     "C5",
     "EVALUATE",
     "Deferred Work Registry",
-    deferredRelations.length > 0
-      ? "CLOSED"
-      : discoverySupportsAbsence &&
-          !demanded.has("temporal-ownership")
-        ? "NOT_APPLICABLE"
-        : "OPEN",
-    deferredRelations.length > 0
-      ? "Deferred/periodic work is enumerated with guard evidence; unsafe work flows into contradiction analysis."
-      : discoverySupportsAbsence
-        ? "No deferred/periodic gameplay work remains after complete discovery."
-        : "Deferred-work applicability cannot close while discovery is incomplete.",
+    deferredCoverage.status,
+    deferredCoverage.reason,
     deferredRelations.map((item) => item.id),
     ["DeferredWorkRegistry"],
     {
       obligations: [
+        ...deferredCoverage.obligations,
         obligation(
           "deferred-relations-enumerated",
           deferredRelations.length > 0,
