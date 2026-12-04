@@ -1,16 +1,21 @@
 import type { BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
-import type {
-  GameplayIntentModel,
-  GameplayModelClosureResult,
+import {
+  isCurrentArtifactSourceEvidence,
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
+  type GameplayIntentModel,
+  type GameplayModelClosureResult,
 } from "../../gameplay-intent/src/index.js";
 import type {
   GameplayCapabilityDeliveryAssessment,
   NegativeSpaceSignal,
   TemporalInteractionRisk,
 } from "../../diagnostic-reasoning/src/index.js";
-import type {
-  GameplayArchitectureNavigation,
-  GameplayScenarioGraph,
+import {
+  ambiguousGameplayGraphIds,
+  uniqueGameplayCausalLinkScope,
+  type GameplayArchitectureNavigation,
+  type GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
 import {
   prepareScenarioKnowledgeAssessment,
@@ -1245,6 +1250,66 @@ function unknownSourceProofRequirements(
   });
 }
 
+/** Join existing resource witnesses to exact scenario endpoints for
+ * investigation only. A shared witness is not proof of joint reachability,
+ * ownership, gameplay impact or a closed cross-system checkpoint.
+ */
+function sharedResourceGameplayAnchors(
+  signals: readonly SharedResourceOwnershipSignal[],
+  graph: GameplayScenarioGraph,
+  intent: GameplayIntentModel | undefined,
+): ReadonlyMap<string, ReadonlySet<string>> {
+  const anchors = new Map<string, Set<string>>();
+  if (!intent?.artifactId || signals.length === 0) return anchors;
+  const evidence = uniqueGameplayIntentEvidenceById(intent);
+  const nodes = uniqueGameplayIntentNodesById(intent);
+  const current = (id: string) => {
+    const item = evidence.get(id);
+    return isCurrentArtifactSourceEvidence(item) &&
+      ["source-code", "command", "tag", "scoreboard"].includes(item.origin) &&
+      item.locator.trim().length > 0;
+  };
+  const witnesses = new Set(signals.flatMap(signal => signal.evidenceIds).filter(current));
+  if (witnesses.size === 0) return anchors;
+  const ambiguous = ambiguousGameplayGraphIds(graph);
+  const ambiguousComponents = new Set(ambiguous.componentIds);
+  const components = new Map(graph.components.filter(component =>
+    !ambiguousComponents.has(component.id)).map(component => [component.id, component]));
+  for (const link of graph.causalLinks) {
+    // Runtime domain projections are not direct resource associations.
+    if (link.intentEdgeKind === undefined) continue;
+    const matched = link.evidenceIds.filter(id => witnesses.has(id));
+    if (matched.length === 0) continue;
+    const owned = uniqueGameplayCausalLinkScope(graph, link.id, ambiguous);
+    if (owned?.link !== link) continue;
+    for (const [resourceId, gameplayId] of [
+      [link.fromComponentId, link.toComponentId],
+      [link.toComponentId, link.fromComponentId],
+    ] as const) {
+      const resource = nodes.get(resourceId);
+      const gameplay = nodes.get(gameplayId);
+      const resourceComponent = components.get(resourceId);
+      const gameplayComponent = components.get(gameplayId);
+      if (!resource || !gameplay || !resourceComponent || !gameplayComponent ||
+          resource.status === "hypothesis" || gameplay.status === "hypothesis" ||
+          !["resource", "state"].includes(resource.kind) ||
+          !["mechanic", "phase", "lifecycle", "objective", "outcome"].includes(gameplay.kind) ||
+          resourceComponent.kind !== resource.kind || gameplayComponent.kind !== gameplay.kind ||
+          !owned.scenario.componentIds.includes(resourceId) ||
+          !owned.scenario.componentIds.includes(gameplayId) ||
+          !gameplay.evidenceIds.some(id => current(id) && gameplayComponent.evidenceIds.includes(id))) continue;
+      for (const id of matched) {
+        if (!resource.evidenceIds.includes(id) || !resourceComponent.evidenceIds.includes(id)) continue;
+        const ids = anchors.get(id) ?? new Set<string>();
+        ids.add(resourceId);
+        ids.add(gameplayId);
+        anchors.set(id, ids);
+      }
+    }
+  }
+  return anchors;
+}
+
 export function deriveAuditObligations(input: {
   readonly graph: GameplayScenarioGraph;
   /** Source-only per-map understanding, never a model-proposed design rule. */
@@ -1689,7 +1754,12 @@ export function deriveAuditObligations(input: {
     }));
   }
 
+  const sharedResourceAnchors = sharedResourceGameplayAnchors(
+    input.sharedResourceSignals, input.graph, input.intent,
+  );
   for (const signal of input.sharedResourceSignals) {
+    const anchors = unique(signal.evidenceIds.flatMap(id =>
+      [...(sharedResourceAnchors.get(id) ?? [])]));
     const checks = signal.kind === "multi-writer-without-authority"
       ? {
           missingProof: "Exact competing mutation reachability, authority and mutual exclusion for the listed writer regions.",
@@ -1711,14 +1781,18 @@ export function deriveAuditObligations(input: {
       title:
         "Resolve shared-resource ownership for " +
         signal.surfaceId,
-      reason: signal.reason,
-      missingProof: checks.missingProof,
+      reason: signal.reason + (anchors.length > 0
+        ? " Some exact resource witnesses also occur in the listed gameplay associations; they are investigation anchors, not a proven interaction."
+        : " No exact gameplay association is established by the current resource witnesses."),
+      missingProof: checks.missingProof + (anchors.length > 0
+        ? " Establish the affected gameplay path and player consequence, including any unmatched witnesses."
+        : " Resolve the resource-to-gameplay association before claiming player impact."),
       validationTest: checks.validationTest +
         " Promote only if the interaction can reach a wrong gameplay state.",
       validationGroupKey:
         "shared-resource:" + signal.surfaceId,
-      subjectIds: [signal.surfaceId],
-      componentIds: signal.regionIds,
+      subjectIds: [signal.surfaceId, ...anchors],
+      componentIds: [...signal.regionIds, ...anchors],
       evidenceIds: signal.evidenceIds,
     }));
   }

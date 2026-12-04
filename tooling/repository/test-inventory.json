@@ -6433,7 +6433,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-obligation-and-replica-proof-boundaries",
-        "sourceBlobSha": "01d86077a256c6e3069bb086a6a2a7115dda118a"
+        "sourceBlobSha": "e9a305fdc795e3a52bdded9107a07a97cdd7fd6f"
       },
       "recommendation": "keep",
       "rationale": "Includes all prior audit obligation cases and the unclassified replica divergence regression merged from the retired single-case suite; same canonical deriveAuditObligations source owner and explicit FORMALIZE/validation evidence checks. Source reviewed, execution not verified. Source-only caught setter exception false/null handling uses a single throw candidate and no known rollback/retry; original guarded boolean path remains. Regression authored, native Vitest NOT_EXECUTED.\nReviewed intervening source-test delta from 29ce07f to a114db0 (imported receiver failure-path obligation and typed source-relation scope cases); approved design rule coverage and exact selected-source routing assertions authored. NOT_EXECUTED.",

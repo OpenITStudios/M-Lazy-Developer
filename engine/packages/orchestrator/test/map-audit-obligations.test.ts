@@ -790,6 +790,7 @@ describe("reusable blind-spot obligations", () => {
   const derive = (extra: any) =>
     deriveAuditObligations({
       graph: extra.graph ?? graph,
+      ...(extra.intent === undefined ? {} : { intent: extra.intent }),
       defectResolution: extra.gate ?? gate,
       gameplayWorld: {
         ...baseWorld,
@@ -857,6 +858,64 @@ describe("reusable blind-spot obligations", () => {
       ] } as unknown as typeof ir.state,
     });
     expect(unrelated.signals).toEqual([]);
+  });
+
+  it("routes shared-resource witnesses to exact current gameplay associations without closing proof", () => {
+    const resource = { id: "resource:round", kind: "resource", status: "authored", evidenceIds: ["op:write"] };
+    const objective = { id: "objective:round", kind: "objective", status: "authored", evidenceIds: ["source:goal"] };
+    const intent = {
+      artifactId: "selected-map", nodes: [resource, objective],
+      evidence: ["op:write", "source:goal"].map(id => ({
+        id, origin: "source-code", scope: "selected-artifact", locator: "scripts/round.ts:2:1",
+      })),
+      edges: [], invariants: [], unknowns: [],
+    };
+    const link = {
+      id: "link:resource-round", scenarioId: "scenario:round",
+      fromComponentId: objective.id, toComponentId: resource.id,
+      componentIds: [objective.id, resource.id], subjectIds: [objective.id, resource.id],
+      evidenceIds: ["op:write"], intentEdgeKind: "participates-in",
+      status: "DETECTION_GAP", knowledgeRequirementIds: [],
+      impactPathComponentIds: [], impactPathEvidenceIds: [], dimensionEvidence: {},
+      reason: "Source association only",
+    };
+    const scenario = {
+      id: link.scenarioId, label: "round", componentIds: link.componentIds, causalLinkIds: [link.id],
+      sourceSubjectIds: [objective.id], requiredKnowledgeIds: [], composedScenarioIds: [],
+    };
+    const candidate = { ...graph, scenarios: [scenario],
+      components: [resource, objective], causalLinks: [link] };
+    const signal = { id: "shared-resource:multi-writer:state:round",
+      kind: "multi-writer-without-authority", surfaceId: "state:round",
+      regionIds: ["writer", "cleanup"], evidenceIds: ["op:write", "op:clear"],
+      reason: "Competing source mutations" };
+    const obligation = (g = candidate, i = intent, s = signal) =>
+      derive({ graph: g, intent: i, sharedResourceSignals: [s] })
+        .find(item => item.id === signal.id);
+    const matched = obligation();
+    expect(matched?.subjectIds).toEqual(["objective:round", "resource:round", "state:round"]);
+    expect(matched?.componentIds).toEqual(["cleanup", "objective:round", "resource:round", "writer"]);
+    expect(matched?.stage).toBe("EVALUATE");
+    expect(matched?.evidenceIds).toEqual(["op:clear", "op:write"]);
+    expect(matched?.missingProof).toContain("player consequence");
+    for (const [g, i, s] of [
+      [candidate, intent, { ...signal, evidenceIds: ["op:other"] }],
+      [{ ...candidate, causalLinks: [{ ...link, evidenceIds: ["source:goal"] }] }, intent, signal],
+      [{ ...candidate, causalLinks: [{ ...link, intentEdgeKind: undefined }] }, intent, signal],
+      [{ ...candidate, components: [{ ...resource, evidenceIds: ["source:goal"] }, objective] }, intent, signal],
+      [{ ...candidate, scenarios: [{ ...scenario, causalLinkIds: [] }] }, intent, signal],
+      [{ ...candidate, causalLinks: [link, { ...link }] }, intent, signal],
+      [{ ...candidate, components: [...candidate.components, { ...objective }] }, intent, signal],
+      [candidate, { ...intent, evidence: [...intent.evidence,
+        { ...intent.evidence[0]!, scope: "external-reference" }] }, signal],
+      [candidate, { ...intent, evidence: intent.evidence.map(item =>
+        item.id === "op:write" ? { ...item, origin: "game-design-spec" } : item) }, signal],
+    ] as const) {
+      const pending = obligation(g as typeof candidate, i as typeof intent, s as typeof signal);
+      expect(pending?.subjectIds).toEqual(["state:round"]);
+      expect(pending?.missingProof).toContain("Resolve the resource-to-gameplay association");
+      expect(pending?.stage).toBe("EVALUATE");
+    }
   });
 
   it("preserves the earliest causal blocker when graph and resolution share an ID", () => {
