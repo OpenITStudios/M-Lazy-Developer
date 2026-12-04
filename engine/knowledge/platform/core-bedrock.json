@@ -174,7 +174,8 @@
       ],
       "diagnosticHints": [
         "Do not assume scoreboard participants correspond only to online players."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "execute.entity-condition",
@@ -275,7 +276,8 @@
       ],
       "diagnosticHints": [
         "Static presence of a component group does not mean the component is active at runtime."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.events-change-active-components",
@@ -331,7 +333,7 @@
       "id": "entity.ai-priority-lower-number-higher",
       "domain": "entity-ai",
       "subject": "behavior-priority",
-      "statement": "AI goal behavior components use priority where lower numeric values represent higher priority and can interrupt lower-priority behavior.",
+      "statement": "Lower numeric AI-goal priority values are evaluated first when goals compete. Compatible goals may operate together; priority alone does not establish that a running goal is interrupted.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -351,7 +353,8 @@
       ],
       "diagnosticHints": [
         "Conflicting or equal-priority goals may require runtime evidence before diagnosing pathfinding."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.navigation-required-for-pathing",
@@ -402,7 +405,8 @@
         "navigation",
         "environment-compatibility",
         "entity-stuck"
-      ]
+      ],
+      "classification": "engine-fact"
     }
   ]
 }

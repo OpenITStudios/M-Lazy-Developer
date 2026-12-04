@@ -176,7 +176,8 @@
       ],
       "riskSurfaces": [
         "entity-spawn"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "structure.command-block-facing-state",

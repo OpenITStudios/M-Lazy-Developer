@@ -195,7 +195,8 @@
       "riskSurfaces": [
         "npc-dialogue",
         "command-ordering"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.code-builder.support",
@@ -259,7 +260,8 @@
       "riskSurfaces": [
         "build-permission",
         "immutable-world"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.deny.build-restriction",
@@ -280,7 +282,8 @@
       ],
       "riskSurfaces": [
         "build-permission"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.border.force-field",
@@ -303,7 +306,8 @@
       "riskSurfaces": [
         "player-traversal",
         "build-permission"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "education.specialty-block-identifiers",

@@ -406,7 +406,8 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.dynamic-properties.itemstack-stable-1.9",
@@ -432,13 +433,14 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.event.player-place-block-prerelease",
       "domain": "script-api",
       "subject": "world.beforeEvents.playerPlaceBlock",
-      "statement": "Current documentation marks playerPlaceBlock before-event as pre-release; the current experimental changelog adds it in the 2.12.0 beta line.",
+      "statement": "The WorldBeforeEvents reference inspected on 2026-12-04 labels playerPlaceBlock pre-release, and the retrieved changelog lists it in 2.14.0-beta.1.27.0-preview.20. Treat availability as target-version and track dependent; this is not proof of the first introduction or a stable release.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -456,13 +458,14 @@
       "riskSurfaces": [
         "script-beta",
         "script-version"
-      ]
+      ],
+      "classification": "derived-rule"
     },
     {
       "id": "script.event.chat-send-prerelease",
       "domain": "script-api",
       "subject": "world.beforeEvents.chatSend",
-      "statement": "Current documentation marks chatSend before-event as pre-release; the current experimental changelog adds it in the 2.12.0 beta line.",
+      "statement": "The WorldBeforeEvents reference inspected on 2026-12-04 labels chatSend pre-release, and the retrieved changelog lists it in 2.14.0-beta.1.27.0-preview.20. Check the target module and track instead of inferring stable availability or the first introduction.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -480,13 +483,14 @@
       "riskSurfaces": [
         "script-beta",
         "script-version"
-      ]
+      ],
+      "classification": "derived-rule"
     },
     {
       "id": "script.event.watchdog-terminate-prerelease",
       "domain": "script-api",
       "subject": "system.beforeEvents.watchdogTerminate",
-      "statement": "Current SystemBeforeEvents documentation marks watchdogTerminate as pre-release and the experimental changelog adds it in the 2.12.0 beta line.",
+      "statement": "The SystemBeforeEvents reference inspected on 2026-12-04 labels watchdogTerminate pre-release, and the retrieved changelog lists it in 2.14.0-beta.1.27.0-preview.20. Do not infer stable availability or first introduction from the moving documentation.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -504,13 +508,14 @@
       "riskSurfaces": [
         "script-beta",
         "script-version"
-      ]
+      ],
+      "classification": "derived-rule"
     },
     {
       "id": "script.event.script-event-receive-prior-1xx",
       "domain": "script-api",
       "subject": "system.afterEvents.scriptEventReceive",
-      "statement": "scriptEventReceive is documented in the prior 1.x SystemAfterEvents API, so no 2.0 minimum should be inferred for the whole system.afterEvents surface.",
+      "statement": "The prior 1.x reference documents system.afterEvents.scriptEventReceive. Do not impose a blanket 2.0.0 requirement on system.afterEvents; determine each event's availability from its own version evidence.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -527,7 +532,8 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "derived-rule"
     },
     {
       "id": "script.method.world-get-all-players-stable-1.0",
@@ -553,7 +559,8 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.method.world-get-dimension-stable-1.0",
@@ -579,7 +586,8 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.method.system-run-interval-stable-1.1",
@@ -606,7 +614,8 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.method.dimension-get-entities-stable-1.1",
@@ -633,7 +642,8 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.method.entity-tags-stable-1.2",
@@ -660,18 +670,23 @@
       ],
       "riskSurfaces": [
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle.world-play-sound-removed-2.0",
       "domain": "script-api",
       "subject": "world.playSound",
-      "statement": "The prior 1.x World API marks playSound deprecated, directs creators to Dimension.playSound, and states that the function is removed in @minecraft/server 2.0.0.",
+      "statement": "The 2.0.0 changelog removes World.playSound. The prior 1.x reference retains the legacy API; distinguish it from Dimension.playSound.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-world-1xx",
@@ -685,18 +700,23 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle-run-command-async-removed-2.0",
       "domain": "script-api",
       "subject": "Dimension.runCommandAsync / Entity.runCommandAsync",
-      "statement": "The prior 1.x Dimension and Entity APIs mark runCommandAsync deprecated and scheduled for removal in @minecraft/server 2.0.0; the 2.0.0 changelog records their removal.",
+      "statement": "The 2.0.0 changelog removes runCommandAsync from Dimension and Entity; the prior 1.x references describe the legacy APIs.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-dimension-1xx",
@@ -711,18 +731,23 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle-world-initialize-events-removed-2.0",
       "domain": "script-api",
       "subject": "world.beforeEvents.worldInitialize / world.afterEvents.worldInitialize",
-      "statement": "The prior 1.x world initialization event properties are documented as deprecated and removed in @minecraft/server 2.0.0.",
+      "statement": "The 2.0.0 changelog removes worldInitialize from both WorldBeforeEvents and WorldAfterEvents, and adds worldLoad to WorldAfterEvents. Startup registration and world-ready work are separate concerns.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-world-before-events-1xx",
@@ -737,18 +762,23 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle-item-use-on-events-removed-2.0",
       "domain": "script-api",
       "subject": "world.beforeEvents.itemUseOn / world.afterEvents.itemUseOn",
-      "statement": "The prior 1.x itemUseOn event APIs are deprecated and removed in 2.0.0; Microsoft directs creators to PlayerInteractWithBlock before/after events instead.",
+      "statement": "The 2.0.0 changelog removes itemUseOn before/after event properties and their types. The 1.x references describe the legacy API; migration to PlayerInteractWithBlock must preserve the intended interaction and cancellation semantics.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-world-before-events-1xx",
@@ -765,7 +795,8 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle-is-valid-methods-removed-2.0",
@@ -776,7 +807,11 @@
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-entity-1xx",
@@ -789,18 +824,23 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle-player-input-permissions-properties-removed-2.0",
       "domain": "script-api",
       "subject": "PlayerInputPermissions.cameraEnabled / movementEnabled",
-      "statement": "The prior 1.x PlayerInputPermissions API marks cameraEnabled and movementEnabled deprecated and scheduled for removal in @minecraft/server 2.0.0; the current class exposes category-based permission methods instead.",
+      "statement": "The 2.0.0 changelog removes cameraEnabled and movementEnabled from PlayerInputPermissions; the category-based permission methods were added in 1.17.0.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-player-input-permissions-1xx",
@@ -815,7 +855,8 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle-gamemode-lowercase-removed-2.0",
@@ -826,7 +867,11 @@
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-gamemode-1xx",
@@ -839,7 +884,8 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle-removed-enum-members-2.0",
@@ -850,7 +896,11 @@
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-entity-component-types-1xx",
@@ -863,7 +913,8 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.property-world-scoreboard-current",
@@ -891,12 +942,16 @@
       "id": "script.signature.entity-apply-knockback-2.0",
       "domain": "script-api",
       "subject": "Entity.applyKnockback",
-      "statement": "The prior 1.x API uses four numeric parameters (directionX, directionZ, horizontalStrength, verticalStrength), while the current API uses horizontalForce VectorXZ plus verticalStrength. M-Bedrock-Dev treats this as a 2.0.0 call-shape transition.",
+      "statement": "The 2.0.0 changelog replaces the three horizontal arguments of Entity.applyKnockback with horizontalForce; verticalStrength remains. Select the signature for the target Script API version.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-entity-1xx",
@@ -911,18 +966,23 @@
       "riskSurfaces": [
         "script-signature",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.signature.dimension-spawn-entity-options-2.0",
       "domain": "script-api",
       "subject": "Dimension.spawnEntity",
-      "statement": "The prior 1.x API accepts identifier and location, while the current API additionally accepts optional SpawnEntityOptions. M-Bedrock-Dev treats the third argument as available from the 2.0.0 signature line.",
+      "statement": "The 2.0.0 changelog adds an options argument to Dimension.spawnEntity and widens the identifier type to EntityType or string; distinguish this signature from the prior 1.x API.",
       "applicability": {
         "editions": [
           "bedrock",
           "education"
-        ]
+        ],
+        "versions": {
+          "scriptModule": "@minecraft/server",
+          "scriptModuleVersion": "2.0.0"
+        }
       },
       "sourceIds": [
         "ms-dimension-1xx",
@@ -936,13 +996,14 @@
       "riskSurfaces": [
         "script-signature",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.return.entity-get-component-optional-1.18",
       "domain": "script-api",
       "subject": "Entity.getComponent",
-      "statement": "In @minecraft/server 1.18.0, Entity.getComponent changed from EntityComponent to EntityComponentReturnType<T> | undefined, so direct dereference without a guard can be unsafe.",
+      "statement": "The 1.18.0 changelog changes Entity.getComponent to a return type that includes undefined. A successful lookup must be established before dereferencing; newer APIs may also throw.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -964,13 +1025,14 @@
       "riskSurfaces": [
         "script-return-optional",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.return.component-getters-optional-1.18",
       "domain": "script-api",
       "subject": "Block.getComponent / ItemStack.getComponent / BlockPermutation.getState",
-      "statement": "The @minecraft/server 1.18.0 changelog changes Block.getComponent, ItemStack.getComponent, and BlockPermutation.getState to return values that may be undefined.",
+      "statement": "The 1.18.0 changelog changes Block.getComponent, ItemStack.getComponent and BlockPermutation.getState to return types including undefined. Handle absence separately from exceptions.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -994,7 +1056,8 @@
       "riskSurfaces": [
         "script-return-optional",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.lifecycle.legacy-types-removed-2.0",
@@ -1024,7 +1087,8 @@
       "riskSurfaces": [
         "script-lifecycle",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.property.component-values-readonly-2.0",
@@ -1051,7 +1115,8 @@
       "riskSurfaces": [
         "script-readonly-write",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.enum.block-component-fluid-container-value-2.0",
@@ -1078,7 +1143,8 @@
       "riskSurfaces": [
         "script-enum-backing-value",
         "script-version"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "script.execution.receiver-restricted-operations",

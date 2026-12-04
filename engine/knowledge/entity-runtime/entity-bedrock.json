@@ -218,7 +218,8 @@
       "riskSurfaces": [
         "environment-dependent-state",
         "event-lifecycle"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.entity-sensor-fires-events",
@@ -242,7 +243,8 @@
         "target-detection",
         "range",
         "event-lifecycle"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.open-door-needs-path-through-door",
@@ -269,13 +271,14 @@
       ],
       "diagnosticHints": [
         "If an entity stops at a door, inspect navigation door-path capability before blaming the open-door goal."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.break-door-navigation-owned",
       "domain": "navigation",
       "subject": "door-breaking",
-      "statement": "minecraft:behavior.break_door is not currently used by Bedrock entities; door breaking is represented by the can_break_doors navigation parameter.",
+      "statement": "The reviewed Bedrock documentation reports no vanilla entities using behavior.break_door and describes navigation.can_break_doors as the replacement. This does not prove the old goal is unsupported in every target version.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -295,7 +298,8 @@
       ],
       "diagnosticHints": [
         "Prefer navigation can_break_doors knowledge over expecting a break_door goal."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.move-target-needs-target",
@@ -342,7 +346,8 @@
         "target-acquisition",
         "attack-state",
         "entity-stuck"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.runtime-identifier-built-in-behavior",
@@ -367,7 +372,8 @@
       ],
       "diagnosticHints": [
         "Static JSON analysis cannot fully explain entities with built-in identifier-specific behavior."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.target.entity-types-valid-set",
@@ -393,7 +399,8 @@
       ],
       "diagnosticHints": [
         "An active target behavior with no configured entity_types has no explicit valid target entries."
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.target.must-reach-path-gate",
@@ -416,13 +423,14 @@
       "riskSurfaces": [
         "target-acquisition",
         "navigation"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.target.must-see-visibility-gate",
       "domain": "entity-ai",
       "subject": "minecraft:behavior.nearest_attackable_target",
-      "statement": "When must_see is true, target validity depends on both range and line of sight.",
+      "statement": "For nearest_attackable_target, must_see enables sight checking in addition to range. The configured forget duration and persistence can affect when an existing target is dropped.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -438,13 +446,14 @@
       "riskSurfaces": [
         "target-acquisition",
         "visibility"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.target.is-family",
       "domain": "entity-ai",
       "subject": "is_family",
-      "statement": "The is_family filter returns true when the selected subject belongs to the named entity family.",
+      "statement": "The is_family filter tests the selected subject's family membership; its comparison operator controls the result, including negated membership tests.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -459,7 +468,8 @@
       ],
       "riskSurfaces": [
         "target-filter"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.navigation.walk-flags",
@@ -482,7 +492,8 @@
         "navigation",
         "environment-compatibility",
         "entity-stuck"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.navigation.generic-multimodal",
@@ -505,7 +516,8 @@
         "navigation",
         "environment-compatibility",
         "entity-stuck"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.attack.ranged-requires-shooter",
@@ -529,7 +541,8 @@
       "riskSurfaces": [
         "attack-execution",
         "projectile"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.attack.melee-damage-component",
@@ -557,7 +570,7 @@
       "id": "entity.sensor.environment-conditional-event",
       "domain": "entity-events",
       "subject": "minecraft:environment_sensor",
-      "statement": "environment_sensor fires configured events when environment filter conditions match.",
+      "statement": "The environment_sensor triggers field accepts a trigger object or an array. Each trigger has its own filters and event; inspect the matching trigger rather than treating the whole sensor as one condition.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -574,13 +587,14 @@
       "riskSurfaces": [
         "event-lifecycle",
         "environment-dependent-state"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "entity.sensor.entity-conditional-event",
       "domain": "entity-events",
       "subject": "minecraft:entity_sensor",
-      "statement": "entity_sensor subsensors fire events when nearby entities satisfy configured conditions within range.",
+      "statement": "Each entity_sensor subsensor has its own range, filters, event, count bounds and require_all option. A nearby matching entity alone need not satisfy every configured condition.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -598,7 +612,8 @@
         "event-lifecycle",
         "target-detection",
         "range"
-      ]
+      ],
+      "classification": "engine-fact"
     }
   ],
   "relations": [

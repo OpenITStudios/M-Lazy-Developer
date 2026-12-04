@@ -262,7 +262,8 @@
       "riskSurfaces": [
         "load-order",
         "chunk-lifecycle"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "chunks.schedule-on-area-loaded",
@@ -285,7 +286,8 @@
       "riskSurfaces": [
         "load-order",
         "chunk-lifecycle"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "chunks.tickingarea-limits",

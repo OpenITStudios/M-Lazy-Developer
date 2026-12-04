@@ -46,13 +46,14 @@
       ],
       "riskSurfaces": [
         "world-db-native"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "leveldb.actor-keyspace",
       "domain": "chunks",
       "subject": "actor-storage",
-      "statement": "Modern actor data uses actorprefix<ActorUniqueID> keys, while chunk actor digests use a dedicated digest keyspace.",
+      "statement": "Modern actor storage uses actorprefix<ActorUniqueID> for individual actors and digp<Chunk Key> for their chunk digests. Legacy actor storage instead groups actor data by chunk; detect the stored key layout rather than assuming that every world was fully migrated.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -69,7 +70,8 @@
       "riskSurfaces": [
         "entity-runtime",
         "world-db-native"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "leveldb.chunk-key-tags",
@@ -93,13 +95,14 @@
         "chunk-lifecycle",
         "block-entity-runtime",
         "tick-state"
-      ]
+      ],
+      "classification": "engine-fact"
     },
     {
       "id": "leveldb.worlddata-commandblocks",
       "domain": "chunks",
       "subject": "world-data-validation",
-      "statement": "Official world-data validation treats LevelDB chunks and saved command blocks as analyzable world runtime data.",
+      "statement": "Microsoft's world-data validation covers saved chunk and command-block data. Inspect persisted world commands as well as behavior-pack functions; the existence of this validation surface does not prove that a selected map was analyzed.",
       "applicability": {
         "editions": [
           "bedrock",
@@ -116,7 +119,8 @@
       "riskSurfaces": [
         "command-block-runtime",
         "world-db-native"
-      ]
+      ],
+      "classification": "derived-rule"
     }
   ]
 }
