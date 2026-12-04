@@ -249,6 +249,29 @@ const edges: readonly GraphEdge[] = [
 ];
 
 describe("retrieveResources", () => {
+  it("ranks located Knowledge independently of the catalog filename", () => {
+    const item: CatalogResource = {
+      id: "knowledge.inventory.slot-validity",
+      class: "KNOWLEDGE",
+      domain: "inventory",
+      authority: "REFERENCE",
+      path: "engine/knowledge/player-runtime/legacy-special-filename.json",
+      locator: "inventory.slot-validity",
+      lifecycle: "ACTIVE",
+    };
+    const moved = { ...item, path: "engine/knowledge/player-runtime/catalog.json" };
+    const query = { text: "inventory slot legacy special filename" };
+    const before = retrieveResources([item], [], query);
+    const after = retrieveResources([moved], [], query);
+    expect(before).toHaveLength(1);
+    expect(after).toHaveLength(1);
+    expect(before[0]?.score).toEqual(after[0]?.score);
+    expect(before[0]?.reasons).toEqual(after[0]?.reasons);
+    expect(retrieveResources([item], [], { text: "legacy special filename" })).toEqual([]);
+    expect(retrieveResources([moved], [], { text: "catalog" })).toEqual([]);
+    expect(retrieveResources([resources[0]!], [], { text: "docs" })).toHaveLength(1);
+  });
+
   it("scores in-memory text with the same scorer used by repository and map audit context", () => {
     const scores = scoreTextDocuments([{
       id: "knowledge.inventory",

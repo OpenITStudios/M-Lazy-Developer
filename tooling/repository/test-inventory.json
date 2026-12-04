@@ -1933,7 +1933,7 @@
         "owner": "engine/packages/analysis-planner",
         "riskHint": "medium",
         "action": "verify-merged-test-file-isolation-and-affected-selection",
-        "sourceBlobSha": "1af7c7ddb61ba909e2f013dae8f056e3b6d5e706"
+        "sourceBlobSha": "81a155a16efaef39b17e243ca69ac67a1eb7d642"
       },
       "recommendation": "keep",
       "rationale": "Consolidated 4 same-owner, same-feature Development source files into one suite; all original tests and 25 it()/test() plus 54 expect() call sites retained statically. Exact execution, test-file isolation and affected-selection cost unverified.",
@@ -1965,7 +1965,7 @@
         ],
         "originalTestCallSites": 25,
         "originalExpectCallSites": 54,
-        "mergedSourceBlobSha": "1af7c7ddb61ba909e2f013dae8f056e3b6d5e706",
+        "mergedSourceBlobSha": "81a155a16efaef39b17e243ca69ac67a1eb7d642",
         "execution": "NOT_EXECUTED"
       }
     },
@@ -3030,7 +3030,7 @@
         "owner": "engine/packages/knowledge",
         "riskHint": "medium",
         "action": "review-merged-file-isolation-and-affected-import-closure",
-        "sourceBlobSha": "3fc36d8774472f4bfbcb99a1115889ce9a80f35a"
+        "sourceBlobSha": "e96601700aebfdbcf01a61d2011dd76bc0242f1b"
       },
       "recommendation": "keep",
       "rationale": "Owner-local feature/lane family: 5 -> 1. Source-level 13 registered it/test callsites and 21 expect() callsites retained verbatim with lexical isolation; TypeScript/Vitest/Minecraft not executed, no measured runtime speedup.",
@@ -3066,7 +3066,7 @@
         ],
         "originalTestCallSites": 13,
         "originalExpectCallSites": 21,
-        "mergedSourceBlobSha": "3fc36d8774472f4bfbcb99a1115889ce9a80f35a",
+        "mergedSourceBlobSha": "e96601700aebfdbcf01a61d2011dd76bc0242f1b",
         "execution": "NOT_EXECUTED"
       }
     },

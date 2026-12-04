@@ -580,10 +580,9 @@ function main(): void {
         ),
       );
 
-    const sectionIndex = buildDocumentSectionIndex();
     const sections =
       resource.class === "DOCUMENT"
-        ? sectionIndex.sections.filter(
+        ? buildDocumentSectionIndex().sections.filter(
             (section) =>
               section.documentId === resource.id,
           )

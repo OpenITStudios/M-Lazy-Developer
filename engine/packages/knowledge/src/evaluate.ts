@@ -3,6 +3,7 @@ import type {
   EffectiveKnowledgeProfile,
   KnowledgeCatalog,
   KnowledgeRelationKind,
+  KnowledgeRelation,
 } from "./types.js";
 
 export type EvidenceState = "present" | "absent" | "unknown";
@@ -47,9 +48,25 @@ export function assessKnowledgeRelations(
   profile: EffectiveKnowledgeProfile,
   evidence: KnowledgeEvidenceMap,
 ): KnowledgeRelationAssessment[] {
+  return assessEffectiveRelations(effectiveRelations(catalog, profile), evidence);
+}
+
+/** Prepare once for scopes sharing the same catalog and effective profile. */
+export function prepareKnowledgeRelationEvaluator(
+  catalog: KnowledgeCatalog,
+  profile: EffectiveKnowledgeProfile,
+): (evidence: KnowledgeEvidenceMap) => KnowledgeRelationAssessment[] {
+  const relations = effectiveRelations(catalog, profile);
+  return (evidence) => assessEffectiveRelations(relations, evidence);
+}
+
+function assessEffectiveRelations(
+  relations: readonly KnowledgeRelation[],
+  evidence: KnowledgeEvidenceMap,
+): KnowledgeRelationAssessment[] {
   const results: KnowledgeRelationAssessment[] = [];
 
-  for (const relation of effectiveRelations(catalog, profile)) {
+  for (const relation of relations) {
     const subject = evidenceFor(evidence, relation.subject);
     const object = evidenceFor(evidence, relation.object);
     const evidenceIds = new Set<string>([

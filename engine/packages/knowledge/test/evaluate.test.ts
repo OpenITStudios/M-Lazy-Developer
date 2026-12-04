@@ -1,7 +1,7 @@
 // Consolidated same-owner knowledge source tests; full original lexical blocks preserved.
 import { describe, expect, it } from "vitest";
-import { assessKnowledgeRelations, validationPlanFromAssessments, assessKnowledgeFreshness, createKnowledgeChangeCandidate, evaluateKnowledgeApplicabilityV2, runtimeConstraintFromLegacyKnowledgeApplicability, knowledgeFactApplies, validateKnowledgeClaimV2, effectiveKnowledge, validateKnowledgeCatalog, mergeKnowledgeCatalogs } from "../src/index.js";
-import type { KnowledgeCatalog, KnowledgeClaimV2, KnowledgeRelationKind } from "../src/index.js";
+import { assessKnowledgeRelations, prepareKnowledgeRelationEvaluator, validationPlanFromAssessments, assessKnowledgeFreshness, createKnowledgeChangeCandidate, evaluateKnowledgeApplicabilityV2, runtimeConstraintFromLegacyKnowledgeApplicability, knowledgeFactApplies, validateKnowledgeClaimV2, effectiveKnowledge, validateKnowledgeCatalog, mergeKnowledgeCatalogs } from "../src/index.js";
+import type { KnowledgeCatalog, KnowledgeClaimV2, KnowledgeRelationKind, KnowledgeEvidenceMap } from "../src/index.js";
 import type { MinecraftRuntimeProfile } from "../../runtime-profile/src/index.js";
 
 // Original engine/packages/knowledge/test/evaluate.test.ts 19a7a35d33ea81a20f941310347326d4804ea629
@@ -39,6 +39,28 @@ const catalog: KnowledgeCatalog = {
 };
 
 describe("knowledge relation evaluator", () => {
+  it("reuses applicable relations without mixing evidence across scopes", () => {
+    const profile = { edition: "bedrock" as const };
+    const scopedCatalog: KnowledgeCatalog = {
+      ...catalog,
+      relations: [
+        ...catalog.relations!,
+        { ...catalog.relations![0]!, id: "education-only", applicability: { editions: ["education"] } },
+      ],
+    };
+    const evaluate = prepareKnowledgeRelationEvaluator(scopedCatalog, profile);
+    const cases: KnowledgeEvidenceMap[] = [
+      { "committed-state": { state: "present" as const, sourceIds: ["arena:a"] }, "verified-state": { state: "absent" as const } },
+      { "committed-state": { state: "present" as const, sourceIds: ["arena:b"] }, "verified-state": { state: "present" as const } },
+      { "cleanup-complete": { state: "present" as const, sourceIds: ["arena:c"] } },
+    ];
+    expect(cases.map(evaluate)).toEqual(cases.map(evidence =>
+      assessKnowledgeRelations(scopedCatalog, profile, evidence),
+    ));
+    expect(cases.map(evaluate).flat().map(item => item.status)).toEqual(["violation", "satisfied", "unknown"]);
+    expect(evaluate(cases[1]!).flatMap(item => item.evidenceSourceIds)).toEqual(["arena:b"]);
+  });
+
   it("reports an explicit gate violation without treating unknown as absent", () => {
     const assessments = assessKnowledgeRelations(
       catalog,

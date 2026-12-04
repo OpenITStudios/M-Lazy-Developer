@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import {
-  assessKnowledgeRelations,
+  prepareKnowledgeRelationEvaluator,
   type EffectiveKnowledgeProfile,
   type KnowledgeCatalog,
   type KnowledgeRelationAssessment,
@@ -122,7 +122,8 @@ export function analyzeKnowledgeRuntimeEvidence(
 } {
   const findings: DiagnosticFinding[] = [];
   const assessmentsByScope = new Map<string, readonly KnowledgeRelationAssessment[]>();
-  const scopeIndex = indexRuntimeEvidenceByScopeFields(input.snapshot.records);
+  const assess = prepareKnowledgeRelationEvaluator(input.catalog, input.profile);
+  let scopeIndex: RuntimeEvidenceScopeIndex | undefined;
 
   for (const [scopeKey, records] of groupRuntimeEvidenceByScope(input.snapshot)) {
     const {
@@ -131,20 +132,46 @@ export function analyzeKnowledgeRuntimeEvidence(
       sourceRefs,
       relatedNodeIds,
     } = mergeRuntimeEvidenceRecords(records);
+    const runtimeScope = records.find(
+      (record) => record.scope !== undefined,
+    )?.scope;
+
+    for (const predicate of conflicts) {
+      findings.push({
+        id: idFor(scopeKey, `evidence-conflict:${predicate}`, "unknown"),
+        code: "KNOWLEDGE_EVIDENCE_GAP",
+        severity: "info",
+        message: `Conflicting runtime evidence prevents a reliable conclusion for ${predicate}.`,
+        ...(sourceRefs[0] === undefined ? {} : { source: sourceRefs[0] }),
+        ...(relatedNodeIds.length === 0 ? {} : { relatedNodeIds }),
+        data: {
+          scopeKey,
+          ...(runtimeScope === undefined
+            ? {}
+            : { runtimeScope }),
+          predicate,
+          status: "unknown",
+          evidenceConflict: true,
+        },
+      });
+    }
+
+    const assessments = assess(map);
+    assessmentsByScope.set(scopeKey, assessments);
+    // Satisfied-only or unrelated scopes do not emit relation diagnostics.
+    // Preserve conflict findings above; build causal provenance only when used.
+    if (!assessments.some((assessment) => assessment.status !== "satisfied")) continue;
+
     const causalRecords = causalEvidenceRecordsForScope(
       input.snapshot.records,
       records,
-      scopeIndex,
+      scopeIndex ??= indexRuntimeEvidenceByScopeFields(input.snapshot.records),
     );
     const presentPredicates = [...new Set(
       causalRecords
         .filter((record) => record.state === "present")
         .map((record) => record.predicate),
     )].sort();
-    const runtimeScope = records.find(
-      (record) => record.scope !== undefined,
-    )?.scope;
-
     const predicateSourceKeys: Record<string, string[]> = {};
     const predicateObservations: Record<
       string,
@@ -179,28 +206,6 @@ export function analyzeKnowledgeRuntimeEvidence(
       ].sort();
     }
 
-    for (const predicate of conflicts) {
-      findings.push({
-        id: idFor(scopeKey, `evidence-conflict:${predicate}`, "unknown"),
-        code: "KNOWLEDGE_EVIDENCE_GAP",
-        severity: "info",
-        message: `Conflicting runtime evidence prevents a reliable conclusion for ${predicate}.`,
-        ...(sourceRefs[0] === undefined ? {} : { source: sourceRefs[0] }),
-        ...(relatedNodeIds.length === 0 ? {} : { relatedNodeIds }),
-        data: {
-          scopeKey,
-          ...(runtimeScope === undefined
-            ? {}
-            : { runtimeScope }),
-          predicate,
-          status: "unknown",
-          evidenceConflict: true,
-        },
-      });
-    }
-
-    const assessments = assessKnowledgeRelations(input.catalog, input.profile, map);
-    assessmentsByScope.set(scopeKey, assessments);
     for (const assessment of assessments) {
       if (assessment.status === "satisfied") continue;
 

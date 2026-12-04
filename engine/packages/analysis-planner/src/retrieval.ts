@@ -350,7 +350,9 @@ function structuralScore(
       resource.domain,
       resource.class,
       resource.role ?? "",
-      resource.path,
+      // Knowledge claims are identified by semantic ID/locator, not their
+      // physical catalog filename. Moving a record must not change its rank.
+      resource.class === "KNOWLEDGE" && resource.locator !== undefined ? "" : resource.path,
       resource.locator ?? "",
     ].join(" ")),
   );
