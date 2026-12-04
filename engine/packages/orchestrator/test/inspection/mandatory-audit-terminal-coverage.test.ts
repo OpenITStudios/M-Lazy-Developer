@@ -117,6 +117,60 @@ describe("A4 dynamic-property clear source identity", () => {
   });
 });
 
+describe("A5 shared-resource mutation ownership", () => {
+  it("counts destructive mutations as writers without treating them as value producers", async () => {
+    const { deriveMandatoryStateRegistry, deriveMandatoryOwnershipRegistry, mandatoryAuditReceipt,
+      mandatoryAuditObligation } = await import("../../src/inspection/mandatory-audit-support.js");
+    const { analyzeSharedResourceOwnership } = await import("../../src/inspection/shared-resource-ownership.js");
+    const surfaces = ["mixed", "cleanup-only", "single", "read-only", "other"]
+      .map(id => ({ id, ref: { kind: "dynamic-property", key: id } }));
+    const op = (surfaceId: string, executionRegionId: string, operation: string) =>
+      ({ id: surfaceId + ":" + executionRegionId + ":" + operation, surfaceId, executionRegionId, operation });
+    const ir = {
+      state: { surfaces, authorityBindings: [], operations: [
+        op("mixed", "start", "write"), op("mixed", "reset", "clear"),
+        op("mixed", "reader", "read"),
+        op("cleanup-only", "reset", "clear"), op("cleanup-only", "leave", "delete"),
+        op("single", "start", "write"), op("single", "start", "delete"),
+        op("read-only", "reader", "read"), op("read-only", "reader2", "enumerate"),
+        op("other", "start", "write"),
+      ] },
+      execution: { regions: [], edges: [] }, temporal: { relations: [] },
+    } as any;
+    const registry = deriveMandatoryOwnershipRegistry(ir);
+    expect(registry.map(item => [item.stateSurfaceId, item.authorityStatus, item.observedWriterRegionIds]))
+      .toEqual([
+        ["mixed", "multi-writer-unresolved", ["reset", "start"]],
+        ["cleanup-only", "multi-writer-unresolved", ["leave", "reset"]],
+        ["single", "single-writer-observed", ["start"]],
+        ["read-only", "no-writer", []],
+        ["other", "single-writer-observed", ["start"]],
+      ]);
+    expect(deriveMandatoryStateRegistry(ir).find(item => item.surfaceId === "cleanup-only")?.writeRegions)
+      .toEqual([]);
+    const shared = analyzeSharedResourceOwnership(ir).signals.filter(item => item.kind === "multi-writer-without-authority");
+    expect(shared.map(item => item.surfaceId).sort()).toEqual(["cleanup-only", "mixed"]);
+    for (const item of shared) {
+      expect(registry.find(row => row.stateSurfaceId === item.surfaceId)?.observedWriterRegionIds)
+        .toEqual(item.regionIds);
+    }
+    const open = registry.filter(item => item.authorityStatus === "multi-writer-unresolved");
+    expect(mandatoryAuditReceipt("A5", "UNDERSTAND", "Ownership Registry",
+      "CLOSED", "Ownership", [], [], { obligations: [
+        mandatoryAuditObligation("state-multi-writer-authority-resolved", true, open.length === 0, "Ownership"),
+      ] }).blocksPublication).toBe(true);
+    const bound = deriveMandatoryOwnershipRegistry({
+      ...ir, state: { ...ir.state, authorityBindings: [
+        { authoritySurfaceId: "mixed", mirrorSurfaceIds: [],
+          contract: { id: "authority:round", scope: "round", purpose: "Round owner" } },
+      ] },
+    });
+    expect(bound.find(item => item.stateSurfaceId === "mixed")?.authorityStatus).toBe("explicit-contract");
+    expect(bound.find(item => item.stateSurfaceId === "mixed")?.observedWriterRegionIds)
+      .toEqual(["reset", "start"]);
+  });
+});
+
 describe("A3/A6 source-grounded progression distinction", () => {
   it("keeps lexical helper objective/phase candidates outside progression contracts", async () => {
     const { deriveMandatoryProgressionContracts } = await import(

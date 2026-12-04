@@ -410,23 +410,22 @@ export function unboundedMandatoryWritableStates(
 export function deriveMandatoryOwnershipRegistry(
   ir: SemanticIr,
 ): readonly MandatoryAuditOwnershipRecord[] {
+  // Destructive mutations are writers for ownership, but do not become
+  // value producers in the separate State Registry. Index once per IR.
+  const writersBySurface = new Map<string, Set<string>>();
+  for (const op of ir.state.operations) {
+    if (op.operation !== "write" && op.operation !== "clear" && op.operation !== "delete") continue;
+    const writers = writersBySurface.get(op.surfaceId) ?? new Set<string>();
+    writers.add(op.executionRegionId);
+    writersBySurface.set(op.surfaceId, writers);
+  }
   return ir.state.surfaces.map((surface) => {
     const binding = ir.state.authorityBindings.find(
       (item) =>
         item.authoritySurfaceId === surface.id ||
         item.mirrorSurfaceIds.includes(surface.id),
     );
-    const writers = [
-      ...new Set(
-        ir.state.operations
-          .filter(
-            (operation) =>
-              operation.surfaceId === surface.id &&
-              operation.operation === "write",
-          )
-          .map((operation) => operation.executionRegionId),
-      ),
-    ].sort();
+    const writers = [...(writersBySurface.get(surface.id) ?? [])].sort();
 
     return {
       stateSurfaceId: surface.id,

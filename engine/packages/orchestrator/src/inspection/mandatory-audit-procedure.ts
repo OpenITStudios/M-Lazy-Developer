@@ -252,6 +252,12 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
       item.authorityStatus ===
       "multi-writer-unresolved",
   );
+  const unresolvedOwnershipSurfaceIds = new Set(unresolvedOwnership.map(item => item.stateSurfaceId));
+  const unresolvedOwnershipEvidenceIds = unresolvedOwnershipSurfaceIds.size === 0 ? [] :
+    semanticIr.state.operations.filter(item =>
+      unresolvedOwnershipSurfaceIds.has(item.surfaceId) &&
+      (item.operation === "write" || item.operation === "clear" || item.operation === "delete")
+    ).map(item => item.id);
   const capabilityDeliveryFailures =
     hidden.capabilityDelivery.filter(
       (item) =>
@@ -489,10 +495,11 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
               item.observedWriterRegionIds.length > 1,
           ),
           unresolvedOwnership.length === 0,
-          "State surfaces with multiple writer regions require explicit authority binding or remain unresolved.",
-          unresolvedOwnership.flatMap(
-            (item) => item.observedWriterRegionIds,
-          ),
+          "State surfaces with multiple mutation regions (write, clear or delete) require explicit authority binding or remain unresolved.",
+          [
+            ...unresolvedOwnershipEvidenceIds,
+            ...unresolvedOwnership.flatMap(item => item.observedWriterRegionIds),
+          ],
         ),
         obligation(
           "deferred-ownership-accounted",

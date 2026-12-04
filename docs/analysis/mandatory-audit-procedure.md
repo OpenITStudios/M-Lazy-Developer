@@ -757,7 +757,7 @@ Ownership Registry.
 
 ### Closure Rule
 
-Every material mutable resource has one authoritative lifecycle or an explicit unresolved ownership gap.
+Every material mutable resource has one authoritative lifecycle or an explicit unresolved ownership gap. Ownership counts write, clear and delete operations as mutations, even when a region only performs cleanup. A clear/delete does not create a value or prove reset safety. A5 retains the exact unresolved mutation witnesses and writer regions; explicit authority binding is a source contract, not runtime isolation proof.
 
 ---
 
