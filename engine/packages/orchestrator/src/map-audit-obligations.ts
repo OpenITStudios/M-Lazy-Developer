@@ -1319,8 +1319,9 @@ function sharedResourceGameplayAnchors(
           !["mechanic", "phase", "lifecycle", "objective", "outcome"].includes(gameplay.kind) ||
           resourceComponent.kind !== resource.kind || gameplayComponent.kind !== gameplay.kind ||
           !owned.scenario.componentIds.includes(resourceId) ||
-          !owned.scenario.componentIds.includes(gameplayId) ||
-          !gameplay.evidenceIds.some(id => current(id) && gameplayComponent.evidenceIds.includes(id))) continue;
+          !owned.scenario.componentIds.includes(gameplayId)) continue;
+      const gameplaySourceBound = gameplay.evidenceIds.some(id =>
+        current(id) && gameplayComponent.evidenceIds.includes(id));
       // Reuse the compiler's bounded, directed impact path. Only extend
       // an exact resource-starting link; a reverse/structural association
       // or a path borrowed from a runtime/domain anchor is navigation only.
@@ -1330,7 +1331,9 @@ function sharedResourceGameplayAnchors(
       const terminal = terminalId === undefined ? undefined : nodes.get(terminalId);
       const terminalComponent = terminalId === undefined ? undefined : components.get(terminalId);
       const terminalSupported = link.status === "PROVEN" &&
-        path.length > 2 && path[0] === resourceId && path[1] === gameplayId &&
+        link.fromComponentId === resourceId && link.toComponentId === gameplayId &&
+        link.intentEdgeKind !== "participates-in" && link.intentEdgeKind !== "located-in" &&
+        path.length >= 2 && path[0] === resourceId && path[1] === gameplayId &&
         new Set(path).size === path.length &&
         path.every(id => owned.scenario.componentIds.includes(id) &&
           nodes.has(id) && nodes.get(id)?.status !== "hypothesis" &&
@@ -1350,14 +1353,16 @@ function sharedResourceGameplayAnchors(
           ]));
       for (const id of matched) {
         if (!resource.evidenceIds.includes(id) || !resourceComponent.evidenceIds.includes(id)) continue;
+        const terminalWitnessed = terminalSupported && terminalId !== undefined &&
+          link.impactPathEvidenceIds.includes(id) &&
+          (evidence.get(id)?.origin === "source-code" || evidence.get(id)?.origin === "command");
+        // A direct approved terminal may own design evidence only: the exact
+        // resource-starting path supplies its implementation witness instead.
+        if (!gameplaySourceBound && !(terminalWitnessed && terminalId === gameplayId)) continue;
         const ids = anchors.get(id) ?? new Set<string>();
         ids.add(resourceId);
         ids.add(gameplayId);
-        if (terminalSupported && terminalId !== undefined &&
-            link.impactPathEvidenceIds.includes(id) &&
-            (evidence.get(id)?.origin === "source-code" || evidence.get(id)?.origin === "command")) {
-          ids.add(terminalId);
-        }
+        if (terminalWitnessed && terminalId !== undefined) ids.add(terminalId);
         anchors.set(id, ids);
       }
     }

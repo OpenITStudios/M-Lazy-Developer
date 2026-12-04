@@ -961,6 +961,37 @@ describe("reusable blind-spot obligations", () => {
     expect(result?.stage).toBe("EVALUATE");
     expect(result?.evidenceIds).toEqual(["op:clear", "op:write"]);
     expect(result?.missingProof).toContain("player consequence");
+
+    // A direct source edge can lead to an independently approved terminal
+    // whose own evidence is design-only, without an intermediate mechanic.
+    const direct = { ...link, toComponentId: outcome.id,
+      componentIds: [resource.id, outcome.id], subjectIds: [resource.id, outcome.id],
+      impactPathComponentIds: [resource.id, outcome.id],
+      impactPathEvidenceIds: ["op:write", "design:goal"] };
+    const directGraph = { ...candidate, causalLinks: [direct],
+      scenarios: [{ ...scenario, componentIds: direct.componentIds, sourceSubjectIds: [outcome.id] }],
+      components: [resource, outcome] };
+    const directIntent = { ...intent, nodes: [resource, outcome] };
+    const directResult = obligation(directGraph, directIntent);
+    expect(directResult?.subjectIds).toEqual([outcome.id, resource.id, signal.surfaceId].sort());
+    expect(directResult?.stage).toBe("EVALUATE");
+    expect(directResult?.evidenceIds).toEqual(["op:clear", "op:write"]);
+    expect(directResult?.missingProof).toContain("player consequence");
+    for (const invalid of [
+      { ...direct, status: "DETECTION_GAP" },
+      { ...direct, fromComponentId: outcome.id, toComponentId: resource.id },
+      { ...direct, intentEdgeKind: "participates-in" },
+      { ...direct, impactPathComponentIds: [], impactPathEvidenceIds: [] },
+      { ...direct, impactPathEvidenceIds: ["source:mechanic", "design:goal"] },
+    ]) {
+      const pending = obligation({ ...directGraph, causalLinks: [invalid] }, directIntent);
+      expect(pending?.subjectIds).toEqual([signal.surfaceId]);
+      expect(pending?.stage).toBe("EVALUATE");
+    }
+    const draft = { ...directIntent, evidence: directIntent.evidence.map(item =>
+      item.id === "design:goal" ? { ...item, designStatus: "draft" } : item) };
+    expect(obligation(directGraph, draft)?.subjectIds).toEqual([signal.surfaceId]);
+
     const invalidLinks = [
       { ...link, status: "DETECTION_GAP" },
       { ...link, impactPathComponentIds: [mechanic.id, resource.id, outcome.id] },

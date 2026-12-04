@@ -2131,7 +2131,7 @@ Use A8 Cross-System Coverage, A16 Simulation–Entity–World Crosscheck, and A3
 
 Activate an interaction only when systems coexist and share material state, ownership, timing, selector, resource, or commit target.
 
-A source-grounded membership (`participates-in`) or location (`located-in`) relation alone is navigation, not material C6/C9 causal coverage. For a shared-resource obligation, an existing exact directed source impact path beginning with its witnessed resource-to-gameplay link may identify an independently approved terminal objective/outcome for investigation. Preserve the original mutation evidence, unmatched witnesses and open obligation; neither the association nor the terminal anchor proves joint reachability, gameplay delivery, or new scenario applicability.
+A source-grounded membership (`participates-in`) or location (`located-in`) relation alone is navigation, not material C6/C9 causal coverage. For a shared-resource obligation, an existing exact directed source impact path beginning with its witnessed resource-to-gameplay link may identify an independently approved terminal objective/outcome for investigation, including a direct resource-to-terminal edge when the terminal owns only approved design evidence and the path binds the exact implementation witness. Preserve the original mutation evidence, unmatched witnesses and open obligation; neither the association nor the terminal anchor proves joint reachability, gameplay delivery, or new scenario applicability.
 
 High-yield examples:
 
