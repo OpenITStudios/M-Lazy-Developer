@@ -226,7 +226,13 @@ different verdict merely because the chat changed.
 4. **Preserve incomplete evidence.** If the engine is unavailable, label the
    result **SOURCE-ONLY / ENGINE NOT EXECUTED**, retaining supported
    individual findings, explicit unknowns and the missing current-engine
-   result. If it returns `BLOCKED`/exit 2, report the usable confirmed or
+   result. For a focused source question or this bounded fallback, use the
+   selected archive inventory to locate relevant entrypoints, state owners,
+   consumers and counterproof. Select only applicable [platform Knowledge
+   owners](../../engine/knowledge/README.md#domain-routing) and facts; keep
+   exact locators, applicability and remaining source questions. Reuse
+   already verified evidence while its scope is unchanged. Do not fabricate
+   an engine task, graph receipt or obligation ledger when none was emitted. If it returns `BLOCKED`/exit 2, report the usable confirmed or
    confirmation-ready evidence AND the unchanged `BLOCKED` status;
    do not say PASS, bug-free or full coverage. `NOT EXECUTED` is an
    operator proof label, not a newly invented canonical machine status.
@@ -444,9 +450,17 @@ Model exchange is a projection of the existing `runSelectedMapAudit()` output, n
 ### Read-only handoff snapshot for multi-page investigations
 
 For large maps, requesting another 12 task rows must not require another
-full `runSelectedMapAudit()` execution. After one pinned canonical audit,
-`--handoff --handoff-save <scratch.json>` exports a read-only navigation
-snapshot outside the source tree and emits its SHA-256 separately to stderr.
+full `runSelectedMapAudit()` execution. When both the complete canonical JSON
+and investigation navigation are needed, use one ordinary audit invocation:
+`<selected-map> --expected-source-sha <HEAD> --expected-sha256 <map SHA-256> --handoff-save <new-scratch.json>`.
+Capture its canonical JSON stdout to a separate new scratch file outside the
+source tree and retain stderr and exit status. The existing snapshot is a
+same-invocation read-only side output; its SHA-256, source/map and audit
+revision are emitted to stderr. The older `--handoff --handoff-save` form
+still produces a handoff page instead of the canonical JSON. A fresh
+execution receipt remains incompatible with snapshot mode. Use the snapshot
+only when navigation is needed; its full reference context stays outside
+ChatGPT's model context until relevant pages are requested.
 Further pages use `--handoff --handoff-read <scratch.json>
 --handoff-offset N --handoff-snapshot-sha256 <digest>
 --expected-source-sha <same HEAD> --expected-sha256 <same map SHA-256>`

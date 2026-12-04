@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   readHandoffSnapshot,
   writeHandoffSnapshot,
@@ -339,9 +342,45 @@ describe("pinned read-only handoff transport", () => {
     await expect(load()).rejects.toThrow(/source-call navigation/);
   });
 
+  it("admits canonical JSON plus a snapshot without bypassing portable provenance", async () => {
+    const path = await snapshotFile();
+    const loader = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
+    const entrypoint = fileURLToPath(new URL("../src/audit.ts", import.meta.url));
+    const run = (args: string[]) => {
+      // Empty scratch cwd: argument/preflight contrasts, not a map audit.
+      const child = spawnSync(process.execPath, [
+        "--import", loader, entrypoint, ...args,
+      ], { cwd: dirname(path), encoding: "utf8", timeout: 5000 });
+      expect(child.error).toBeUndefined();
+      expect(child.status).toBe(1);
+      expect(child.stdout).toBe("");
+      return child.stderr;
+    };
+    const save = ["map.zip", "--expected-source-sha", SOURCE_SHA, "--handoff-save", path];
+    const pinned = [...save, "--expected-sha256", MAP_SHA];
+    expect(run(pinned)).toContain(".portable-provenance.json is missing");
+    expect(run([...pinned, "--handoff"])).toContain(".portable-provenance.json is missing");
+    expect(run(save)).toContain("JSON --handoff-save requires --expected-sha256");
+    expect(run([...pinned, "--brief"])).toContain("no alternate report view");
+    expect(run([...pinned, "--execution-receipt", path + ".receipt"]))
+      .toContain("no responses, snapshots, alternate views or compression");
+    expect(run(["--handoff-read", path])).toContain("--handoff-read requires --handoff");
+  }, 35000);
+
   it("does not allow a snapshot to become a tracked source file", async () => {
     await expect(writeHandoffSnapshot("apps/cli/src/leak.json", fixture(), SOURCE_SHA))
       .rejects.toThrow("outside the source tree");
+    await expect(writeHandoffSnapshot("..snapshot-test/leak.json", fixture(), SOURCE_SHA))
+      .rejects.toThrow("outside the source tree");
+    const outside = await snapshotFile();
+    const link = join(dirname(outside), "linked-source");
+    await symlink(process.cwd(), link, "junction");
+    await expect(writeHandoffSnapshot(join(link, "leak.json"), fixture(), SOURCE_SHA))
+      .rejects.toThrow("outside the source tree");
+    await expect(readHandoffSnapshot(join(link, "leak.json"), {
+      sourceCommit: SOURCE_SHA, artifactFingerprint: MAP_SHA,
+      snapshotSha256: "c".repeat(64),
+    })).rejects.toThrow("outside the source tree");
     expect(() => pageSelectedMapAuditHandoffSnapshot(fixture(), -1))
       .toThrow("nonnegative");
     expect(() => pageSelectedMapAuditHandoffSnapshot(fixture(), 0, 51))

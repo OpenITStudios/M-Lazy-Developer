@@ -7,13 +7,11 @@ Understand and test gameplay contradictions from one selected immutable map vers
 ## Source isolation
 
 ```text
-explicit selected .mcworld
-or
-single current root .mcworld
+one explicitly selected immutable raw ZIP or .mcworld
 → sole current implementation evidence universe
 ```
 
-Older versions, raw/development source, previous QA, Technical Docs, changelogs, other maps, and unbound external documents are archive/reference only. Direct ChatGPT review may use an approved design explicitly bound to the selected map and scope according to the [Authority Model](../../../docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The programmatic contract remains selected-artifact-only.
+Honor exact user selection; when authorized to choose, prefer the complete same-version raw source archive, with .mcworld as fallback. Unselected raw/development source, older versions, previous QA, Technical Docs, changelogs, other maps and unbound external documents are archive/reference only. Direct ChatGPT review may use an approved design explicitly bound to the selected map and scope according to the [Authority Model](../../../docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The programmatic contract remains selected-artifact-only.
 
 ## Required entry state
 

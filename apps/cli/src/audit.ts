@@ -170,8 +170,13 @@ async function main(): Promise<void> {
   if (batchOffsetSupplied && !handoff) {
     throw new Error("--handoff-batch-offset requires --handoff");
   }
-  if ((handoffSavePath !== undefined || handoffReadPath !== undefined) && !handoff) {
-    throw new Error("Handoff snapshots require --handoff");
+  if (handoffReadPath !== undefined && !handoff) {
+    throw new Error("--handoff-read requires --handoff");
+  }
+  // Save navigation alongside canonical JSON from the same audit.
+  if (handoffSavePath !== undefined && !handoff &&
+      (brief || reportNext || expectedArtifactFingerprint === undefined)) {
+    throw new Error("JSON --handoff-save requires --expected-sha256 and no alternate report view");
   }
   if (handoffSavePath !== undefined && handoffReadPath !== undefined) {
     throw new Error("--handoff-save and --handoff-read are mutually exclusive");
@@ -249,6 +254,9 @@ async function main(): Promise<void> {
   const [input] = positionals;
   if (approvedDesignPath !== undefined && positionals.length !== 1) {
     throw new Error("--approved-design requires exactly one selected map input.");
+  }
+  if (handoffSavePath !== undefined && !handoff && positionals.length !== 1) {
+    throw new Error("JSON --handoff-save requires exactly one selected map input.");
   }
   if (executionReceiptPath !== undefined && positionals.length !== 1) {
     throw new Error("Execution receipt requires exactly one selected map input.");

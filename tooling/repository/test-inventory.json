@@ -98,10 +98,10 @@
         "owner": "apps/cli",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "1faf07c8b89532534e7395dec272d6913d4d72e7"
+        "sourceBlobSha": "95b847e5dcdd260735b2d36dce4f902ef48f11b7"
       },
       "recommendation": "keep",
-      "rationale": "Source/pagination, byte-digest, map/engine identity and proof-boundary negative controls in the existing CLI. Snapshot never authorizes responses. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.",
+      "rationale": "Source/pagination, byte-digest, map/engine identity and proof-boundary negative controls in the existing CLI. Snapshot never authorizes responses. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.\nReconciled intervening focus-task identity, counterproof progress and source-hop tamper rejection cases at 64ac62d; authored same-invocation JSON/snapshot argument/provenance and outside-source path contrasts. NOT_EXECUTED.",
       "functionalArea": "engineering-tooling",
       "mechanicTags": [],
       "mechanicMappingBasis": "source-case-inspected",

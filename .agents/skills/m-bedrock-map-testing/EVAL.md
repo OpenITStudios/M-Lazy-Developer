@@ -1,7 +1,9 @@
 # Eval Contract
 
 Evaluate the one active TEST MAP skill (LOAD → UNDERSTAND → TEST → REPORT) against source-grounded developer methods and independent Probe evidence; these are review scenarios, not claims of executed Minecraft tests:
-- pins exactly one Selected Map Version;
+- pins exactly one Selected Map Version (selected raw ZIP or .mcworld); never mixes unselected raw or older source;
+- distinguishes a new full audit from a focused source question or verified read-only continuation; reuses exact-identity reports and snapshot pages without rerunning the engine just to retrieve context;
+- when a canonical JSON audit also needs navigation, keeps its original complete report and same-invocation snapshot, reads bounded pages, and preserves exit-2/BLOCKED and all omitted task identities;
 - derives the programmatic Gameplay Contract only from that artifact;
 - for direct ChatGPT review, admits an independently approved design only when exact map digest, immutable design revision, approval and rule scope are bound under the Authority Model;
 - rejects stale, draft, self-approved, wrong-map, wrong-mode and ambiguous design; rebinds after map/design revision changes;

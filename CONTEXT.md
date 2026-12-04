@@ -6,7 +6,7 @@ This file contains only stable repository/product facts. It does not own current
 
 ## Product
 
-**M-Lazy-Developer is a Minecraft Bedrock/Education map-checking system operated through ChatGPT Chat.** Users provide an accessible `.mcworld` link from Google Drive; ChatGPT retrieves and examines the selected artifact read-only with available tools, using GitHub `Local` for the canonical source, knowledge, policy and development continuity. Source modules and authored tests are not evidence of executed code or observed gameplay.
+**M-Lazy-Developer is a Minecraft Bedrock/Education map-checking system operated through ChatGPT Chat.** Users provide an accessible selected raw ZIP or `.mcworld` link from Google Drive (same-version raw source preferred when selection is delegated); ChatGPT retrieves and examines the selected artifact read-only with available tools, using GitHub `Local` for the canonical source, knowledge, policy and development continuity. Source modules and authored tests are not evidence of executed code or observed gameplay.
 
 Primary lifecycle:
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { lstat, readFile, writeFile } from "node:fs/promises";
-import { isAbsolute, relative, resolve } from "node:path";
+import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import type {
   SelectedMapAuditHandoffSnapshot,
 } from "../../../engine/packages/orchestrator/src/map-audit-pipeline.js";
@@ -36,13 +36,25 @@ function validateCommit(value: string): void {
 
 /** Scratch output only. A generated snapshot must never pollute portable
  * tracked source or become a source of gameplay/approval authority. */
-function scratchPath(path: string): string {
+async function scratchPath(path: string): Promise<string> {
   const target = resolve(path);
-  const within = relative(process.cwd(), target);
-  if (!within.startsWith("..") && !isAbsolute(within)) {
+  const inside = (root: string, candidate: string) => {
+    const within = relative(root, candidate);
+    return within === "" || (within !== ".." &&
+      !within.startsWith(".." + sep) && !isAbsolute(within));
+  };
+  if (inside(process.cwd(), target)) {
     throw new Error("Handoff snapshots must live outside the source tree");
   }
-  return target;
+  // Resolve the existing parent: an outside-looking symlink or junction
+  // must not introduce an untracked file inside verified source.
+  const sourceRoot = await realpath(process.cwd());
+  const parent = await realpath(dirname(target));
+  const canonicalTarget = resolve(parent, basename(target));
+  if (inside(sourceRoot, canonicalTarget)) {
+    throw new Error("Handoff snapshots must live outside the source tree");
+  }
+  return canonicalTarget;
 }
 
 /** Exact byte checksum is returned separately, so a later untrusted input
@@ -53,7 +65,7 @@ export async function writeHandoffSnapshot(
   sourceCommit: string,
 ): Promise<{ sha256: string; bytes: number }> {
   validateCommit(sourceCommit);
-  const target = scratchPath(path);
+  const target = await scratchPath(path);
   const transport: SnapshotTransport = {
     schemaVersion: 1,
     policy: "selected-map-handoff-derived-transport",
@@ -84,7 +96,7 @@ export async function readHandoffSnapshot(
   if (!SHA256.test(input.snapshotSha256)) {
     throw new Error("--handoff-snapshot-sha256 must be an exact SHA-256 digest");
   }
-  const target = scratchPath(path);
+  const target = await scratchPath(path);
   const file = await lstat(target);
   if (!file.isFile() || file.size <= 0 || file.size > MAX_SNAPSHOT_BYTES) {
     throw new Error("Invalid handoff snapshot file or size");
