@@ -19,6 +19,7 @@ import {
   selectCheckpointIntentSubjects,
 } from "../src/map-audit-model-task.js";
 import type { AuditObligation } from "../src/map-audit-obligations.js";
+import { summarizeAuditSourceFailurePaths } from "../src/reporting/map-audit-model-handoff.js";
 import {
   applySelectedMapAuditModelResponses,
   type SelectedMapAuditRun,
@@ -2319,6 +2320,40 @@ describe("issue-first current-source navigation", () => {
     expect(result.suggestions[1]?.sourceLocators).toEqual(["scripts/end.ts:33:2"]);
   });
 
+  it("keeps the exact failed-call site in both bounded navigation previews", () => {
+    const caller = "scripts/z-publish.ts:33:2";
+    const sources = Array.from({ length: 10 }, (_, i) => "scripts/a-store-" + i + ".ts:5");
+    const obligation: AuditObligation = {
+      id: "unchecked-commit-before-feedback:" + encodeURIComponent(caller),
+      stage: "EVALUATE", source: "detection-gap",
+      title: "Failed commit", reason: "Unresolved", missingProof: "Prove reachability",
+      validationTest: "Trace fallible source",
+      validationGroupKey: "source:unchecked-commit:" + caller,
+      subjectIds: [...sources, caller].sort(), componentIds: [], evidenceIds: [],
+    };
+    const candidate = task("failure:bounded", {
+      stage: "EVALUATE", unresolvedObligationIds: [obligation.id],
+    });
+    const input = { tasks: [candidate], obligations: [obligation],
+      auditRevision: "revision:map" };
+    const result = planAuditIssueFirstFocus(input);
+    expect(result.suggestions[0]?.sourceLocators).toEqual([caller, ...sources.slice(0, 3)]);
+    expect(result.canonicalTaskCount).toBe(1);
+    const summary = summarizeAuditSourceFailurePaths([obligation], new Map([[obligation.id, 0]]));
+    expect(summary.sourceFailurePathLeads[0]).toMatchObject({
+      taskOffset: 0, sourceLocators: [caller, ...sources.slice(0, 7)],
+      omittedSourceLocators: 3, proof: "SOURCE_ONLY_FAILURE_PATH_LEAD_NOT_BUG_PROOF",
+    });
+    // A group key alone does not add a new source locator or substitute
+    // a different caller for the canonical obligation identity.
+    const foreign = { ...obligation, validationGroupKey: "source:unchecked-commit:scripts/foreign.ts:9" };
+    expect(planAuditIssueFirstFocus({ ...input, obligations: [foreign] })
+      .suggestions[0]?.sourceLocators).toEqual(sources.slice(0, 4));
+    const detached = { ...obligation, subjectIds: sources };
+    expect(summarizeAuditSourceFailurePaths([detached]).sourceFailurePathLeads[0]?.sourceLocators)
+      .toEqual(sources.slice(0, 8));
+  });
+
   it("ranks a source effect whose selected evidence is file-only but the same SourceRef has a line", () => {
     const e = source("scripts/round-end.ts");
     const rooted = task("rooted:effect", {
@@ -2468,6 +2503,54 @@ describe("issue-first current-source navigation", () => {
     ] }).suggestions[0]?.taskId).toBe(checkpoint.id);
     expect(focus(operations, shared, "map:pinned", [obligation, { ...obligation }])
       .suggestions[0]?.taskId).toBe(checkpoint.id);
+  });
+
+  it("prefers actionable competing-writer witnesses among equal-risk resource questions", () => {
+    const make = (surface: string, regions: string[], kind = "multi-writer") => {
+      const operations = regions.map((region, i) => ({
+        id: surface + ":op:" + i, surfaceId: surface, executionRegionId: region,
+        operation: i === 0 ? "write" : "clear",
+        source: { artifactId: "map:pinned", relativePath: "scripts/" + region + ".ts",
+          range: { lineStart: 10, columnStart: 2 } },
+      }));
+      const obligation: AuditObligation = {
+        id: "shared-resource:" + kind + ":" + surface,
+        source: "shared-resource", stage: "EVALUATE", title: "Resource",
+        reason: "Compare current mutations", missingProof: "Authority",
+        validationTest: "Check exact owners", validationGroupKey: "shared-resource:" + surface,
+        subjectIds: [surface], componentIds: regions,
+        evidenceIds: operations.map(op => op.id),
+      };
+      const packet = task(surface, {
+        stage: "EVALUATE", unresolvedObligationIds: [obligation.id],
+        componentIds: regions, evidenceContext: operations.map(op => ({
+          id: op.id, locator: op.source.relativePath, origin: "source-code",
+          kind: "selected-artifact-evidence",
+        })),
+      });
+      return { operations, obligation, packet };
+    };
+    const partial = make("state:partial", ["one"]);
+    const complete = make("state:complete", ["two", "three"]);
+    const deferred = make("state:deferred", ["four"], "deferred-writer");
+    const items = [partial, deferred, complete];
+    const input = {
+      tasks: items.map(item => item.packet), obligations: items.map(item => item.obligation),
+      auditRevision: "revision:map", selectedArtifactId: "map:pinned",
+      semanticIr: { state: { operations: items.flatMap(item => item.operations) },
+        execution: { regions: [], edges: [] } } as any,
+    };
+    const result = planAuditIssueFirstFocus(input, 2);
+    expect(result.suggestions.map(item => item.taskId)).toEqual(["state:deferred", "state:complete"]);
+    expect(result.eligibleSourceGroups).toBe(3);
+    expect(result.omittedSourceGroups).toBe(1);
+    expect(result.canonicalTaskCount).toBe(3);
+    // A higher existing gameplay priority still outranks a more complete
+    // navigation witness; the incomplete question is not dropped.
+    expect(planAuditIssueFirstFocus({ ...input, analysisPriorities: [
+      { surfaceId: "one", criticality: "high", score: 6,
+        historyPressure: 0, rigDemand: 0 } as any,
+    ] }, 1).suggestions[0]?.taskId).toBe("state:partial");
   });
 
   it("retains two scenario checks for one template link but one per scenario", () => {

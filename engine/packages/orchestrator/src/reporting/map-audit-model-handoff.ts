@@ -16,6 +16,7 @@ import {
 import type { AuditModelTaskPacket } from "../map-audit-model-task.js";
 import {
   isSourceBackedFailurePathObligation,
+  sourceFailurePathLocators,
   type AuditObligation,
 } from "../map-audit-obligations.js";
 import { MODEL_RESOLVABLE_KINDS, planAuditModelInvestigationBatches,
@@ -575,8 +576,7 @@ export function summarizeAuditSourceFailurePaths(
   return {
     sourceFailurePathLeadCount: leads.length,
     sourceFailurePathLeads: leads.slice(0, limit).map(item => {
-      const locators = [...new Set(item.subjectIds.filter(locator =>
-        /:[1-9]\d*(?::[1-9]\d*)?$/.test(locator)))];
+      const locators = sourceFailurePathLocators(item);
       return {
         obligationId: item.id,
         taskOffset: taskOffsetByObligation?.get(item.id) ?? null,

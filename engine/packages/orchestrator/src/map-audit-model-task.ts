@@ -73,6 +73,7 @@ import {
 } from "./map-audit-admission.js";
 import {
   isSourceBackedFailurePathObligation,
+  sourceFailurePathLocators,
   type AuditObligation,
 } from "./map-audit-obligations.js";
 import {
@@ -2276,6 +2277,7 @@ export function planAuditIssueFirstFocus(input: {
 
     const surface = sameStageObligation && resourceSurface(sameStageObligation);
     const resourceLocators: string[] = [];
+    let resourceWitnessIncomplete = false;
     if (surface && sameStageObligation && input.selectedArtifactId?.trim() &&
         input.semanticIr && selectedSource.length > 0) {
       const operations = operationsForResourceTasks();
@@ -2305,6 +2307,11 @@ export function planAuditIssueFirstFocus(input: {
         sites.add(locator);
         byRegion.set(op.executionRegionId, sites);
       }
+      // A competing-owner question needs at least two distinct witnessed
+      // mutation regions. A single exact deferred writer is still actionable.
+      // This is a navigation tie-break, not interaction/proof completeness.
+      resourceWitnessIncomplete = !sameStageObligation.id.startsWith("shared-resource:deferred-writer:") &&
+        byRegion.size < 2;
       // Prefer distinct mutation owners within the existing four-site budget.
       const groups = [...byRegion].sort(([a], [b]) => a.localeCompare(b))
         .map(([, sites]) => [...sites].sort());
@@ -2343,10 +2350,11 @@ export function planAuditIssueFirstFocus(input: {
     // separate selected-file context attached to the same question.
     const locators = category === "SHARED_RESOURCE_MUTATION"
       ? resourceLocators
-      : [...new Set(category === "ROOTED_SOURCE_EFFECT"
-        ? rootedLocators
-        : [...selectedLocators, ...(isFailure && sameStageObligation
-          ? sameStageObligation.subjectIds.filter(precise) : [])])].sort();
+      : category === "FALLIBLE_COMMIT_PATH" && sameStageObligation
+        ? [...new Set([...sourceFailurePathLocators(sameStageObligation),
+            ...selectedLocators.sort()])]
+        : [...new Set(category === "ROOTED_SOURCE_EFFECT"
+          ? rootedLocators : selectedLocators)].sort();
     if (locators.length === 0) return [];
 
     const sourceCheck = task.navigationRoute?.find(s =>
@@ -2364,6 +2372,8 @@ export function planAuditIssueFirstFocus(input: {
         : "task:" + task.id;
     return [{
       group, tier, prior, taskOffset,
+      resourceWitnessIncomplete: category === "SHARED_RESOURCE_MUTATION" &&
+        resourceWitnessIncomplete,
       item: {
         taskId: task.id, taskOffset, category,
         ...(task.causalLinkId ? { causalLinkId: task.causalLinkId } : {}),
@@ -2387,6 +2397,7 @@ export function planAuditIssueFirstFocus(input: {
       ? (b.prior === undefined ? 0 : 1)
       : b.prior === undefined ? -1 :
         compareGameplayAnalysisPriority(a.prior, b.prior)) ||
+    Number(a.resourceWitnessIncomplete) - Number(b.resourceWitnessIncomplete) ||
     a.taskOffset - b.taskOffset);
   const included = new Set();
   const selected = [];

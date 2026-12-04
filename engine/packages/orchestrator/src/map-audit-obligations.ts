@@ -127,6 +127,24 @@ export function isSourceBackedFailurePathObligation(
       /:[1-9]\d*(?::[1-9]\d*)?$/.test(locator));
 }
 
+/** Preserve the exact discarded-call anchor before a bounded navigation
+ * preview truncates the remaining source sites. The existing ledger owns
+ * these locations; neither a group label nor a locator proves a bug.
+ */
+export function sourceFailurePathLocators(item: AuditObligation): string[] {
+  if (!isSourceBackedFailurePathObligation(item)) return [];
+  const locators = [...new Set(item.subjectIds.filter(locator =>
+    /:[1-9]\d*(?::[1-9]\d*)?$/.test(locator)))];
+  const prefix = "source:unchecked-commit:";
+  const caller = item.validationGroupKey.startsWith(prefix)
+    ? item.validationGroupKey.slice(prefix.length) : undefined;
+  if (caller !== undefined && locators.includes(caller) &&
+      item.id === "unchecked-commit-before-feedback:" + encodeURIComponent(caller)) {
+    return [caller, ...locators.filter(locator => locator !== caller)];
+  }
+  return locators;
+}
+
 // The projection creates tens of thousands of mostly empty evidence/subject
 // lists on large maps. Reuse only the immutable empty result; nonempty lists
 // remain freshly normalized so callers cannot share mutable source arrays.
