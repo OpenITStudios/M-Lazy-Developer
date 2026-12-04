@@ -5316,7 +5316,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "f953391c0d4ff9930b6c6091af60a73615938308"
+        "sourceBlobSha": "af7a53dd0b69cc7715578423d804ed11235bfdd6"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
@@ -6514,7 +6514,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "high",
         "action": "retain-distinct-case; check fixture/positive-negative equivalence before any physical retirement",
-        "sourceBlobSha": "c8d516431e0d5384d611745c1652a5ec6b0207e3",
+        "sourceBlobSha": "cde3e2717f73468baf4f4450d9625003cbb9a226",
         "consumerSymbol": "assessReadyResolutionSaturation"
       },
       "recommendation": "keep",

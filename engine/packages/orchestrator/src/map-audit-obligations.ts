@@ -13,8 +13,7 @@ import type {
   GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
 import {
-  assessScenarioKnowledgeReceipt,
-  hasScenarioKnowledgeReceiptOwner,
+  prepareScenarioKnowledgeAssessment,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import { SELECTED_MAP_AUDIT_STAGE_ORDER } from "./map-audit-admission.js";
 import {
@@ -249,11 +248,18 @@ export function unresolvedKnowledgeRequirements(
   readonly requirement: GameplayScenarioGraph["knowledgeRequirements"][number];
   readonly receipt?: GameplayScenarioGraph["knowledgeReceipts"][number];
 }[] {
+  return collectUnresolvedKnowledgeRequirements(graph, prepareScenarioKnowledgeAssessment(graph));
+}
+
+function collectUnresolvedKnowledgeRequirements(
+  graph: GameplayScenarioGraph,
+  knowledge: ReturnType<typeof prepareScenarioKnowledgeAssessment>,
+) {
   return graph.knowledgeRequirements.flatMap((requirement) => {
     // The requirement ID is the canonical RIG identity. Duplicate owners,
     // including identical copies or IDs reused by a different scenario,
     // cannot borrow one receipt to claim complete Knowledge coverage.
-    const assessment = assessScenarioKnowledgeReceipt(graph, requirement.id, requirement.scenarioId);
+    const assessment = knowledge.assess(requirement.id, requirement.scenarioId);
     if (assessment?.satisfiedReceipt !== undefined) return [];
     return [{
       requirement,
@@ -315,7 +321,8 @@ function graphObligations(
     }));
   }
 
-  for (const { requirement, receipt } of unresolvedKnowledgeRequirements(graph)) {
+  const knowledge = prepareScenarioKnowledgeAssessment(graph);
+  for (const { requirement, receipt } of collectUnresolvedKnowledgeRequirements(graph, knowledge)) {
     const scenario = scenarioById.get(requirement.scenarioId);
     items.push(normalize({
       id: "knowledge-gap:" + requirement.id,
@@ -353,7 +360,7 @@ function graphObligations(
   // Do not transfer its unscoped evidence into causal proof. The earliest
   // outstanding work is FORMALIZE, before any PROVE knowledge saturation.
   for (const receipt of graph.knowledgeReceipts) {
-    if (hasScenarioKnowledgeReceiptOwner(graph, receipt)) continue;
+    if (knowledge.hasOwner(receipt)) continue;
 
     items.push(normalize({
       id: "knowledge-gap:" + receipt.requirementId,

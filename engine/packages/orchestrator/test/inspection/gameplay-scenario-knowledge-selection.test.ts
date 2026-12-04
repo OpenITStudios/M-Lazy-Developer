@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   assessScenarioKnowledgeReceipt, expandGameplayKnowledgeRequirementIds,
   hasScenarioKnowledgeReceiptOwner, knowledgeIdsForRequirement, satisfiedScenarioKnowledgeReceipt,
+  prepareScenarioKnowledgeAssessment,
 } from "../../src/inspection/gameplay-scenario-knowledge.js";
 
 describe("gameplay scenario knowledge selection", () => {
@@ -37,6 +38,26 @@ describe("gameplay scenario knowledge selection", () => {
     expect(hasScenarioKnowledgeReceiptOwner(conflict, foreign)).toBe(false);
     expect(assess({ ...graph, knowledgeRequirements: [requirement, { ...requirement }] }))
       .toBeUndefined();
+
+    for (const snapshot of [
+      graph, incomplete, conflict,
+      { ...graph, knowledgeReceipts: [] },
+      { ...graph, knowledgeReceipts: [foreign] },
+      { ...graph, knowledgeReceipts: [{ ...receipt, domain: "chunk-simulation" as const }] },
+      { ...graph, knowledgeRequirements: [requirement, { ...requirement }] },
+      { ...graph, knowledgeRequirements: [requirement, { ...requirement, scenarioId: "foreign" }] },
+    ]) {
+      const prepared = prepareScenarioKnowledgeAssessment(snapshot);
+      expect(prepared.assess(requirement.id, requirement.scenarioId)).toEqual(assess(snapshot));
+      expect(prepared.assess(requirement.id, "foreign"))
+        .toEqual(assessScenarioKnowledgeReceipt(snapshot, requirement.id, "foreign"));
+      expect(prepared.assess("missing", requirement.scenarioId)).toBeUndefined();
+      for (const candidate of [receipt, foreign]) {
+        expect(prepared.hasOwner(candidate)).toBe(hasScenarioKnowledgeReceiptOwner(snapshot, candidate));
+      }
+    }
+    expect(prepareScenarioKnowledgeAssessment(incomplete)
+      .assess(requirement.id, requirement.scenarioId)?.satisfiedReceipt).toBeUndefined();
   });
 
 

@@ -14,8 +14,7 @@ import {
   type GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
 import {
-  satisfiedScenarioKnowledgeReceipt,
-  uniqueScenarioKnowledgeRequirement,
+  assessScenarioKnowledgeReceipt,
 } from "./inspection/gameplay-scenario-knowledge.js";
 
 export interface AuditProofSaturationCriterion {
@@ -132,6 +131,46 @@ function causalSourceEvidenceIds(
   ])].filter(nonEmpty).sort();
 }
 
+/** Resolve each exact link-owned Knowledge ID once. No supplied resolution
+ * or caller-provided receipt can enlarge this scope.
+ */
+function assessLinkKnowledge(
+  graph: GameplayScenarioGraph,
+  link: GameplayScenarioGraph["causalLinks"][number] | undefined,
+) {
+  const ids = [...new Set(link?.knowledgeRequirementIds ?? [])].sort();
+  const assessments = ids.flatMap(id => {
+    const assessment = assessScenarioKnowledgeReceipt(graph, id, link?.scenarioId ?? "");
+    return assessment === undefined ? [] : [assessment];
+  });
+  const satisfied = assessments.flatMap(({ requirement, satisfiedReceipt }) =>
+    satisfiedReceipt === undefined ? [] : [{ requirement, receipt: satisfiedReceipt }]);
+  const satisfiedIds = new Set(satisfied.map(item => item.requirement.id));
+  return {
+    requirements: assessments.map(item => item.requirement),
+    satisfied,
+    missingIds: ids.filter(id => !satisfiedIds.has(id)),
+  };
+}
+
+function sourceEvidenceForOwnedLink(
+  graph: GameplayScenarioGraph,
+  owned: NonNullable<ReturnType<typeof uniqueGameplayCausalLinkScope>>,
+  knowledge: ReturnType<typeof assessLinkKnowledge>,
+) {
+  const { link, scenario } = owned;
+  const searched = automaticCounterProofSearch(graph, link, scenario);
+  return {
+    ...owned,
+    counterProofSearch: searched,
+    evidenceIds: [...new Set([
+      ...causalSourceEvidenceIds(link),
+      ...searched.dimensionReceipts.flatMap(receipt => receipt.evidenceIds),
+      ...knowledge.satisfied.flatMap(item => item.receipt.evidenceIds),
+    ])].filter(nonEmpty).sort(),
+  };
+}
+
 /** One fresh scoped source assessment for evidence and task navigation.
  * No caller-supplied search receipt or cached graph result is accepted.
  */
@@ -139,32 +178,9 @@ export function sourceBoundAuditEvidence(
   graph: GameplayScenarioGraph,
   causalLinkId: string,
 ) {
-  // The typed Scenario Graph owns identity, including exact component
-  // scope. No report/model task may select a first matching duplicate.
   const owned = uniqueGameplayCausalLinkScope(graph, causalLinkId);
-  if (owned === undefined) return undefined;
-  const { link, scenario } = owned;
-  const knowledgeEvidence = link.knowledgeRequirementIds.flatMap((id) => {
-    const requirement = uniqueScenarioKnowledgeRequirement(
-      graph, id, link.scenarioId,
-    );
-    return requirement === undefined ? [] :
-      satisfiedScenarioKnowledgeReceipt(graph, requirement)?.evidenceIds ?? [];
-  });
-  // Reuse exact dimension witnesses from the sole counterproof owner.
-  // Do not import every nearby link's generic evidenceIds into reporting.
-  const searched = automaticCounterProofSearch(
-    graph, link, scenario,
-  );
-  return {
-    ...owned,
-    counterProofSearch: searched,
-    evidenceIds: [...new Set([
-      ...causalSourceEvidenceIds(link),
-      ...searched.dimensionReceipts.flatMap((receipt) => receipt.evidenceIds),
-      ...knowledgeEvidence,
-    ])].filter(nonEmpty).sort(),
-  };
+  return owned === undefined ? undefined :
+    sourceEvidenceForOwnedLink(graph, owned, assessLinkKnowledge(graph, owned.link));
 }
 
 export function sourceBoundAuditEvidenceIds(
@@ -282,25 +298,11 @@ export function assessReadyResolutionSaturation(
   // The causal link, not a supplied resolution, owns required knowledge.
   // Every exact scenario requirement must have one matching satisfied receipt;
   // a source contradiction/family proof cannot replace missing RIG knowledge.
-  const scopedRequirementIds = [...new Set(
-    link?.knowledgeRequirementIds ?? [],
-  )].sort();
-  const scopedRequirements = scopedRequirementIds.flatMap((id) => {
-    const requirement = uniqueScenarioKnowledgeRequirement(
-      graph, id, link?.scenarioId ?? "",
-    );
-    return requirement === undefined ? [] : [requirement];
-  });
-  const satisfiedKnowledge = scopedRequirements.flatMap((requirement) => {
-    const receipt = satisfiedScenarioKnowledgeReceipt(graph, requirement);
-    return receipt === undefined ? [] : [{ requirement, receipt }];
-  });
-  const missingKnowledgeRequirementIds = scopedRequirementIds.filter((id) =>
-    !satisfiedKnowledge.some((item) => item.requirement.id === id)
-  );
-  const authorizedEvidenceIds = sourceBoundAuditEvidenceIds(
-    graph, resolution.causalLinkId,
-  );
+  const knowledge = assessLinkKnowledge(graph, link);
+  const { requirements: scopedRequirements, satisfied: satisfiedKnowledge,
+    missingIds: missingKnowledgeRequirementIds } = knowledge;
+  const authorizedEvidenceIds = owned === undefined ? [] :
+    sourceEvidenceForOwnedLink(graph, owned, knowledge).evidenceIds;
   const knownEvidenceIds = new Set(authorizedEvidenceIds);
   const contradictionEvidenceIds = link?.evidenceIds.filter(nonEmpty) ?? [];
   const evidenceIds = [

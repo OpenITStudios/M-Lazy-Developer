@@ -443,6 +443,23 @@ describe("map audit proof saturation", () => {
     expect(result.saturated).toBe(false);
   });
 
+  it("keeps source evidence and saturation aligned after current knowledge changes", () => {
+    const current = graph(["objective:wave"]);
+    const criterion = () => assessReadyResolutionSaturation(current, resolution)
+      .universalCriteria.find(item => item.id === "required-knowledge-satisfied");
+    expect(criterion()?.satisfied).toBe(true);
+    expect(sourceBoundAuditEvidenceIds(current, "l1")).toContain("knowledge:platform");
+    current.knowledgeReceipts.push({
+      ...current.knowledgeReceipts[1], scenarioId: "foreign",
+    });
+    expect(criterion()?.satisfied).toBe(false);
+    expect(criterion()?.evidenceIds).not.toContain("knowledge:platform");
+    expect(sourceBoundAuditEvidenceIds(current, "l1")).not.toContain("knowledge:platform");
+    current.knowledgeReceipts.pop();
+    expect(criterion()?.satisfied).toBe(true);
+    expect(sourceBoundAuditEvidenceIds(current, "l1")).toContain("knowledge:platform");
+  });
+
   it("rejects a knowledge receipt borrowed from another scenario", () => {
     const scenario = graph(["objective:wave"], "chunk-residency-stall");
     scenario.knowledgeReceipts[1].scenarioId = "foreign-scenario";
