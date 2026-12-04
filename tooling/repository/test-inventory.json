@@ -3030,7 +3030,7 @@
         "owner": "engine/packages/knowledge",
         "riskHint": "medium",
         "action": "review-merged-file-isolation-and-affected-import-closure",
-        "sourceBlobSha": "68d13fa03689265953a8750f66035a913cf95725"
+        "sourceBlobSha": "12bfc642b41cf75321ac636209f43fe513c50d3e"
       },
       "recommendation": "keep",
       "rationale": "Owner-local feature/lane family: 5 -> 1. Source-level 13 registered it/test callsites and 21 expect() callsites retained verbatim with lexical isolation; TypeScript/Vitest/Minecraft not executed, no measured runtime speedup.",
@@ -3066,7 +3066,7 @@
         ],
         "originalTestCallSites": 13,
         "originalExpectCallSites": 21,
-        "mergedSourceBlobSha": "68d13fa03689265953a8750f66035a913cf95725",
+        "mergedSourceBlobSha": "12bfc642b41cf75321ac636209f43fe513c50d3e",
         "execution": "NOT_EXECUTED"
       }
     },

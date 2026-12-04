@@ -10,22 +10,6 @@
       "retrievedDate": "2026-09-23"
     },
     {
-      "id": "ms-entity-components",
-      "title": "Entity Components Guide",
-      "url": "https://learn.microsoft.com/en-us/minecraft/creator/documents/entitycomponentsguide?view=minecraft-bedrock-stable",
-      "authority": "official",
-      "confidence": "documented",
-      "retrievedDate": "2026-09-23"
-    },
-    {
-      "id": "ms-entity-ai",
-      "title": "Entity Behavior (AI) Components",
-      "url": "https://learn.microsoft.com/en-us/minecraft/creator/documents/entitybehaviorcomponents?view=minecraft-bedrock-stable",
-      "authority": "official",
-      "confidence": "documented",
-      "retrievedDate": "2026-09-23"
-    },
-    {
       "id": "ms-move-target",
       "title": "minecraft:behavior.move_towards_target",
       "url": "https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitygoals/minecraftbehavior_move_towards_target?view=minecraft-bedrock-stable",

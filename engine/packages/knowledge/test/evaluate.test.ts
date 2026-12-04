@@ -1,7 +1,7 @@
 // Consolidated same-owner knowledge source tests; full original lexical blocks preserved.
 import { describe, expect, it } from "vitest";
 import { assessKnowledgeRelations, validationPlanFromAssessments, assessKnowledgeFreshness, createKnowledgeChangeCandidate, evaluateKnowledgeApplicabilityV2, validateKnowledgeClaimV2, effectiveKnowledge, validateKnowledgeCatalog, mergeKnowledgeCatalogs } from "../src/index.js";
-import type { KnowledgeCatalog, KnowledgeClaimV2 } from "../src/index.js";
+import type { KnowledgeCatalog, KnowledgeClaimV2, KnowledgeRelationKind } from "../src/index.js";
 import type { MinecraftRuntimeProfile } from "../../runtime-profile/src/index.js";
 
 // Original engine/packages/knowledge/test/evaluate.test.ts 19a7a35d33ea81a20f941310347326d4804ea629
@@ -54,6 +54,46 @@ describe("knowledge relation evaluator", () => {
       .toBe("violation");
     expect(assessments.find((item) => item.relationId === "cleanup-restores-baseline")?.status)
       .toBe("unknown");
+  });
+
+  it("preserves assessment metadata for every evaluated relation kind", () => {
+    const kinds: KnowledgeRelationKind[] = [
+      "requires", "requires-any", "gates", "deactivates", "restores",
+    ];
+    const metadata = {
+      diagnosticSeverity: "critical" as const,
+      causalConsequences: ["risk"],
+      causalCorroborators: { risk: ["corroboration"] },
+      causalOutcomePredicates: { risk: ["outcome"] },
+      causalCorroborationMinSources: { risk: 2 },
+    };
+    const relations: NonNullable<KnowledgeCatalog["relations"]> = kinds.map((kind) => ({
+      id: kind,
+      domain: "world-mutation",
+      kind,
+      subject: "subject",
+      object: kind === "requires-any" ? "object | alternative" : "object",
+      applicability: { editions: ["bedrock"] },
+      sourceIds: ["policy"],
+      ...metadata,
+    }));
+    const assessments = assessKnowledgeRelations({ ...catalog, relations }, { edition: "bedrock" }, {
+      subject: { state: "present", sourceIds: ["s"] },
+      object: { state: "present", sourceIds: ["o"] },
+      alternative: { state: "absent", sourceIds: ["a"] },
+    });
+    expect(assessments).toHaveLength(5);
+    for (const item of assessments) {
+      expect(item).toMatchObject({
+        ...metadata,
+        knowledgeSourceIds: ["policy"],
+        evidenceSourceIds: item.kind === "requires-any" ? ["s", "o", "a"] : ["s", "o"],
+        status: item.kind === "deactivates" ? "violation" : "satisfied",
+      });
+    }
+    expect(assessments.map((item) => item.relationId)).toEqual([
+      "gates", "requires", "requires-any", "restores", "deactivates",
+    ]);
   });
 
   it("turns violations and evidence gaps into future validation cases", () => {

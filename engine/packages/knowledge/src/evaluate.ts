@@ -57,47 +57,20 @@ export function assessKnowledgeRelations(
       ...(object.sourceIds ?? []),
     ]);
 
+    let status: KnowledgeRelationAssessment["status"];
+    let message: string;
+
     if (relation.kind === "requires") {
       if (subject.state !== "present") continue;
-      const status = object.state === "present"
+      status = object.state === "present"
         ? "satisfied"
         : object.state === "absent" ? "violation" : "unknown";
-      results.push({
-        relationId: relation.id,
-        kind: relation.kind,
-        subject: relation.subject,
-        object: relation.object,
-        status,
-        message: status === "violation"
+      message = status === "violation"
           ? `${relation.subject} requires ${relation.object}, but evidence marks it absent.`
           : status === "unknown"
           ? `${relation.subject} requires ${relation.object}, but current evidence cannot prove it.`
-          : `${relation.subject} requirement ${relation.object} is satisfied.`,
-        knowledgeSourceIds: relation.sourceIds,
-        evidenceSourceIds: [...evidenceIds],
-        ...(relation.diagnosticSeverity === undefined
-          ? {}
-          : { diagnosticSeverity: relation.diagnosticSeverity }),
-        ...(relation.causalConsequences === undefined
-          ? {}
-          : { causalConsequences: relation.causalConsequences }),
-        ...(relation.causalCorroborators === undefined
-          ? {}
-          : { causalCorroborators: relation.causalCorroborators }),
-        ...(relation.causalOutcomePredicates === undefined
-          ? {}
-          : { causalOutcomePredicates: relation.causalOutcomePredicates }),
-        ...(relation.causalCorroborationMinSources === undefined
-          ? {}
-          : {
-              causalCorroborationMinSources:
-                relation.causalCorroborationMinSources,
-            }),
-      });
-      continue;
-    }
-
-    if (relation.kind === "requires-any") {
+          : `${relation.subject} requirement ${relation.object} is satisfied.`;
+    } else if (relation.kind === "requires-any") {
       if (subject.state !== "present") continue;
       const choices = alternatives(relation.object);
       const alternativesEvidence = choices.map((choice) => evidenceFor(evidence, choice));
@@ -105,158 +78,72 @@ export function assessKnowledgeRelations(
       for (const item of alternativesEvidence) {
         for (const sourceId of item.sourceIds ?? []) evidenceIds.add(sourceId);
       }
-      const status = states.includes("present")
+      status = states.includes("present")
         ? "satisfied"
         : states.every((state) => state === "absent") ? "violation" : "unknown";
-      results.push({
-        relationId: relation.id,
-        kind: relation.kind,
-        subject: relation.subject,
-        object: relation.object,
-        status,
-        message: status === "violation"
+      message = status === "violation"
           ? `${relation.subject} requires one of ${choices.join(", ")}, but all are explicitly absent.`
           : status === "unknown"
           ? `${relation.subject} requires one of ${choices.join(", ")}, but evidence is incomplete.`
-          : `${relation.subject} has a satisfied alternative requirement.`,
-        knowledgeSourceIds: relation.sourceIds,
-        evidenceSourceIds: [...evidenceIds],
-        ...(relation.diagnosticSeverity === undefined
-          ? {}
-          : { diagnosticSeverity: relation.diagnosticSeverity }),
-        ...(relation.causalConsequences === undefined
-          ? {}
-          : { causalConsequences: relation.causalConsequences }),
-        ...(relation.causalCorroborators === undefined
-          ? {}
-          : { causalCorroborators: relation.causalCorroborators }),
-        ...(relation.causalOutcomePredicates === undefined
-          ? {}
-          : { causalOutcomePredicates: relation.causalOutcomePredicates }),
-        ...(relation.causalCorroborationMinSources === undefined
-          ? {}
-          : {
-              causalCorroborationMinSources:
-                relation.causalCorroborationMinSources,
-            }),
-      });
-      continue;
-    }
-
-    if (relation.kind === "gates") {
+          : `${relation.subject} has a satisfied alternative requirement.`;
+    } else if (relation.kind === "gates") {
       if (object.state !== "present") continue;
-      const status = subject.state === "present"
+      status = subject.state === "present"
         ? "satisfied"
         : subject.state === "absent" ? "violation" : "unknown";
-      results.push({
-        relationId: relation.id,
-        kind: relation.kind,
-        subject: relation.subject,
-        object: relation.object,
-        status,
-        message: status === "violation"
+      message = status === "violation"
           ? `${relation.object} is present while required gate ${relation.subject} is absent.`
           : status === "unknown"
           ? `${relation.object} is present but gate ${relation.subject} is unproven.`
-          : `${relation.object} is backed by gate ${relation.subject}.`,
-        knowledgeSourceIds: relation.sourceIds,
-        evidenceSourceIds: [...evidenceIds],
-        ...(relation.diagnosticSeverity === undefined
-          ? {}
-          : { diagnosticSeverity: relation.diagnosticSeverity }),
-        ...(relation.causalConsequences === undefined
-          ? {}
-          : { causalConsequences: relation.causalConsequences }),
-        ...(relation.causalCorroborators === undefined
-          ? {}
-          : { causalCorroborators: relation.causalCorroborators }),
-        ...(relation.causalOutcomePredicates === undefined
-          ? {}
-          : { causalOutcomePredicates: relation.causalOutcomePredicates }),
-        ...(relation.causalCorroborationMinSources === undefined
-          ? {}
-          : {
-              causalCorroborationMinSources:
-                relation.causalCorroborationMinSources,
-            }),
-      });
-      continue;
-    }
-
-    if (relation.kind === "deactivates") {
+          : `${relation.object} is backed by gate ${relation.subject}.`;
+    } else if (relation.kind === "deactivates") {
       if (subject.state !== "present" || object.state === "unknown") continue;
-      const status = object.state === "absent" ? "satisfied" : "violation";
-      results.push({
-        relationId: relation.id,
-        kind: relation.kind,
-        subject: relation.subject,
-        object: relation.object,
-        status,
-        message: status === "violation"
+      status = object.state === "absent" ? "satisfied" : "violation";
+      message = status === "violation"
           ? `${relation.subject} should deactivate ${relation.object}, but both are explicitly present.`
-          : `${relation.subject} deactivation of ${relation.object} is reflected in evidence.`,
-        knowledgeSourceIds: relation.sourceIds,
-        evidenceSourceIds: [...evidenceIds],
-        ...(relation.diagnosticSeverity === undefined
-          ? {}
-          : { diagnosticSeverity: relation.diagnosticSeverity }),
-        ...(relation.causalConsequences === undefined
-          ? {}
-          : { causalConsequences: relation.causalConsequences }),
-        ...(relation.causalCorroborators === undefined
-          ? {}
-          : { causalCorroborators: relation.causalCorroborators }),
-        ...(relation.causalOutcomePredicates === undefined
-          ? {}
-          : { causalOutcomePredicates: relation.causalOutcomePredicates }),
-        ...(relation.causalCorroborationMinSources === undefined
-          ? {}
-          : {
-              causalCorroborationMinSources:
-                relation.causalCorroborationMinSources,
-            }),
-      });
-      continue;
-    }
-
-    if (relation.kind === "restores") {
+          : `${relation.subject} deactivation of ${relation.object} is reflected in evidence.`;
+    } else if (relation.kind === "restores") {
       if (subject.state !== "present") continue;
-      const status = object.state === "present"
+      status = object.state === "present"
         ? "satisfied"
         : object.state === "absent" ? "violation" : "unknown";
-      results.push({
-        relationId: relation.id,
-        kind: relation.kind,
-        subject: relation.subject,
-        object: relation.object,
-        status,
-        message: status === "violation"
+      message = status === "violation"
           ? `${relation.subject} should restore ${relation.object}, but evidence marks it absent.`
           : status === "unknown"
           ? `${relation.subject} should restore ${relation.object}, but restoration is unverified.`
-          : `${relation.subject} restoration of ${relation.object} is satisfied.`,
-        knowledgeSourceIds: relation.sourceIds,
-        evidenceSourceIds: [...evidenceIds],
-        ...(relation.diagnosticSeverity === undefined
-          ? {}
-          : { diagnosticSeverity: relation.diagnosticSeverity }),
-        ...(relation.causalConsequences === undefined
-          ? {}
-          : { causalConsequences: relation.causalConsequences }),
-        ...(relation.causalCorroborators === undefined
-          ? {}
-          : { causalCorroborators: relation.causalCorroborators }),
-        ...(relation.causalOutcomePredicates === undefined
-          ? {}
-          : { causalOutcomePredicates: relation.causalOutcomePredicates }),
-        ...(relation.causalCorroborationMinSources === undefined
-          ? {}
-          : {
-              causalCorroborationMinSources:
-                relation.causalCorroborationMinSources,
-            }),
-      });
+          : `${relation.subject} restoration of ${relation.object} is satisfied.`;
+    } else {
+      continue;
     }
+
+    results.push({
+      relationId: relation.id,
+      kind: relation.kind,
+      subject: relation.subject,
+      object: relation.object,
+      status,
+      message,
+      knowledgeSourceIds: relation.sourceIds,
+      evidenceSourceIds: [...evidenceIds],
+      ...(relation.diagnosticSeverity === undefined
+        ? {}
+        : { diagnosticSeverity: relation.diagnosticSeverity }),
+      ...(relation.causalConsequences === undefined
+        ? {}
+        : { causalConsequences: relation.causalConsequences }),
+      ...(relation.causalCorroborators === undefined
+        ? {}
+        : { causalCorroborators: relation.causalCorroborators }),
+      ...(relation.causalOutcomePredicates === undefined
+        ? {}
+        : { causalOutcomePredicates: relation.causalOutcomePredicates }),
+      ...(relation.causalCorroborationMinSources === undefined
+        ? {}
+        : {
+            causalCorroborationMinSources:
+              relation.causalCorroborationMinSources,
+          }),
+    });
   }
 
   return results.sort((a, b) =>
