@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeSharedResourceOwnership } from "../src/inspection/shared-resource-ownership.js";
+import { assessGameplayScenarioClosure } from "../src/inspection/gameplay-scenario-closure.js";
+import { assessAuditHonesty } from "../src/map-audit-honesty.js";
 import {
   deriveAuditObligations,
   deriveApprovedDesignObligations,
@@ -137,6 +139,73 @@ describe("approved design source comparison routing", () => {
 });
 
 describe("audit obligations versus gameplay findings", () => {
+  it("conserves incomplete scenario composition through closure, obligations and honesty", () => {
+    const graph = baseGraph("PROVEN");
+    const leaf = {
+      ...graph.scenarios[0], componentIds: ["runtime:entities", "objective:wave"],
+    };
+    const branch = {
+      ...leaf, id: "scenario:branch", causalLinkIds: [],
+      composedScenarioIds: [leaf.id],
+    };
+    const root = {
+      ...branch, id: "scenario:root", composedScenarioIds: [branch.id],
+    };
+    const independent = {
+      ...branch, id: "scenario:independent", composedScenarioIds: [leaf.id],
+    };
+    graph.components.push({
+      ...graph.components[0], id: "objective:wave", kind: "objective",
+      label: "Wave objective", usedByScenarioIds: [leaf.id],
+    });
+    const gate = {
+      status: "READY_FOR_PROPOSED_BUG_SET", contradictedCausalLinkIds: [],
+      resolutions: [], confirmedDefectReadyIds: [], blockingCounterProofIds: [],
+      runtimeProofRequiredIds: [], detectionGapIds: [],
+      gameplayTranslationRequiredIds: [], counterProofSearchRequiredIds: [], issues: [],
+    } as const;
+    const input = {
+      defectResolution: gate,
+      gameplayWorld: { arenas: { detected: false, isolation: { observations: [] },
+        replicaProof: [] }, platformKnowledge: { claims: [] },
+        surfaceDiscovery: { surfaceIds: [] } },
+      gameplayClosure: closed, capabilityDelivery: [], negativeSpace: [],
+      temporalRisks: [], discoveryChallenges: [], sharedResourceSignals: [],
+      compoundBoundaries: [], accumulationGrowth: [],
+    };
+    const valid = { ...graph, scenarios: [root, branch, independent, leaf] };
+    const verify = (current: typeof graph, expected: readonly string[]) => {
+      const structural = assessGameplayScenarioClosure(current);
+      expect(structural.incompleteCompositionScenarioIds).toEqual(expected);
+      expect(structural.status).toBe(expected.length > 0 ? "OPEN" : "CLOSED");
+      const obligations = deriveAuditObligations({
+        ...input, graph: current,
+      } as unknown as Parameters<typeof deriveAuditObligations>[0]);
+      const composition = obligations.filter(item => item.id.startsWith("incomplete-composition:"));
+      const ids = expected.map(id => "incomplete-composition:" + id);
+      expect(composition.map(item => item.id).sort()).toEqual(ids);
+      expect(composition.every(item => item.source === "graph-structure" &&
+        item.stage === "UNDERSTAND" && item.evidenceIds.length === 0)).toBe(true);
+      const assess = (visibleObligationIds: readonly string[]) => assessAuditHonesty({
+        ...input, graph: current, gate, visibleIssues: [], visibleObligationIds,
+      });
+      const nonComposition = obligations.filter(item => !item.id.startsWith("incomplete-composition:"))
+        .map(item => item.id);
+      const hidden = assess(nonComposition);
+      expect(hidden.missingVisibleResidueIds).toEqual(ids);
+      expect(hidden.status).toBe(ids.length > 0 ? "VIOLATION" : "PASS");
+      expect(assess(obligations.map(item => item.id)).status).toBe("PASS");
+    };
+    verify(valid, []);
+    for (const children of [[branch.id], [root.id], ["scenario:missing"]]) {
+      const scenarios = [root, { ...branch, composedScenarioIds: children }, independent, leaf];
+      verify({ ...valid, scenarios }, [branch.id, root.id]);
+      verify({ ...valid, scenarios: [...scenarios].reverse() }, [branch.id, root.id]);
+    }
+    verify({ ...valid, scenarios: [...valid.scenarios, { ...leaf }] },
+      [branch.id, independent.id, root.id]);
+  });
+
   it("keeps partial result persistence as one source-backed proof obligation, not a BUG", () => {
     const source = (lineStart: number) => ({
       artifactId: "fixture:history", relativePath: "scripts/history.js",

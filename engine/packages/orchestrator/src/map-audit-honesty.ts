@@ -13,6 +13,7 @@ import type {
   GameplayScenarioGraph,
 } from "./inspection/gameplay-scenario-model.js";
 import { hasScenarioKnowledgeReceiptOwner } from "./inspection/gameplay-scenario-knowledge.js";
+import { incompleteScenarioCompositions } from "./inspection/gameplay-scenario-closure.js";
 import type {
   AuditIssueProjection,
 } from "./map-audit-issue-projection.js";
@@ -119,20 +120,8 @@ function unresolvedGraphResidueIds(
     }
   }
 
-  const scenarioIds = new Set(
-    graph.scenarios.map((item) => item.id),
-  );
-  for (const scenario of graph.scenarios) {
-    if (
-      scenario.composedScenarioIds.some(
-        (id) => !scenarioIds.has(id),
-      )
-    ) {
-      ids.add(
-        "incomplete-composition:" +
-          scenario.id,
-      );
-    }
+  for (const id of incompleteScenarioCompositions(graph)) {
+    ids.add("incomplete-composition:" + id);
   }
 
   for (const component of graph.components) {

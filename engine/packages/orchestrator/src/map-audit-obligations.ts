@@ -23,6 +23,7 @@ import {
   prepareScenarioKnowledgeAssessment,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import { isImpactEdgeKind } from "./inspection/gameplay-impact-path.js";
+import { incompleteScenarioCompositions } from "./inspection/gameplay-scenario-closure.js";
 import { SELECTED_MAP_AUDIT_STAGE_ORDER } from "./map-audit-admission.js";
 import {
   capabilityDeliveryMatchesScope,
@@ -466,15 +467,13 @@ function graphObligations(
     }
   }
 
-  const scenarioIds = new Set(
-    graph.scenarios.map((item) => item.id),
-  );
+  // Use the same structural composition owner as scenario closure. A
+  // circular/ambiguous child and its dependent ancestors are proof debt,
+  // not a new gameplay finding or a claim that a specific child is absent.
+  const incompleteCompositions = new Set(incompleteScenarioCompositions(graph));
   for (const scenario of graph.scenarios) {
-    const missingChildren =
-      scenario.composedScenarioIds.filter(
-        (id) => !scenarioIds.has(id),
-      );
-    if (missingChildren.length === 0) continue;
+    if (!incompleteCompositions.has(scenario.id) ||
+        scenario.composedScenarioIds.length === 0) continue;
     items.push(normalize({
       id: "incomplete-composition:" + scenario.id,
       source: "graph-structure",
@@ -482,15 +481,15 @@ function graphObligations(
       title:
         "Complete scenario composition for " + scenario.label,
       reason:
-        "Composed gameplay references missing child scenario(s): " +
-        missingChildren.sort().join(", ") +
+        "Composed gameplay has a missing, ambiguous or cyclic dependency (possibly through a child): " +
+        unique(scenario.composedScenarioIds).join(", ") +
         ".",
       missingProof:
-        "Concrete child-scenario coverage for every composed path.",
+        "Uniquely owned, terminating child-scenario coverage for every composed path.",
       validationTest:
         "Trace the composed gameplay flow for '" +
         scenario.label +
-        "' and account for each missing child path before issue classification.",
+        "' and resolve the incomplete dependency chain before issue classification.",
       validationGroupKey:
         "scenario-composition:" + scenario.id,
       subjectIds: scenario.sourceSubjectIds,

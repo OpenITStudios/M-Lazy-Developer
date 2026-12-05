@@ -11,11 +11,18 @@ import {
  * ambiguous or cyclic child cannot certify its parent (or ancestor).
  * Shared children are valid; each unique dependency is processed once.
  */
-function incompleteScenarioCompositions(
+export function incompleteScenarioCompositions(
   graph: GameplayScenarioGraph,
-  ambiguousScenarioIds: readonly string[],
 ): readonly string[] {
-  const ambiguous = new Set(ambiguousScenarioIds);
+  if (!graph.scenarios.some(scenario => scenario.composedScenarioIds.length > 0)) return [];
+  // Count scenario identity before selecting any child or parent. Only
+  // scenario rows are relevant to this structural assessment.
+  const seen = new Set<string>();
+  const ambiguous = new Set<string>();
+  for (const scenario of graph.scenarios) {
+    if (seen.has(scenario.id)) ambiguous.add(scenario.id);
+    seen.add(scenario.id);
+  }
   const remaining = new Map<string, number>();
   const parentsByChild = new Map<string, string[]>();
   const ready: string[] = [];
@@ -161,7 +168,7 @@ export function assessGameplayScenarioClosure(
     graph.scenarios.map((scenario) => scenario.id),
   );
   const incompleteCompositionScenarioIds =
-    incompleteScenarioCompositions(graph, ambiguousIds.scenarioIds);
+    incompleteScenarioCompositions(graph);
 
   const componentIds = new Set(graph.components.map((item) => item.id));
   // Existence alone cannot establish the reverse scenario-to-link binding.
