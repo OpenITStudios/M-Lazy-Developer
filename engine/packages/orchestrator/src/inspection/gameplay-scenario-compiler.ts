@@ -3662,7 +3662,11 @@ export function compileGameplayScenarioGraph(
               scenarioKnowledgeDomains.get(
                 scenario.id,
               ) ?? [];
-            return domains.includes(requiredDomain);
+            // Knowledge demand is not runtime-component ownership. Keep
+            // unplaced systems available as orphan investigation leads.
+            return domains.includes(requiredDomain) &&
+              scenario.componentIds.includes(component.id) &&
+              scenario.sourceSubjectIds.some(id => scenario.componentIds.includes(id));
           })
           .map((scenario) => scenario.id);
     components.push({
@@ -3684,7 +3688,8 @@ export function compileGameplayScenarioGraph(
     const impactPathFrom = prepareScopedImpactPathSearch(
       allowed, input.intent, sourceEvidenceIds, directImplementationEvidenceIds, purposeEvidenceById,
     );
-    const anchorId = scenario.sourceSubjectIds.find(id => componentIds.has(id));
+    const anchorId = scenario.sourceSubjectIds.find(id =>
+      allowed.has(id) && componentIds.has(id));
     if (anchorId !== undefined) runtimeImpactByScenario.set(scenario, impactPathFrom(anchorId));
     if (scenario.label === "full-journey") continue;
     for (const edge of input.intent.edges) {
@@ -3764,12 +3769,11 @@ export function compileGameplayScenarioGraph(
   for (const component of components.filter((item) => item.kind === "runtime-domain")) {
     for (const scenarioId of component.usedByScenarioIds) {
       const scenario = scenarioById.get(scenarioId);
-      if (!scenario) continue;
-      const anchorId =
-        scenario.sourceSubjectIds.find(
-          (id) => componentIds.has(id),
-        );
-      if (!anchorId || !componentIds.has(anchorId)) continue;
+      if (!scenario || !scenario.componentIds.includes(component.id)) continue;
+      const scopedSubjects = scenario.sourceSubjectIds.filter(id =>
+        scenario.componentIds.includes(id) && componentIds.has(id));
+      const anchorId = scopedSubjects[0];
+      if (!anchorId) continue;
 
       const knowledgeDomain =
         runtimeDomainKnowledge[component.id];
@@ -3797,7 +3801,7 @@ export function compileGameplayScenarioGraph(
         [
           ...(requirement?.subjectIds ?? []),
           ...(requirement?.componentIds ?? []),
-        ].flatMap((id) =>
+        ].filter(id => scenario.componentIds.includes(id)).flatMap((id) =>
           firstIntentNodeById.get(id)?.evidenceIds ?? []),
       );
       const sourceLocators = input.intent.evidence
@@ -3822,10 +3826,9 @@ export function compileGameplayScenarioGraph(
           receipt?.status === "SATISFIED"
             ? [...receipt.evidenceIds]
             : [],
-        subjectIds:
-          requirement === undefined
-            ? [...scenario.sourceSubjectIds]
-            : [...requirement.subjectIds],
+        subjectIds: requirement === undefined
+          ? [...scopedSubjects]
+          : requirement.subjectIds.filter(id => scopedSubjects.includes(id)),
         componentIds:
           requirement === undefined
             ? [component.id, anchorId].sort()

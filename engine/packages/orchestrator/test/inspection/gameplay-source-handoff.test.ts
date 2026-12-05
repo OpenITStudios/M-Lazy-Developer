@@ -540,6 +540,92 @@ describe("cross-region source handoff tracing", () => {
     ]);
   });
 
+  it("binds runtime links only to placed domains and in-scenario anchors", () => {
+    const intent: GameplayIntentModel = {
+      schemaVersion: 1, id: "intent:runtime-scope", artifactId: "selected",
+      evidence: [
+        { id: "source:ready", origin: "source-code", scope: "selected-artifact",
+          locator: "scripts/ready.ts:1", summary: "Selected lifecycle" },
+        { id: "source:foreign", origin: "source-code", scope: "selected-artifact",
+          locator: "scripts/other.ts:1", summary: "Separate state" },
+      ],
+      nodes: [
+        { id: "state:foreign", kind: "state", status: "authored",
+          label: "Other state", evidenceIds: ["source:foreign"] },
+        { id: "lifecycle:ready", kind: "lifecycle", status: "authored",
+          label: "Ready", evidenceIds: ["source:ready"] },
+        { id: "actor:helper", kind: "actor", status: "authored",
+          label: "Helper", evidenceIds: ["source:ready"] },
+        { id: "spatial-region:room", kind: "spatial-region", status: "authored",
+          label: "Room", evidenceIds: ["source:ready"] },
+      ],
+      edges: [
+        { id: "edge:actor", from: "lifecycle:ready", to: "actor:helper",
+          kind: "owns", status: "authored", evidenceIds: ["source:ready"] },
+        { id: "edge:room", from: "lifecycle:ready", to: "spatial-region:room",
+          kind: "owns", status: "authored", evidenceIds: ["source:ready"] },
+      ],
+      invariants: [], unknowns: [],
+    };
+    const world = {
+      arenas: { detected: false, cleanup: { resourceLedger: { resources: 0 } } },
+      chunks: { tickingAreaAcquires: 0, tickingAreaReadinessStates: 0,
+        capacityUncheckedLeases: 1, readinessProbes: 0, entityResidencyObservability: "absent" },
+      entities: { definitions: 0 },
+      combat: { hurtHandlers: 0, deathHandlers: 0, damageApplications: 0 },
+      inventory: { regions: 0, grantRegions: 0, dropRegions: 0 },
+      structures: { definitions: 0, loads: 0, runtimeLogicLoads: 0 },
+      economy: { sourceKinds: [] },
+      worldRules: { writes: 1, manualEntitySpawnPaths: 0, conflicts: 1 },
+      playerCapabilities: { gamemodeWrites: 0, abilityWrites: 0,
+        commandPermissionWrites: 0, privilegedGuardReferences: 0,
+        protectionDefinitions: 0 },
+      capabilityExposure: { exposed: 0, potentiallyExposed: 0, unresolved: 0 },
+      clientReconciliation: { predictedMutationCancellations: 0 },
+      spatial: { resolvedScriptEffects: 0, structurePlacements: 0,
+        authority: { configured: false } },
+      platformKnowledge: { profileResolved: true, claims: [] },
+      analysisExecution: { executedCapabilityIds: [] },
+    } as unknown as import("../../src/inspection/gameplay-world-model.js").GameplayWorldModel;
+    type Preset = import("../../../diagnostic-reasoning/src/index.js").GameplayAuditScenarioPreset;
+    const simulation = { id: "simulation", kind: "simulation-distance",
+      flowStage: "ACTIVE_GAMEPLAY", proofMode: "static-first",
+      reason: "Simulation ownership", questions: [] } as const;
+    const rules = { id: "rules", kind: "world-rule-authority", flowStage: "SETUP",
+      proofMode: "static-first", reason: "World rules", questions: [] } as const;
+    const compile = (scenarios: Preset["scenarios"]) => compileGameplayScenarioGraph({
+      intent, world, preset: { schemaVersion: 1, policy: "selected-map-scenario-audit", scenarios },
+    });
+    const output = compile([simulation, rules]);
+    const runtimeLinks = output.causalLinks.filter(link => link.fromComponentId.startsWith("runtime:"));
+    expect(runtimeLinks.map(link => [link.scenarioId, link.fromComponentId, link.toComponentId]).sort())
+      .toEqual([
+        ["preset:rules", "runtime:world-rules", "lifecycle:ready"],
+        ["preset:simulation", "runtime:chunks", "lifecycle:ready"],
+      ]);
+    // The globally preferred state is not part of the simulation scenario.
+    const simulationLink = runtimeLinks.find(link => link.scenarioId === "preset:simulation");
+    expect(simulationLink?.subjectIds).toEqual(["lifecycle:ready"]);
+    expect(runtimeLinks.every(link => {
+      const owner = output.scenarios.find(item => item.id === link.scenarioId);
+      return owner !== undefined && owner.componentIds.includes(link.fromComponentId) &&
+        owner.componentIds.includes(link.toComponentId) &&
+        link.componentIds.every(id => owner.componentIds.includes(id));
+    })).toBe(true);
+    // A source scenario can demand the same Knowledge without gaining a
+    // map-wide runtime link; retain the original demand and the orphan lead.
+    expect(output.knowledgeRequirements.some(item => item.scenarioId === "scenario:lifecycle:ready" &&
+      item.domain === "chunk-simulation")).toBe(true);
+    expect(output.knowledgeRequirements.some(item => item.scenarioId === "scenario:lifecycle:ready" &&
+      item.domain === "platform-constraints")).toBe(true);
+    expect(output.components.find(item => item.id === "runtime:world-rules")?.usedByScenarioIds)
+      .toEqual(["preset:rules"]);
+    const withoutRules = compile([simulation]);
+    expect(withoutRules.components.find(item => item.id === "runtime:world-rules"))
+      .toMatchObject({ orphan: true, usedByScenarioIds: [] });
+    expect(withoutRules.causalLinks.some(link => link.fromComponentId === "runtime:world-rules")).toBe(false);
+  });
+
   it("keeps an orphan state mutation as source evidence without supporting a mechanic or journey", () => {
     const ir = sample();
     const intent = {
