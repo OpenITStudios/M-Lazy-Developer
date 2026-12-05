@@ -116,6 +116,8 @@ function assertExpectedArchiveFingerprint(
  * The extracted bytes are scratch data. Retain the original archive hash;
  * canonical locators map world/X -> X, packs/BP/X -> behavior_packs/BP/X,
  * packs/RP/X -> resource_packs/RP/X, stripping an optional single wrapper.
+ * Named split deliveries use Raw World/X and Raw Pack/packs/{BP,RP}/X
+ * with the same mapping. Remaining Raw Pack files stay unbound.
  * Embedded-world deliveries retain sibling source as unbound evidence, never
  * as another active pack. No compilation or distribution equivalence inferred.
  */
@@ -126,11 +128,26 @@ async function normalizeRawWorldLayout(extracted: string, normalized: string): P
   const base = top.length === 1 && top[0]!.isDirectory()
     ? join(extracted, top[0]!.name) : extracted;
   const entries = base === extracted ? top : await readdir(base, { withFileTypes: true });
-  const world = entries.find(entry => entry.name === "world" && entry.isDirectory());
-  const packs = entries.find(entry => entry.name === "packs" && entry.isDirectory());
+  const namedSplit = entries.some(entry =>
+    entry.name === "Raw World" || entry.name === "Raw Pack");
+  const worldName = namedSplit ? "Raw World" : "world";
+  const world = entries.find(entry => entry.name === worldName && entry.isDirectory());
+  const rawPack = entries.find(entry => entry.name === "Raw Pack" && entry.isDirectory());
+  if (namedSplit && (!world || !rawPack || entries.some(entry =>
+    ["world", "packs"].includes(entry.name.toLowerCase())))) {
+    throw new Error("Ambiguous raw world layout: require one Raw World and one Raw Pack.");
+  }
+  const packsRoot = namedSplit ? join(base, "Raw Pack", "packs") : join(base, "packs");
+  const packs = namedSplit
+    ? (await readdir(join(base, "Raw Pack"), { withFileTypes: true }))
+      .find(entry => entry.name === "packs" && entry.isDirectory())
+    : entries.find(entry => entry.name === "packs" && entry.isDirectory());
+  if (namedSplit && !packs) {
+    throw new Error("Unsupported raw world layout: Raw Pack/packs is missing.");
+  }
   if (!world) return { root: extracted, raw: false };
 
-  const worldEntries = await readdir(join(base, "world"), { withFileTypes: true });
+  const worldEntries = await readdir(join(base, worldName), { withFileTypes: true });
   // A separate source tree is not an attached pack. Keep it physically
   // inventoried, but never merge it into the embedded world's execution.
   if (!packs) {
@@ -169,7 +186,7 @@ async function normalizeRawWorldLayout(extracted: string, normalized: string): P
     for (const entry of siblings) await rename(join(base, entry.name), join(normalized, entry.name));
     return { root: normalized, raw: false, unboundSourceRoots: siblings.map(entry => entry.name).sort() };
   }
-  const packEntries = await readdir(join(base, "packs"), { withFileTypes: true });
+  const packEntries = await readdir(packsRoot, { withFileTypes: true });
   if (!worldEntries.some(entry => entry.name === "level.dat" && entry.isFile()) ||
       packEntries.length === 0 ||
       packEntries.some(entry => !entry.isDirectory() || !["BP", "RP"].includes(entry.name))) {
@@ -180,13 +197,17 @@ async function normalizeRawWorldLayout(extracted: string, normalized: string): P
     throw new Error("Ambiguous raw world layout: embedded and separate packs cannot be combined.");
   }
   for (const pack of packEntries) {
-    const files = await readdir(join(base, "packs", pack.name), { withFileTypes: true });
+    const files = await readdir(join(packsRoot, pack.name), { withFileTypes: true });
     if (!files.some(entry => entry.name === "manifest.json" && entry.isFile())) {
       throw new Error("Raw pack manifest missing: " + pack.name);
     }
     destinations.add(pack.name === "BP" ? "behavior_packs" : "resource_packs");
   }
-  const metadata = entries.filter(entry => entry.name !== "world" && entry.name !== "packs");
+  if (namedSplit && destinations.has("raw pack")) {
+    throw new Error("Ambiguous raw world layout: Raw Pack");
+  }
+  const metadata = entries.filter(entry =>
+    entry.name !== worldName && entry.name !== (namedSplit ? "Raw Pack" : "packs"));
   for (const entry of metadata) {
     const key = entry.name.toLowerCase();
     if (!entry.isFile() || destinations.has(key) ||
@@ -196,13 +217,19 @@ async function normalizeRawWorldLayout(extracted: string, normalized: string): P
     }
     destinations.add(key);
   }
-  await rename(join(base, "world"), normalized);
+  await rename(join(base, worldName), normalized);
   for (const pack of packEntries) {
     const collection = join(normalized, pack.name === "BP" ? "behavior_packs" : "resource_packs");
     await mkdir(collection);
-    await rename(join(base, "packs", pack.name), join(collection, pack.name));
+    await rename(join(packsRoot, pack.name), join(collection, pack.name));
   }
   for (const entry of metadata) await rename(join(base, entry.name), join(normalized, entry.name));
+  if (namedSplit) {
+    // Keep the original relative paths of all non-pack authored files.
+    // Existing unbound-source accounting prevents them becoming gameplay.
+    await rename(join(base, "Raw Pack"), join(normalized, "Raw Pack"));
+    return { root: normalized, raw: true, unboundSourceRoots: ["Raw Pack"] };
+  }
   return { root: normalized, raw: true };
 }
 

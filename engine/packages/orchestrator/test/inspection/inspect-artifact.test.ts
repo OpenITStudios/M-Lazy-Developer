@@ -230,6 +230,45 @@ describe("inspectArtifact", () => {
     await expect(inspectArtifact(conflict)).rejects.toThrow(/Ambiguous raw world layout/);
   });
 
+  it("normalizes named Raw World and Raw Pack deliveries, retaining unbound build source", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-bedrock-named-raw-"));
+    const tree = join(root, "tree");
+    const world = join(tree, "Raw World");
+    const rawPack = join(tree, "Raw Pack");
+    await mkdir(world, { recursive: true });
+    await createSyntheticWorldTree(world, false, true);
+    await writeFile(join(world, "level.dat"), Buffer.from([8, 0, 0, 0, 4, 0, 0, 0, 10, 0, 0, 0]));
+    await mkdir(join(rawPack, "packs"), { recursive: true });
+    await rename(join(world, "behavior_packs/demo"), join(rawPack, "packs/BP"));
+    await rmdir(join(world, "behavior_packs"));
+    await mkdir(join(rawPack, "tests/scripts"), { recursive: true });
+    await writeFile(join(rawPack, "tests/scripts/round-manager.js"), "throw new Error('developer fixture');");
+    await writeFile(join(rawPack, "package.json"), '{"private":true}');
+    const archive = join(root, "named-raw.zip");
+    await packageDirectoryDeterministically(tree, archive);
+    const sha = await sha256File(archive);
+    const result = await inspectArtifact(archive, {}, undefined, [], undefined, undefined, sha);
+    expect(result.fingerprint).toBe(sha);
+    expect(result.levelName).toBe("M-Bedrock-Dev Synthetic Fixture");
+    expect(result.packs.map(pack => pack.root)).toEqual(["behavior_packs/BP"]);
+    expect(result.scripts).toBe(2);
+    const unbound = ["Raw Pack/tests/scripts/round-manager.js", "Raw Pack/package.json"];
+    expect(result.fileInventory.map(file => file.relativePath)).toEqual(expect.arrayContaining([
+      "level.dat", "behavior_packs/BP/scripts/round-manager.js", ...unbound,
+    ]));
+    expect(result.gameplayDiscoveryClosure.unsupportedRelevantSourcePaths).toEqual(expect.arrayContaining(unbound));
+    expect(result.gameplayDiscoveryClosure.sourceFileAccountingComplete).toBe(true);
+    expect(result.gameplayDiscoveryClosure.sourceCoverageComplete).toBe(false);
+    expect(result.semanticIrModel.execution.regions.some(region =>
+      unbound.includes(region.source?.relativePath ?? ""))).toBe(false);
+
+    await mkdir(join(tree, "world"));
+    await writeFile(join(tree, "world", "level.dat"), Buffer.from([0]));
+    const mixed = join(root, "mixed-raw.zip");
+    await packageDirectoryDeterministically(tree, mixed);
+    await expect(inspectArtifact(mixed)).rejects.toThrow(/Ambiguous raw world layout/);
+  });
+
   it("normalizes embedded-world deliveries without admitting unbound duplicate or divergent source", async () => {
     const root = await mkdtemp(join(tmpdir(), "m-bedrock-embedded-raw-"));
     const tree = join(root, "tree");
