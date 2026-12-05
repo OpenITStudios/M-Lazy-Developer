@@ -589,13 +589,26 @@ export function requiredCounterProofDimensions(
   return [...required].sort();
 }
 
+type CausalScopeLookup = ReturnType<typeof prepareGameplayCausalLinkScope>;
+
+// One lazy owner lookup per immutable graph evaluation. Reuse only identity
+// preparation, never a counterproof search result or a submitted receipt.
+function lazyCausalScopeLookup(
+  graph: GameplayScenarioGraph,
+  ambiguous?: ReturnType<typeof ambiguousGameplayGraphIds>,
+): CausalScopeLookup {
+  let resolveScope: CausalScopeLookup | undefined;
+  return id => (resolveScope ??= prepareGameplayCausalLinkScope(graph, ambiguous))(id);
+}
+
 function validateResolution(
   graph: GameplayScenarioGraph,
   link: GameplayCausalLink,
   resolution: GameplayDefectResolution,
   scenario:
     GameplayScenarioGraph["scenarios"][number] | undefined,
-  intent?: GameplayIntentModel,
+  intent: GameplayIntentModel | undefined,
+  resolveScope: CausalScopeLookup,
 ): readonly string[] {
   const issues: string[] = [];
 
@@ -646,7 +659,7 @@ function validateResolution(
 
 
   if (resolution.disposition === "CONFIRMED_DEFECT_READY") {
-    const blocking = blockingCounterProofFor(graph, link);
+    const blocking = blockingCounterProofInScope(graph, link, resolveScope);
     if (blocking.length > 0) {
       issues.push(
         link.id +
@@ -702,7 +715,7 @@ function validateResolution(
       ]);
       const searchScopeIds = unique(search.scopeIds);
       const requiredDimensions = requiredCounterProofDimensions(graph, link, scenario);
-      const canonicalSearch = buildCounterProofSearch(graph, link, requiredDimensions, blocking);
+      const canonicalSearch = buildCounterProofSearch(graph, link, requiredDimensions, blocking, resolveScope);
       if (
         searchScopeIds.length !== linkScopeIds.size ||
         searchScopeIds.some((id) => !linkScopeIds.has(id))
@@ -742,7 +755,7 @@ function validateResolution(
         // Extra or unwitnessed dimensions still receive the original check.
         const current = canonicalSearch.dimensionReceipts.find(
           item => item.dimension === dimension,
-        ) ?? assessCounterProofDimension(graph, link, dimension);
+        ) ?? assessCounterProofDimension(graph, link, dimension, resolveScope);
         const verifiedEvidence = new Set(current.evidenceIds);
         const verifiedExhaustion = current.exhaustiveWithinScope;
         if (
@@ -815,7 +828,7 @@ function validateResolution(
   }
 
   if (resolution.disposition === "BLOCKING_COUNTERPROOF") {
-    const supportedIds = blockingCounterProofFor(graph, link);
+    const supportedIds = blockingCounterProofInScope(graph, link, resolveScope);
     const suppliedIds = unique(resolution.counterProofEvidenceIds);
     // A supplied proof cannot dismiss a CONTRADICTED source link with
     // unrelated evidence or a guard on another commit target.
@@ -931,8 +944,8 @@ function assessCounterProofDimension(
   graph: GameplayScenarioGraph,
   contradicted: GameplayCausalLink,
   dimension: CounterProofSearchDimension,
+  resolveScope: CausalScopeLookup,
   candidates = dimensionCandidates(graph, contradicted, EXACT_COUNTERPROOF_DIMENSIONS.has(dimension)),
-  resolveScope = prepareGameplayCausalLinkScope(graph),
 ): { readonly evidenceIds: readonly string[]; readonly exhaustiveWithinScope: boolean } {
   const componentHints: Readonly<Record<CounterProofSearchDimension, readonly string[]>> = {
     owner: ["runtime:arena", "runtime:persistence", "runtime:inventory", "runtime:state", "runtime:chunks"],
@@ -1010,10 +1023,12 @@ export function automaticCounterProofSearch(
   scenario:
     GameplayScenarioGraph["scenarios"][number] | undefined,
 ): CounterProofSearchReceipt {
+  const resolveScope = lazyCausalScopeLookup(graph);
   return buildCounterProofSearch(
     graph, contradicted,
     requiredCounterProofDimensions(graph, contradicted, scenario),
-    blockingCounterProofFor(graph, contradicted),
+    blockingCounterProofInScope(graph, contradicted, resolveScope),
+    resolveScope,
   );
 }
 
@@ -1023,6 +1038,7 @@ function buildCounterProofSearch(
   contradicted: GameplayCausalLink,
   requiredDimensions: readonly CounterProofSearchDimension[],
   blocking: readonly string[],
+  resolveScope: CausalScopeLookup,
 ): CounterProofSearchReceipt {
   // A required dimension is not searched by name alone. Derive each
   // witness set and its closure once from the current graph.
@@ -1040,12 +1056,11 @@ function buildCounterProofSearch(
   // their own witnesses and exhaustion. Neither scope survives this invocation.
   let exactCandidates: readonly GameplayCausalLink[] | undefined;
   let relatedCandidates: readonly GameplayCausalLink[] | undefined;
-  const resolveScope = prepareGameplayCausalLinkScope(graph);
   const dimensionReceipts = requiredDimensions.flatMap((dimension) => {
     const candidates = EXACT_COUNTERPROOF_DIMENSIONS.has(dimension)
       ? (exactCandidates ??= dimensionCandidates(graph, contradicted, true))
       : (relatedCandidates ??= dimensionCandidates(graph, contradicted, false));
-    const assessment = assessCounterProofDimension(graph, contradicted, dimension, candidates, resolveScope);
+    const assessment = assessCounterProofDimension(graph, contradicted, dimension, resolveScope, candidates);
     return assessment.evidenceIds.length === 0 ? [] : [{
       dimension,
       scopeIds,
@@ -1184,11 +1199,17 @@ export function blockingCounterProofFor(
   graph: GameplayScenarioGraph,
   contradicted: GameplayCausalLink,
 ): readonly string[] {
-  let resolveScope: ReturnType<typeof prepareGameplayCausalLinkScope> | undefined;
+  return blockingCounterProofInScope(graph, contradicted, lazyCausalScopeLookup(graph));
+}
+
+function blockingCounterProofInScope(
+  graph: GameplayScenarioGraph,
+  contradicted: GameplayCausalLink,
+  resolveScope: CausalScopeLookup,
+): readonly string[] {
   return graph.causalLinks
     .filter((candidate) => {
       if (!counterProofAppliesAtCommit(candidate, contradicted)) return false;
-      resolveScope ??= prepareGameplayCausalLinkScope(graph);
       return resolveScope(contradicted.id)?.link === contradicted &&
         resolveScope(candidate.id)?.link === candidate;
     })
@@ -1248,8 +1269,9 @@ export function assessGameplayDefectResolutionGate(
   // Reuse the same per-link owner boundary as PROVE, report projection
   // and model-response admission. Independent causal scopes remain usable
   // even while the whole-map audit is blocked by an unrelated duplicate.
+  const resolveScope = lazyCausalScopeLookup(graph, ambiguous);
   const uniquelyOwnedCausalLink = (id: string): boolean =>
-    uniqueGameplayCausalLinkScope(graph, id, ambiguous) !== undefined;
+    resolveScope(id) !== undefined;
 
   for (const resolution of suppliedResolutions) {
     if (!resolvableIds.has(resolution.causalLinkId)) {
@@ -1317,7 +1339,7 @@ export function assessGameplayDefectResolutionGate(
       (candidate) => candidate.id === sourceLink.scenarioId,
     );
     const invalid = validateResolution(
-      graph, sourceLink, resolution, scenario, intent,
+      graph, sourceLink, resolution, scenario, intent, resolveScope,
     );
     if (invalid.length > 0) {
       issues.push(...invalid);
@@ -1401,10 +1423,10 @@ export function assessGameplayDefectResolutionGate(
       link.reason.trim().length > 0 &&
       scope.length > 0 &&
       link.evidenceIds.length > 0;
-    const blockingCounterProofEvidenceIds = blockingCounterProofFor(graph, link);
+    const blockingCounterProofEvidenceIds = blockingCounterProofInScope(graph, link, resolveScope);
     const requiredDimensions = requiredCounterProofDimensions(graph, link, scenario);
     const automaticSearch = buildCounterProofSearch(
-      graph, link, requiredDimensions, blockingCounterProofEvidenceIds,
+      graph, link, requiredDimensions, blockingCounterProofEvidenceIds, resolveScope,
     );
     const missingAutomaticDimensions =
       requiredDimensions.filter(
@@ -1580,6 +1602,7 @@ export function assessGameplayDefectResolutionGate(
       resolution,
       scenario,
       intent,
+      resolveScope,
     ).length > 0;
   });
 

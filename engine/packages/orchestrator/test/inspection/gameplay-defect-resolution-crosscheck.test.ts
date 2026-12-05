@@ -1,6 +1,6 @@
 // Bounded same-directory feature family; preserve original lexical bodies.
 import { describe, expect, it } from "vitest";
-import { assessGameplayDefectResolutionGate, automaticCounterProofSearch, requiredCounterProofDimensions } from "../../src/inspection/gameplay-defect-resolution.js";
+import { assessGameplayDefectResolutionGate, automaticCounterProofSearch, blockingCounterProofFor, requiredCounterProofDimensions } from "../../src/inspection/gameplay-defect-resolution.js";
 import type { GameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-model.js";
 import { assessGameplayDiscoveryClosure } from "../../src/inspection/gameplay-discovery-closure.js";
 import { assessGameplayScenarioClosure } from "../../src/inspection/gameplay-scenario-closure.js";
@@ -314,6 +314,50 @@ describe("gameplay defect resolution crosscheck depth", () => {
       expect(gate.blockingCounterProofIds).toEqual([]);
       expect(gate.confirmedDefectReadyIds).toEqual([]);
       expect(gate.counterProofSearchRequiredIds).toContain(target.id);
+    }
+  });
+
+  it("reuses graph ownership across independent searches without retaining stale counterproof", () => {
+    const base = graph.causalLinks[0]!;
+    const first = { ...base, evidenceIds: ["source:first-scope"],
+      dimensionEvidence: { scope: ["source:first-scope"] } };
+    const second = { ...first, id: "link:second", scenarioId: "scenario:second",
+      evidenceIds: ["source:second-scope"], dimensionEvidence: { scope: ["source:second-scope"] } };
+    const exclusion = (target: typeof first, id: string): GameplayScenarioGraph["causalLinks"][number] => ({
+      ...target, id, status: "PROVEN", intentEdgeKind: "excludes",
+      evidenceIds: [id + ":scope", id + ":exclusion"],
+      dimensionEvidence: { scope: [id + ":scope"], exclusion: [id + ":exclusion"] },
+    });
+    const firstGuard = exclusion(first, "guard:first");
+    const secondGuard = exclusion(second, "guard:second");
+    const valid: GameplayScenarioGraph = {
+      ...graph, scenarios: [
+        { ...graph.scenarios[0]!, causalLinkIds: [first.id, firstGuard.id] },
+        { ...graph.scenarios[0]!, id: second.scenarioId, causalLinkIds: [second.id, secondGuard.id] },
+      ],
+      causalLinks: [first, firstGuard, second, secondGuard],
+    };
+    const initial = assessGameplayDefectResolutionGate(valid);
+    expect(initial.blockingCounterProofIds).toEqual([first.id, second.id].sort());
+    for (const target of [first, second]) {
+      const scenario = valid.scenarios.find(item => item.id === target.scenarioId);
+      expect(initial.resolutions.find(item => item.causalLinkId === target.id)?.counterProofSearch)
+        .toEqual(automaticCounterProofSearch(valid, target, scenario));
+    }
+
+    const changed: GameplayScenarioGraph = {
+      ...valid, causalLinks: [...valid.causalLinks, { ...firstGuard }],
+    };
+    const replay = assessGameplayDefectResolutionGate(changed, initial.resolutions);
+    expect(replay.status).toBe("BLOCKED");
+    expect(replay.blockingCounterProofIds).toEqual([second.id]);
+    expect(replay.counterProofSearchRequiredIds).toContain(first.id);
+    expect(blockingCounterProofFor(changed, first)).toEqual([]);
+    expect(blockingCounterProofFor(changed, second)).toEqual(["guard:second:exclusion"]);
+    for (const target of [first, second]) {
+      const scenario = changed.scenarios.find(item => item.id === target.scenarioId);
+      expect(replay.resolutions.find(item => item.causalLinkId === target.id)?.counterProofSearch)
+        .toEqual(automaticCounterProofSearch(changed, target, scenario));
     }
   });
 
