@@ -149,6 +149,79 @@ describe("gameplay discovery challenger", () => {
     expect(withoutScenario.some(item => item.kind === "unowned-resource-action")).toBe(true);
   });
 
+  it("accounts for standalone world effects individually even without a return outcome", () => {
+    const regionId = "region:wave";
+    const scenarioId = "scenario:wave";
+    const source = { artifactId: "demo", relativePath: "scripts/wave.js" };
+    const effect = (id: string, kind: "entity-spawn" | "teleport", lineStart: number) => ({
+      id, kind, executionRegionId: regionId, mechanism: "script-api" as const,
+      precision: "typed-method" as const, targetLabel: kind,
+      source: { ...source, range: { lineStart, columnStart: 3 } },
+    });
+    const spawn = effect("effect:spawn", "entity-spawn", 12);
+    const teleport = effect("effect:teleport", "teleport", 13);
+    const ir = {
+      schemaVersion: 1,
+      execution: { regions: [{ id: regionId, kind: "script-function", ownerId: "wave",
+        label: "wave", source }], edges: [], worldEffects: [spawn, teleport], outcomes: [] },
+      state: { surfaces: [], operations: [], authorityBindings: [] },
+      temporal: { relations: [] },
+    } as unknown as SemanticIr;
+    const intent = intentFixture({
+      artifactId: source.artifactId,
+      nodes: [{ id: "mechanic:wave", status: "authored", evidenceIds: [regionId, spawn.id, teleport.id] }],
+      evidence: [
+        { id: regionId, origin: "source-code", scope: "selected-artifact", locator: source.relativePath },
+        { id: spawn.id, origin: "source-code", scope: "selected-artifact", locator: source.relativePath + ":12:3" },
+        { id: teleport.id, origin: "source-code", scope: "selected-artifact", locator: source.relativePath + ":13:3" },
+      ],
+    });
+    const componentIds = ["component:wave", "component:effect"];
+    const link: GameplayScenarioGraph["causalLinks"][number] = {
+      id: "link:wave", scenarioId, fromComponentId: componentIds[0]!, toComponentId: componentIds[1]!,
+      purpose: "Account for authored world effects", status: "PROVEN", reason: "Source fixture",
+      evidenceIds: [regionId, spawn.id], subjectIds: [], componentIds,
+      knowledgeRequirementIds: [], impactPathComponentIds: [], impactPathEvidenceIds: [],
+      dimensionEvidence: {},
+    };
+    const graph: GameplayScenarioGraph = {
+      ...emptyGraph,
+      scenarios: [{ id: scenarioId, label: "Wave", gameplayStage: "ACTIVE_GAMEPLAY",
+        purpose: "Wave", sourceSubjectIds: [], componentIds, causalLinkIds: [link.id],
+        playerCounts: [1], requiredKnowledgeIds: [], composedScenarioIds: [] }],
+      components: componentIds.map(id => ({ id, label: id, kind: "mechanic",
+        technicalRole: "source", gameplayPurpose: "Wave", evidenceIds: [],
+        usedByScenarioIds: [scenarioId], orphan: false })),
+      causalLinks: [link],
+    };
+    const gaps = (g: GameplayScenarioGraph, i = intent) =>
+      challengeGameplayDiscovery({ semanticIr: ir, intent: i, graph: g });
+    const unresolved = gaps(graph);
+    expect(unresolved).toEqual([expect.objectContaining({
+      id: "discovery-challenge:world-effect:" + teleport.id,
+      kind: "unowned-world-effect", subjectId: regionId, evidenceIds: [teleport.id],
+    })]);
+    const bothOwned = { ...graph, causalLinks: [{ ...link, evidenceIds: [...link.evidenceIds, teleport.id] }] };
+    expect(gaps(bothOwned)).toEqual([]);
+    expect(gaps(bothOwned, { ...intent, evidence: intent.evidence.map(item =>
+      item.id === teleport.id ? { ...item, locator: source.relativePath + ":12:3" } : item) }))
+      .toEqual(unresolved);
+    expect(gaps({ ...bothOwned, causalLinks: [{ ...bothOwned.causalLinks[0]!, status: "DETECTION_GAP" }] })
+      .filter(item => item.kind === "unowned-world-effect").map(item => item.evidenceIds[0]))
+      .toEqual([spawn.id, teleport.id]);
+    const closure = assessGameplayDiscoveryClosure({
+      inventoriedFileCount: 1, sourceFileAccountingComplete: true,
+      discoveredSurfaceIds: [], sourceRelevantFiles: 1, sourceIndexedFiles: 1,
+      sourceCoverageComplete: true, sourceParseFailures: 0,
+      unsupportedRelevantSourcePaths: [], semanticUnderstandingGapPaths: [],
+      unresolvedReferences: 0, discoveryChallengeIds: unresolved.map(item => item.id),
+    });
+    // Physical source accounting stays complete; the individual effect
+    // remains visible as semantic debt for UNDERSTAND / A7.
+    expect(closure.status).toBe("COMPLETE");
+    expect(closure.discoveryChallengeIds).toEqual(unresolved.map(item => item.id));
+  });
+
   it("surfaces raw state operations that have no semantic/scenario owner", () => {
     const ir = {
       schemaVersion: 1,

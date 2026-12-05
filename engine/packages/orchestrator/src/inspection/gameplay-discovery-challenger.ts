@@ -27,6 +27,7 @@ export interface GameplayDiscoveryChallengeSignal {
     | "unowned-state-operation"
     | "unowned-return-outcome"
     | "unowned-resource-action"
+    | "unowned-world-effect"
     | "unowned-execution-region"
     | "unresolved-execution-edge"
     | "unowned-execution-edge"
@@ -160,6 +161,20 @@ export function challengeGameplayDiscovery(input: {
       evidenceIds: [action.id],
       reason:
         "An authored acquire/release action is not reconciled with a gameplay scenario; it does not by itself prove cleanup or successful reset.",
+    });
+  }
+
+  // A standalone world effect is material even when it has no return
+  // outcome to participate in the relationship challenge below.
+  for (const effect of input.semanticIr.execution.worldEffects ?? []) {
+    if (matchesSource(effect.id, effect.source)) continue;
+    output.push({
+      id: "discovery-challenge:world-effect:" + effect.id,
+      kind: "unowned-world-effect",
+      subjectId: effect.executionRegionId,
+      evidenceIds: [effect.id],
+      reason:
+        "Authored " + effect.kind + " attempt is not reconciled with gameplay intent/scenario evidence. Its source presence does not establish gameplay purpose, successful execution or a player-visible result.",
     });
   }
 
