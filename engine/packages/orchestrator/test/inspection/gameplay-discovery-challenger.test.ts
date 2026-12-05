@@ -994,6 +994,38 @@ describe("gameplay discovery challenger", () => {
     expect(pairGap({
       ...withPair, scenarios: graph.scenarios,
     })).toBe(true);
+
+    // Both individual records remain owned; only the proposed relationship
+    // is invalid. The exact endpoints alone cannot authorize its extra
+    // asserted component or an ambiguous source owner.
+    const extra = { ...components[0]!, id: "component:foreign",
+      evidenceIds: [], usedByScenarioIds: [] };
+    const asserted = { ...pairLink, componentIds: [...pairLink.componentIds, extra.id] };
+    const foreignPair: GameplayScenarioGraph = {
+      ...withPair, components: [...components, extra],
+      causalLinks: [...independent, asserted],
+    };
+    expect(pairGap(foreignPair)).toBe(true);
+    const boundPair: GameplayScenarioGraph = {
+      ...foreignPair, scenarios: withPair.scenarios.map(item => ({
+        ...item, componentIds: [...item.componentIds, extra.id],
+      })),
+    };
+    expect(pairGap(boundPair)).toBe(false);
+    const missingDefinition = { ...boundPair, components };
+    expect(pairGap(missingDefinition)).toBe(true);
+    // Keep the pair's individual witnesses on separate valid links while
+    // an ambiguous impact component invalidates only the candidate pair.
+    const ambiguousImpact: GameplayScenarioGraph = {
+      ...withPair, components: [...components, extra, { ...extra }],
+      causalLinks: [...independent, { ...pairLink, impactPathComponentIds: [extra.id] }],
+    };
+    expect(pairGap(ambiguousImpact)).toBe(true);
+    expect(pairGap({ ...ambiguousImpact, causalLinks: withPair.causalLinks })).toBe(false);
+    expect(challenges({ ...withPair,
+      causalLinks: [...withPair.causalLinks].reverse(),
+      components: [...withPair.components].reverse(),
+    })).toEqual(challenges(withPair));
     const foreignIntent: GameplayIntentModel = {
       ...intent,
       evidence: intent.evidence.map(item => item.id === release!.id

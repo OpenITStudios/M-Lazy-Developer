@@ -1094,46 +1094,76 @@ export function deriveObservedGameplaySourceRelationships(
   const ambiguousGraphIds = ambiguousGameplayGraphIds(graph);
   const ambiguousComponents = new Set(ambiguousGraphIds.componentIds);
   const ambiguousScenarios = new Set(ambiguousGraphIds.scenarioIds);
-  const ambiguousLinks = new Set(ambiguousGraphIds.causalLinkIds);
+  const resolveScope = prepareGameplayCausalLinkScope(graph, ambiguousGraphIds);
   const componentIdsByEvidence = new Map<string, Set<string>>();
+  const definedComponents = new Set<string>();
   for (const component of graph.components) {
     // A duplicate component ID does not establish a unique source owner.
     if (ambiguousComponents.has(component.id)) continue;
+    definedComponents.add(component.id);
     for (const id of component.evidenceIds) {
       const ids = componentIdsByEvidence.get(id) ?? new Set<string>();
       ids.add(component.id);
       componentIdsByEvidence.set(id, ids);
     }
   }
-  const scenarioLinkIds = new Map(graph.scenarios
-    .filter(scenario => !ambiguousScenarios.has(scenario.id))
-    .map(scenario =>
-      [scenario.id, new Set(scenario.causalLinkIds)] as const));
+  // Index only current, fully owned PROVEN links by their exact witnesses.
+  // A foreign asserted component or ambiguous impact component cannot
+  // close an observed source pair while the canonical scope rejects it.
+  const provenLinksByEvidence = new Map<string, GameplayCausalLink[]>();
+  for (const link of graph.causalLinks) {
+    if (link.status !== "PROVEN" || resolveScope(link.id)?.link !== link ||
+        !definedComponents.has(link.fromComponentId) ||
+        !definedComponents.has(link.toComponentId) ||
+        link.componentIds.some(id => !definedComponents.has(id))) continue;
+    for (const id of new Set(link.evidenceIds)) {
+      const links = provenLinksByEvidence.get(id);
+      if (links) links.push(link);
+      else provenLinksByEvidence.set(id, [link]);
+    }
+  }
+  // The same scenario membership can be reused for every source pair.
+  // Sharing a component does not itself establish a causal relationship.
+  const scenariosByComponent = new Map<string, Set<string>>();
+  for (const scenario of graph.scenarios) {
+    if (ambiguousScenarios.has(scenario.id)) continue;
+    for (const id of scenario.componentIds) {
+      if (!definedComponents.has(id)) continue;
+      const scenarios = scenariosByComponent.get(id) ?? new Set<string>();
+      scenarios.add(scenario.id);
+      scenariosByComponent.set(id, scenarios);
+    }
+  }
+  const scenariosFor = (components: ReadonlySet<string>): Set<string> => {
+    const ids = new Set<string>();
+    for (const component of components) {
+      for (const id of scenariosByComponent.get(component) ?? []) ids.add(id);
+    }
+    return ids;
+  };
   const observedSourceRelationships: ObservedRelation[] = sourceRelationshipCandidates
     .map(relation => {
       const fromComponents = componentIdsByEvidence.get(relation.fromEvidenceId) ??
         new Set<string>();
       const outcomeComponents = componentIdsByEvidence.get(relation.outcomeId) ??
         new Set<string>();
-      const sharedScenarioIds = sorted(graph.scenarios
-        .filter(scenario =>
-          !ambiguousScenarios.has(scenario.id) &&
-          scenario.componentIds.some(id => fromComponents.has(id)) &&
-          scenario.componentIds.some(id => outcomeComponents.has(id)))
-        .map(scenario => scenario.id));
+      const fromScenarios = scenariosFor(fromComponents);
+      const outcomeScenarios = scenariosFor(outcomeComponents);
+      const sharedScenarioIds = sorted([...fromScenarios].filter(id => outcomeScenarios.has(id)));
       const sharedScenarios = new Set(sharedScenarioIds);
-      const exactProvenCausalLinkIds = sorted(graph.causalLinks
+      const fromLinks = provenLinksByEvidence.get(relation.fromEvidenceId) ?? [];
+      const outcomeLinks = provenLinksByEvidence.get(relation.outcomeId) ?? [];
+      // Enumerate the smaller witness posting, retaining the same direction
+      // and both evidence IDs. This never borrows a neighbor's proof.
+      const [candidates, otherId] = fromLinks.length <= outcomeLinks.length
+        ? [fromLinks, relation.outcomeId] as const
+        : [outcomeLinks, relation.fromEvidenceId] as const;
+      const exactProvenCausalLinkIds = sorted(candidates
         .filter(link =>
-          link.status === "PROVEN" &&
-          !ambiguousLinks.has(link.id) &&
-          !ambiguousComponents.has(link.fromComponentId) &&
-          !ambiguousComponents.has(link.toComponentId) &&
           sharedScenarios.has(link.scenarioId) &&
-          scenarioLinkIds.get(link.scenarioId)?.has(link.id) === true &&
           fromComponents.has(link.fromComponentId) &&
           outcomeComponents.has(link.toComponentId) &&
-          link.evidenceIds.includes(relation.fromEvidenceId) &&
-          link.evidenceIds.includes(relation.outcomeId))
+          link.evidenceIds.includes(otherId))
         .map(link => link.id));
       return {
         ...relation,
