@@ -51,7 +51,7 @@ entity dies
 └─ script kill handler also gives token
 ```
 
-If both are intended to represent one reward, this is duplicate delivery.
+If both are intended to represent one reward, this is duplicate delivery. Trace the same entitlement through all reward producers and recipient selection, not only equal event IDs. Compare replay of one event, distinct legitimate entitlements, and duplicate recipient inputs. Before declaring a duplicate payout reachable, verify actual upstream roster/admission, recovery and uniqueness guards. An isolated function accepting an invalid duplicate list is conditional evidence; do not invent a gameplay path around a valid guard. For purchases, reserved slots and failed compensation, use the [inventory transaction contract](./inventory-runtime.md#cross-mechanic-transaction-integrity).
 
 ## Drop ownership
 

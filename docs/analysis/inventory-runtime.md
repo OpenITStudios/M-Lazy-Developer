@@ -116,7 +116,13 @@ verify inventory/equipment result
 commit purchase
 ```
 
-Partial states such as paid-without-item or free-item-after-payment-failure require compensation/recovery.
+Partial states such as paid-without-item or free-item-after-payment-failure require compensation/recovery. The diagram is a review sequence, not a requirement to debit before delivery: a delivery-first transaction can also be correct if its failure paths preserve the required postconditions.
+
+### Cross-mechanic transaction integrity
+
+- **Shared resources:** derive reserved slots and item ownership from the selected map's kit, shop, grant and restore consumers. Compare usable capacity with physical capacity, including an empty reserved slot, compatible stacks, and a full allowed slot set. Trace actual placement and subsequent kit refresh; distinguish safe relocation/refusal from item loss or blocked progression. Do not assume a generic Minecraft slot allocation order or infer another map's reservation contract.
+- **Compensation:** compare successful purchase, rejected delivery, failed debit, and failed or partial rollback when supported by the actual API/failure model. Check the final item/amount/metadata, wallet or bank, entitlement, and feedback for the same operation and owner. Inspect recovery and retry paths; an undo function being called does not establish that restoration succeeded. Injected simultaneous failures establish conditional behavior only, not observed gameplay loss or exploitability.
+- **Evidence:** prefer actual selected-source operations and independent before/after state checks. Record which placement, storage or API behavior is mocked and trace actual callers before assigning a bug. Use the [economy reward contract](./loot-economy-runtime.md#death-reward-duplication) for entitlement identity, replay and recipient deduplication rather than adding a separate transaction checker.
 
 ## Item identity
 
