@@ -935,6 +935,56 @@ describe("map audit issue projection", () => {
     expect(result).toEqual([]);
   });
 
+  it("requires mismatch and scoped player-facing evidence on the same assessment", () => {
+    const delivery = {
+      subjectId: "runtime:arena-capacity",
+      label: "Playable concurrent arena capacity",
+      status: "DEGRADED",
+      failureClass: "DESIGN_FAILURE",
+      issueType: "DESIGN_MISMATCH",
+      expectedCapacity: 6,
+      playableCapacity: 2,
+      technicalConstraintReasons: [],
+      evidenceIds: ["world:arena-count"],
+      playerFacingEvidenceIds: ["world:arena-count"],
+      informationMismatch: false,
+      reason: "Capacity is degraded.",
+    } as const;
+    const foreignMismatch = {
+      ...delivery,
+      informationMismatch: true,
+      playerFacingEvidenceIds: ["foreign:display"],
+    };
+    const staleScope: GameplayScenarioGraph = {
+      ...graph,
+      causalLinks: graph.causalLinks.map(link => link.id === "link:capacity"
+        ? { ...link, dimensionEvidence: { ...link.dimensionEvidence, scope: [] } }
+        : link),
+    };
+    for (const [current, status] of [
+      [graph, "PROVEN"],
+      [staleScope, "NEED_VALIDATION"],
+    ] as const) {
+      const find = (items: readonly (typeof delivery | typeof foreignMismatch)[]) =>
+        projectAllAuditIssues(current, gate, items)
+          .find(item => item.causalLinkId === "link:capacity");
+      for (const items of [
+        [delivery, foreignMismatch],
+        [foreignMismatch, delivery],
+      ]) {
+        expect(find(items)).toMatchObject({
+          status, informationMismatch: false,
+          playerFacingEvidenceIds: ["world:arena-count"],
+        });
+      }
+      expect(find([{ ...foreignMismatch, playerFacingEvidenceIds: ["world:arena-count"] }]))
+        .toMatchObject({
+          status, informationMismatch: true,
+          playerFacingEvidenceIds: ["world:arena-count"],
+        });
+    }
+  });
+
   it("separates design mismatch from implementation bug in one projection", () => {
     const result = projectReadyAuditIssues(
       graph,

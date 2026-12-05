@@ -341,7 +341,25 @@ export function assessAuditHonesty(input: {
     (id) => !expectedProvenSet.has(id),
   );
 
+  // Set-based coverage alone cannot detect duplicate findings, including
+  // the same causal link presented under different statuses or issue lanes.
+  const seenVisibleIds = new Set<string>();
+  const duplicateVisibleIds = new Set<string>();
+  for (const item of input.visibleIssues) {
+    if (seenVisibleIds.has(item.causalLinkId)) {
+      duplicateVisibleIds.add(item.causalLinkId);
+    }
+    seenVisibleIds.add(item.causalLinkId);
+  }
+
   const reasons: string[] = [];
+  if (duplicateVisibleIds.size > 0) {
+    reasons.push(
+      "Causal links appear more than once in visible findings: " +
+        [...duplicateVisibleIds].sort().join(", ") +
+        ".",
+    );
+  }
   if (missingVisibleResidueIds.length > 0) {
     reasons.push(
       "Material unresolved residue is hidden from findings and audit obligations: " +
@@ -375,7 +393,8 @@ export function assessAuditHonesty(input: {
       reasons.length === 1 &&
       missingVisibleResidueIds.length === 0 &&
       missingProvenProjectionIds.length === 0 &&
-      unsupportedVisibleProvenIds.length === 0
+      unsupportedVisibleProvenIds.length === 0 &&
+      duplicateVisibleIds.size === 0
         ? "PASS"
         : "VIOLATION",
     expectedVisibleResidueIds,

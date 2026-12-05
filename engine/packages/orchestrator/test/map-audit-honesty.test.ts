@@ -270,6 +270,32 @@ describe("map audit honesty gate", () => {
     }
   });
 
+  it("rejects duplicate visible findings even when all material residue is covered", () => {
+    const visible = visibleRuntimeFinding();
+    const assess = (visibleIssues: readonly AuditIssueProjection[]) =>
+      assessAuditHonesty({
+        graph, gate, gameplayClosure: closure,
+        capabilityDelivery: [],
+        negativeSpace: [], temporalRisks: [], discoveryChallenges: [],
+        sharedResourceSignals: [], compoundBoundaries: [],
+        accumulationGrowth: [],
+        visibleIssues,
+        visibleObligationIds: ["capability-delivery:unassessed"],
+      });
+    expect(assess([visible]).status).toBe("PASS");
+    for (const duplicate of [
+      visible,
+      { ...visible, issueType: "DESIGN_MISMATCH" as const },
+    ]) {
+      const result = assess([visible, duplicate]);
+      expect(result.status).toBe("VIOLATION");
+      expect(result.missingVisibleResidueIds).toEqual([]);
+      expect(result.reasons).toEqual([
+        "Causal links appear more than once in visible findings: link:wave.",
+      ]);
+    }
+  });
+
   it("requires unresolved Knowledge receipt gaps to remain visible", () => {
     const requirement = {
       id: "knowledge:wave:state",

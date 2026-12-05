@@ -6373,7 +6373,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "192d57756e26a202e98e94d5191cee4ae86f93e4"
+        "sourceBlobSha": "24ef762142baef329c4b25acb88c73ef68ecd99b"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
@@ -6393,7 +6393,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "low",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "0723571d2c63213d8340467eac68062c952cbcdf"
+        "sourceBlobSha": "ab2487a9f2ecd03216a1b9c2da842ea49d99df0b"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",

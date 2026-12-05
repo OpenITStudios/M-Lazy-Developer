@@ -209,8 +209,9 @@ export function projectionContext(
     knowledgeDomains,
     playerFacingEvidenceIds,
     informationMismatch:
-      relatedDelivery.some(item => item.informationMismatch) &&
-      playerFacingEvidenceIds.length > 0,
+      relatedDelivery.some(item =>
+        item.informationMismatch && item.playerFacingEvidenceIds.some(id =>
+          authorizedEvidenceIds.has(id))),
     authorizedEvidenceIds,
     classification,
     issueType: issueTypeFor(
