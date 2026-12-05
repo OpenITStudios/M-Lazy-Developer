@@ -1310,6 +1310,15 @@ export function assessGameplayDefectResolutionGate(
   const uniquelyOwnedCausalLink = (id: string): boolean =>
     resolveScope(id) !== undefined;
 
+  // Count collisions before validating any row. Neither input order nor
+  // the first valid response can select authority for a duplicated target.
+  // The existing graph-derived fallback preserves its unresolved or proven
+  // disposition, independently of the rejected response inventory.
+  const suppliedCounts = new Map<string, number>();
+  for (const resolution of suppliedResolutions) {
+    const id = resolution.causalLinkId;
+    suppliedCounts.set(id, (suppliedCounts.get(id) ?? 0) + 1);
+  }
   for (const resolution of suppliedResolutions) {
     if (!resolvableIds.has(resolution.causalLinkId)) {
       issues.push(
@@ -1319,7 +1328,7 @@ export function assessGameplayDefectResolutionGate(
       );
       continue;
     }
-    if (byId.has(resolution.causalLinkId)) {
+    if (suppliedCounts.get(resolution.causalLinkId) !== 1) {
       issues.push(
         "Duplicate defect resolution for causal link: " +
           resolution.causalLinkId +

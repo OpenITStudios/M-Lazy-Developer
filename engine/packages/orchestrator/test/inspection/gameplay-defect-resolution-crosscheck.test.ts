@@ -852,6 +852,26 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(result.resolutions[0]?.counterProofSearch).toEqual(
       automaticCounterProofSearch(witnessed, witnessed.causalLinks[0]!, witnessed.scenarios[0]),
     );
+    // Two individually admissible but conflicting responses must not
+    // select the report disposition by arrival order. Preserve the
+    // independent canonical finding rather than suppressing it as a gap.
+    const gap = {
+      causalLinkId: witnessed.causalLinks[0]!.id,
+      disposition: "DETECTION_GAP" as const,
+      detectionGapReason: "Revisit the selected source.",
+      missingCapability: "Additional causal analysis.",
+    };
+    expect(assessGameplayDefectResolutionGate(witnessed, [gap]).detectionGapIds)
+      .toEqual([gap.causalLinkId]);
+    const confirmed = result.resolutions[0]!;
+    for (const supplied of [[gap, confirmed], [confirmed, gap], [gap, gap]]) {
+      const duplicate = assessGameplayDefectResolutionGate(witnessed, supplied);
+      expect(duplicate.status).toBe("BLOCKED");
+      expect(duplicate.resolutions).toEqual(result.resolutions);
+      expect(duplicate.confirmedDefectReadyIds).toEqual(result.confirmedDefectReadyIds);
+      expect(duplicate.detectionGapIds).toEqual([]);
+      expect(duplicate.issues).toContain("Duplicate defect resolution for causal link: " + gap.causalLinkId + ".");
+    }
     // The previously accepted receipt must not survive loss of a current witness.
     const changed: GameplayScenarioGraph = {
       ...witnessed,
@@ -1159,6 +1179,35 @@ describe("non-finding PROVE resolution conservation", () => {
     expect(result.resolutions[0]?.narrowRuntimeQuestion).toBeTruthy();
     expect(assessGameplayDefectResolutionGate(runtimeGraph, result.resolutions))
       .toEqual(result);
+  });
+
+  it("preserves the canonical runtime question on duplicate responses without rejecting other targets", () => {
+    const link = { ...graph.causalLinks[0]!, status: "RUNTIME_BLOCKED" as const,
+      runtimeNativeReason: "engine-scheduling" as const };
+    const independent = { ...link, id: "link:independent", status: "DETECTION_GAP" as const };
+    const runtimeGraph: GameplayScenarioGraph = {
+      ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [link.id, independent.id] }],
+      causalLinks: [link, independent],
+    };
+    const baseline = assessGameplayDefectResolutionGate(runtimeGraph);
+    const runtime = baseline.resolutions.find(item => item.causalLinkId === link.id)!;
+    const gap = { causalLinkId: link.id, disposition: "DETECTION_GAP" as const,
+      detectionGapReason: "Alternative source question.", missingCapability: "Source analysis." };
+    const validIndependent = { ...baseline.resolutions.find(item => item.causalLinkId === independent.id)!,
+      detectionGapReason: "Independent source investigation." };
+    expect(assessGameplayDefectResolutionGate(runtimeGraph, [gap]).detectionGapIds).toContain(link.id);
+    for (const duplicates of [[gap, runtime], [runtime, gap],
+      [{ ...runtime, narrowRuntimeQuestion: "" }, runtime]]) {
+      const result = assessGameplayDefectResolutionGate(runtimeGraph, [...duplicates, validIndependent]);
+      expect(result.status).toBe("BLOCKED");
+      expect(result.runtimeProofRequiredIds).toEqual([link.id]);
+      expect(result.detectionGapIds).toEqual([independent.id]);
+      expect(result.confirmedDefectReadyIds).toEqual([]);
+      expect(result.resolutions.find(item => item.causalLinkId === link.id)).toEqual(runtime);
+      expect(result.resolutions.find(item => item.causalLinkId === independent.id)).toEqual(validIndependent);
+      expect(result.issues).toContain("Duplicate defect resolution for causal link: " + link.id + ".");
+    }
   });
 
   it("rejects attempts to turn an unproven causal gap into a gameplay finding", () => {
