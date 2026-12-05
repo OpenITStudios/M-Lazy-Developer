@@ -6413,7 +6413,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "1711728b61f95c227486d04f57cd04ed2f3ecadf"
+        "sourceBlobSha": "7644ee09db38b6bd3619fd05fe582026b237726a"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.\n2026-11-02 Developer ZIP evidence-to-report integration: Source-only fallback authoring: selected-artifact evidence may retrieve reference before Gameplay Intent node is classified; current Knowledge remains ungrounded and absent evidence abstains. Authored only; NOT EXECUTED. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.\nScenario-scoped investigation batching: same scenario membership and revision group, distinct or ambiguous scope remains separated; authored regression assertions, NOT EXECUTED.\nAuthored bounded failure caller retention in both previews and equal-priority mutation-region tie-break contrasts; NOT_EXECUTED.",
@@ -6433,7 +6433,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-obligation-and-replica-proof-boundaries",
-        "sourceBlobSha": "53f11fa930e2a26ec1854b2a2eed00fbac27c3b9"
+        "sourceBlobSha": "b43676a96e221a8679e999769faeaf1b44aed88a"
       },
       "recommendation": "keep",
       "rationale": "Includes all prior audit obligation cases and the unclassified replica divergence regression merged from the retired single-case suite; same canonical deriveAuditObligations source owner and explicit FORMALIZE/validation evidence checks. Source reviewed, execution not verified. Source-only caught setter exception false/null handling uses a single throw candidate and no known rollback/retry; original guarded boolean path remains. Regression authored, native Vitest NOT_EXECUTED.\nReviewed intervening source-test delta from 29ce07f to a114db0 (imported receiver failure-path obligation and typed source-relation scope cases); approved design rule coverage and exact selected-source routing assertions authored. NOT_EXECUTED.\nAuthored exact resource-to-approved-outcome navigation and negative controls; NOT_EXECUTED.",
@@ -6514,7 +6514,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "high",
         "action": "retain-distinct-case; check fixture/positive-negative equivalence before any physical retirement",
-        "sourceBlobSha": "cde3e2717f73468baf4f4450d9625003cbb9a226",
+        "sourceBlobSha": "26e863b7f8628d461c763b5969c0c35bba022137",
         "consumerSymbol": "assessReadyResolutionSaturation"
       },
       "recommendation": "keep",

@@ -3,6 +3,7 @@ import {
   assessReadyResolutionSaturation,
   mergePendingFamilyProof,
   sourceBoundAuditEvidenceIds,
+  prepareSourceBoundAuditEvidence,
 } from "../src/map-audit-proof-saturation.js";
 import { automaticCounterProofSearch } from "../src/inspection/gameplay-defect-resolution.js";
 import { projectReadyAuditIssues } from "../src/map-audit-issue-projection.js";
@@ -310,6 +311,27 @@ describe("map audit proof saturation", () => {
     expect(assessReadyResolutionSaturation(
       detachedComponent, complete as any,
     ).saturated).toBe(false);
+
+    // A unique but foreign endpoint cannot hide behind a smaller link
+    // component list. Both standalone and prepared evidence routes must
+    // abstain, while the original correctly scoped link remains usable.
+    const foreignId = "objective:foreign";
+    const foreignComponent = { ...scenario.components[1]!, id: foreignId };
+    for (const endpoint of ["fromComponentId", "toComponentId"] as const) {
+      const foreign = {
+        ...scenario,
+        components: [...scenario.components, foreignComponent],
+        causalLinks: [{ ...scenario.causalLinks[0]!, [endpoint]: foreignId }],
+      };
+      expect(sourceBoundAuditEvidenceIds(foreign, "l1")).toEqual([]);
+      expect(prepareSourceBoundAuditEvidence(foreign).forLink("l1")).toBeUndefined();
+      expect(assessReadyResolutionSaturation(foreign, complete as any).saturated).toBe(false);
+      expect(projectReadyAuditIssues(foreign, {
+        confirmedDefectReadyIds: ["l1"], resolutions: [complete],
+      } as any)).toEqual([]);
+    }
+    expect(prepareSourceBoundAuditEvidence(scenario).forLink("l1")?.evidenceIds)
+      .toEqual(sourceBoundAuditEvidenceIds(scenario, "l1"));
 
     const duplicateComponent = {
       ...scenario,

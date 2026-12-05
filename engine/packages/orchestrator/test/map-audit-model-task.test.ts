@@ -885,7 +885,7 @@ describe("PROVE model evidence handoff", () => {
       id: scenarioId, label: "admission", gameplayStage: "READY_START",
       purpose: "Start only when player is ready",
       sourceSubjectIds: ["objective:start"],
-      componentIds: ["runtime:player-capability"],
+      componentIds: ["runtime:player-capability", "objective:start"],
       causalLinkIds: [id], playerCounts: [1],
       requiredKnowledgeIds: [], composedScenarioIds: [],
     };

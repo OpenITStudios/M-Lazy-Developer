@@ -455,7 +455,10 @@ function ownedGameplayCausalLinkScope(
   // The scenario must explicitly bind this exact link and every component
   // asserted by the link. Scenario Closure already classifies detached links
   // as invalid, but independently visible findings need the same local guard.
+  // Endpoints are mandatory even if the link's component list omits them.
   if (!scenario.causalLinkIds.includes(link.id) ||
+      !scenario.componentIds.includes(link.fromComponentId) ||
+      !scenario.componentIds.includes(link.toComponentId) ||
       link.componentIds.some(id => !scenario.componentIds.includes(id))) {
     return undefined;
   }

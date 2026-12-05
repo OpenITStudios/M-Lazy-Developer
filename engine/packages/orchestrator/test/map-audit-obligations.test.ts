@@ -675,6 +675,13 @@ describe("audit obligations versus gameplay findings", () => {
 
   it("allows NEED_VALIDATION only after defect confirmation readiness", () => {
     const graph = baseGraph("CONTRADICTED");
+    // This positive fixture must own the destination as well as the runtime source.
+    graph.scenarios[0].componentIds.push("objective:wave");
+    graph.components.push({
+      id: "objective:wave", label: "Wave objective", kind: "objective",
+      technicalRole: "source objective", gameplayPurpose: "Complete the wave.",
+      evidenceIds: [], usedByScenarioIds: ["scenario:wave"], orphan: false,
+    });
     const gate = {
       status: "READY_FOR_PROPOSED_BUG_SET",
       contradictedCausalLinkIds: ["link:wave"],
@@ -738,6 +745,12 @@ describe("audit obligations versus gameplay findings", () => {
       .toBe("NEED_VALIDATION");
     expect(findings[0]?.issueType)
       .toBe("BUG");
+    // Keep the resolution unchanged; removing only the target membership
+    // must prevent the previously admitted NEED_VALIDATION projection.
+    expect(projectNeedValidationAuditIssues({
+      ...graph, scenarios: [{ ...graph.scenarios[0],
+        componentIds: ["runtime:entities"] }],
+    }, gate)).toEqual([]);
   });
 });
 
