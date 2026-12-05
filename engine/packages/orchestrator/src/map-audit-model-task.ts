@@ -2435,11 +2435,17 @@ export function planAuditIssueFirstFocus(input: {
   const targetIds = new Set(relevantCalls.flatMap(({ edge }) =>
     edge.resolution === "resolved" && edge.to !== undefined
       ? [edge.to] : []));
-  const targetRegions = new Map((targetIds.size === 0
-    ? [] : input.semanticIr?.execution.regions ?? [])
-    .filter(region => targetIds.has(region.id))
-    .map(region => [region.id, region] as const));
+  // Count collisions before checking artifact or coordinates. A matching
+  // row must not shadow another owner of the same execution region ID.
+  const targetRegions = new Map<string, SemanticIr["execution"]["regions"][number] | undefined>();
+  if (targetIds.size > 0) {
+    for (const region of input.semanticIr?.execution.regions ?? []) {
+      if (!targetIds.has(region.id)) continue;
+      targetRegions.set(region.id, targetRegions.has(region.id) ? undefined : region);
+    }
+  }
   const inconclusiveCallers = new Set<string>();
+  const targetsByCaller = new Map<string, Set<string>>();
   const candidatesForHops = relevantCalls.flatMap(({ edge, callerLocator }) => {
     if (edge.resolution !== "resolved" || edge.to === undefined) {
       inconclusiveCallers.add(callerLocator);
@@ -2453,6 +2459,9 @@ export function planAuditIssueFirstFocus(input: {
       inconclusiveCallers.add(callerLocator);
       return [];
     }
+    const destinations = targetsByCaller.get(callerLocator) ?? new Set<string>();
+    destinations.add(edge.to);
+    targetsByCaller.set(callerLocator, destinations);
     return [{
       edgeId: edge.id, callerLocator,
       calleeLocator: target.relativePath + ":" + target.range.lineStart +
@@ -2463,13 +2472,7 @@ export function planAuditIssueFirstFocus(input: {
     a.callerLocator.localeCompare(b.callerLocator) ||
     a.calleeLocator.localeCompare(b.calleeLocator) ||
     a.edgeId.localeCompare(b.edgeId));
-  const targetsByCaller = new Map<string, Set<string>>();
-  for (const hop of candidatesForHops) {
-    const destinations = targetsByCaller.get(hop.callerLocator) ??
-      new Set<string>();
-    destinations.add(hop.calleeLocator);
-    targetsByCaller.set(hop.callerLocator, destinations);
-  }
+  // Distinct target IDs are ambiguous even at the same source coordinate.
   const deduplicated = new Set<string>();
   const hopsByCaller = new Map<string, typeof candidatesForHops>();
   for (const hop of candidatesForHops) {

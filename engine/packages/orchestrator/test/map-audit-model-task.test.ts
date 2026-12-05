@@ -2725,6 +2725,43 @@ describe("issue-first current-source navigation", () => {
     expect(twoTargets.suggestions[0]?.sourceHops).toBeUndefined();
     expect(twoTargets.suggestions[0]?.taskId).toBe("bundle:source");
 
+    // A matching current region must never shadow another owner of the
+    // same ID. Retain the source task while abstaining from the jump.
+    for (const competitor of [
+      { ...ir.execution.regions[0]!, source: alternateTarget },
+      { ...ir.execution.regions[0]!, source: { ...targetSite, artifactId: "old-map" } },
+      { ...ir.execution.regions[0]! },
+    ]) {
+      for (const regions of [
+        [...ir.execution.regions, competitor],
+        [competitor, ...ir.execution.regions],
+      ]) {
+        const ambiguous = planAuditIssueFirstFocus({
+          ...input, semanticIr: { execution: { regions, edges: [edge] } } as any,
+        });
+        expect(ambiguous.suggestions[0]?.sourceHops).toBeUndefined();
+        expect(ambiguous.suggestions[0]?.sourceLocators)
+          .toEqual(result.suggestions[0]?.sourceLocators);
+        expect(ambiguous.canonicalTaskCount).toBe(result.canonicalTaskCount);
+      }
+    }
+    const colocated = planAuditIssueFirstFocus({
+      ...input, semanticIr: { execution: {
+        regions: [...ir.execution.regions, { id: "alternative", source: targetSite }],
+        edges: [edge, { ...edge, id: "edge:alternative", to: "alternative" }],
+      } } as any,
+    });
+    expect(colocated.suggestions[0]?.sourceHops).toBeUndefined();
+    const unrelatedDuplicate = planAuditIssueFirstFocus({
+      ...input, semanticIr: { execution: {
+        regions: [...ir.execution.regions,
+          { id: "unrelated", source: targetSite },
+          { id: "unrelated", source: alternateTarget }],
+        edges: [edge],
+      } } as any,
+    });
+    expect(unrelatedDuplicate).toEqual(result);
+
     // An unresolved competitor at the identical source site is also a
     // deciding-proof gap; do not hide that uncertainty with a resolved hint.
     const mixed = planAuditIssueFirstFocus({
