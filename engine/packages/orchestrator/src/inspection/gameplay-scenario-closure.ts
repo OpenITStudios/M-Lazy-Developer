@@ -134,11 +134,17 @@ export function assessGameplayScenarioClosure(
       .sort();
 
   const componentIds = new Set(graph.components.map((item) => item.id));
-  const causalLinkIds = new Set(graph.causalLinks.map((item) => item.id));
+  // Existence alone cannot establish the reverse scenario-to-link binding.
+  // Ambiguous link IDs have no unique owner regardless of input order.
+  const causalLinkOwners = new Map<string, string | undefined>();
+  for (const link of graph.causalLinks) {
+    causalLinkOwners.set(link.id,
+      causalLinkOwners.has(link.id) ? undefined : link.scenarioId);
+  }
   const invalidScenarioBindings = graph.scenarios
     .filter((scenario) =>
       scenario.componentIds.some((id) => !componentIds.has(id)) ||
-      scenario.causalLinkIds.some((id) => !causalLinkIds.has(id)) ||
+      scenario.causalLinkIds.some((id) => causalLinkOwners.get(id) !== scenario.id) ||
       scenario.requiredKnowledgeIds.some((id) =>
         knowledge.assess(id, scenario.id) === undefined))
     .map((scenario) => scenario.id).sort();

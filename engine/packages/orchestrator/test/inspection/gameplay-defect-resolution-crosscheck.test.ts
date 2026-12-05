@@ -143,6 +143,52 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(valid.causalLinks[0]?.evidenceIds).toEqual(link.evidenceIds);
   });
 
+  it("requires reverse causal-link ownership without rejecting shared components", () => {
+    const owner = graph.scenarios[0]!;
+    const siblingId = "scenario:sibling";
+    const owned = { ...graph.causalLinks[0]!, status: "PROVEN" as const };
+    const siblingLink = { ...owned, id: "link:sibling", scenarioId: siblingId };
+    const sibling = { ...owner, id: siblingId, causalLinkIds: [siblingLink.id] };
+    const valid: GameplayScenarioGraph = {
+      ...graph,
+      scenarios: [owner, sibling],
+      components: owner.componentIds.map(id => ({
+        id, label: id, kind: "objective", technicalRole: "source",
+        gameplayPurpose: "Validate source dependency", evidenceIds: ["source:component"],
+        usedByScenarioIds: [owner.id, sibling.id], orphan: false,
+      })),
+      causalLinks: [owned, siblingLink],
+    };
+    expect(assessGameplayScenarioClosure(valid).status).toBe("CLOSED");
+    const borrowed: GameplayScenarioGraph = {
+      ...valid,
+      scenarios: [owner, { ...sibling, causalLinkIds: [owned.id] }],
+      causalLinks: [owned],
+    };
+    const check = (candidate: GameplayScenarioGraph) => {
+      const closure = assessGameplayScenarioClosure(candidate);
+      expect(closure.status).toBe("OPEN");
+      expect(closure.reasons).toContain("Missing scenario bindings: " + sibling.id);
+      expect(prepareGameplayCausalLinkScope(candidate)(owned.id)?.link).toBe(owned);
+    };
+    // The borrowing leaf has a real link ID and all its components, but
+    // lacks its own causal evidence. The original owner remains valid.
+    check(borrowed);
+    check({ ...borrowed, scenarios: [...borrowed.scenarios].reverse() });
+    // Additional foreign links must also be rejected when local coverage exists.
+    check({ ...valid, scenarios: [owner, {
+      ...sibling, causalLinkIds: [siblingLink.id, owned.id],
+    }] });
+    const ambiguous = { ...valid, causalLinks: [...valid.causalLinks, {
+      ...owned, scenarioId: sibling.id,
+    }] };
+    for (const causalLinks of [ambiguous.causalLinks, [...ambiguous.causalLinks].reverse()]) {
+      const closure = assessGameplayScenarioClosure({ ...ambiguous, causalLinks });
+      expect(closure.status).toBe("OPEN");
+      expect(closure.reasons).toContain("Missing scenario bindings: " + owner.id);
+    }
+  });
+
   it("preserves distinct Knowledge ownership and receipt gaps in scenario closure", () => {
     const owner = graph.scenarios[0]!;
     const required = {
