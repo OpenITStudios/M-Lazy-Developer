@@ -365,17 +365,20 @@ export function deriveUnknownGameplayEvidenceInquiry(
         { literalPlayerText: item.playerFacingText.text.slice(0, 180) }),
     }];
   });
-  const authoredRelations = model.edges.filter(edge =>
-    edge.status !== "hypothesis" &&
-    (linkedIds.has(edge.from) || linkedIds.has(edge.to)) &&
-    edge.evidenceIds.some(id => selected(id) !== undefined) &&
-    model.nodes.some(node =>
-      node.id === edge.from && node.status !== "hypothesis" &&
-      node.evidenceIds.some(id => selected(id) !== undefined)) &&
-    model.nodes.some(node =>
-      node.id === edge.to && node.status !== "hypothesis" &&
-      node.evidenceIds.some(id => selected(id) !== undefined)))
-    .sort((a, b) => a.id.localeCompare(b.id));
+  // Build endpoint eligibility once, only if a relation passes the
+  // existing local evidence checks. Any qualifying row for an ID retains
+  // the former existential semantics; this is not unique-owner proof.
+  let eligibleEndpoints: Set<string> | undefined;
+  const authoredRelations = model.edges.filter(edge => {
+    if (edge.status === "hypothesis" ||
+        (!linkedIds.has(edge.from) && !linkedIds.has(edge.to)) ||
+        !edge.evidenceIds.some(id => selected(id) !== undefined)) return false;
+    eligibleEndpoints ??= new Set(model.nodes
+      .filter(node => node.status !== "hypothesis" &&
+        node.evidenceIds.some(id => selected(id) !== undefined))
+      .map(node => node.id));
+    return eligibleEndpoints.has(edge.from) && eligibleEndpoints.has(edge.to);
+  }).sort((a, b) => a.id.localeCompare(b.id));
   const questions: UnknownGameplayEvidenceInquiry["questions"][number][] = [{
     focus: "DESIGN_PURPOSE",
     question: challenge.designEvidenceIds.length > 0

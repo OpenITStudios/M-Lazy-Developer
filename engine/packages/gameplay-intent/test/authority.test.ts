@@ -1973,6 +1973,48 @@ describe("current-map unknown gameplay purpose evidence", () => {
     expect(allRefs).not.toContain("spec:speculative");
     expect(allRefs).not.toContain("spec:old");
 
+    // Endpoint eligibility is not the same as being a linked subject.
+    // Preserve both directions and all qualifying rows, but reject a
+    // hypothesis, stale/empty endpoint, missing endpoint or stale relation.
+    const edge = current.edges[0]!;
+    const endpointContrast: GameplayIntentModel = {
+      ...current,
+      nodes: [...current.nodes, {
+        id: "state:stale", kind: "state", label: "Stale",
+        status: "authored", evidenceIds: ["spec:old"],
+      }, {
+        id: "state:empty", kind: "state", label: "No evidence",
+        status: "authored", evidenceIds: [],
+      }],
+      edges: [
+        { ...edge, id: "z:another-valid-edge" },
+        { ...edge, id: "e:valid-reverse", from: edge.to, to: edge.from },
+        { ...edge, id: "a:valid-unlinked-endpoint", to: "objective:unrelated" },
+        { ...edge, id: "b:valid", kind: "requires" },
+        { ...edge, id: "c:valid" },
+        { ...edge, id: "d:valid" },
+        { ...edge, id: "00:hypothetical-endpoint", to: "objective:unverified" },
+        { ...edge, id: "01:stale-endpoint", to: "state:stale" },
+        { ...edge, id: "02:empty-endpoint", to: "state:empty" },
+        { ...edge, id: "03:missing-endpoint", to: "state:missing" },
+        { ...edge, id: "04:hypothetical-edge", status: "hypothesis" },
+        { ...edge, id: "05:stale-edge", evidenceIds: ["spec:old"] },
+        { ...edge, id: "06:unrelated-edge", from: "objective:unrelated" },
+      ],
+    };
+    const inquiry = deriveUnknownGameplayEvidenceInquiry(
+      endpointContrast, "unknown:entry", ["op:effect"]);
+    expect(inquiry?.authoredRelationLeads.map(item => item.edgeId)).toEqual([
+      "a:valid-unlinked-endpoint", "b:valid", "c:valid", "d:valid",
+    ]);
+    expect(inquiry?.omittedAuthoredRelationLeads).toBe(2);
+    expect(inquiry?.subjectLinks).toEqual(linked?.subjectLinks);
+    expect(inquiry?.approvedDesignEvidenceIds).toEqual(linked?.approvedDesignEvidenceIds);
+    const reversed = { ...endpointContrast,
+      nodes: [...endpointContrast.nodes].reverse(), edges: [...endpointContrast.edges].reverse() };
+    expect(deriveUnknownGameplayEvidenceInquiry(reversed, "unknown:entry", ["op:effect"]))
+      .toEqual(inquiry);
+
     // A design record authored at the SAME technical site is not
     // independent corroboration, even if labeled approved.
     const coLocated: GameplayIntentModel = {
