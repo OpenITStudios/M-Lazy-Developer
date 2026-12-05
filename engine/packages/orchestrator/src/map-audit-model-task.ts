@@ -1,6 +1,8 @@
 import {
   deriveUnknownGameplayEvidenceInquiry,
   isCurrentArtifactSourceEvidence,
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
   type GameplayIntentModel,
   type UnknownGameplayEvidenceInquiry,
 } from "../../gameplay-intent/src/index.js";
@@ -476,10 +478,11 @@ interface AuditModelIntentLookup {
   readonly nodeById: ReadonlyMap<string, GameplayIntentModel["nodes"][number]>;
 }
 function buildAuditModelIntentLookup(intent: GameplayIntentModel): AuditModelIntentLookup {
-  // Maintain the existing Map-from-array last-owner semantics for duplicate IDs.
+  // Count collisions before scope filtering: an external record with the
+  // same ID cannot become a selected-source owner by array ordering.
   return {
-    evidenceById: new Map(intent.evidence.map(item => [item.id, item])),
-    nodeById: new Map(intent.nodes.map(item => [item.id, item])),
+    evidenceById: uniqueGameplayIntentEvidenceById(intent),
+    nodeById: uniqueGameplayIntentNodesById(intent),
   };
 }
 
@@ -876,7 +879,7 @@ export function selectCheckpointIntentSubjects(
   const kinds = kindsByCheckpoint[checkpoint.id];
   if (!kinds) return { subjectIds: [], omittedCandidates: 0 };
   const eligibleKinds = new Set(kinds);
-  const evidenceById = (lookupIndex ?? buildAuditModelIntentLookup(intent)).evidenceById;
+  const { evidenceById, nodeById } = lookupIndex ?? buildAuditModelIntentLookup(intent);
   const openIds = checkpoint.obligations
     .filter(item => item.required && !item.satisfied)
     .flatMap(item => item.evidenceIds);
@@ -894,6 +897,7 @@ export function selectCheckpointIntentSubjects(
       edge.evidenceIds.some(id => isCurrentArtifactSourceEvidence(evidenceById.get(id))))
     .flatMap(edge => [edge.from, edge.to]));
   const eligible = intent.nodes.filter(node =>
+    nodeById.get(node.id) === node &&
     eligibleKinds.has(node.kind) && node.status !== "hypothesis" &&
     node.evidenceIds.some(id =>
       isCurrentArtifactSourceEvidence(evidenceById.get(id))));
@@ -924,7 +928,7 @@ function scopedCheckpointScenarioIndicators(
   checkpoint: MandatoryAuditCheckpointReceipt,
   graph: GameplayScenarioGraph,
   preset: GameplayAuditScenarioPreset | undefined,
-  intent: GameplayIntentModel,
+  lookupIndex: AuditModelIntentLookup,
   alreadyRouted: ReadonlySet<string>,
 ): { readonly indicators: readonly AuditModelTaskScenarioIndicator[];
      readonly omitted: number } {
@@ -936,15 +940,9 @@ function scopedCheckpointScenarioIndicators(
     return { indicators: [], omitted: 0 };
   }
   const eligible = new Set(required);
-  const evidenceById = new Map<string, GameplayIntentModel["evidence"][number]>();
-  const ambiguousEvidenceIds = new Set<string>();
-  for (const evidence of intent.evidence) {
-    if (evidenceById.has(evidence.id)) ambiguousEvidenceIds.add(evidence.id);
-    else evidenceById.set(evidence.id, evidence);
-  }
+  const { evidenceById, nodeById } = lookupIndex;
   const origins = new Set(["source-code", "command", "structure", "world-db"]);
   const isImplementation = (id: string): boolean => {
-    if (ambiguousEvidenceIds.has(id)) return false;
     const evidence = evidenceById.get(id);
     return isCurrentArtifactSourceEvidence(evidence) &&
       origins.has(evidence.origin);
@@ -982,10 +980,11 @@ function scopedCheckpointScenarioIndicators(
     if (linked.length === 0) continue;
     const sources = unique(linked.flatMap(x => x.sources));
     const links = unique(linked.map(x => x.link.id));
-    const subjects = unique(scenario.sourceSubjectIds.filter(id =>
-      intent.nodes.some(node => node.id === id &&
-        node.status !== "hypothesis" &&
-        node.evidenceIds.some(eid => sources.includes(eid)))));
+    const subjects = unique(scenario.sourceSubjectIds.filter(id => {
+      const node = nodeById.get(id);
+      return node !== undefined && node.status !== "hypothesis" &&
+        node.evidenceIds.some(eid => sources.includes(eid));
+    }));
     const components = unique(linked.flatMap(x => [
       x.link.fromComponentId, x.link.toComponentId, ...x.link.componentIds,
     ]));
@@ -1055,7 +1054,7 @@ function checkpointPackets(
       const selection = selectCheckpointIntentSubjects(checkpoint, intent, lookupIndex);
       const scoped = stage === "EVALUATE"
         ? scopedCheckpointScenarioIndicators(
-            checkpoint, graph, scenarioPreset, intent, routedScenarioIds)
+            checkpoint, graph, scenarioPreset, lookupIndex, routedScenarioIds)
         : { indicators: [], omitted: 0 };
       for (const item of scoped.indicators) {
         routedScenarioIds.add(item.scenarioId);
@@ -2803,20 +2802,22 @@ export function deriveAuditModelTaskPackets(input: {
   // page needs only its own Knowledge/Skills context; no other task is lost.
   const hasReferenceTasks = orderedPackets.length > 0 &&
     (range === undefined || (range.limit > 0 && range.offset < orderedPackets.length));
-  const preparedKnowledge = !hasReferenceTasks || input.knowledgeCatalog === undefined ? undefined
-    : prepareAuditTaskKnowledgeIndex(input.knowledgeCatalog, input.knowledgeEdition);
+  // Pages containing only ungrounded/subjectless questions need no catalog
+  // indexing. Prepare the same immutable index at the first grounded lookup.
+  let preparedKnowledge: ReturnType<typeof prepareAuditTaskKnowledgeIndex> | undefined;
   const selectDeveloperReference = hasReferenceTasks && input.developerPractice !== undefined &&
     input.semanticIr !== undefined && input.intent.artifactId
       ? prepareDeveloperPracticeReferenceSelector(
           input.semanticIr, input.intent.artifactId,
         ) : undefined;
   // Source/pack inputs are immutable during this audit projection. Index
-  // authored node POSITIONS once (not Map's last-writer node): duplicate
-  // selected IDs must retain the original source-array order and all kinds.
+  // uniquely owned node positions once, preserving source-array order.
+  // Ambiguous subjects do not acquire developer-reference domains.
   // Neither these routing indexes nor vendor references create map proof.
   const sourceNodePositionsById = new Map<string, number[]>();
   if (selectDeveloperReference !== undefined) {
     input.intent.nodes.forEach((node, index) => {
+      if (lookupIndex.nodeById.get(node.id) !== node) return;
       const positions = sourceNodePositionsById.get(node.id);
       if (positions) positions.push(index);
       else sourceNodePositionsById.set(node.id, [index]);
@@ -2855,7 +2856,8 @@ export function deriveAuditModelTaskPackets(input: {
             lookup: knowledgeLookup,
             intent: input.intent,
             lookupIndex,
-            ...(preparedKnowledge === undefined ? {} : { preparedKnowledge }),
+            preparedKnowledge: preparedKnowledge ??= prepareAuditTaskKnowledgeIndex(
+              input.knowledgeCatalog, input.knowledgeEdition),
             ...(input.knowledgeEdition === undefined
               ? {}
               : { edition: input.knowledgeEdition }),
@@ -2882,7 +2884,7 @@ export function deriveAuditModelTaskPackets(input: {
         });
       const domains = [...new Set([
         // Keep canonical hyphenated domain IDs untouched. Maintain original
-        // full-array kind order, including any duplicated source subject ID.
+        // source-array kind order for uniquely owned subjects.
         ...packet.knowledgeContext.map(item => item.domain.toLowerCase()),
         ...[knowledgeLookup?.query ?? packet.decisionNeeded, ...authoredKinds]
           .join(" ").toLowerCase().split(/[^a-z0-9]+/g),

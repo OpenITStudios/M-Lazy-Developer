@@ -184,6 +184,22 @@ describe("source-scoped UNDERSTAND checkpoint navigation", () => {
     ).subjectIds).toEqual([]);
   });
 
+  it("does not route a checkpoint through an ambiguous source or subject ID", () => {
+    const state = intent.nodes.find(node => node.id === "state:round")!;
+    const evidence = intent.evidence.find(item => item.id === "ev:state")!;
+    for (const ambiguous of [
+      { ...intent, nodes: [...intent.nodes, { ...state }] },
+      { ...intent, evidence: [...intent.evidence, { ...evidence }] },
+    ]) {
+      expect(selectCheckpointIntentSubjects(
+        checkpoint("A7", ["ev:state", "state:round"]), ambiguous,
+      ).subjectIds).toEqual([]);
+      expect(deriveAuditModelKnowledgeLookup(
+        ambiguous, "Resolve persistent round state ownership", ["state:round"],
+      )?.grounding).toBe("GOAL_ONLY");
+    }
+  });
+
   it("passes a checkpoint source candidate to typed IR-based developer retrieval", () => {
     const selection = selectCheckpointIntentSubjects(
       checkpoint("A4"), intent,
@@ -1691,6 +1707,38 @@ describe("one-batch Knowledge query reuse", () => {
     expect(first?.retrievedKnowledge?.references[0]?.authority)
       .toBe("RETRIEVED_REFERENCE_NOT_BUG_PROOF");
 
+    // Neither duplicate evidence nor duplicate subject identity may
+    // select a Knowledge reference, irrespective of array order. A page
+    // with only unresolved subjects must not touch the catalog body.
+    let catalogReads = 0;
+    const observedCatalog = {
+      ...catalog,
+      get facts() { catalogReads += 1; return catalog.facts; },
+    };
+    const duplicateEvidence = {
+      ...input.intent.evidence[0],
+      scope: "external-reference", locator: "previous-map/inventory.js:1",
+    };
+    for (const ambiguous of [
+      { ...input.intent, evidence: [duplicateEvidence, ...input.intent.evidence] },
+      { ...input.intent, evidence: [...input.intent.evidence, duplicateEvidence] },
+      { ...input.intent, nodes: [...input.intent.nodes, { ...input.intent.nodes[0] }] },
+    ]) {
+      const tasks = deriveAuditModelTaskPackets({
+        ...input, intent: ambiguous, knowledgeCatalog: observedCatalog,
+      });
+      expect(tasks.map(task => task.id)).toEqual([first?.id, second?.id]);
+      expect(tasks.every(task => task.knowledgeLookup?.grounding === "GOAL_ONLY"))
+        .toBe(true);
+      expect(tasks.every(task => task.retrievedKnowledge === undefined)).toBe(true);
+    }
+    expect(catalogReads).toBe(0);
+    const grounded = deriveAuditModelTaskPackets({
+      ...input, knowledgeCatalog: observedCatalog,
+    });
+    expect(grounded).toEqual([first, second]);
+    expect(catalogReads).toBe(1);
+
     // The visible page must equal the complete canonical packet while the
     // unrequested page keeps its identity, evidence and all proof fields.
     const page = deriveAuditModelTaskPackets({ ...input, referenceRange: { offset: 1, limit: 1 } });
@@ -2899,7 +2947,7 @@ describe("issue-first current-source navigation", () => {
 
 
 describe("batch-local evidence index across audit packet owners", () => {
-  it("keeps selected evidence, last-writer identity, analysis receipts and unresolved IDs identical", () => {
+  it("keeps unique evidence, ambiguous IDs and analysis receipts consistent across task owners", () => {
     const revision = "revision:batch-evidence";
     const evidenceIds = [
       "e:current", "e:duplicate", "e:foreign", "analysis:run", "e:missing",
@@ -2961,14 +3009,16 @@ describe("batch-local evidence index across audit packet owners", () => {
       { id: "e:current", kind: "selected-artifact-evidence",
         origin: "source-code", locator: "scripts/start.js:14:2",
         summary: "Current owner" },
-      { id: "e:duplicate", kind: "selected-artifact-evidence",
-        origin: "source-code", locator: "scripts/start.js:20:1",
-        summary: "Selected final owner" },
     ];
     expect(navigation?.evidenceContext).toEqual(expected);
     expect(checkpoint?.evidenceContext).toEqual(expected);
-    expect(navigation?.unresolvedEvidenceIds).toEqual(["e:foreign", "e:missing"]);
-    expect(checkpoint?.unresolvedEvidenceIds).toEqual(["e:foreign", "e:missing"]);
+    expect(navigation?.unresolvedEvidenceIds).toEqual(["e:duplicate", "e:foreign", "e:missing"]);
+    expect(checkpoint?.unresolvedEvidenceIds).toEqual(["e:duplicate", "e:foreign", "e:missing"]);
+    const reversed = deriveAuditModelTaskPackets({
+      ...input, intent: { ...intent, evidence: [...intent.evidence].reverse() },
+    }).find(item => item.kind === "PROOF_NAVIGATION");
+    expect(reversed?.evidenceContext).toEqual(expected);
+    expect(reversed?.unresolvedEvidenceIds).toEqual(navigation?.unresolvedEvidenceIds);
     expect(navigation?.evidenceIds).toEqual(evidenceIds);
     expect(checkpoint?.evidenceIds).toEqual([...evidenceIds].sort());
     expect(navigation?.auditRevision).toBe(revision);
