@@ -28,6 +28,10 @@ Evaluate the one active TEST MAP skill (LOAD → UNDERSTAND → TEST → REPORT)
 - permits Scenario PARTIAL only for irreducible runtime proof;
 - stops publication when review is unresolved.
 
+## Evaluation of improvements
+
+For a quality-improvement claim, compare actual baseline and candidate operator decisions on the same pinned map/source cases, independently fixed expected outcomes (including safe controls and unresolved cases), scope and proof tier. Preserve the existing frozen benchmark boundary and use the [Detector Quality Metrics](../../references/detector-quality-metrics.md#chatgpt-operator-efficiency). Counts of isolated map-function assertions measure those functions, not TEST MAP precision, recall, or improvement. Repeated known examples support regression review, not independent generalization. Record accuracy and cost as UNMEASURED when comparable observations are absent; do not require a new executor, file, or user action.
+
 Primary corpora:
 - `.agents/evals/skill-routing.json`
 - `.agents/evals/skill-procedure.json`

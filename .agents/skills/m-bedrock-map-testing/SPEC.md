@@ -24,7 +24,7 @@ target artifact pinned
 + readiness = READY | scoped-safe PARTIAL
 ```
 
-`BLOCKED` prevents defect classification for that scope.
+`BLOCKED` prevents defect classification for the affected scope. A global canonical BLOCKED status or unavailable engine does not invalidate independent source evidence for another, adequately supported scope; retain the machine status and report that source scope separately. Never treat missing engine execution as READY for canonical admission.
 
 ## Evidence model
 
@@ -43,7 +43,7 @@ Expected ≠ Actual
 ## Acceptance
 
 - one artifact/version only;
-- relevant selected-artifact source inventory balances indexed files plus explicit parse failures;
+- classified relevant-source inventory balances indexed files (including explicitly identified semantic gaps) + parse failures + unsupported relevant files, with every physical path retained and one disposition per relevant file; balance is not semantic completeness;
 - every discovered gameplay surface has one coverage disposition;
 - no discovered gameplay surface is silently skipped;
 - every candidate has one disposition;
