@@ -94,12 +94,22 @@ export function groupReadyAuditIssuesForCandidateCoverage(
     // Preserve field roles: a downstream target cannot be exchanged
     // with a sibling component merely because the unordered ID set is
     // identical. Only the component inventory is an unordered set.
+    // The same owner and target can fail at independent source sites or
+    // in distinct scopes. Use direct causal evidence, not the finding's
+    // expanded impact/Knowledge/counterproof evidence. Owner/scope witness
+    // roles stay distinct even when a coarse analysis receipt is shared.
+    const directEvidenceIds = unique(link.evidenceIds);
     const rootCauseSignature = hash([
       technicalOwnerId,
       link.toComponentId,
       requirementDomains,
       link.intentEdgeKind ?? "runtime-domain",
       unique(link.componentIds),
+      unique(link.subjectIds),
+      directEvidenceIds.length > 0
+        ? ["direct", directEvidenceIds] : ["unwitnessed", link.id],
+      unique(link.dimensionEvidence.owner ?? []),
+      unique(link.dimensionEvidence.scope ?? []),
     ]);
     const key = [
       defect.issueType,

@@ -388,10 +388,13 @@ independently admitted source/proof evidence:
    `groupReadyAuditIssuesForCandidateCoverage()` groups BUG causal links
    only if they share the same technical owner, **same exact downstream
    dependency target**, compatible source-domain requirement identity and
-   dependency kind. Multiple player-facing symptoms may share one source
-   root; different downstream dependencies cannot be collapsed merely
-   because their failure domains or owner names match. Ambiguous or
-   foreign-scenario Knowledge requirement IDs must not determine grouping.
+   dependency kind, component/subject scope, and matching direct causal
+   evidence IDs and owner/scope witnesses. Multiple player-facing symptoms
+   may share one source root; different dependencies or source witnesses
+   must stay separate even when their owner names match. Expanded report
+   evidence is not root identity, and missing direct evidence does not
+   authorize merging. Ambiguous or foreign-scenario Knowledge requirement
+   IDs must not determine grouping.
 2. **NEED_VALIDATION deciding-proof groups:** the existing
    `groupNeedValidationTests()` reuses a shared group key only within the
    same scenario, issue type and proof mode. Collisions are partitioned

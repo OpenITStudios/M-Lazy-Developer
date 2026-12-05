@@ -1,6 +1,6 @@
 // Source-only co-location: all original test statements retained in isolated lexical scopes.
 import { describe, expect, it } from "vitest";
-import { groupReadyAuditIssuesForCandidateCoverage } from "../src/map-audit-candidate-grouping.js";
+import { auditCandidateGroupCoverageIssues, groupReadyAuditIssuesForCandidateCoverage } from "../src/map-audit-candidate-grouping.js";
 import type { GameplayScenarioGraph } from "../src/inspection/gameplay-scenario-model.js";
 import type { ReadyAuditIssueProjection } from "../src/map-audit-issue-projection.js";
 import { validateMapClassificationRoutingHint } from "../src/map-classification-routing.js";
@@ -133,6 +133,65 @@ describe("map audit candidate grouping", () => {
       "progression-wave-objective",
     ]);
   });
+  it("groups only matching direct root witnesses and subject scope, not shared report context", () => {
+    const first = {
+      ...graph.causalLinks[0]!,
+      dimensionEvidence: { owner: ["e:owner"], scope: ["e:scope"] },
+    };
+    const second = {
+      ...first, id: "link:second", scenarioId: "scenario:second",
+      evidenceIds: [...first.evidenceIds].reverse(),
+    };
+    const other: ReadyAuditIssueProjection = {
+      ...issue, causalLinkId: second.id, scenarioId: second.scenarioId,
+      failureDomain: "entity-ai-combat",
+      // Expanded report evidence differs even for the same root.
+      evidenceIds: [...issue.evidenceIds, "e:downstream"],
+    };
+    const group = (candidate: typeof second) =>
+      groupReadyAuditIssuesForCandidateCoverage({
+        ...graph, causalLinks: [first, candidate],
+      }, [issue, other]);
+    const matching = group(second);
+    expect(matching).toHaveLength(1);
+    expect(matching[0]?.causalLinkIds).toEqual(["link:second", "link:wave"]);
+    expect(matching[0]?.evidenceIds).toContain("e:downstream");
+    expect(groupReadyAuditIssuesForCandidateCoverage({
+      ...graph, causalLinks: [second, first],
+    }, [other, issue])).toEqual(matching);
+    const combined = { route: "static" as const,
+      scenarioCausalLinkIds: [first.id, second.id] };
+    expect(auditCandidateGroupCoverageIssues(matching, [combined])).toEqual([]);
+
+    for (const candidate of [
+      { ...second, evidenceIds: ["e:other-site"] },
+      { ...second, evidenceIds: [...second.evidenceIds, "e:other-site"] },
+      { ...second, subjectIds: ["objective:other"] },
+      { ...second, dimensionEvidence: { ...second.dimensionEvidence, owner: ["e:other-owner"] } },
+      { ...second, dimensionEvidence: { ...second.dimensionEvidence, scope: ["e:other-scope"] } },
+      { ...second, dimensionEvidence: { owner: ["e:scope"], scope: ["e:owner"] } },
+    ]) {
+      const separate = group(candidate);
+      expect(separate).toHaveLength(2);
+      expect(separate.flatMap(item => item.causalLinkIds).sort())
+        .toEqual(["link:second", "link:wave"]);
+      expect(auditCandidateGroupCoverageIssues(separate, [combined]).join(" "))
+        .toMatch(/must match exactly one/);
+      expect(auditCandidateGroupCoverageIssues(separate,
+        [first.id, second.id].map(id => ({ route: "static", scenarioCausalLinkId: id }))))
+        .toEqual([]);
+    }
+    // Missing direct witnesses cannot establish a common source root,
+    // even if another link's evidence ID equals the unwitnessed link ID.
+    for (const evidenceIds of [[], [first.id]]) {
+      const unsited = { ...graph, causalLinks: [
+        { ...first, evidenceIds: [] }, { ...second, evidenceIds },
+      ] };
+      expect(groupReadyAuditIssuesForCandidateCoverage(unsited, [issue, other]))
+        .toHaveLength(2);
+    }
+  });
+
   it("keeps independent downstream dependencies separate despite a shared technical owner", () => {
     const secondLink = {
       ...graph.causalLinks[0]!,
