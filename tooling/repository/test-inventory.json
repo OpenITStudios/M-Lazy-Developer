@@ -2907,7 +2907,7 @@
         "owner": "engine/packages/gameplay-intent",
         "riskHint": "medium",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "c6c8e3231240870bfafa500d9ec6e10b4729fd5b"
+        "sourceBlobSha": "fa851d52b17daf58e70707deb77be301553d7572"
       },
       "recommendation": "keep",
       "rationale": "Same-directory development family 8 -> 1, retaining 58 it/test call sites and 165 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.",

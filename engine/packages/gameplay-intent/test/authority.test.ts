@@ -2321,6 +2321,63 @@ describe("gameplay source state closure", () => {
     }
   });
 
+  it("requires unique current-source witnesses for transitions and terminal outcomes", () => {
+    const outcome = {
+      id: "outcome:win", kind: "outcome" as const, label: "Win",
+      status: "authored" as const, evidenceIds: ["source:outcome"],
+    };
+    const transitionProof = { ...proof, id: "source:start" };
+    const outcomeProof = { ...proof, id: "source:outcome" };
+    const base = {
+      ...model([state("phase:start"), state("phase:play"), outcome], [
+        { ...link("start", "phase:start", "phase:play"), evidenceIds: [transitionProof.id] },
+        link("win", "phase:play", outcome.id, "wins-by"),
+      ]),
+      evidence: [proof, transitionProof, outcomeProof],
+    };
+    expect(assessGameplayStateClosure(base).complete).toBe(true);
+    // A valid transition still establishes structural topology, but an
+    // ungrounded/ambiguous outcome must not establish terminal settlement.
+    for (const evidence of [
+      [proof, transitionProof],
+      [proof, transitionProof, { ...outcomeProof, origin: "runtime-observation" as const }],
+      [proof, transitionProof, outcomeProof, { ...outcomeProof, scope: "external-reference" as const }],
+    ]) {
+      const result = assessGameplayStateClosure({ ...base, evidence });
+      expect(result.sourceRouteCoverageComplete).toBe(true);
+      expect(result.terminalOutcomeGrounded).toBe(false);
+      expect(result.authoredTerminalOutcomeIds).toEqual([]);
+      expect(result.complete).toBe(false);
+    }
+    const duplicateOutcome = assessGameplayStateClosure({
+      ...base, nodes: [...base.nodes, { ...outcome }],
+    });
+    expect(duplicateOutcome.sourceRouteCoverageComplete).toBe(true);
+    expect(duplicateOutcome.terminalOutcomeGrounded).toBe(false);
+
+    // A colliding transition identity/evidence or state definition cannot
+    // supply a route; independent uniquely owned witnesses still can.
+    for (const variant of [
+      { ...base, evidence: [...base.evidence, { ...transitionProof, scope: "external-reference" as const }] },
+      { ...base, edges: [...base.edges, { ...base.edges[0]! }] },
+      { ...base, nodes: [...base.nodes, state("phase:play")] },
+    ]) {
+      const result = assessGameplayStateClosure(variant);
+      expect(result.sourceRouteCoverageComplete).toBe(false);
+      expect(result.complete).toBe(false);
+      expect(result.records.some(record => record.status !== "closed")).toBe(true);
+    }
+    const independent = {
+      ...base, edges: [...base.edges, { ...base.edges[0]! },
+        link("independent-start", "phase:start", "phase:play")],
+    };
+    expect(assessGameplayStateClosure(independent).complete).toBe(true);
+    expect(assessGameplayStateClosure({
+      ...independent, edges: [...independent.edges].reverse(),
+      evidence: [...independent.evidence].reverse(),
+    })).toEqual(assessGameplayStateClosure(independent));
+  });
+
   it("keeps topology distinct from an unresolved authored win condition", () => {
     const base = model([state("phase:start"), state("phase:play"), {
       id: "outcome:win", kind: "outcome", label: "Win",

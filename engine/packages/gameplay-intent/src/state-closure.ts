@@ -1,3 +1,8 @@
+import {
+  isCurrentArtifactSourceEvidence,
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
+} from "./authority.js";
 import type {
   GameplayIntentModel,
 } from "./types.js";
@@ -48,14 +53,23 @@ export function assessGameplayStateClosure(
       node.kind === "state" ||
       node.kind === "lifecycle",
   );
-  const byId = new Map(model.nodes.map(node => [node.id, node]));
-  const stateIds = new Set(states.map(node => node.id));
-  const selectedEvidenceIds = new Set(model.evidence
-    .filter(evidence => evidence.scope === "selected-artifact")
-    .map(evidence => evidence.id));
+  const byId = uniqueGameplayIntentNodesById(model);
+  const evidenceById = uniqueGameplayIntentEvidenceById(model);
+  const hasSource = (ids: readonly string[]): boolean =>
+    ids.some(id => isCurrentArtifactSourceEvidence(evidenceById.get(id)));
+  // A declared link cannot lend its evidence to an ambiguous or ungrounded
+  // endpoint. Keep all state rows in the unresolved coverage inventory.
+  const groundedNode = (node: GameplayIntentModel["nodes"][number]): boolean =>
+    byId.get(node.id) === node && node.status === "authored" &&
+    hasSource(node.evidenceIds);
+  const stateIds = new Set(states.filter(groundedNode).map(node => node.id));
+  const edgeCounts = new Map<string, number>();
+  for (const edge of model.edges) {
+    edgeCounts.set(edge.id, (edgeCounts.get(edge.id) ?? 0) + 1);
+  }
   const grounded = (edge: GameplayIntentModel["edges"][number]): boolean =>
-    edge.status === "authored" &&
-    edge.evidenceIds.some(id => selectedEvidenceIds.has(id));
+    edgeCounts.get(edge.id) === 1 && edge.status === "authored" &&
+    hasSource(edge.evidenceIds);
 
   const transitions = model.edges.filter(edge =>
     grounded(edge) &&
@@ -64,12 +78,13 @@ export function assessGameplayStateClosure(
       edge.kind === "resets") &&
     stateIds.has(edge.from) &&
     stateIds.has(edge.to));
-  const terminalEdges = model.edges.filter(edge =>
-    grounded(edge) &&
-    (edge.kind === "wins-by" || edge.kind === "loses-by") &&
-    stateIds.has(edge.from) &&
-    byId.get(edge.to)?.kind === "outcome" &&
-    byId.get(edge.to)?.status === "authored");
+  const terminalEdges = model.edges.filter(edge => {
+    const outcome = byId.get(edge.to);
+    return grounded(edge) &&
+      (edge.kind === "wins-by" || edge.kind === "loses-by") &&
+      stateIds.has(edge.from) &&
+      outcome?.kind === "outcome" && groundedNode(outcome);
+  });
 
   const incoming = new Map<string, string[]>();
   const outgoing = new Map<string, string[]>();
@@ -83,16 +98,14 @@ export function assessGameplayStateClosure(
     .filter(node =>
       (outgoing.get(node.id)?.length ?? 0) === 0 &&
       (incoming.get(node.id)?.length ?? 0) > 0 &&
-      node.status === "authored" &&
-      node.evidenceIds.some(id => selectedEvidenceIds.has(id)))
+      groundedNode(node))
     .map(node => node.id));
   // This is only an unambiguous structural start candidate. It does not
   // establish that a player can enter the game or satisfy an event guard.
   const entryCandidates = states.filter(node =>
     (incoming.get(node.id)?.length ?? 0) === 0 &&
     (outgoing.get(node.id)?.length ?? 0) > 0 &&
-    node.status === "authored" &&
-    node.evidenceIds.some(id => selectedEvidenceIds.has(id)));
+    groundedNode(node));
   const entryIds = entryCandidates.map(node => node.id).sort();
   // Multiple independently rooted authored flows are legitimate source shapes.
   // They do not, by themselves, prove separate playable modes or player access.
@@ -137,8 +150,7 @@ export function assessGameplayStateClosure(
     routeEndIds.size > 0 &&
     !unownedUnknown &&
     states.every(node =>
-      node.status === "authored" &&
-      node.evidenceIds.some(id => selectedEvidenceIds.has(id)) &&
+      groundedNode(node) &&
       !unknownSubjects.has(node.id) &&
       fromEntry.has(node.id) &&
       toRouteEnd.has(node.id));
@@ -156,7 +168,7 @@ export function assessGameplayStateClosure(
       terminalIds.has(node.id);
     const unknown = unownedUnknown ||
       unknownSubjects.has(node.id) ||
-      node.status !== "authored";
+      !groundedNode(node);
     const reachableFromEntry = fromEntry.has(node.id);
     const reachesTerminal = toTerminal.has(node.id);
     const reasons: string[] = [];
@@ -186,7 +198,7 @@ export function assessGameplayStateClosure(
     if (unknown) {
       reasons.push(unownedUnknown
         ? "A gameplay question has no valid selected-model owner; source-state closure cannot discard it."
-        : "State intent is inferred, hypothetical or explicitly unresolved.");
+        : "State intent is inferred, hypothetical, explicitly unresolved, or lacks unique current-artifact source evidence.");
     }
 
     const status: GameplayStateClosureRecord["status"] =
