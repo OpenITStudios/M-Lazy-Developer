@@ -69,28 +69,28 @@ export function analyzeCompoundBoundaries(
     world.arenas.detected &&
     (world.arenas.count ?? 0) > 1
   ) {
-    const staticLeaseKeys = [
-      ...new Set(
-        world.chunks.leases
-          .map((lease) => lease.leaseKey)
-          .filter(
-            (leaseKey): leaseKey is string =>
-              typeof leaseKey === "string" &&
-              leaseKey.trim().length > 0,
-          ),
-      ),
-    ].sort();
+    // Lease assessments are emitted per script, but a literal ticking-area
+    // name can be acquired in one script and released in another. Group
+    // exact keys before assessing cross-system lifecycle interference.
+    const byKey = new Map<string, {
+      scripts: Set<string>;
+      hasAcquire: boolean;
+      hasRelease: boolean;
+    }>();
+    for (const lease of world.chunks.leases) {
+      const key = lease.leaseKey;
+      if (typeof key !== "string" || key.trim().length === 0) continue;
+      const group = byKey.get(key) ?? {
+        scripts: new Set<string>(), hasAcquire: false, hasRelease: false,
+      };
+      group.scripts.add(lease.scriptId);
+      group.hasAcquire ||= lease.acquireRegions.length > 0;
+      group.hasRelease ||= lease.releaseRegions.length > 0;
+      byKey.set(key, group);
+    }
 
-    for (const leaseKey of staticLeaseKeys) {
-      const leases = world.chunks.leases.filter(
-        (lease) => lease.leaseKey === leaseKey,
-      );
-      const lifecycleOwned = leases.some(
-        (lease) =>
-          lease.acquireRegions.length > 0 &&
-          lease.releaseRegions.length > 0,
-      );
-      if (!lifecycleOwned) continue;
+    for (const [leaseKey, group] of byKey) {
+      if (!group.hasAcquire || !group.hasRelease) continue;
 
       output.push({
         id:
@@ -100,17 +100,13 @@ export function analyzeCompoundBoundaries(
           "arenas=" + String(world.arenas.count ?? 0),
           "leaseKey=" + leaseKey,
           "leaseOwners=" +
-            String(
-              new Set(
-                leases.map((lease) => lease.scriptId),
-              ).size,
-            ),
+            String(group.scripts.size),
         ],
         evidenceIds: [
           "analysis:chunk-simulation",
         ],
         reason:
-          "A multi-arena artifact acquires and releases a literal named simulation resource. Prove the resource is intentionally shared/serialized or arena-namespaced; otherwise one arena lifecycle can remove or replace another arena's active lease.",
+          "A multi-arena artifact contains acquisition and release sites for the same literal named simulation resource, possibly in separate scripts. Prove the resource is intentionally shared/serialized or arena-namespaced; otherwise one arena lifecycle can remove or replace another arena's active lease.",
       });
     }
   }
@@ -196,12 +192,12 @@ export function analyzeAccumulationGrowth(
     });
   }
 
-  return output
-    .filter(
-      (item, index, all) =>
-        all.findIndex(
-          (candidate) => candidate.id === item.id,
-        ) === index,
-    )
-    .sort((a, b) => a.id.localeCompare(b.id));
+  // Keep the original first-record identity, without a quadratic scan
+  // across repeated persistence property assessments.
+  const seen = new Set<string>();
+  return output.filter(item => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  }).sort((a, b) => a.id.localeCompare(b.id));
 }

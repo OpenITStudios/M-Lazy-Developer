@@ -20,6 +20,7 @@ function world(): GameplayWorldModel {
       capacityUncheckedLeases: 1,
       tickingAreaAcquires: 3,
       tickingAreaReleases: 1,
+      leases: [],
     },
     persistence: {
       appendWithoutClear: 1,
@@ -67,6 +68,51 @@ describe("compound boundary and accumulation analysis", () => {
         "accumulation:world-drop-rewards",
       ]),
     );
+  });
+
+  it("detects the same literal lease acquired and released by separate scripts", () => {
+    const base = world();
+    const lease = (scriptId: string, key: string | undefined, acquire: boolean, release: boolean) => ({
+      scriptId, leaseKey: key,
+      acquireRegions: acquire ? ["start"] : [],
+      releaseRegions: release ? ["finish"] : [],
+      capacityCheckRegions: [], status: "unresolved",
+    });
+    const rows = [
+      lease("scripts/start.ts", "shared_round", true, false),
+      lease("scripts/cleanup.ts", "shared_round", false, true),
+      lease("scripts/start.ts", "other_round", true, false),
+      lease("scripts/cleanup.ts", "unrelated", false, true),
+      lease("scripts/start.ts", undefined, true, false),
+      lease("scripts/cleanup.ts", undefined, false, true),
+      lease("scripts/cleanup.ts", " ", true, true),
+    ];
+    const check = (leases: typeof rows, count = 6) =>
+      analyzeCompoundBoundaries({
+        ...base, arenas: { ...base.arenas, count },
+        chunks: { ...base.chunks, leases },
+      } as unknown as GameplayWorldModel).filter(item =>
+        item.id.startsWith("compound-boundary:multi-arena-static-lease:"));
+    const expected = check(rows);
+    expect(expected).toEqual([expect.objectContaining({
+      id: "compound-boundary:multi-arena-static-lease:shared_round",
+      dimensions: ["arenas=6", "leaseKey=shared_round", "leaseOwners=2"],
+      evidenceIds: ["analysis:chunk-simulation"],
+    })]);
+    expect(check([...rows].reverse())).toEqual(expected);
+    expect(check([...rows, rows[0]!])).toEqual(expected);
+    expect(check(rows.filter(row => row !== rows[1]))).toEqual([]);
+    expect(check(rows, 1)).toEqual([]);
+  });
+
+  it("preserves unique accumulation signal identities across repeated properties", () => {
+    const base = world();
+    const properties = base.persistence!.propertiesDetail;
+    expect(analyzeAccumulationGrowth({
+      ...base, persistence: {
+        ...base.persistence!, propertiesDetail: [...properties, ...properties],
+      },
+    })).toEqual(analyzeAccumulationGrowth(base));
   });
 
   it("flags literal simulation lease names for multi-arena isolation proof", () => {
