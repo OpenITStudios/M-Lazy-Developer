@@ -942,6 +942,60 @@ describe("reusable blind-spot obligations", () => {
     expect(unrelated.signals).toEqual([]);
   });
 
+  it("conserves alternate deferred routes to the same mutation without path enumeration", () => {
+    type Ir = Parameters<typeof analyzeSharedResourceOwnership>[0];
+    const regions = ["scheduler", "a", "b", "guarded", "writer", "dead", "foreign"];
+    const call = (id: string, from: string, to: string, resolution = "resolved") =>
+      ({ id, from, to, kind: "synchronous-call", resolution });
+    const schedule = (id: string, to: string, guardEvidence?: string) =>
+      ({ id, from: "scheduler", to, kind: "deferred", resolution: "resolved", guardEvidence });
+    const edges = [
+      call("call:a", "a", "writer"), call("call:b", "b", "writer"),
+      call("call:cycle", "writer", "a"),
+      call("call:dead", "a", "dead"),
+      call("call:guarded", "guarded", "writer"),
+      call("call:unresolved", "a", "foreign", "unresolved"),
+    ];
+    const relations = [
+      schedule("schedule:a", "a"), schedule("schedule:second-a", "a"),
+      schedule("schedule:b", "b"),
+      schedule("schedule:guarded", "guarded", "explicit-generation-check"),
+    ];
+    const operations = [
+      { id: "op:write", surfaceId: "state:round", executionRegionId: "writer", operation: "write" },
+      { id: "op:foreign", surfaceId: "state:foreign", executionRegionId: "foreign", operation: "write" },
+    ];
+    const ir = {
+      execution: { regions: regions.map(id => ({ id })), edges },
+      temporal: { relations },
+      state: { operations, authorityBindings: [] },
+    } as unknown as Ir;
+    const result = analyzeSharedResourceOwnership(ir);
+    const signal = result.signals.find(item => item.id === "shared-resource:deferred-writer:state:round");
+    expect(signal?.regionIds).toEqual(["writer"]);
+    expect(signal?.evidenceIds).toEqual([
+      "call:a", "call:b", "call:cycle", "op:write",
+      "schedule:a", "schedule:b", "schedule:second-a",
+    ]);
+    expect(result.signals.some(item => item.surfaceId === "state:foreign")).toBe(false);
+    expect(result.records.find(item => item.surfaceId === "state:round")?.deferredWriterRegionIds)
+      .toEqual(["writer"]);
+    expect(analyzeSharedResourceOwnership({
+      ...ir, execution: { ...ir.execution, edges: [...ir.execution.edges].reverse() },
+      temporal: { relations: [...ir.temporal.relations].reverse() },
+    }).signals).toEqual(result.signals);
+    const guardedOnly = analyzeSharedResourceOwnership({
+      ...ir, temporal: { relations: ir.temporal.relations.filter(item =>
+        item.guardEvidence === "explicit-generation-check") },
+    });
+    expect(guardedOnly.signals.some(item => item.kind === "deferred-writer-without-generation-proof")).toBe(false);
+    const obligations = derive({ sharedResourceSignals: result.signals }).filter(item =>
+      item.id === signal?.id);
+    expect(obligations).toHaveLength(1);
+    expect(obligations[0]?.evidenceIds).toEqual(signal?.evidenceIds);
+    expect(obligations[0]?.stage).toBe("EVALUATE");
+  });
+
   it("routes shared-resource witnesses to exact current gameplay associations without closing proof", () => {
     const resource = { id: "resource:round", kind: "resource", status: "authored", evidenceIds: ["op:write"] };
     const objective = { id: "objective:round", kind: "objective", status: "authored", evidenceIds: ["source:goal"] };

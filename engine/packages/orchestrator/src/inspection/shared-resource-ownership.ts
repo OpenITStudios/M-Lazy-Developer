@@ -26,9 +26,26 @@ export interface SharedResourceOwnershipSignal {
   readonly reason: string;
 }
 
-/** One witness per reached region, not a path enumeration or runtime proof. */
+/** Collect source-reachable deferred mutation routes without enumerating
+ * execution paths. Each unguarded scheduling site remains distinguishable
+ * even if several callbacks converge on the same synchronous helper.
+ */
 function deferredWriterRoutes(ir: SemanticIr) {
   const knownRegions = new Set(ir.execution.regions.map(region => region.id));
+  const roots = new Map<string, Set<string>>();
+  for (const relation of ir.temporal.relations) {
+    if ((relation.kind !== "deferred" && relation.kind !== "periodic") ||
+        relation.resolution !== "resolved" || relation.to === undefined ||
+        relation.guardEvidence === "explicit-generation-check" ||
+        !knownRegions.has(relation.from) || !knownRegions.has(relation.to)) continue;
+    const witnesses = roots.get(relation.to) ?? new Set<string>();
+    witnesses.add(relation.id);
+    roots.set(relation.to, witnesses);
+  }
+  const incoming = new Map<string, { from: string; evidenceId: string }[]>();
+  const reached = new Set(roots.keys());
+  if (reached.size === 0) return { roots, incoming, reached };
+
   const outgoing = new Map<string, SemanticIr["execution"]["edges"][number][]>();
   for (const edge of ir.execution.edges) {
     if (edge.kind !== "synchronous-call" || edge.controlFlow === "deferred" ||
@@ -38,29 +55,24 @@ function deferredWriterRoutes(ir: SemanticIr) {
     list.push(edge);
     outgoing.set(edge.from, list);
   }
-  const routes = new Map<string, { evidenceId: string; parent?: string }>();
-  const queue: string[] = [];
-  for (const relation of ir.temporal.relations) {
-    if ((relation.kind !== "deferred" && relation.kind !== "periodic") ||
-        relation.resolution !== "resolved" || relation.to === undefined ||
-        relation.guardEvidence === "explicit-generation-check" ||
-        !knownRegions.has(relation.from) || !knownRegions.has(relation.to) ||
-        routes.has(relation.to)) continue;
-    routes.set(relation.to, { evidenceId: relation.id });
-    queue.push(relation.to);
-  }
-  // Multi-source traversal: one visit per region, including cyclic helpers.
-  // The scheduling caller is not a deferred writer merely for scheduling.
+  const queue = [...reached];
+  // Visit each reachable region once, but retain incoming edges even when
+  // the target was already visited. This conserves converging routes and
+  // handles cyclic helpers without repeating path combinations.
   for (let cursor = 0; cursor < queue.length; cursor++) {
-    const parent = queue[cursor]!;
-    for (const edge of outgoing.get(parent) ?? []) {
-      const target = edge.to!;
-      if (routes.has(target)) continue;
-      routes.set(target, { evidenceId: edge.id, parent });
-      queue.push(target);
+    const from = queue[cursor]!;
+    for (const edge of outgoing.get(from) ?? []) {
+      const to = edge.to!;
+      const predecessors = incoming.get(to) ?? [];
+      predecessors.push({ from, evidenceId: edge.id });
+      incoming.set(to, predecessors);
+      if (!reached.has(to)) {
+        reached.add(to);
+        queue.push(to);
+      }
     }
   }
-  return routes;
+  return { roots, incoming, reached };
 }
 
 /**
@@ -137,7 +149,7 @@ export function analyzeSharedResourceOwnership(
 
   for (const [surfaceId, state] of bySurface) {
     const deferredWriters = [...state.writers].filter(regionId =>
-      deferredRoutes.has(regionId)).sort();
+      deferredRoutes.reached.has(regionId)).sort();
     const allRegions = new Set([
       ...state.readers,
       ...state.writers,
@@ -192,15 +204,20 @@ export function analyzeSharedResourceOwnership(
 
     if (deferredWriters.length > 0) {
       const evidenceIds = mutationEvidence(deferredWriters);
-      const visited = new Set<string>();
-      for (const writer of deferredWriters) {
-        let region: string | undefined = writer;
-        while (region !== undefined && !visited.has(region)) {
-          visited.add(region);
-          const route = deferredRoutes.get(region);
-          if (!route) break;
-          evidenceIds.add(route.evidenceId);
-          region = route.parent;
+      // Reverse-trace only regions that are reachable from an unguarded
+      // scheduling root AND can reach this resource's writer. Each region
+      // is visited once per resource, including shared or cyclic helpers.
+      const visited = new Set(deferredWriters);
+      const pending = [...deferredWriters];
+      for (let cursor = 0; cursor < pending.length; cursor++) {
+        const region = pending[cursor]!;
+        for (const id of deferredRoutes.roots.get(region) ?? []) evidenceIds.add(id);
+        for (const predecessor of deferredRoutes.incoming.get(region) ?? []) {
+          evidenceIds.add(predecessor.evidenceId);
+          if (!visited.has(predecessor.from)) {
+            visited.add(predecessor.from);
+            pending.push(predecessor.from);
+          }
         }
       }
       signals.push({
