@@ -50,6 +50,7 @@ import type {
 } from "./inspection/mandatory-audit-procedure.js";
 import {
   ambiguousGameplayGraphIds,
+  prepareGameplayCausalLinkScope,
   uniqueGameplayCausalLinkScope,
 } from "./inspection/gameplay-scenario-model.js";
 import type {
@@ -1930,6 +1931,39 @@ function buildInvestigationScenarioLookup(graph: GameplayScenarioGraph) {
   };
 }
 
+/** Bounded source-read preview, never an evidence authorization. Prefer
+ * precise selected-source locators over file-only context and receipts.
+ * Preserve the original ledger IDs and omission count; never invent IDs.
+ */
+function investigationEvidencePreview(task: AuditModelTaskPacket): readonly string[] {
+  if (task.evidenceIds.length <= 3) return task.evidenceIds.slice();
+  const owned = new Set(task.evidenceIds);
+  const byId = new Map<string, AuditModelTaskEvidenceContext | undefined>();
+  for (const item of task.evidenceContext) {
+    if (!owned.has(item.id)) continue;
+    byId.set(item.id, byId.has(item.id) ? undefined : item);
+  }
+  const precise: string[] = [];
+  const file: string[] = [];
+  const rest: string[] = [];
+  for (const id of task.evidenceIds) {
+    const item = byId.get(id);
+    if (item?.kind !== "selected-artifact-evidence" ||
+        typeof item.locator !== "string" || !item.locator.trim()) {
+      rest.push(id);
+    } else if (hasPreciseSourceLocator(item.locator)) {
+      precise.push(id);
+    } else {
+      file.push(id);
+    }
+  }
+  return [...precise, ...file, ...rest].slice(0, 3);
+}
+
+function hasPreciseSourceLocator(locator: string): boolean {
+  return /(?:#[/]\S+|#L[1-9]\d*(?:-L?[1-9]\d*)?(?::[1-9]\d*)?|:[1-9]\d*(?::[1-9]\d*)?)$/.test(locator);
+}
+
 /** Assign EVERY canonical task exactly once. Non-causal obligations may
  * share identical source questions. A causal task may share a batch only
  * with its exact mirrored PROVE obligation. Individual reasons, source
@@ -1972,12 +2006,15 @@ export function planAuditModelInvestigationBatches(input: {
     obligation: AuditObligation;
     scenario: GameplayScenarioGraph["scenarios"][number];
   }>();
-  const sameIds = (a: readonly string[], b: readonly string[]) =>
-    a.length === b.length && new Set(a).size === a.length &&
-    new Set(b).size === b.length && a.every(id => b.includes(id));
+  const sameIds = (a: readonly string[], b: readonly string[]) => {
+    if (a.length !== b.length || new Set(a).size !== a.length) return false;
+    const right = new Set(b);
+    return right.size === b.length && a.every(id => right.has(id));
+  };
   const context = input.scenarioContext;
   if (context !== undefined && maximumMembers >= 2) {
-    const ambiguous = ambiguousGameplayGraphIds(context.graph);
+    // Only a viable mirror pair needs graph-wide owner preparation.
+    let resolveScope: ReturnType<typeof prepareGameplayCausalLinkScope> | undefined;
     for (const causal of input.tasks) {
       const source = causal.kind === "COUNTERPROOF_SEARCH" ? "counterproof-search" :
         causal.kind === "GAMEPLAY_TRANSLATION" ? "gameplay-translation" : undefined;
@@ -2005,7 +2042,7 @@ export function planAuditModelInvestigationBatches(input: {
           mirror.decisionNeeded !== obligation.reason ||
           !sameIds(mirror.missingClaims ?? [], [obligation.missingProof]) ||
           !obligation.evidenceIds.every(evidenceId => causal.evidenceIds.includes(evidenceId))) continue;
-      const owned = uniqueGameplayCausalLinkScope(context.graph, id, ambiguous);
+      const owned = (resolveScope ??= prepareGameplayCausalLinkScope(context.graph))(id);
       if (owned?.link.status !== "CONTRADICTED" ||
           causal.scenarioId !== owned.scenario.id ||
           (mirror.scenarioId !== undefined && mirror.scenarioId !== owned.scenario.id) ||
@@ -2119,7 +2156,7 @@ export function planAuditModelInvestigationBatches(input: {
             obligationId: task.unresolvedObligationIds.length === 1
               ? task.unresolvedObligationIds[0]! : null,
             individualReason: task.decisionNeeded,
-            evidenceIds: task.evidenceIds.slice(0, 3),
+            evidenceIds: investigationEvidencePreview(task),
             omittedEvidenceIds: Math.max(0, task.evidenceIds.length - 3),
           };
         }),
@@ -2189,8 +2226,7 @@ export function planAuditIssueFirstFocus(input: {
   }
   const bySurface = new Map((input.analysisPriorities ?? [])
     .map(p => [p.surfaceId, p] as const));
-  const precise = (locator: string) =>
-    /(?:#[/]\S+|#L[1-9]\d*(?:-L?[1-9]\d*)?(?::[1-9]\d*)?|:[1-9]\d*(?::[1-9]\d*)?)$/.test(locator);
+  const precise = hasPreciseSourceLocator;
   const positive = (value: number | undefined): value is number =>
     typeof value === "number" && Number.isSafeInteger(value) && value > 0;
   // Reuse exact selected-map state operation identities for resource
@@ -2372,7 +2408,8 @@ export function planAuditIssueFirstFocus(input: {
       : sameStageObligation && task.sourceInvestigation === undefined
         ? JSON.stringify([sameStageObligation.stage, sameStageObligation.source,
             sameStageObligation.validationGroupKey, sameStageObligation.missingProof,
-            sameStageObligation.validationTest])
+            sameStageObligation.validationTest, task.scenarioId ?? null,
+            unique(task.subjectIds), unique(task.componentIds)])
         : "task:" + task.id;
     return [{
       group, tier, prior, taskOffset,

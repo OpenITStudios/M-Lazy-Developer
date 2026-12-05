@@ -2339,6 +2339,33 @@ describe("shared-source AI investigation is not shared proof", () => {
     })[0]?.scenario).toBeUndefined();
   });
 
+  it("prefers exact source witnesses in bounded batches without changing the task ledger", () => {
+    const obligation = makeSharedSourceObligation("preview");
+    const evidenceIds = ["analysis:a", "analysis:b", "unknown", "file", "site", "member"];
+    const task = {
+      ...makeSharedSourceTask(obligation), evidenceIds,
+      evidenceContext: [
+        { id: "analysis:a", kind: "analysis-receipt", summary: "Receipt" },
+        { id: "file", kind: "selected-artifact-evidence", locator: "scripts/round.ts", summary: "File" },
+        { id: "site", kind: "selected-artifact-evidence", locator: "scripts/reset.ts:19:2", summary: "Mutation" },
+        { id: "member", kind: "selected-artifact-evidence", locator: "entities/e.json#/components/x", summary: "Member" },
+        { id: "foreign", kind: "selected-artifact-evidence", locator: "scripts/foreign.ts:1:1", summary: "Not owned" },
+      ],
+    } as AuditModelTaskPacket;
+    const member = planAuditModelInvestigationBatches({
+      tasks: [task], obligations: [obligation],
+    })[0]?.members[0];
+    expect(member?.evidenceIds).toEqual(["site", "member", "file"]);
+    expect(member?.omittedEvidenceIds).toBe(3);
+    expect(task.evidenceIds).toEqual(evidenceIds);
+    const ambiguous = { ...task, evidenceContext: [
+      ...task.evidenceContext, { ...task.evidenceContext[2]! },
+    ] };
+    expect(planAuditModelInvestigationBatches({
+      tasks: [ambiguous], obligations: [obligation],
+    })[0]?.members[0]?.evidenceIds).toEqual(["member", "file", "analysis:a"]);
+  });
+
   it("fails closed for duplicate IDs and invalid member budgets", () => {
     const obligations = [makeSharedSourceObligation("x"), makeSharedSourceObligation("y")];
     const tasks = obligations.map(makeSharedSourceTask);
@@ -2678,6 +2705,33 @@ describe("issue-first current-source navigation", () => {
       .toEqual(["arena:one", "arena:two"]);
     expect(focus.eligibleSourceGroups).toBe(2);
     expect(focus.canonicalTaskCount).toBe(3);
+  });
+
+  it("keeps distinct obligation scopes visible even with identical investigation questions", () => {
+    const make = (id: string, scenarioId: string, subjectId: string) => {
+      const obligation = { ...makeSharedSourceObligation(id, "shared:question"),
+        subjectIds: [subjectId], componentIds: [subjectId] };
+      return { obligation, packet: task(id, {
+        stage: obligation.stage, scenarioId,
+        subjectIds: [subjectId], componentIds: [subjectId],
+        unresolvedObligationIds: [obligation.id],
+        evidenceContext: [source("scripts/" + id + ".ts:12:2")],
+      }) };
+    };
+    const items = [
+      make("a", "scenario:one", "state:round"),
+      make("repeat", "scenario:one", "state:round"),
+      make("b", "scenario:two", "state:round"),
+      make("c", "scenario:one", "state:other"),
+    ];
+    const result = planAuditIssueFirstFocus({
+      tasks: items.map(item => item.packet),
+      obligations: items.map(item => item.obligation),
+      auditRevision: "revision:map",
+    });
+    expect(result.canonicalTaskCount).toBe(4);
+    expect(result.eligibleSourceGroups).toBe(3);
+    expect(result.suggestions.map(item => item.taskId)).toEqual(["a", "b", "c"]);
   });
 
   it("rejects an unrelated evidenceContext locator absent from the original task evidence IDs", () => {
