@@ -5357,7 +5357,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "f2e5abff7ea06adbe1eaa33a653f232b99b0b563"
+        "sourceBlobSha": "cc1c99b7a99e4d79cf49b48647ffe2490bbb242c"
       },
       "recommendation": "keep",
       "rationale": "Synthetic archive inspection and deterministic packaging integration assertions.",

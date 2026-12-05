@@ -14,7 +14,6 @@ import {
 } from "./gameplay-scenario-model.js";
 import {
   satisfiedScenarioKnowledgeReceipt,
-  uniqueScenarioKnowledgeRequirement,
   prepareScenarioKnowledgeAssessment,
 } from "./gameplay-scenario-knowledge.js";
 import type { GameplayDiscoveryClosure } from "./gameplay-discovery-closure.js";
@@ -112,18 +111,6 @@ export function prepareScenarioSourceCoverage(
         link.evidenceIds.filter(id => selectedSourceEvidenceIds.has(id))))].sort(),
     };
   };
-}
-
-function scenarioKnowledgeAccounted(
-  scenario: GameplayScenario,
-  graph: GameplayScenarioGraph,
-): boolean {
-  return scenario.requiredKnowledgeIds.length > 0 &&
-    scenario.requiredKnowledgeIds.every((id) => {
-      const required = uniqueScenarioKnowledgeRequirement(graph, id, scenario.id);
-      return required !== undefined &&
-        satisfiedScenarioKnowledgeReceipt(graph, required) !== undefined;
-    });
 }
 
 /**
@@ -1425,8 +1412,8 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
         typeof item.locator === "string" && item.locator.trim().length > 0)
       .map(item => item.id),
   );
-  // Prepare once for C6 and C9; a terminal preset in both checkpoints
-  // must not repeat the same source/Knowledge assessment.
+  // Prepare once for C6, C8 and C9; overlapping presets reuse
+  // the same current-graph source/Knowledge assessment.
   const assessSourceCoverage = prepareScenarioSourceCoverage(graph, selectedSourceEvidenceIds);
   const terminalSourceCoverage = terminalScenario === undefined ? undefined :
     assessSourceCoverage(terminalScenario);
@@ -1535,25 +1522,35 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
         edge.kind === "resets" ||
         edge.kind === "recovers-to",
     );
+  const repeatedCoverage = repeated === undefined ? undefined :
+    assessSourceCoverage(repeated);
+  const repeatedSourceAccounted = (repeatedCoverage?.links.length ?? 0) > 0;
+  const repeatedKnowledgeAccounted = repeatedCoverage?.knowledgeReady === true;
   checkpoint.push(receipt(
     "C8",
     "EVALUATE",
     "Second-Run Equivalence",
     repeated
-      ? "CLOSED"
+      ? repeatedSourceAccounted && repeatedKnowledgeAccounted ? "CLOSED" : "PARTIAL"
       : discoverySupportsAbsence &&
           !reuseDemand &&
           !repeatedPresetRequired
         ? "NOT_APPLICABLE"
         : "OPEN",
     repeated
-      ? "The repeated-run preset is represented by its compiled identity; lifecycle proof is assessed by the applicable knowledge obligations."
+      ? repeatedSourceAccounted && repeatedKnowledgeAccounted
+        ? "The repeated-run preset has scoped source and Knowledge evidence; second-run behavior remains a separate PROVE responsibility."
+        : "Repeated-run EVALUATE lacks " +
+          [!repeatedSourceAccounted ? "a uniquely owned selected-source causal link" : "",
+           !repeatedKnowledgeAccounted ? "satisfied scoped Knowledge receipts" : ""]
+            .filter(Boolean).join(" and ") + "."
       : repeatedPresetRequired
         ? "The required repeated-run preset is missing or its compiled identity/flow does not match."
         : discoverySupportsAbsence && !reuseDemand
           ? "No replay/reuse/reset/recovery surface is present after complete discovery."
           : "Replay/reuse applicability is unresolved; detected reset/recovery or arena lifecycle requires explicit repeated-run accounting.",
-    repeated ? [repeated.id] : [],
+    repeated ? [repeated.id, ...(repeatedCoverage?.evidenceIds ?? []),
+      ...(repeatedCoverage?.knowledgeEvidenceIds ?? [])] : [],
     ["SecondRunEquivalenceAssessment"],
     {
       investigationScenarioIds: hidden.auditScenarioPreset.scenarios
@@ -1568,13 +1565,20 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
           repeated ? [repeated.id] : [],
         ),
         obligation(
+          "repeated-run-source-bound",
+          repeated !== undefined,
+          repeatedSourceAccounted,
+          "Repeated-run scenario requires a uniquely owned selected-source causal link, not merely a compiled preset.",
+          repeatedCoverage?.evidenceIds ?? [],
+        ),
+        obligation(
           "repeated-run-dependencies-resolved",
           repeated !== undefined,
-          repeated === undefined ||
-            (repeated.requiredKnowledgeIds.length === 0 ||
-              scenarioKnowledgeAccounted(repeated, graph)),
-          "Repeated-run scenario requires all applicable cleanup/state/world dependencies to return satisfied receipts.",
-          repeated?.requiredKnowledgeIds ?? [],
+          repeatedKnowledgeAccounted,
+          "Repeated-run scenario requires explicit satisfied scoped cleanup/state/world dependencies, including those referenced by admitted causal links.",
+          [...(repeated?.requiredKnowledgeIds ?? []),
+            ...(repeatedCoverage?.missingKnowledgeIds ?? []),
+            ...(repeatedCoverage?.knowledgeEvidenceIds ?? [])],
         ),
       ],
     },
@@ -1720,7 +1724,9 @@ export function deriveMandatoryAuditProcedureReceipt(input: {
   const crossSystemCoverage = crossSystemScenarios.map(scenario => ({
     scenarioId: scenario.id,
     ...(scenario === terminalScenario && terminalSourceCoverage !== undefined
-      ? terminalSourceCoverage : assessSourceCoverage(scenario)),
+      ? terminalSourceCoverage
+      : scenario === repeated && repeatedCoverage !== undefined
+        ? repeatedCoverage : assessSourceCoverage(scenario)),
   }));
   const unboundCrossSystemScenarios = crossSystemCoverage
     .filter(item => item.links.length === 0)

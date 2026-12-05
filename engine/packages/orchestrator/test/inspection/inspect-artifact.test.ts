@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packageDirectoryDeterministically } from "../../../archive/src/index.js";
 import { sha256File } from "../../../artifact/src/index.js";
+import { deriveMandatoryAuditProcedureReceipt } from "../../src/inspection/mandatory-audit-procedure.js";
+import type { GameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-model.js";
 import {
   inspectArtifact,
   withPreparedArtifactInspection,
@@ -114,6 +116,81 @@ describe("inspectArtifact", () => {
     expect(result.gameplayDiscoveryClosure.status).not.toBe("COMPLETE");
     expect(result.gameplayDiscoveryClosure.semanticUnderstandingGapPaths)
       .toEqual([...result.gameplayDiscoveryClosure.semanticUnderstandingGapPaths].sort());
+
+    // Exercise the actual checkpoint producer using this synthetic inspection,
+    // with a controlled repeated-run contract. No second map inspection needed.
+    const preset = {
+      id: "fixture:second-run", kind: "repeated-run" as const,
+      flowStage: "CLEANUP_REPLAY" as const, proofMode: "static-first" as const,
+      reason: "Synthetic repeat contract", questions: [],
+    };
+    const scenarioId = "preset:" + preset.id;
+    const evidenceId = "fixture:reset-source";
+    const componentIds = ["fixture:reset-state", "fixture:baseline"];
+    const requirement = {
+      id: "fixture:state-knowledge", scenarioId, domain: "state-flow" as const,
+      reason: "Baseline state", capabilityIds: [], dependsOnRequirementIds: [],
+      subjectIds: [], componentIds,
+    };
+    const receipt = {
+      requirementId: requirement.id, scenarioId, domain: requirement.domain,
+      status: "SATISFIED" as const, evidenceIds: [evidenceId], knowledgeIds: [],
+      capabilityIdsUsed: [], subjectIds: [], componentIds, reason: "Fixture witness",
+    };
+    const scenario: GameplayScenarioGraph["scenarios"][number] = {
+      id: scenarioId, label: preset.kind, gameplayStage: preset.flowStage,
+      purpose: "Restore baseline", sourceSubjectIds: [], componentIds,
+      causalLinkIds: ["fixture:reset-link"], requiredKnowledgeIds: [requirement.id],
+      playerCounts: [1], composedScenarioIds: [],
+    };
+    const link: GameplayScenarioGraph["causalLinks"][number] = {
+      id: scenario.causalLinkIds[0]!, scenarioId, fromComponentId: componentIds[0]!,
+      toComponentId: componentIds[1]!, purpose: "Restore baseline",
+      evidenceIds: [evidenceId], subjectIds: [], componentIds,
+      knowledgeRequirementIds: [requirement.id], impactPathComponentIds: [],
+      impactPathEvidenceIds: [], dimensionEvidence: {}, intentEdgeKind: "resets",
+      status: "PROVEN", reason: "Fixture source coverage, not gameplay proof",
+    };
+    const graph: GameplayScenarioGraph = {
+      schemaVersion: 1, policy: "scenario-driven-causal-audit",
+      scenarios: [scenario], components: componentIds.map(id => ({
+        id, label: id, kind: "state", technicalRole: "source", gameplayPurpose: "Restore baseline",
+        evidenceIds: [evidenceId], usedByScenarioIds: [scenarioId], orphan: false,
+      })), causalLinks: [link], knowledgeRequirements: [requirement], knowledgeReceipts: [receipt],
+      requiredInspectionGraph: { policy: "required-inspection-graph",
+        nodes: [requirement], receipts: [receipt] },
+    };
+    const c8 = (candidate: GameplayScenarioGraph) => deriveMandatoryAuditProcedureReceipt({
+      artifactId: result.artifactId, artifactFingerprint: result.fingerprint,
+      archiveEntries: result.archiveEntries, discovery: result.gameplayDiscoveryClosure,
+      world: result.gameplayWorld, intent: { ...result.gameplayIntent.model,
+        evidence: [...result.gameplayIntent.model.evidence, {
+          id: evidenceId, scope: "selected-artifact", origin: "source-code",
+          locator: "behavior_packs/demo/functions/start.mcfunction:1", summary: "Fixture reset",
+        }],
+      }, semanticIr: result.semanticIrModel, boundaries: result.gameplayBoundaries,
+      multiplayer: result.multiplayerStateValidation, hidden: {
+        ...result.hiddenGameplayDefects,
+        auditScenarioPreset: { ...result.hiddenGameplayDefects.auditScenarioPreset, scenarios: [preset] },
+        scenarioAudit: { ...result.hiddenGameplayDefects.scenarioAudit, graph: candidate },
+      },
+    }).checkpoints.find(item => item.id === "C8")!;
+    expect(c8(graph).status).toBe("CLOSED");
+    expect(c8(graph).evidenceIds).toContain(evidenceId);
+    for (const candidate of [
+      { ...graph, causalLinks: [] },
+      { ...graph, causalLinks: [{ ...link, status: "DETECTION_GAP" as const }] },
+      { ...graph, scenarios: [{ ...scenario, requiredKnowledgeIds: [] }],
+        causalLinks: [{ ...link, knowledgeRequirementIds: [] }], knowledgeRequirements: [], knowledgeReceipts: [] },
+      { ...graph, knowledgeReceipts: [{ ...receipt, evidenceIds: [] }] },
+      { ...graph, causalLinks: [{ ...link, scenarioId: "fixture:foreign" }] },
+    ]) {
+      const checkpoint = c8(candidate);
+      expect(checkpoint.status).toBe("PARTIAL");
+      expect(checkpoint.blocksPublication).toBe(true);
+    }
+    expect(c8({ ...graph, causalLinks: [{ ...link, status: "RUNTIME_BLOCKED" }] }).status)
+      .toBe("CLOSED");
 
   });
 
