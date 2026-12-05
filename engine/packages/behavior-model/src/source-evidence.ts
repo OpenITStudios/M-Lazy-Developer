@@ -551,9 +551,10 @@ export interface SourceGuardedStateTransitionCandidate {
 
 /**
  * This is NOT a general CFG, inferred state type, or actual execution trace.
- * Only direct strict comparison to a literal and the exact if/else arm can
- * provide source evidence for a possible old state. Other guards, aliases,
- * derived expressions and asynchronous lifecycle paths remain unresolved.
+ * Only direct strict comparison to a literal and the exact if/else arm or
+ * parser-grounded early-exit continuation can provide a possible old state.
+ * Other guards, aliases, derived expressions and asynchronous paths remain
+ * unresolved.
  */
 export function reconcileSourceGuardedStateTransitions(
   ir: SemanticIr,
@@ -592,15 +593,26 @@ export function reconcileSourceGuardedStateTransitions(
           read.executionRegionId !== write.executionRegionId ||
           !precedingSourceSite(read.source, write.source) ||
           !lexicalGuardsCoveredByOutcome(
-            read.lexicalGuards, write.lexicalGuards) ||
-          !guardsEqual(read.precedenceGuards, write.precedenceGuards)) return [];
-      // This must be the EXACT authored condition directly guarding the
-      // write: x === old in the true arm, or x !== old in the false arm.
+            read.lexicalGuards, write.lexicalGuards)) return [];
+      // Match the exact condition/arm, independent of whether the author
+      // nests the write or returns/throws from the opposite arm first.
       const necessaryBranch = compared.operator === "strict-eq"
         ? "true" : "false";
-      if (!(write.lexicalGuards ?? []).some(guard =>
+      const matchesComparison = (guard: AuthoredBranchGuard) =>
         guard.branch === necessaryBranch &&
-        sameExactSourceSite(guard.source, compared.source))) return [];
+        sameExactSourceSite(guard.source, compared.source);
+      const lexicalMatch = (write.lexicalGuards ?? []).some(matchesComparison) &&
+        guardsEqual(read.precedenceGuards, write.precedenceGuards);
+      const preceding = write.precedenceGuards ?? [];
+      const comparisonGuards = preceding.filter(guard =>
+        sameExactSourceSite(guard.source, compared.source));
+      // Only the comparison's own newly established early-exit guard may
+      // differ between read and write. Do not relax unrelated precedence.
+      const earlyExitMatch = comparisonGuards.length === 1 &&
+        matchesComparison(comparisonGuards[0]!) &&
+        guardsEqual(read.precedenceGuards,
+          preceding.filter(guard => guard !== comparisonGuards[0]));
+      if (!lexicalMatch && !earlyExitMatch) return [];
       const interveningWriteOperationIds = writes
         .filter(other =>
           other.id !== write.id &&

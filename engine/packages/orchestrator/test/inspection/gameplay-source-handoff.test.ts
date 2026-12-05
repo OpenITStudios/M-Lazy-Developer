@@ -5,6 +5,7 @@ import { prepareImpactPathSearch, prepareScopedImpactPathSearch, provenImpactPat
 import { parseScriptFile } from "../../../../analyzers/scripts/src/index.js";
 import type { SemanticIr } from "../../../semantic-ir/src/index.js";
 import type { GameplayIntentModel } from "../../../gameplay-intent/src/index.js";
+import { reconcileSourceGuardedStateTransitions } from "../../../behavior-model/src/index.js";
 
 const origin = { artifactId: "selected", relativePath: "scripts/start.ts" };
 const target = { artifactId: "selected", relativePath: "scripts/round.ts" };
@@ -102,6 +103,54 @@ describe("cross-region source handoff tracing", () => {
     // that either branch ran or the two receiver objects are identical.
   });
 
+
+  it("reconstructs equivalent guarded transitions from nested and early-exit source styles", () => {
+    const transitions = (body: string, name = "advance", key = "phase") => {
+      const code = [
+        'import { world } from "@minecraft/server";',
+        "export function " + name + "() {",
+        body.replaceAll("PHASE", key),
+        "}",
+      ].join("\n");
+      const parsed = parseScriptFile(name, code, {
+        artifactId: "selected", relativePath: "scripts/" + name + ".js",
+      });
+      return reconcileSourceGuardedStateTransitions(buildInspectionSemanticIr({
+        parsedFunctions: [], parsedScripts: [{ parsed }],
+      })).filter(item => item.toValue === "active");
+    };
+    const read = 'world.getDynamicProperty("PHASE")';
+    const write = 'world.setDynamicProperty("PHASE", "active");';
+    const expected = { fromValue: "ready", toValue: "active",
+      status: "GUARDED_SOURCE_CANDIDATE" };
+    expect(transitions('if (' + read + ' === "ready") { ' + write + ' }'))
+      .toEqual([expect.objectContaining(expected)]);
+    for (const body of [
+      'if (' + read + ' === "ready") { ' + write + ' }',
+      'if (' + read + ' !== "ready") return;\n' + write,
+      'if ("ready" !== ' + read + ') { throw new Error("skip"); }\n' + write,
+      'if (' + read + ' === "ready") {} else return;\n' + write,
+    ]) {
+      const result = transitions(body, "f_7", "state_key");
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject(expected);
+      expect(result[0]?.provenance.evidenceCeiling).toBe("inferred");
+    }
+    // No exit, wrong surviving arm, unrelated comparison or additional
+    // unresolved precedence cannot supply the necessary old-state guard.
+    for (const body of [
+      'if (' + read + ' !== "ready") {}\n' + write,
+      'if (' + read + ' === "ready") return;\n' + write,
+      'const matches = ' + read + ' === "ready";\n' + write,
+      'if (' + read + ' !== "ready") return;\nif (Math.random() > 0.5) return;\n' + write,
+      'if (world.getDynamicProperty("other") !== "ready") return;\n' + write,
+    ]) expect(transitions(body)).toEqual([]);
+    const intervening = transitions('if (' + read + ' !== "ready") return;\n' +
+      'world.setDynamicProperty("PHASE", "paused");\n' + write);
+    expect(intervening).toHaveLength(1);
+    expect(intervening[0]?.status).toBe("UNRESOLVED");
+    expect(intervening[0]?.interveningWriteOperationIds).toHaveLength(1);
+  });
 
   it("links a resolved deferred edge to only its DIRECT callback state/teleport/cleanup", () => {
     const flows = sourceFlowCandidates(sample());
