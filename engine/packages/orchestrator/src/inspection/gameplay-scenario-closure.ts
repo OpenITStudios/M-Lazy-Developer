@@ -7,6 +7,44 @@ import {
   prepareScenarioKnowledgeAssessment,
 } from "./gameplay-scenario-knowledge.js";
 
+/** Resolve composition from concrete leaves toward parents. A missing,
+ * ambiguous or cyclic child cannot certify its parent (or ancestor).
+ * Shared children are valid; each unique dependency is processed once.
+ */
+function incompleteScenarioCompositions(
+  graph: GameplayScenarioGraph,
+  ambiguousScenarioIds: readonly string[],
+): readonly string[] {
+  const ambiguous = new Set(ambiguousScenarioIds);
+  const remaining = new Map<string, number>();
+  const parentsByChild = new Map<string, string[]>();
+  const ready: string[] = [];
+  for (const scenario of graph.scenarios) {
+    if (ambiguous.has(scenario.id)) continue;
+    const children = new Set(scenario.composedScenarioIds);
+    remaining.set(scenario.id, children.size);
+    if (children.size === 0) ready.push(scenario.id);
+    for (const child of children) {
+      const parents = parentsByChild.get(child);
+      if (parents) parents.push(scenario.id);
+      else parentsByChild.set(child, [scenario.id]);
+    }
+  }
+  // A missing/ambiguous child never enters the queue. A cycle likewise
+  // has no completed dependency to break it. No recursion or path replay.
+  for (let index = 0; index < ready.length; index += 1) {
+    for (const parent of parentsByChild.get(ready[index]!) ?? []) {
+      const count = remaining.get(parent)! - 1;
+      remaining.set(parent, count);
+      if (count === 0) ready.push(parent);
+    }
+  }
+  return [...new Set(graph.scenarios
+    .filter(scenario => scenario.composedScenarioIds.length > 0 &&
+      (ambiguous.has(scenario.id) || remaining.get(scenario.id) !== 0))
+    .map(scenario => scenario.id))].sort();
+}
+
 export function assessGameplayScenarioClosure(
   graph: GameplayScenarioGraph,
   unmodeledSourceChallengeIds: readonly string[] = [],
@@ -123,15 +161,7 @@ export function assessGameplayScenarioClosure(
     graph.scenarios.map((scenario) => scenario.id),
   );
   const incompleteCompositionScenarioIds =
-    graph.scenarios
-      .filter(
-        (scenario) =>
-          scenario.composedScenarioIds.some(
-            (id) => !scenarioIds.has(id),
-          ),
-      )
-      .map((scenario) => scenario.id)
-      .sort();
+    incompleteScenarioCompositions(graph, ambiguousIds.scenarioIds);
 
   const componentIds = new Set(graph.components.map((item) => item.id));
   // Existence alone cannot establish the reverse scenario-to-link binding.
@@ -175,15 +205,25 @@ export function assessGameplayScenarioClosure(
          !links.has(edge.id));
     })
     .map((edge) => edge.id).sort();
+  // Index declared requirement membership once instead of scanning every
+  // scenario for every requirement. Keep existing membership semantics even
+  // when duplicate scenario rows independently block whole-graph closure.
+  const requirementsByScenario = new Map<string, Set<string>>();
+  for (const scenario of graph.scenarios) {
+    let ids = requirementsByScenario.get(scenario.id);
+    if (ids === undefined) {
+      ids = new Set<string>();
+      requirementsByScenario.set(scenario.id, ids);
+    }
+    for (const id of scenario.requiredKnowledgeIds) ids.add(id);
+  }
   const invalidKnowledgeRequirements = graph.knowledgeRequirements
     .filter((item) =>
       !scenarioIds.has(item.scenarioId) ||
       item.componentIds.some((id) => !componentIds.has(id)) ||
       item.dependsOnRequirementIds.some((id) =>
         knowledge.assess(id, item.scenarioId) === undefined) ||
-      !graph.scenarios.some((scenario) =>
-        scenario.id === item.scenarioId &&
-        scenario.requiredKnowledgeIds.includes(item.id)))
+      requirementsByScenario.get(item.scenarioId)?.has(item.id) !== true)
     .map((item) => item.id).sort();
 
   const scenarioWithoutComponents = graph.scenarios
@@ -280,7 +320,7 @@ export function assessGameplayScenarioClosure(
   }
   if (incompleteCompositionScenarioIds.length > 0) {
     reasons.push(
-      "Composition scenarios reference missing child scenarios: " +
+      "Composition scenarios have missing, ambiguous or cyclic dependencies (including unresolved ancestors): " +
         incompleteCompositionScenarioIds.join(", ") +
         ".",
     );

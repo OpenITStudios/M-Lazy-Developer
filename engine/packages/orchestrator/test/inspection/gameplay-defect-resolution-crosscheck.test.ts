@@ -189,6 +189,55 @@ describe("gameplay defect resolution crosscheck depth", () => {
     }
   });
 
+  it("requires composition to terminate at concrete leaves without rejecting shared children", () => {
+    const leaf = graph.scenarios[0]!;
+    const compose = (id: string, children: readonly string[]) => ({
+      ...leaf, id, causalLinkIds: [], composedScenarioIds: children,
+    });
+    const left = compose("scenario:left", [leaf.id]);
+    const right = compose("scenario:right", [leaf.id]);
+    const root = compose("scenario:root", [left.id, right.id]);
+    const valid: GameplayScenarioGraph = {
+      ...graph,
+      scenarios: [root, left, right, leaf],
+      components: leaf.componentIds.map(id => ({
+        id, label: id, kind: "objective", technicalRole: "source",
+        gameplayPurpose: "Validate dependency", evidenceIds: ["source:component"],
+        usedByScenarioIds: [root.id, left.id, right.id, leaf.id], orphan: false,
+      })),
+      causalLinks: [{ ...graph.causalLinks[0]!, status: "PROVEN" }],
+    };
+    expect(assessGameplayScenarioClosure(valid).status).toBe("CLOSED");
+    expect(assessGameplayScenarioClosure(valid).incompleteCompositionScenarioIds).toEqual([]);
+    const cases = [
+      { child: compose(left.id, [left.id]), ids: [left.id, root.id] },
+      { child: compose(left.id, [root.id]), ids: [left.id, root.id] },
+      { child: compose(left.id, ["scenario:missing"]), ids: [left.id, root.id] },
+    ];
+    for (const { child, ids } of cases) {
+      const scenarios = [root, child, right, leaf];
+      for (const ordered of [scenarios, [...scenarios].reverse()]) {
+        const candidate = { ...valid, scenarios: ordered };
+        const closure = assessGameplayScenarioClosure(candidate);
+        expect(closure.status).toBe("OPEN");
+        expect(closure.incompleteCompositionScenarioIds).toEqual([...ids].sort());
+        expect(prepareGameplayCausalLinkScope(candidate)(valid.causalLinks[0]!.id)?.link)
+          .toBe(valid.causalLinks[0]);
+      }
+    }
+    const ambiguous = { ...valid, scenarios: [...valid.scenarios, { ...leaf }] };
+    expect(assessGameplayScenarioClosure(ambiguous).incompleteCompositionScenarioIds)
+      .toEqual([left.id, right.id, root.id].sort());
+    // A deep valid composition must not require recursive stack traversal.
+    const chain = Array.from({ length: 1200 }, (_, index) =>
+      compose("scenario:chain:" + index, [
+        index === 0 ? leaf.id : "scenario:chain:" + (index - 1),
+      ]));
+    expect(assessGameplayScenarioClosure({
+      ...valid, scenarios: [...chain].reverse().concat(leaf),
+    }).status).toBe("CLOSED");
+  });
+
   it("preserves distinct Knowledge ownership and receipt gaps in scenario closure", () => {
     const owner = graph.scenarios[0]!;
     const required = {
@@ -219,6 +268,11 @@ describe("gameplay defect resolution crosscheck depth", () => {
     };
     expect(assessGameplayScenarioClosure(valid).status).toBe("CLOSED");
     expect(assessGameplayScenarioClosure(valid).missingRequiredKnowledgeIds).toEqual([]);
+    const undeclared = assessGameplayScenarioClosure({
+      ...valid, scenarios: [{ ...valid.scenarios[0]!, requiredKnowledgeIds: [required.id] }],
+    });
+    expect(undeclared.status).toBe("OPEN");
+    expect(undeclared.reasons).toContain("Invalid knowledge dependencies: " + dependent.id);
 
     // A missing, empty, or ambiguous receipt does not erase structural ownership.
     for (const receipts of [
