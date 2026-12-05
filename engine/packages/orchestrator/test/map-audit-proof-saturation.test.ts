@@ -811,6 +811,38 @@ describe("map audit proof saturation", () => {
       .toEqual(["source:impact"]);
     expect(positive.missingFamilyCriteriaIds)
       .not.toContain("actor-player-impact-grounded");
+
+    // A path claimed by the exact link is still invalid when its components
+    // belong to another scenario, do not exist, or are absent altogether.
+    for (const path of [
+      ["objective:foreign"],
+      ["objective:missing"],
+      [],
+    ]) {
+      const invalid = {
+        ...withImpact,
+        components: [...withImpact.components, { id: "objective:foreign", label: "Foreign objective" }],
+        causalLinks: [{ ...withImpact.causalLinks[0]!,
+          impactPathComponentIds: path,
+          impactPathEvidenceIds: ["source:impact", "source:contradiction"],
+        }],
+      };
+      if (path.includes("objective:missing")) {
+        invalid.scenarios = [{ ...invalid.scenarios[0],
+          componentIds: [...invalid.scenarios[0].componentIds, "objective:missing"] }];
+      }
+      expect(sourceBoundAuditEvidenceIds(invalid, "l1")).not.toContain("source:impact");
+      expect(prepareSourceBoundAuditEvidence(invalid).forLink("l1")?.evidenceIds)
+        .toEqual(sourceBoundAuditEvidenceIds(invalid, "l1"));
+      expect(sourceBoundAuditEvidenceIds(invalid, "l1")).toContain("source:contradiction");
+      // An overlapping direct contradiction witness cannot satisfy a distinct
+      // player-impact criterion once the claimed path is rejected.
+      for (const proof of [makeProof("source:impact"), makeProof("source:contradiction")]) {
+        const rejected = assessReadyResolutionSaturation(invalid, proof as any);
+        expect(rejected.missingFamilyCriteriaIds).toContain("actor-player-impact-grounded");
+      }
+    }
+    expect(sourceBoundAuditEvidenceIds(withImpact, "l1")).toContain("source:impact");
   });
 
 

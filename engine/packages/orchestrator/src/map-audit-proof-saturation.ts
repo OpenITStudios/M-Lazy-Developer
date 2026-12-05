@@ -123,14 +123,31 @@ function nonEmpty(value: string | undefined): boolean {
  */
 function causalSourceEvidenceIds(
   link: GameplayScenarioGraph["causalLinks"][number],
+  impactEvidenceIds: readonly string[],
 ): readonly string[] {
   // Raw dimensionEvidence is a typed claim, not an independent source
   // authority. Counterproof must first bind its witness to the exact link
   // and scope; only admitted canonical dimension receipts join the report.
   return [...new Set([
     ...link.evidenceIds,
-    ...link.impactPathEvidenceIds,
+    ...impactEvidenceIds,
   ])].filter(nonEmpty).sort();
+}
+
+/** Compiler-owned impact paths are usable only within the current scenario.
+ * An invalid path cannot contribute evidence or satisfy impact criteria;
+ * independently bound contradiction evidence remains available. */
+function scopedImpactEvidenceIds(
+  graph: GameplayScenarioGraph,
+  owned: NonNullable<ReturnType<typeof uniqueGameplayCausalLinkScope>>,
+): readonly string[] {
+  const { link, scenario } = owned;
+  if (link.impactPathComponentIds.length === 0 ||
+      link.impactPathEvidenceIds.length === 0 ||
+      link.impactPathComponentIds.some(id =>
+        !scenario.componentIds.includes(id) ||
+        !graph.components.some(component => component.id === id))) return [];
+  return link.impactPathEvidenceIds.filter(nonEmpty);
 }
 
 /** Resolve each exact link-owned Knowledge ID once. No supplied resolution
@@ -161,6 +178,7 @@ function sourceEvidenceForOwnedLink(
   graph: GameplayScenarioGraph,
   owned: NonNullable<ReturnType<typeof uniqueGameplayCausalLinkScope>>,
   knowledge: ReturnType<typeof assessLinkKnowledge>,
+  impactEvidenceIds = scopedImpactEvidenceIds(graph, owned),
 ) {
   const { link, scenario } = owned;
   const searched = automaticCounterProofSearch(graph, link, scenario);
@@ -168,7 +186,7 @@ function sourceEvidenceForOwnedLink(
     ...owned,
     counterProofSearch: searched,
     evidenceIds: [...new Set([
-      ...causalSourceEvidenceIds(link),
+      ...causalSourceEvidenceIds(link, impactEvidenceIds),
       ...searched.dimensionReceipts.flatMap(receipt => receipt.evidenceIds),
       ...knowledge.satisfied.flatMap(item => item.receipt.evidenceIds),
     ])].filter(nonEmpty).sort(),
@@ -232,8 +250,9 @@ function derivedFamilyCriterionEvidence(input: {
   link: GameplayScenarioGraph["causalLinks"][number] | undefined;
   resolution: GameplayDefectResolution;
   knowledgeEvidenceByDomain: ReadonlyMap<string, readonly string[]>;
+  impactEvidence: readonly string[];
 }): readonly string[] {
-  const { criterionId, link, resolution, knowledgeEvidenceByDomain } = input;
+  const { criterionId, link, resolution, knowledgeEvidenceByDomain, impactEvidence } = input;
   if (link === undefined || link.status !== "CONTRADICTED") return [];
 
   // Only the contradiction owner, not an externally supplied resolution or
@@ -241,11 +260,6 @@ function derivedFamilyCriterionEvidence(input: {
   const contradictionEvidence = [
     ...new Set(link.evidenceIds),
   ].filter(Boolean);
-  const impactEvidence =
-    link.impactPathComponentIds.length > 0 &&
-    link.impactPathEvidenceIds.length > 0
-      ? [...link.impactPathEvidenceIds]
-      : [];
   const familyCounterproofDimensions =
     familyCounterProofDimensionsForCriterion(criterionId);
   const searchedDimensions =
@@ -323,8 +337,9 @@ export function assessReadyResolutionSaturation(
   const knowledge = assessLinkKnowledge(graph, link);
   const { requirements: scopedRequirements, satisfied: satisfiedKnowledge,
     missingIds: missingKnowledgeRequirementIds } = knowledge;
+  const impactEvidence = owned === undefined ? [] : scopedImpactEvidenceIds(graph, owned);
   const authorizedEvidenceIds = owned === undefined ? [] :
-    sourceEvidenceForOwnedLink(graph, owned, knowledge).evidenceIds;
+    sourceEvidenceForOwnedLink(graph, owned, knowledge, impactEvidence).evidenceIds;
   const knownEvidenceIds = new Set(authorizedEvidenceIds);
   const contradictionEvidenceIds = link?.evidenceIds.filter(nonEmpty) ?? [];
   const evidenceIds = [
@@ -332,7 +347,7 @@ export function assessReadyResolutionSaturation(
       ...(link?.evidenceIds ?? []),
       ...(resolution.evidenceIds ?? []),
       ...(resolution.counterProofSearch?.evidenceIds ?? []),
-      ...(link?.impactPathEvidenceIds ?? []),
+      ...impactEvidence,
       ...satisfiedKnowledge.flatMap((item) => item.receipt.evidenceIds),
     ]),
   ].filter((id) => knownEvidenceIds.has(id)).sort();
@@ -518,11 +533,7 @@ export function assessReadyResolutionSaturation(
         criterion.id.includes("grounded");
       const allowedCriterionEvidenceIds =
         IMPACT_PATH_CRITERIA.has(criterion.id)
-          ? new Set(
-              link !== undefined && link.impactPathComponentIds.length > 0
-                ? link.impactPathEvidenceIds
-                : [],
-            )
+          ? new Set(impactEvidence)
           : counterproofFamilyDimensions.length > 0
             ? new Set(familyCounterproofEvidence)
             : requiredKnowledgeDomain !== undefined
@@ -548,6 +559,7 @@ export function assessReadyResolutionSaturation(
               link,
               resolution,
               knowledgeEvidenceByDomain,
+              impactEvidence,
             }).filter((id) =>
               knownEvidenceIds.has(id) &&
               (allowedCriterionEvidenceIds === undefined ||
