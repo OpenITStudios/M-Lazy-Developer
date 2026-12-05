@@ -17,6 +17,17 @@ export type MandatoryAuditBlock =
   | "PROVE"
   | "REPORT";
 
+/** Complete emitted checkpoint inventory for procedure schema version 1.
+ * The producer emits each ID even when its applicability is disproved.
+ * Admission consumes this contract; documentation may contain other section IDs.
+ */
+export const MANDATORY_AUDIT_CHECKPOINT_IDS = [
+  "A1", "A2", "A3", "A4", "A5", "A6", "A7",
+  "B1", "B2", "B3", "B4", "B5", "B6",
+  "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9",
+  "D1", "D2", "D3", "D4", "E1",
+] as const;
+
 export type MandatoryAuditCheckpointStatus =
   | "CLOSED"
   | "PARTIAL"

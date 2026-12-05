@@ -1,6 +1,7 @@
 import type {
   MandatoryAuditProcedureReceipt,
 } from "./inspection/mandatory-audit-procedure.js";
+import { MANDATORY_AUDIT_CHECKPOINT_IDS } from "./inspection/mandatory-audit-support.js";
 import type {
   AuditDemandReconciliation,
 } from "./map-audit-demand-reconciliation.js";
@@ -192,19 +193,16 @@ export function assessSelectedMapAuditAdmission(
       });
     }
 
-    // Every mandatory audit stage must be represented before READY. A
-    // truncated receipt cannot advertise completion merely because its
-    // derived blocking index is empty. The ordered stage contract already
-    // owns these names; do not introduce a second checkpoint registry.
-    for (const stage of SELECTED_MAP_AUDIT_STAGE_ORDER) {
-      if (procedure.checkpoints.some((checkpoint) => checkpoint.block === stage)) {
-        continue;
-      }
+    // Stage presence is insufficient: a truncated procedure can retain
+    // one checkpoint in every stage while omitting a required check.
+    // Use the procedure owner's emitted inventory and the existing ID-to-stage mapping.
+    for (const id of MANDATORY_AUDIT_CHECKPOINT_IDS) {
+      if (seenCheckpointIds.has(id)) continue;
       issues.push({
-        stage,
+        stage: selectedMapAuditStageForCheckpoint(id),
         code: "PROCEDURE_BLOCKED",
-        message: "Mandatory Audit Procedure has no checkpoint for " +
-          stage + "; audit admission is incomplete.",
+        message: "Mandatory Audit Procedure is missing required checkpoint " +
+          id + "; audit admission is incomplete.",
       });
     }
 

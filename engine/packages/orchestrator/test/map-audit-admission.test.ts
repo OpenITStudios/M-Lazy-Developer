@@ -13,42 +13,15 @@ import { selectedMapReportIdentityIssues } from "../src/map-audit-identity.js";
 function procedure(
   blockingCheckpointIds: readonly string[],
 ): MandatoryAuditProcedureReceipt {
+  // Independently spell out the current emitted checkpoint contract.
   const checkpoints = [
-    {
-      id: "A1",
-      block: "TARGET" as const,
-      label: "Selected Artifact Integrity",
-    },
-    {
-      id: "A2",
-      block: "DISCOVERY" as const,
-      label: "Gameplay Surface Discovery",
-    },
-    {
-      id: "A7",
-      block: "UNDERSTAND" as const,
-      label: "Gameplay Model Closure",
-    },
-    {
-      id: "C1",
-      block: "EVALUATE" as const,
-      label: "Cross-system gameplay checks",
-    },
-    {
-      id: "D1",
-      block: "PROVE" as const,
-      label: "Causal contradiction proof",
-    },
-    {
-      id: "B1",
-      block: "FORMALIZE" as const,
-      label: "Source-grounded formalization",
-    },
-    {
-      id: "E1",
-      block: "REPORT" as const,
-      label: "Report projection",
-    },
+    ...(["A1"] as const).map(id => ({ id, block: "TARGET" as const })),
+    ...(["A2"] as const).map(id => ({ id, block: "DISCOVERY" as const })),
+    ...(["A3", "A4", "A5", "A6", "A7"] as const).map(id => ({ id, block: "UNDERSTAND" as const })),
+    ...(["B1", "B2", "B3", "B4", "B5", "B6"] as const).map(id => ({ id, block: "FORMALIZE" as const })),
+    ...(["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"] as const).map(id => ({ id, block: "EVALUATE" as const })),
+    ...(["D1", "D2", "D3", "D4"] as const).map(id => ({ id, block: "PROVE" as const })),
+    { id: "E1", block: "REPORT" as const },
   ].map((item) => ({
     ...item,
     status:
@@ -64,7 +37,8 @@ function procedure(
     obligations: [],
     evidenceIds: [],
     outputIds: [],
-    reason: item.label,
+    label: item.id,
+    reason: item.id,
   }));
 
   return {
@@ -169,6 +143,29 @@ describe("selected-map audit admission", () => {
       mandatoryAuditProcedure: noFormalize,
     });
     expect(canAdmitAuditIssueLanes(admission, noFormalize)).toBe(false);
+  });
+
+  it("requires every emitted checkpoint even when its stage is still represented", () => {
+    const complete = procedure([]);
+    for (const missing of complete.checkpoints) {
+      const truncated = { ...complete, checkpoints: complete.checkpoints.filter(item => item.id !== missing.id) };
+      const admission = assessSelectedMapAuditAdmission({ mandatoryAuditProcedure: truncated });
+      expect(admission.status, missing.id).toBe("BLOCKED");
+      expect(admission.firstBlockingStage, missing.id).toBe(missing.block);
+      expect(admission.issues.some(issue => issue.message.includes("missing required checkpoint " + missing.id + ";")))
+        .toBe(true);
+    }
+    const substitute = { ...complete, checkpoints: complete.checkpoints.map(item =>
+      item.id === "C9" ? { ...item, id: "C99" } : item) };
+    const admission = assessSelectedMapAuditAdmission({ mandatoryAuditProcedure: substitute });
+    expect(admission.firstBlockingStage).toBe("EVALUATE");
+    expect(canProjectIndependentAuditEvidence(substitute)).toBe(true);
+    expect(canAdmitAuditIssueLanes(admission, substitute)).toBe(false);
+    // Explicitly inapplicable is accounted; omitted is not.
+    const absentDomain = { ...complete, checkpoints: complete.checkpoints.map(item =>
+      item.id === "C9" ? { ...item, status: "NOT_APPLICABLE" as const,
+        reasonCode: "NOT_APPLICABLE_PROVEN" as const } : item) };
+    expect(assessSelectedMapAuditAdmission({ mandatoryAuditProcedure: absentDomain }).status).toBe("READY");
   });
 
   it("rejects duplicate or wrong-stage nonfoundational checkpoint IDs", () => {
@@ -308,7 +305,7 @@ describe("selected-map audit admission", () => {
   it("fails closed when a blocking checkpoint is missing from the derived blocking index", () => {
     const base = procedure([]);
     const C9 = {
-      ...base.checkpoints[3]!,
+      ...base.checkpoints.find(item => item.id === "C9")!,
       id: "C9",
       block: "EVALUATE" as const,
       label: "Cross-System Scenario Coverage",
@@ -318,7 +315,7 @@ describe("selected-map audit admission", () => {
     };
     const inconsistent: MandatoryAuditProcedureReceipt = {
       ...base,
-      checkpoints: [...base.checkpoints, C9],
+      checkpoints: base.checkpoints.map(item => item.id === C9.id ? C9 : item),
       blockingCheckpointIds: [],
       status: "PARTIAL",
     };
@@ -352,7 +349,7 @@ describe("selected-map audit admission", () => {
   it("keeps EVALUATE publication blocked after source-only arena formalization closes", () => {
     const base = procedure([]);
     const B4 = {
-      ...base.checkpoints[2]!,
+      ...base.checkpoints.find(item => item.id === "B4")!,
       id: "B4",
       block: "FORMALIZE" as const,
       label: "Multi-Arena Contract",
@@ -360,7 +357,7 @@ describe("selected-map audit admission", () => {
       blocksPublication: false,
     };
     const C9 = {
-      ...base.checkpoints[3]!,
+      ...base.checkpoints.find(item => item.id === "C9")!,
       id: "C9",
       block: "EVALUATE" as const,
       label: "Cross-System Scenario Coverage",
@@ -370,7 +367,7 @@ describe("selected-map audit admission", () => {
     };
     const receipt: MandatoryAuditProcedureReceipt = {
       ...base,
-      checkpoints: [...base.checkpoints, B4, C9],
+      checkpoints: base.checkpoints.map(item => item.id === B4.id ? B4 : item.id === C9.id ? C9 : item),
       blockingCheckpointIds: ["C9"],
       status: "OPEN",
     };
