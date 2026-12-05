@@ -505,6 +505,32 @@ describe("gameplay defect resolution crosscheck depth", () => {
         .toEqual(automaticCounterProofSearch(valid, target, scenario));
     }
 
+    // Source order and unrelated same-subject scenarios cannot alter the
+    // candidate inventory. Standalone and gate searches must still agree.
+    expect(assessGameplayDefectResolutionGate({
+      ...valid, causalLinks: [...valid.causalLinks].reverse(),
+    })).toEqual(initial);
+    expect(assessGameplayDefectResolutionGate(valid, initial.resolutions)).toEqual(initial);
+    for (const target of [first, second]) {
+      const search = initial.resolutions.find(item => item.causalLinkId === target.id)?.counterProofSearch;
+      const foreign = target === first ? secondGuard : firstGuard;
+      expect(search?.evidenceIds).not.toContain(foreign.id + ":exclusion");
+    }
+    // A duplicate from a DIFFERENT scenario still invalidates the global
+    // owner. A local candidate bucket must not hide that collision.
+    const crossScenarioDuplicate: GameplayScenarioGraph = {
+      ...valid,
+      causalLinks: [...valid.causalLinks, { ...firstGuard, scenarioId: second.scenarioId }],
+      scenarios: valid.scenarios.map(item => item.id === second.scenarioId
+        ? { ...item, causalLinkIds: [...item.causalLinkIds, firstGuard.id] } : item),
+    };
+    const crossReplay = assessGameplayDefectResolutionGate(crossScenarioDuplicate, initial.resolutions);
+    expect(crossReplay.status).toBe("BLOCKED");
+    expect(crossReplay.blockingCounterProofIds).toEqual([second.id]);
+    expect(crossReplay.counterProofSearchRequiredIds).toContain(first.id);
+    expect(blockingCounterProofFor(crossScenarioDuplicate, first)).toEqual([]);
+    expect(blockingCounterProofFor(crossScenarioDuplicate, second)).toEqual(["guard:second:exclusion"]);
+
     const changed: GameplayScenarioGraph = {
       ...valid, causalLinks: [...valid.causalLinks, { ...firstGuard }],
     };
