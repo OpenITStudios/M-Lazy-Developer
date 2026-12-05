@@ -31,7 +31,7 @@ const graph: GameplayScenarioGraph = {
       gameplayStage: "READY_START",
       purpose: "Validate playable arena capacity.",
       sourceSubjectIds: ["policy:arena"],
-      componentIds: ["runtime:arena"],
+      componentIds: ["runtime:arena", "policy:arena"],
       causalLinkIds: ["link:capacity"],
       playerCounts: [2],
       requiredKnowledgeIds: [],
@@ -43,7 +43,7 @@ const graph: GameplayScenarioGraph = {
       gameplayStage: "PROGRESSION",
       purpose: "Validate wave progression.",
       sourceSubjectIds: ["objective:wave"],
-      componentIds: ["runtime:entities"],
+      componentIds: ["runtime:entities", "objective:wave"],
       causalLinkIds: ["link:progression"],
       playerCounts: [1],
       requiredKnowledgeIds: [],
@@ -809,6 +809,18 @@ describe("map audit issue projection", () => {
       .find((item) => item.causalLinkId === "link:capacity");
     expect(ready?.status).toBe("PROVEN");
     expect(ready?.knowledgeRequirementIds).toEqual([requirementId]);
+    expect(ready?.evidenceIds).toContain("knowledge:capacity");
+    const staleScope: GameplayScenarioGraph = {
+      ...withKnowledge,
+      causalLinks: withKnowledge.causalLinks.map(link =>
+        link.id === "link:capacity"
+          ? { ...link, dimensionEvidence: { ...link.dimensionEvidence, scope: [] } }
+          : link),
+    };
+    const pendingWithKnowledge = projectNeedValidationAuditIssues(staleScope, supplied)
+      .find(item => item.causalLinkId === "link:capacity");
+    expect(pendingWithKnowledge?.evidenceIds).toContain("knowledge:capacity");
+    expect(pendingWithKnowledge?.missingCounterProofDimensions).toContain("scope");
 
     const missingKnowledge: GameplayScenarioGraph = {
       ...withKnowledge,
@@ -820,6 +832,7 @@ describe("map audit issue projection", () => {
       .find((item) => item.causalLinkId === "link:capacity");
     expect(unresolved?.status).toBe("NEED_VALIDATION");
     expect(unresolved?.knowledgeRequirementIds).toEqual([requirementId]);
+    expect(unresolved?.evidenceIds).not.toContain("knowledge:capacity");
     expect(unresolved?.validationGroupKey).toBe(
       "scenario:capacity:" + requirementId);
   });

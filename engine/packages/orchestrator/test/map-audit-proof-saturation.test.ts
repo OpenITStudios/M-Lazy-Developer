@@ -6,7 +6,7 @@ import {
   prepareSourceBoundAuditEvidence,
 } from "../src/map-audit-proof-saturation.js";
 import { automaticCounterProofSearch } from "../src/inspection/gameplay-defect-resolution.js";
-import { projectReadyAuditIssues } from "../src/map-audit-issue-projection.js";
+import { projectReadyAuditIssues, projectNeedValidationAuditIssues } from "../src/map-audit-issue-projection.js";
 
 function graph(impactPathComponentIds: readonly string[], label = "wave-progression") {
   return {
@@ -672,6 +672,8 @@ describe("map audit proof saturation", () => {
 
   it("keeps platform performance impact and degradation unproven without a causal impact path", () => {
     const baseline = graph([], "performance-budget-exceeded");
+    baseline.scenarios[0].componentIds.push("runtime:environment");
+    baseline.components.push({ id: "runtime:environment", label: "Environment" });
     baseline.causalLinks[0].componentIds = ["runtime:environment"];
     baseline.causalLinks[0].knowledgeRequirementIds = [
       "knowledge:s1:platform-constraints",
@@ -734,6 +736,8 @@ describe("map audit proof saturation", () => {
     // resolution. The unrelated chunk/platform requirements are removed
     // here so this independently exercises the entity-AI failure family.
     const baseline = graph([], "entity-navigation-stall");
+    baseline.scenarios[0].componentIds.push("runtime:entities");
+    baseline.components.push({ id: "runtime:entities", label: "Entities" });
     baseline.causalLinks[0].componentIds = ["runtime:entities"];
     baseline.causalLinks[0].knowledgeRequirementIds = [];
     baseline.knowledgeRequirements = [];
@@ -811,6 +815,13 @@ describe("map audit proof saturation", () => {
       .toEqual(["source:impact"]);
     expect(positive.missingFamilyCriteriaIds)
       .not.toContain("actor-player-impact-grounded");
+    const pendingImpact = (current: typeof withImpact, impactId: string) =>
+      projectNeedValidationAuditIssues(current, {
+        confirmedDefectReadyIds: ["l1"],
+        resolutions: [makeProof(impactId)],
+      } as any)[0];
+    expect(pendingImpact(withImpact, "source:impact")?.evidenceIds)
+      .toContain("source:impact");
 
     // A path claimed by the exact link is still invalid when its components
     // belong to another scenario, do not exist, or are absent altogether.
@@ -835,6 +846,10 @@ describe("map audit proof saturation", () => {
       expect(prepareSourceBoundAuditEvidence(invalid).forLink("l1")?.evidenceIds)
         .toEqual(sourceBoundAuditEvidenceIds(invalid, "l1"));
       expect(sourceBoundAuditEvidenceIds(invalid, "l1")).toContain("source:contradiction");
+      expect(pendingImpact(invalid, "source:impact")?.evidenceIds)
+        .not.toContain("source:impact");
+      expect(pendingImpact(invalid, "source:impact")?.evidenceIds)
+        .toContain("source:contradiction");
       // An overlapping direct contradiction witness cannot satisfy a distinct
       // player-impact criterion once the claimed path is rejected.
       for (const proof of [makeProof("source:impact"), makeProof("source:contradiction")]) {

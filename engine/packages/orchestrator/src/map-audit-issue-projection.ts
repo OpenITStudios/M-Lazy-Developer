@@ -6,7 +6,6 @@ import {
   uniqueScenarioKnowledgeRequirement,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import {
-  automaticCounterProofSearch,
   blockingCounterProofFor,
   capabilityDeliveryMatchesScope,
   requiredCounterProofDimensions,
@@ -86,7 +85,7 @@ export type AuditIssueProjection =
 
 import {
   assessReadyResolutionSaturation,
-  sourceBoundAuditEvidenceIds,
+  sourceBoundAuditEvidence,
 } from "./map-audit-proof-saturation.js";
 
 export function relatedCapabilityDelivery(
@@ -156,9 +155,9 @@ export function projectionContext(
   // A stale gate/confirmation index cannot supply the first matching
   // component, scenario or causal-link owner to the published finding.
   // Use the exact scope used by the canonical PROVE gate.
-  const owned = uniqueGameplayCausalLinkScope(graph, causalLinkId);
+  const owned = sourceBoundAuditEvidence(graph, causalLinkId);
   if (owned === undefined) return undefined;
-  const { link, scenario } = owned;
+  const { link, scenario, counterProofSearch } = owned;
 
   const subjectIds = [...new Set(link.subjectIds)].sort();
   const componentIds = [...new Set(link.componentIds)].sort();
@@ -176,9 +175,7 @@ export function projectionContext(
   // BUG vs DESIGN_MISMATCH or assert player-facing information mismatch.
   // Reuse the same canonical proof/source evidence selector that REPORT
   // already uses, rather than taking a neighbor's capability by name.
-  const authorizedEvidenceIds = new Set(
-    sourceBoundAuditEvidenceIds(graph, link.id),
-  );
+  const authorizedEvidenceIds = new Set(owned.evidenceIds);
   const relatedDelivery = relatedCapabilityDelivery(
     scenario.label,
     subjectIds,
@@ -213,6 +210,7 @@ export function projectionContext(
         item.informationMismatch && item.playerFacingEvidenceIds.some(id =>
           authorizedEvidenceIds.has(id))),
     authorizedEvidenceIds,
+    counterProofSearch,
     classification,
     issueType: issueTypeFor(
       scenario.label,
@@ -310,14 +308,20 @@ function projectAuditIssues(
       affectedScope,
       subjectIds,
       componentIds,
-      // Preserve each status's evidence contract. Pending evidence also
-      // includes bound counterproof IDs; PROVEN retains its own link IDs.
-      evidenceIds: [...new Set(isProven
-        ? [...link.evidenceIds, ...(resolution.evidenceIds ?? []).filter(id =>
-            authorizedEvidenceIds.has(id))]
-        : [...link.evidenceIds, ...(resolution.evidenceIds ?? []),
-            ...(resolution.counterProofSearch?.evidenceIds ?? [])].filter(id =>
-              authorizedEvidenceIds.has(id)))].sort(),
+      // Conserve the actual canonical proof witnesses even when the supplied
+      // resolution did not copy them. Partial Knowledge receipts are still
+      // useful evidence, but never upgrade the finding's proof ceiling.
+      evidenceIds: [...new Set([
+        ...link.evidenceIds,
+        ...(resolution.evidenceIds ?? []),
+        ...(isProven ? [] : resolution.counterProofSearch?.evidenceIds ?? []),
+        ...saturation.universalCriteria.filter(item =>
+          item.id === "required-knowledge-satisfied" ||
+          (item.id === "counter-proof-cleared" && item.satisfied))
+          .flatMap(item => item.evidenceIds),
+        ...saturation.familyCriteria.filter(item => item.satisfied)
+          .flatMap(item => item.evidenceIds),
+      ].filter(id => authorizedEvidenceIds.has(id)))].sort(),
       ...(link.knowledgeRequirementIds.length === 0 ? {} : {
         knowledgeRequirementIds: [...new Set(link.knowledgeRequirementIds)].sort(),
       }),
@@ -342,12 +346,10 @@ function projectAuditIssues(
     const missingCriteria = missingProofCriteria.map(item => item.id);
     const counterProofPending = saturation.missingUniversalCriteriaIds
       .includes("counter-proof-cleared");
-    // The graph, not the model or a text search, owns what exact
-    // counter-proof dimensions remain. Recompute only if that criterion
-    // is incomplete; a stale or externally supplied search receipt is not
-    // evidence of exhausted dimensions.
+    // Reuse the fresh graph-owned search already computed by projectionContext.
+    // Neither a submitted receipt nor a previous audit can close these dimensions.
     const currentCounterProof = counterProofPending
-      ? automaticCounterProofSearch(graph, link, scenario)
+      ? context.counterProofSearch
       : undefined;
     const missingCounterProofDimensions = currentCounterProof === undefined
       ? []
