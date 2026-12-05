@@ -1121,6 +1121,23 @@ export function counterProofSearchIsGraphGrounded(
   );
 }
 
+/** Internal composition surface: derive the current graph search once for
+ * both evidence selection and receipt validation. No caller can supply the
+ * canonical result or reuse an assessment from an earlier graph.
+ */
+export function assessCurrentCounterProofSearch(
+  graph: GameplayScenarioGraph,
+  contradicted: GameplayCausalLink,
+  scenario: GameplayScenarioGraph["scenarios"][number] | undefined,
+  submitted: CounterProofSearchReceipt | undefined,
+) {
+  const current = automaticCounterProofSearch(graph, contradicted, scenario);
+  return {
+    current,
+    grounded: matchesCurrentCounterProofSearch(submitted, () => current),
+  };
+}
+
 // Only private callers can reuse a freshly computed canonical receipt.
 // Public proof validation always derives its own from the current graph.
 function matchesCurrentCounterProofSearch(

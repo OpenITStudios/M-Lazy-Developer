@@ -4,7 +4,7 @@ import {
 } from "../../diagnostic-reasoning/src/index.js";
 import {
   automaticCounterProofSearch,
-  counterProofSearchIsGraphGrounded,
+  assessCurrentCounterProofSearch,
   familyCounterProofDimensionsForCriterion,
   type GameplayDefectResolution,
   type FamilyProofCriterionReceipt,
@@ -179,9 +179,9 @@ function sourceEvidenceForOwnedLink(
   owned: NonNullable<ReturnType<typeof uniqueGameplayCausalLinkScope>>,
   knowledge: ReturnType<typeof assessLinkKnowledge>,
   impactEvidenceIds = scopedImpactEvidenceIds(graph, owned),
+  searched = automaticCounterProofSearch(graph, owned.link, owned.scenario),
 ) {
-  const { link, scenario } = owned;
-  const searched = automaticCounterProofSearch(graph, link, scenario);
+  const { link } = owned;
   return {
     ...owned,
     counterProofSearch: searched,
@@ -325,6 +325,20 @@ export function assessReadyResolutionSaturation(
   graph: GameplayScenarioGraph,
   resolution: GameplayDefectResolution,
 ): AuditProofSaturationAssessment {
+  return assessReadyResolutionProof(graph, resolution).saturation;
+}
+
+/** One current-graph assessment for PROVE and its immediate REPORT consumer.
+ * The standalone saturation API retains its original result shape. No
+ * external receipt can replace the source assessment used in this call.
+ */
+export function assessReadyResolutionProof(
+  graph: GameplayScenarioGraph,
+  resolution: GameplayDefectResolution,
+): {
+  readonly saturation: AuditProofSaturationAssessment;
+  readonly source: ReturnType<typeof sourceBoundAuditEvidence>;
+} {
   const owned = uniqueGameplayCausalLinkScope(
     graph, resolution.causalLinkId,
   );
@@ -338,9 +352,11 @@ export function assessReadyResolutionSaturation(
   const { requirements: scopedRequirements, satisfied: satisfiedKnowledge,
     missingIds: missingKnowledgeRequirementIds } = knowledge;
   const impactEvidence = owned === undefined ? [] : scopedImpactEvidenceIds(graph, owned);
-  const authorizedEvidenceIds = owned === undefined ? [] :
-    sourceEvidenceForOwnedLink(graph, owned, knowledge, impactEvidence).evidenceIds;
-  const knownEvidenceIds = new Set(authorizedEvidenceIds);
+  const counterProof = owned === undefined ? undefined :
+    assessCurrentCounterProofSearch(graph, owned.link, owned.scenario, resolution.counterProofSearch);
+  const source = owned === undefined || counterProof === undefined ? undefined :
+    sourceEvidenceForOwnedLink(graph, owned, knowledge, impactEvidence, counterProof.current);
+  const knownEvidenceIds = new Set(source?.evidenceIds ?? []);
   const contradictionEvidenceIds = link?.evidenceIds.filter(nonEmpty) ?? [];
   const evidenceIds = [
     ...new Set([
@@ -383,15 +399,10 @@ export function assessReadyResolutionSaturation(
   const counterProofEvidenceBound =
     counterProofIds.length > 0 &&
     counterProofIds.every((id) => knownEvidenceIds.has(id));
-  // The canonical comparison recomputes the current graph search, including
-  // exact-target blocking proof. No separate graph-wide exclusion scan is
-  // needed here; stale or self-asserted receipts still cannot grant PROVEN.
+  // The counterproof owner compares the submitted receipt against the same
+  // fresh search used for evidence selection, including exact-target blockers.
   const counterProofCleared =
-    link !== undefined &&
-    counterProofSearchIsGraphGrounded(
-      graph, link, scenario, resolution.counterProofSearch,
-    ) &&
-    counterProofEvidenceBound;
+    counterProof?.grounded === true && counterProofEvidenceBound;
 
   const familyReceipt =
     resolution.familyProof;
@@ -589,7 +600,7 @@ export function assessReadyResolutionSaturation(
       .map((item) => item.id)
       .sort();
 
-  return {
+  const saturation: AuditProofSaturationAssessment = {
     policy: "minimum-sufficient-proof",
     causalLinkId: resolution.causalLinkId,
     failureDomain:
@@ -607,6 +618,7 @@ export function assessReadyResolutionSaturation(
         ? "Universal and family-specific proof are saturated. Stop searching; runtime manifestation is unnecessary unless a separate irreducible runtime claim exists."
         : "Continue only on missing universal/family proof criteria. Do not broaden search into already-satisfied dimensions.",
   };
+  return { saturation, source };
 }
 
 

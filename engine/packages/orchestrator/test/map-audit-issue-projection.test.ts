@@ -461,6 +461,9 @@ describe("EVALUATE to PROVE to issue projection", () => {
   it("rejects a false positive when a graph-owned exact-target guard blocks the contradiction", () => {
     const excluded: GameplayScenarioGraph = {
       ...baseGraph,
+      scenarios: baseGraph.scenarios.map(scenario => ({
+        ...scenario, causalLinkIds: [...scenario.causalLinkIds, "link:capacity-exclusion"],
+      })),
       causalLinks: [
         ...baseGraph.causalLinks,
         {
@@ -488,6 +491,9 @@ describe("EVALUATE to PROVE to issue projection", () => {
     expect(projectReadyAuditIssues(baseGraph, proof)).toHaveLength(1);
     const updatedGraph: GameplayScenarioGraph = {
       ...baseGraph,
+      scenarios: baseGraph.scenarios.map(scenario => ({
+        ...scenario, causalLinkIds: [...scenario.causalLinkIds, "link:late-exclusion"],
+      })),
       causalLinks: [
         ...baseGraph.causalLinks,
         {
@@ -513,6 +519,12 @@ describe("EVALUATE to PROVE to issue projection", () => {
     // criterion. Do not downgrade a rejected hypothesis into a QA issue.
     expect(projectNeedValidationAuditIssues(updatedGraph, proof)).toEqual([]);
     expect(projectAllAuditIssues(updatedGraph, proof)).toEqual([]);
+    // The same candidate without a scenario binding is not an admitted
+    // exact blocker; its unresolved ownership must not erase the finding.
+    const detached = { ...updatedGraph, scenarios: baseGraph.scenarios };
+    expect(projectReadyAuditIssues(detached, proof)).toEqual([]);
+    expect(projectNeedValidationAuditIssues(detached, proof)
+      .map(item => item.causalLinkId)).toEqual(["link:capacity"]);
   });
 
   it("does not borrow a guard from an unrelated commit target", () => {

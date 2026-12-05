@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   assessReadyResolutionSaturation,
+  assessReadyResolutionProof,
+  sourceBoundAuditEvidence,
   mergePendingFamilyProof,
   sourceBoundAuditEvidenceIds,
   prepareSourceBoundAuditEvidence,
@@ -133,6 +135,38 @@ function witnessedWave() {
 }
 
 describe("map audit proof saturation", () => {
+  it("conserves the current source assessment across saturation and report without accepting stale receipts", () => {
+    const { scenario, complete } = witnessedWave();
+    const current = assessReadyResolutionProof(scenario, complete as any);
+    expect(current.saturation.saturated).toBe(true);
+    expect(current.saturation).toEqual(assessReadyResolutionSaturation(scenario, complete as any));
+    expect(current.source).toEqual(sourceBoundAuditEvidence(scenario, "l1"));
+    const gate = { confirmedDefectReadyIds: ["l1"], resolutions: [complete] } as any;
+    expect(projectReadyAuditIssues(scenario, gate)[0]?.evidenceIds)
+      .toContain("knowledge:chunk");
+
+    const changed = {
+      ...scenario,
+      causalLinks: [{ ...scenario.causalLinks[0]!,
+        dimensionEvidence: { ...scenario.causalLinks[0]!.dimensionEvidence, scope: [] },
+      }],
+    };
+    const stale = assessReadyResolutionProof(changed, complete as any);
+    expect(stale.source).toEqual(sourceBoundAuditEvidence(changed, "l1"));
+    expect(stale.source?.counterProofSearch.exhaustiveWithinScope).toBe(false);
+    expect(stale.saturation.missingUniversalCriteriaIds).toContain("counter-proof-cleared");
+    expect(projectReadyAuditIssues(changed, gate)).toEqual([]);
+    expect(projectNeedValidationAuditIssues(changed, gate)[0]?.missingCounterProofDimensions)
+      .toContain("scope");
+    expect(current.saturation.saturated).toBe(true);
+
+    const duplicate = { ...scenario, causalLinks: [...scenario.causalLinks, scenario.causalLinks[0]!] };
+    const ambiguous = assessReadyResolutionProof(duplicate, complete as any);
+    expect(ambiguous.source).toBeUndefined();
+    expect(ambiguous.saturation.saturated).toBe(false);
+    expect(projectReadyAuditIssues(duplicate, gate)).toEqual([]);
+  });
+
   it("merges only one newly grounded family criterion and re-saturates the existing source", () => {
     const { scenario, complete } = witnessedWave();
     const previous = {

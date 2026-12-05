@@ -84,7 +84,7 @@ export type AuditIssueProjection =
   | NeedValidationAuditIssueProjection;
 
 import {
-  assessReadyResolutionSaturation,
+  assessReadyResolutionProof,
   sourceBoundAuditEvidence,
 } from "./map-audit-proof-saturation.js";
 
@@ -156,7 +156,17 @@ export function projectionContext(
   // component, scenario or causal-link owner to the published finding.
   // Use the exact scope used by the canonical PROVE gate.
   const owned = sourceBoundAuditEvidence(graph, causalLinkId);
-  if (owned === undefined) return undefined;
+  return owned === undefined ? undefined :
+    projectionContextForSource(graph, owned, capabilityDelivery);
+}
+
+// Only this module consumes a freshly derived source assessment; callers
+// of projectionContext cannot inject one from a stale revision.
+function projectionContextForSource(
+  graph: GameplayScenarioGraph,
+  owned: NonNullable<ReturnType<typeof sourceBoundAuditEvidence>>,
+  capabilityDelivery: readonly GameplayCapabilityDeliveryAssessment[],
+) {
   const { link, scenario, counterProofSearch } = owned;
 
   const subjectIds = [...new Set(link.subjectIds)].sort();
@@ -260,12 +270,13 @@ function projectAuditIssues(
     // The PROVEN-only call already checks this in the canonical saturation.
     if (filter !== "PROVEN" && blockingCounterProofFor(graph, scope.link).length > 0) continue;
 
-    const saturation = assessReadyResolutionSaturation(graph, resolution);
+    const { saturation, source } = assessReadyResolutionProof(graph, resolution);
     const status = saturation.saturated ? "PROVEN" : "NEED_VALIDATION";
     if (filter !== undefined && status !== filter) continue;
     const isProven = status === "PROVEN";
     if (isProven && !nonEmpty(resolution.scenarioId)) continue;
-    const context = projectionContext(graph, resolution.causalLinkId, capabilityDelivery);
+    const context = source === undefined ? undefined :
+      projectionContextForSource(graph, source, capabilityDelivery);
     if (context === undefined) {
       throw new Error((isProven
         ? "CONFIRMED_DEFECT_READY resolution lost its scenario/causal-link owner: "
@@ -346,7 +357,7 @@ function projectAuditIssues(
     const missingCriteria = missingProofCriteria.map(item => item.id);
     const counterProofPending = saturation.missingUniversalCriteriaIds
       .includes("counter-proof-cleared");
-    // Reuse the fresh graph-owned search already computed by projectionContext.
+    // Reuse the fresh graph-owned search already computed during saturation.
     // Neither a submitted receipt nor a previous audit can close these dimensions.
     const currentCounterProof = counterProofPending
       ? context.counterProofSearch
