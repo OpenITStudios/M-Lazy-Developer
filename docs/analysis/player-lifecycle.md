@@ -40,7 +40,13 @@ participationGeneration?
 lifeGeneration?
 ```
 
-Every deferred callback or transaction captures the relevant envelope and revalidates it before mutation.
+Deferred work that depends on a player/session/life context must retain or re-resolve the relevant ownership and eligibility before each material mutation.
+
+### Deferred execution integrity
+
+Trace the actual scheduling site → captured context → invalidating transition → callback/resumption → first material effect. Compare a normal same-context execution with an applicable reset, cancellation, disconnect/reconnect, respawn, phase or ownership change between scheduling and execution. For isolated source checks, capture the original callback, inject only the selected transition and observe its effect; retain the original scheduler/consumer locators and any mocked dependencies. Include repeat admission and valid continuing work as controls when relevant.
+
+A cooldown prevents repeated admission, not execution of previously scheduled work. A valid runtime handle does not establish current checkpoint, life, participation or session ownership. Verify cancellation on all relevant invalidation paths or a guard against the current authoritative context before the effect, including after a further asynchronous boundary. Equivalent cancellation, current-state eligibility or scope-independent work may be safe without a generation token. Missing guard syntax alone is not a defect; do not invent a reachable reset or rely on an invalid mock as proof of platform behavior. Report conditional counterexamples separately from established gameplay reachability.
 
 ## Session lifecycle
 
