@@ -837,32 +837,51 @@ export function buildAuditProofNavigation(
     : required.map(item =>
       item.scope.toUpperCase() + " " + item.id + ": " + item.description);
   const missingDimensions = finding.missingCounterProofDimensions ?? [];
+  const runtimeRequired = runtimeIsInherentlyRequired(finding);
+  // An explicit universal-only residue is not a new family investigation.
+  // Legacy/empty criterion lists and explicit native unknowns retain the
+  // conservative recipe rather than pretending the missing decision is known.
+  const universalOnly = required !== undefined && required.length > 0 &&
+    required.every(item => item.scope === "universal") && !runtimeRequired;
+  const counterProofPending = required === undefined
+    ? missingDimensions.length > 0
+    : required.some(item => item.scope === "universal" && item.id === "counter-proof-cleared");
   const exactCounterProofStep: readonly AuditProofNavigationStep[] =
-    missingDimensions.length === 0 ? [] : [{
+    !counterProofPending ? [] : [{
       order: 1,
       knowledgeDomain: "counter-proof",
-      question:
-        "Which source-bound witness exhausts the exact " +
-        missingDimensions.join(", ") + " dimension(s) for this causal link?",
-      purpose:
-        "Search only the missing dimensions for a reachable guard, " +
-        "scope or blocking alternative; attach one exact proof receipt " +
-        "or keep the dimension unresolved.",
+      question: missingDimensions.length > 0
+        ? "Which source-bound witness exhausts the exact " +
+          missingDimensions.join(", ") + " dimension(s) for this causal link?"
+        : "Does the submitted counter-proof receipt match the current graph-owned search for this causal link?",
+      purpose: missingDimensions.length > 0
+        ? "Search only the missing dimensions for a reachable guard, " +
+          "scope or blocking alternative; attach one exact proof receipt " +
+          "or keep the dimension unresolved."
+        : "Reconcile the disputed or incomplete receipt against the current source. " +
+          "Do not repeat already exhausted dimensions or treat an unverified guard as cleared.",
       evidencePreference: "selected-artifact",
     }];
+  const exactUniversalSteps: readonly AuditProofNavigationStep[] =
+    !universalOnly ? [] : required.filter(item => item.id !== "counter-proof-cleared")
+      .map(item => ({
+        order: 0,
+        knowledgeDomain: item.id === "required-knowledge-satisfied" ? "knowledge" : "source-proof",
+        question: "Resolve only " + item.id + ": " + item.description,
+        purpose: "Reconcile this exact unmet criterion with current source-bound evidence. " +
+          "Preserve already satisfied criteria and retain UNKNOWN when evidence is insufficient.",
+        evidencePreference: "selected-artifact" as const,
+      }));
   const historicalSearchHints =
-    world === undefined
+    world === undefined || universalOnly
       ? []
       : historicalSearchHintsForFinding(
           finding,
           world,
         );
 
-  const evidenceSubstitutions =
-    substitutionCandidates(
-      finding,
-      world,
-    );
+  const evidenceSubstitutions = universalOnly
+    ? [] : substitutionCandidates(finding, world);
 
   return {
     recipeId: recipe.id,
@@ -871,10 +890,8 @@ export function buildAuditProofNavigation(
     missingClaims,
     route: [
       ...exactCounterProofStep,
-      ...reprioritizeRouteWithHistoricalHints(
-        baseRoute,
-        historicalSearchHints,
-      ),
+      ...(universalOnly ? exactUniversalSteps :
+        reprioritizeRouteWithHistoricalHints(baseRoute, historicalSearchHints)),
     ].map((step, index) => ({
       ...step,
       order: index + 1,
@@ -895,7 +912,6 @@ export function buildAuditProofNavigation(
     proofStopRule:
       "Once every applicable family criterion is grounded and universal contradiction/translation/scope/evidence/counter-proof criteria are saturated, stop searching and do not request runtime manifestation merely for reassurance.",
     runtimeLastResort: true,
-    runtimeRequired:
-      runtimeIsInherentlyRequired(finding),
+    runtimeRequired,
   };
 }

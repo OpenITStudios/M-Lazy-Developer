@@ -148,6 +148,77 @@ describe("map audit proof navigation", () => {
     const result = buildAuditProofNavigation(unresolved);
     expect(result.familyProofCriteria).toEqual([]);
     expect(result.missingClaims).toHaveLength(1);
+    expect(result.route).toHaveLength(1);
+    expect(result.route[0]).toMatchObject({
+      knowledgeDomain: "knowledge",
+      evidencePreference: "selected-artifact",
+      question: expect.stringContaining("required-knowledge-satisfied"),
+    });
+    expect(result.evidenceSubstitutions).toEqual([]);
+    expect(result.historicalSearchHints).toEqual([]);
+  });
+
+  it("targets a counterproof-only gap without repeating a family investigation", () => {
+    const pending = {
+      ...finding("progression-wave-objective"),
+      missingProofCriteria: [{
+        id: "counter-proof-cleared", scope: "universal" as const,
+        description: "Reconcile the canonical counter-proof.",
+      }],
+    };
+    for (const dimensions of [[], ["scope"]] as const) {
+      const current = { ...pending, missingCounterProofDimensions: dimensions };
+      const navigation = buildAuditProofNavigation(current, {} as GameplayWorldModel);
+      expect(navigation.route).toHaveLength(1);
+      expect(navigation.route[0]).toMatchObject({
+        order: 1, knowledgeDomain: "counter-proof",
+        evidencePreference: "selected-artifact",
+      });
+      expect(navigation.route[0]?.question).toContain(
+        dimensions.length === 0 ? "receipt match" : "scope",
+      );
+      expect(navigation.familyProofCriteria).toEqual([]);
+      expect(navigation.historicalSearchHints).toEqual([]);
+      expect(navigation.evidenceSubstitutions).toEqual([]);
+      const tasks = deriveAuditModelTaskPackets({
+        admission: { firstBlockingStage: undefined },
+        procedure: {}, graph: {}, defectResolution: {},
+        auditRevision: "revision:selected", world: {},
+        intent: {
+          id: "intent:selected", artifactId: "selected",
+          evidence: [], nodes: [], edges: [], invariants: [], unknowns: [],
+        },
+        needValidationFindings: [{ ...current, proofNavigation: navigation }],
+        auditObligations: [],
+      } as any);
+      const task = tasks.find(item => item.kind === "PROOF_NAVIGATION");
+      expect(task?.navigationRoute).toEqual(navigation.route);
+      expect(task?.decisionNeeded).toBe(navigation.route[0]?.question);
+      expect(task?.allowedOutputs).not.toContain(
+        "incremental familyProof with only still-missing criterion IDs, " +
+        "exact current-source evidence, and unchanged confirmed disposition",
+      );
+      expect(task?.allowedOutputs).not.toContain("historically informed targeted search");
+    }
+  });
+
+  it("preserves fallback navigation for incomplete legacy and explicit native gaps", () => {
+    const pending = {
+      ...finding("ui-feedback-information"),
+      missingProofCriteria: [{
+        id: "evidence-bound", scope: "universal" as const,
+        description: "Bind the deciding evidence.",
+      }],
+      validationReason: "Native client reconciliation is not statically decidable.",
+    };
+    const native = buildAuditProofNavigation(pending);
+    expect(native.runtimeRequired).toBe(true);
+    expect(native.route[0]?.evidencePreference).not.toBe("runtime");
+    expect(native.route.at(-1)?.evidencePreference).toBe("runtime");
+    const empty = buildAuditProofNavigation({
+      ...finding("ui-feedback-information"), missingProofCriteria: [],
+    });
+    expect(empty.route.length).toBeGreaterThan(1);
   });
 
   it("marks explicitly native client reconciliation residue as runtime-required", () => {

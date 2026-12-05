@@ -2613,6 +2613,10 @@ export function deriveAuditModelTaskPackets(input: {
       .map((finding) => {
         const navigation =
           finding.proofNavigation!;
+        const universalOnly = finding.missingProofCriteria !== undefined &&
+          finding.missingProofCriteria.length > 0 &&
+          finding.missingProofCriteria.every(item => item.scope === "universal") &&
+          navigation.runtimeRequired !== true;
         const evidence =
           evidenceContext(
             finding.evidenceIds,
@@ -2632,8 +2636,9 @@ export function deriveAuditModelTaskPackets(input: {
             "Resolve NEED_VALIDATION finding " +
             finding.causalLinkId +
             " toward PROVEN using the cheapest sufficient proof route before runtime.",
-          decisionNeeded:
-            finding.validationReason,
+          decisionNeeded: universalOnly
+            ? navigation.route[0]?.question ?? finding.validationReason
+            : finding.validationReason,
           scenarioId: finding.scenarioId,
           causalLinkId: finding.causalLinkId,
           subjectIds: [...finding.subjectIds],
@@ -2692,13 +2697,15 @@ export function deriveAuditModelTaskPackets(input: {
           allowedOutputs: [
             "new selected-artifact proof",
             "cross-domain corroboration",
-            "historically informed targeted search",
+            ...(!universalOnly ? ["historically informed targeted search"] : []),
             "blocking counter-proof",
             "formal contradiction proof",
-            "evidence substitution that removes runtime need",
+            ...(!universalOnly ? ["evidence substitution that removes runtime need"] : []),
             "PROVEN-ready causal resolution",
-            "incremental familyProof with only still-missing criterion IDs, " +
-              "exact current-source evidence, and unchanged confirmed disposition",
+            ...(navigation.familyProofCriteria.length > 0 ? [
+              "incremental familyProof with only still-missing criterion IDs, " +
+                "exact current-source evidence, and unchanged confirmed disposition",
+            ] : []),
             ...(navigation.runtimeRequired === true
               ? [
                   "exactly one narrow runtime proof request after earlier routes are exhausted",
