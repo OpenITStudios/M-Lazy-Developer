@@ -29,29 +29,22 @@ function requiresRuntime(
   return finding.proofNavigation?.runtimeRequired === true;
 }
 
-function staticProofInstruction(
+function decidingInstruction(
   finding: NeedValidationAuditIssueProjection,
 ): string {
   const step = finding.proofNavigation?.route.find(
     (item) => item.evidencePreference !== "runtime",
   );
-  if (step === undefined) {
-    return finding.validationTest;
-  }
-  return (
-    "Resolve without Minecraft first: " +
-    step.question +
-    " " +
-    step.purpose
-  );
-}
+  if (step === undefined) return finding.validationTest;
 
-function decidingInstruction(
-  finding: NeedValidationAuditIssueProjection,
-): string {
+  const sourceFirst =
+    "Resolve without Minecraft first: " + step.question + " " + step.purpose;
+  // Runtime-required describes the remaining proof ceiling, not permission
+  // to skip earlier source checks. Keep the exact native observation visible.
   return requiresRuntime(finding)
-    ? finding.validationTest
-    : staticProofInstruction(finding);
+    ? sourceFirst + " After remaining source/formal checks, if the native proof is still required: " +
+      finding.validationTest
+    : sourceFirst;
 }
 
 export function groupNeedValidationTests(
@@ -128,7 +121,7 @@ export function groupNeedValidationTests(
           : runtimeRequired
             ? "Use one shared setup for " +
               key +
-              ", then execute only the runtime-required assertions in order. Resolve all remaining assertions statically first; do not expand this into a broad playthrough."
+              ", resolve all remaining source/formal checks first, then execute only the still-required narrow runtime assertions. Do not expand this into a broad playthrough."
             : "Resolve all assertions from selected-artifact/cross-domain/formal evidence. Do not open Minecraft unless a later proof step explicitly becomes runtime-required.",
       assertions: items
         .map((item) => ({

@@ -53,6 +53,56 @@ describe("map audit validation plan", () => {
     });
   });
 
+  it("preserves source-first navigation even when a narrow native observation is required", () => {
+    const runtimeTest = "Compare acting and observing clients at the selected boundary.";
+    const finding = {
+      status: "NEED_VALIDATION",
+      causalLinkId: "link:client", scenarioId: "scenario:client",
+      issueType: "BUG", gameplayFlow: "ACTIVE_GAMEPLAY",
+      validationGroupKey: "client:reconcile",
+      validationTest: runtimeTest, missingProof: "Source guard and native reconciliation.",
+      proofNavigation: {
+        runtimeRequired: true,
+        runtimeLastResort: true,
+        route: [{
+          order: 1, knowledgeDomain: "counter-proof",
+          question: "Which exact guard permits the mutation?",
+          purpose: "Resolve the selected source guard.",
+          evidencePreference: "selected-artifact",
+        }, {
+          order: 2, knowledgeDomain: "runtime",
+          question: "Does the client reconcile?",
+          purpose: "Observe the native boundary.",
+          evidencePreference: "runtime",
+        }],
+      },
+    } as any;
+    const [single] = groupNeedValidationTests([finding]);
+    expect(single?.verificationMode).toBe("NARROW_RUNTIME_VERIFICATION");
+    expect(single?.test).toBe(
+      "Resolve without Minecraft first: Which exact guard permits the mutation? " +
+      "Resolve the selected source guard. After remaining source/formal checks, " +
+      "if the native proof is still required: " + runtimeTest,
+    );
+    expect(single?.assertions[0]?.test).toBe(single?.test);
+    expect(single?.missingProof).toEqual([finding.missingProof]);
+
+    const runtimeOnly = {
+      ...finding, causalLinkId: "link:other",
+      proofNavigation: { ...finding.proofNavigation,
+        route: [finding.proofNavigation.route[1]] },
+      validationTest: "Observe the second exact native boundary.",
+    };
+    const [combined] = groupNeedValidationTests([runtimeOnly, finding]);
+    expect(combined?.verificationMode).toBe("NARROW_RUNTIME_VERIFICATION");
+    expect(combined?.findingIds).toEqual(["link:client", "link:other"]);
+    expect(combined?.test).toMatch(/resolve all remaining source\/formal checks first/);
+    expect(combined?.assertions.map(item => item.test))
+      .toEqual([single?.test, runtimeOnly.validationTest]);
+    expect(combined?.broadPlaythroughAllowed).toBe(false);
+    expect(groupNeedValidationTests([finding, runtimeOnly])).toEqual([combined]);
+  });
+
   it("does not mistake runtime-last policy for a requirement to run Minecraft", () => {
     const groups = groupNeedValidationTests([
       {

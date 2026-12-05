@@ -6595,7 +6595,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "high",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "021f568d348b8119e91e3a6a971b0872be25b739"
+        "sourceBlobSha": "84223c647577f59a6936a81af71d8293ee2a7564"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
