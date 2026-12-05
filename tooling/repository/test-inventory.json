@@ -5154,7 +5154,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-distinct-case; check fixture/positive-negative equivalence before any physical retirement",
-        "sourceBlobSha": "5293f642e61503b9f75f5b02933efa8938199cea",
+        "sourceBlobSha": "5ac8a0854474e3c80099a89645799ac173a66396",
         "consumerSymbol": "assessGameplayDefectResolutionGate"
       },
       "recommendation": "keep",

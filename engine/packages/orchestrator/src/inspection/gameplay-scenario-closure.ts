@@ -169,6 +169,9 @@ export function assessGameplayScenarioClosure(
       return components !== undefined && links !== undefined &&
         (!components.has(edge.fromComponentId) ||
          !components.has(edge.toComponentId) ||
+         // All asserted components must belong to the same scenario,
+         // just as in the canonical causal-link scope guard.
+         edge.componentIds.some(id => !components.has(id)) ||
          !links.has(edge.id));
     })
     .map((edge) => edge.id).sort();

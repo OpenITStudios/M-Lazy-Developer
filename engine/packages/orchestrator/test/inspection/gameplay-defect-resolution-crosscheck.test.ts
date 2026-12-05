@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { assessGameplayDefectResolutionGate, automaticCounterProofSearch, requiredCounterProofDimensions } from "../../src/inspection/gameplay-defect-resolution.js";
 import type { GameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-model.js";
 import { assessGameplayDiscoveryClosure } from "../../src/inspection/gameplay-discovery-closure.js";
+import { assessGameplayScenarioClosure } from "../../src/inspection/gameplay-scenario-closure.js";
+import { prepareGameplayCausalLinkScope, uniqueGameplayCausalLinkScope } from "../../src/inspection/gameplay-scenario-model.js";
 
 // Original engine/packages/orchestrator/test/inspection/gameplay-defect-resolution-crosscheck.test.ts, source blob ca57766c594f0fdd81603681acdfc4b5511ecc01
 {
@@ -104,6 +106,43 @@ function resolution(
 }
 
 describe("gameplay defect resolution crosscheck depth", () => {
+  it("keeps scenario closure aligned with causal scope for every asserted component", () => {
+    const owner = graph.scenarios[0]!;
+    const link = { ...graph.causalLinks[0]!, status: "PROVEN" as const };
+    const sharedId = "objective:shared";
+    const component = (id: string): GameplayScenarioGraph["components"][number] => ({
+      id, label: id, kind: "objective", technicalRole: "source",
+      gameplayPurpose: "Validate source dependency", evidenceIds: ["source:component"],
+      usedByScenarioIds: [owner.id], orphan: false,
+    });
+    const valid: GameplayScenarioGraph = {
+      ...graph,
+      scenarios: [{ ...owner, componentIds: [...owner.componentIds, sharedId] }],
+      components: [...owner.componentIds, sharedId].map(component),
+      causalLinks: [{ ...link, componentIds: [...link.componentIds, sharedId] }],
+    };
+    expect(assessGameplayScenarioClosure(valid).status).toBe("CLOSED");
+    expect(uniqueGameplayCausalLinkScope(valid, link.id)?.link).toBe(valid.causalLinks[0]);
+    expect(prepareGameplayCausalLinkScope(valid)(link.id)?.link).toBe(valid.causalLinks[0]);
+
+    // Both endpoints remain valid. The extra component is defined globally
+    // but is not declared by this scenario; a missing definition is also invalid.
+    for (const components of [valid.components, valid.components.filter(c => c.id !== sharedId)]) {
+      const foreign: GameplayScenarioGraph = {
+        ...valid, scenarios: [owner], components,
+      };
+      const closure = assessGameplayScenarioClosure(foreign);
+      expect(closure.status).toBe("OPEN");
+      expect(closure.reasons).toContain(
+        "Causal links reference components or link IDs outside their owning scenario: " + link.id,
+      );
+      expect(uniqueGameplayCausalLinkScope(foreign, link.id)).toBeUndefined();
+      expect(prepareGameplayCausalLinkScope(foreign)(link.id)).toBeUndefined();
+    }
+    // Correcting the binding preserves the original source proof and endpoint IDs.
+    expect(valid.causalLinks[0]?.evidenceIds).toEqual(link.evidenceIds);
+  });
+
   it("keeps ownership-sensitive contradiction in targeted counterproof continuation after safe automatic search", () => {
     const result = assessGameplayDefectResolutionGate(graph);
 
