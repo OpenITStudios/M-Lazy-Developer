@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sourceFlowCandidates, compileGameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-compiler.js";
 import { buildInspectionSemanticIr } from "../../src/diagnosis/semantic-ir-stage.js";
-import { prepareScopedImpactPathSearch, provenImpactPathFrom } from "../../src/inspection/gameplay-impact-path.js";
+import { prepareImpactPathSearch, prepareScopedImpactPathSearch, provenImpactPathFrom } from "../../src/inspection/gameplay-impact-path.js";
 import { parseScriptFile } from "../../../../analyzers/scripts/src/index.js";
 import type { SemanticIr } from "../../../semantic-ir/src/index.js";
 import type { GameplayIntentModel } from "../../../gameplay-intent/src/index.js";
@@ -326,6 +326,22 @@ describe("cross-region source handoff tracing", () => {
       expect(scenario.requiredKnowledgeIds).toContain("knowledge:" + scenario.id + ":state-flow");
       expect(scenario.causalLinkIds).not.toContain("edge:" + scenario.id + ":" + helper.id);
     }
+    // Local edge indexing must preserve full-scan membership, source order
+    // and duplicates (ambiguity is handled by the downstream graph gate).
+    const repeated = { ...intent, edges: [helper, gameplay, { ...gameplay }] };
+    const indexed = compile(repeated);
+    for (const scenario of indexed.scenarios) {
+      const expected = repeated.edges.filter(edge =>
+        edge.id !== helper.id &&
+        scenario.componentIds.includes(edge.from) &&
+        scenario.componentIds.includes(edge.to) &&
+        indexed.components.some(item => item.id === edge.from) &&
+        indexed.components.some(item => item.id === edge.to))
+        .map(edge => "edge:" + scenario.id + ":" + edge.id);
+      expect(indexed.causalLinks.filter(link =>
+        link.scenarioId === scenario.id && link.intentEdgeKind !== undefined)
+        .map(link => link.id)).toEqual(expected);
+    }
     // Recompiled world-only runs reuse the same exact Intent proof receipts.
     expect(compile(intent).causalLinks.some(link =>
       link.fromComponentId === "mechanic:caller" &&
@@ -473,6 +489,24 @@ describe("cross-region source handoff tracing", () => {
     };
     const prepared = prepare(base);
     const first = base.edges[0]!;
+    // One preparation per Intent, independent scenario scopes in either order.
+    const allScopes = prepareImpactPathSearch(
+      base, prepared.selected, prepared.implementation, prepared.byId);
+    const narrow = new Set(["mechanic:trigger", "state:armed"]);
+    const withoutOrigin = new Set(["state:armed", "outcome:result"]);
+    const reversed = new Set([...prepared.allowed].reverse());
+    for (const allowed of [narrow, reversed, withoutOrigin, prepared.allowed]) {
+      const scoped = allScopes(allowed);
+      const standalone = prepare(base, allowed).find;
+      expect(scoped(first.to, first)).toEqual(standalone(first.to, first));
+      expect(scoped("state:armed")).toEqual(standalone("state:armed"));
+    }
+    expect(allScopes(narrow)(first.to, first).impactPathComponentIds).toEqual([]);
+    expect(allScopes(withoutOrigin)(first.to, first).impactPathComponentIds).toEqual([]);
+    expect(allScopes(withoutOrigin)("state:armed").impactPathComponentIds)
+      .toEqual(["state:armed", "outcome:result"]);
+    expect(allScopes(prepared.allowed)(first.to, first).impactPathComponentIds)
+      .toEqual(["mechanic:trigger", "state:armed", "outcome:result"]);
     expect(prepared.find(first.to, first)).toEqual(provenImpactPathFrom(
       first.to, prepared.allowed, base, prepared.selected, first, prepared.implementation, prepared.byId));
     expect(prepared.find(first.to, first).impactPathComponentIds).toEqual([

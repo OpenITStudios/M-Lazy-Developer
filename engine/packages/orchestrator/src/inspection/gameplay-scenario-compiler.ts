@@ -40,7 +40,7 @@ import {
   reconcileSourceGuardedStateTransitions,
   type SourceGuardedStateTransitionCandidate,
 } from "../../../behavior-model/src/index.js";
-import { authoredIntentEdgeStatus, prepareScopedImpactPathSearch } from "./gameplay-impact-path.js";
+import { authoredIntentEdgeStatus, prepareImpactPathSearch } from "./gameplay-impact-path.js";
 
 const SCENARIO_NODE_KINDS = new Set([
   "mechanic",
@@ -3678,6 +3678,20 @@ export function compileGameplayScenarioGraph(
 
   const componentIds = new Set(components.map((component) => component.id));
   const causalLinks: GameplayCausalLink[] = [];
+  // Keep original edge positions, not a Map keyed by identity: duplicate
+  // causal candidates must remain visible to downstream ambiguity checks.
+  // Inspect call-only eligibility once, then enumerate only local sources.
+  const edgePositionsByFrom = new Map<string, number[]>();
+  input.intent.edges.forEach((edge, index) => {
+    if (sourceCallOnlyDependency(edge) ||
+        !componentIds.has(edge.from) || !componentIds.has(edge.to)) return;
+    const positions = edgePositionsByFrom.get(edge.from);
+    if (positions) positions.push(index);
+    else edgePositionsByFrom.set(edge.from, [index]);
+  });
+  const prepareScopeImpact = prepareImpactPathSearch(
+    input.intent, sourceEvidenceIds, directImplementationEvidenceIds, purposeEvidenceById,
+  );
   // Each scope prepares reverse goal reachability once, not once per link.
   // The runtime-domain links reuse only the small anchor result; do not keep
   // a full per-scenario traversal index alive after this loop.
@@ -3685,17 +3699,16 @@ export function compileGameplayScenarioGraph(
     Pick<GameplayCausalLink, "impactPathComponentIds" | "impactPathEvidenceIds">>();
   for (const scenario of scenariosWithKnowledge) {
     const allowed = new Set(scenario.componentIds);
-    const impactPathFrom = prepareScopedImpactPathSearch(
-      allowed, input.intent, sourceEvidenceIds, directImplementationEvidenceIds, purposeEvidenceById,
-    );
+    const impactPathFrom = prepareScopeImpact(allowed);
     const anchorId = scenario.sourceSubjectIds.find(id =>
       allowed.has(id) && componentIds.has(id));
     if (anchorId !== undefined) runtimeImpactByScenario.set(scenario, impactPathFrom(anchorId));
     if (scenario.label === "full-journey") continue;
-    for (const edge of input.intent.edges) {
-      if (sourceCallOnlyDependency(edge)) continue;
-      if (!allowed.has(edge.from) || !allowed.has(edge.to)) continue;
-      if (!componentIds.has(edge.from) || !componentIds.has(edge.to)) continue;
+    const positions = [...allowed].flatMap(id => edgePositionsByFrom.get(id) ?? [])
+      .filter(index => allowed.has(input.intent.edges[index]!.to))
+      .sort((a, b) => a - b);
+    for (const position of positions) {
+      const edge = input.intent.edges[position]!;
       const impactPath = impactPathFrom(edge.to, edge);
       const causalStatus = authoredIntentEdgeStatus(
           edge, sourceEvidenceIds, directImplementationEvidenceIds, purposeEvidenceById,
