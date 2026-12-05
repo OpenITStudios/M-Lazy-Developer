@@ -117,7 +117,8 @@ function assertExpectedArchiveFingerprint(
  * canonical locators map world/X -> X, packs/BP/X -> behavior_packs/BP/X,
  * packs/RP/X -> resource_packs/RP/X, stripping an optional single wrapper.
  * Named split deliveries use Raw World/X and Raw Pack/packs/{BP,RP}/X
- * with the same mapping. Remaining Raw Pack files stay unbound.
+ * with the same mapping. Remaining Raw Pack files (including packs/data)
+ * stay unbound. Root-world deliveries may retain an unbound Source tree.
  * Embedded-world deliveries retain sibling source as unbound evidence, never
  * as another active pack. No compilation or distribution equivalence inferred.
  */
@@ -130,6 +131,21 @@ async function normalizeRawWorldLayout(extracted: string, normalized: string): P
   const entries = base === extracted ? top : await readdir(base, { withFileTypes: true });
   const namedSplit = entries.some(entry =>
     entry.name === "Raw World" || entry.name === "Raw Pack");
+  // Some deliveries already have a world at the root, with a complete
+  // development tree beside it. Its nested manifests must never become
+  // additional gameplay packs (including backups inside Source).
+  if (entries.some(entry => entry.name === "level.dat" && entry.isFile())) {
+    if (namedSplit || entries.some(entry =>
+      ["world", "packs"].includes(entry.name.toLowerCase()))) {
+      throw new Error("Ambiguous raw world layout: multiple world or pack roots.");
+    }
+    const unboundSourceRoots = entries.filter(entry =>
+      entry.isDirectory() && entry.name.toLowerCase() === "source")
+      .map(entry => entry.name).sort();
+    if (unboundSourceRoots.length > 0) {
+      return { root: base, raw: false, unboundSourceRoots };
+    }
+  }
   const worldName = namedSplit ? "Raw World" : "world";
   const world = entries.find(entry => entry.name === worldName && entry.isDirectory());
   const rawPack = entries.find(entry => entry.name === "Raw Pack" && entry.isDirectory());
@@ -186,7 +202,11 @@ async function normalizeRawWorldLayout(extracted: string, normalized: string): P
     for (const entry of siblings) await rename(join(base, entry.name), join(normalized, entry.name));
     return { root: normalized, raw: false, unboundSourceRoots: siblings.map(entry => entry.name).sort() };
   }
-  const packEntries = await readdir(packsRoot, { withFileTypes: true });
+  const packChildren = await readdir(packsRoot, { withFileTypes: true });
+  // Only the observed named delivery may have a data sidecar; keep it
+  // in Raw Pack/packs/data and account for it as unbound source.
+  const packEntries = packChildren.filter(entry =>
+    !(namedSplit && entry.name === "data" && entry.isDirectory()));
   if (!worldEntries.some(entry => entry.name === "level.dat" && entry.isFile()) ||
       packEntries.length === 0 ||
       packEntries.some(entry => !entry.isDirectory() || !["BP", "RP"].includes(entry.name))) {

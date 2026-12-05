@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, writeFile, rename, rmdir } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rename, rmdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -244,6 +244,8 @@ describe("inspectArtifact", () => {
     await mkdir(join(rawPack, "tests/scripts"), { recursive: true });
     await writeFile(join(rawPack, "tests/scripts/round-manager.js"), "throw new Error('developer fixture');");
     await writeFile(join(rawPack, "package.json"), '{"private":true}');
+    await mkdir(join(rawPack, "packs/data"));
+    await writeFile(join(rawPack, "packs/data/settings.json"), '{"unbound":true}');
     const archive = join(root, "named-raw.zip");
     await packageDirectoryDeterministically(tree, archive);
     const sha = await sha256File(archive);
@@ -252,7 +254,8 @@ describe("inspectArtifact", () => {
     expect(result.levelName).toBe("M-Bedrock-Dev Synthetic Fixture");
     expect(result.packs.map(pack => pack.root)).toEqual(["behavior_packs/BP"]);
     expect(result.scripts).toBe(2);
-    const unbound = ["Raw Pack/tests/scripts/round-manager.js", "Raw Pack/package.json"];
+    const unbound = ["Raw Pack/tests/scripts/round-manager.js", "Raw Pack/package.json",
+      "Raw Pack/packs/data/settings.json"];
     expect(result.fileInventory.map(file => file.relativePath)).toEqual(expect.arrayContaining([
       "level.dat", "behavior_packs/BP/scripts/round-manager.js", ...unbound,
     ]));
@@ -262,9 +265,45 @@ describe("inspectArtifact", () => {
     expect(result.semanticIrModel.execution.regions.some(region =>
       unbound.includes(region.source?.relativePath ?? ""))).toBe(false);
 
+    await mkdir(join(rawPack, "packs/other"));
+    await writeFile(join(rawPack, "packs/other/manifest.json"), "{}");
+    const unknown = join(root, "unknown-raw-pack.zip");
+    await packageDirectoryDeterministically(tree, unknown);
+    await expect(inspectArtifact(unknown)).rejects.toThrow(/Unsupported raw world layout/);
+    await rm(join(rawPack, "packs/other"), { recursive: true });
     await mkdir(join(tree, "world"));
     await writeFile(join(tree, "world", "level.dat"), Buffer.from([0]));
     const mixed = join(root, "mixed-raw.zip");
+    await packageDirectoryDeterministically(tree, mixed);
+    await expect(inspectArtifact(mixed)).rejects.toThrow(/Ambiguous raw world layout/);
+  });
+
+  it("keeps a root-world Source tree out of gameplay while preserving its files", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-bedrock-root-world-"));
+    const tree = join(root, "tree");
+    await mkdir(tree, { recursive: true });
+    await createSyntheticWorldTree(tree, false, true);
+    await writeFile(join(tree, "level.dat"), Buffer.from([8, 0, 0, 0, 4, 0, 0, 0, 10, 0, 0, 0]));
+    await mkdir(join(tree, "Source/assets/world"), { recursive: true });
+    await createSyntheticWorldTree(join(tree, "Source/assets/world"), false, true);
+    await writeFile(join(tree, "Source/assets/world/level.dat"), Buffer.from([0]));
+    const archive = join(root, "root-world.zip");
+    await packageDirectoryDeterministically(tree, archive);
+    const sha = await sha256File(archive);
+    const result = await inspectArtifact(archive, {}, undefined, [], undefined, undefined, sha);
+    expect(result.fingerprint).toBe(sha);
+    expect(result.packs.map(pack => pack.root)).toEqual(["behavior_packs/demo"]);
+    expect(result.scripts).toBe(2);
+    const unbound = "Source/assets/world/behavior_packs/demo/scripts/round-manager.js";
+    expect(result.fileInventory.map(file => file.relativePath)).toContain(unbound);
+    expect(result.gameplayDiscoveryClosure.unsupportedRelevantSourcePaths).toContain(unbound);
+    expect(result.gameplayDiscoveryClosure.sourceFileAccountingComplete).toBe(true);
+    expect(result.gameplayDiscoveryClosure.sourceCoverageComplete).toBe(false);
+    expect(result.semanticIrModel.execution.regions.some(region =>
+      region.source?.relativePath.startsWith("Source/"))).toBe(false);
+    await mkdir(join(tree, "world"));
+    await writeFile(join(tree, "world", "level.dat"), Buffer.from([0]));
+    const mixed = join(root, "ambiguous-root-world.zip");
     await packageDirectoryDeterministically(tree, mixed);
     await expect(inspectArtifact(mixed)).rejects.toThrow(/Ambiguous raw world layout/);
   });
