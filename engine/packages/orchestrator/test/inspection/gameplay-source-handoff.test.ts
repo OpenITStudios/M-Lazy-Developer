@@ -315,6 +315,17 @@ describe("cross-region source handoff tracing", () => {
     expect(output.causalLinks.some(link => link.intentEdgeKind === "requires" &&
       link.fromComponentId === "mechanic:helper" &&
       link.toComponentId === "mechanic:caller")).toBe(true);
+    // The published scenario bindings are derived from the emitted graph,
+    // not the initial Intent-edge inventory. Preserve exact Knowledge row
+    // order and omit source-call-only links from every scenario.
+    for (const scenario of output.scenarios) {
+      expect(scenario.causalLinkIds).toEqual(output.causalLinks
+        .filter(link => link.scenarioId === scenario.id).map(link => link.id).sort());
+      expect(scenario.requiredKnowledgeIds).toEqual(output.knowledgeRequirements
+        .filter(item => item.scenarioId === scenario.id).map(item => item.id));
+      expect(scenario.requiredKnowledgeIds).toContain("knowledge:" + scenario.id + ":state-flow");
+      expect(scenario.causalLinkIds).not.toContain("edge:" + scenario.id + ":" + helper.id);
+    }
     // Recompiled world-only runs reuse the same exact Intent proof receipts.
     expect(compile(intent).causalLinks.some(link =>
       link.fromComponentId === "mechanic:caller" &&

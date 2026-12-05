@@ -3474,16 +3474,7 @@ export function compileGameplayScenarioGraph(
   const scenarios: GameplayScenario[] = scenarioNodes.map((node) => {
     const scenarioId = "scenario:" + node.id;
     const { componentIds, requiredDomains } = assessScenarioScope(node);
-    const componentIdSet = new Set(componentIds);
     scenarioKnowledgeDomains.set(scenarioId, requiredDomains);
-    const causalLinkIds = input.intent.edges
-      .filter(
-        (edge) =>
-          !sourceCallOnlyDependency(edge) &&
-          componentIdSet.has(edge.from) &&
-          componentIdSet.has(edge.to),
-      )
-      .map((edge) => "edge:scenario:" + node.id + ":" + edge.id);
 
     return {
       id: scenarioId,
@@ -3492,7 +3483,8 @@ export function compileGameplayScenarioGraph(
       purpose: purposeForNode(node, purposeEvidenceById),
       sourceSubjectIds: [node.id],
       componentIds,
-      causalLinkIds,
+      // Final bindings come only from the emitted causal links below.
+      causalLinkIds: [],
       playerCounts,
       requiredKnowledgeIds: [],
       composedScenarioIds: [],
@@ -3568,7 +3560,6 @@ export function compileGameplayScenarioGraph(
       scenario.label === "full-journey"
         ? {
             ...scenario,
-            causalLinkIds: [],
             composedScenarioIds:
               concreteScenarioIds,
           }
@@ -3592,13 +3583,9 @@ export function compileGameplayScenarioGraph(
   // Index existing Knowledge rows once per compilation, preserving source
   // order and all duplicated IDs. This index is navigation only; it does
   // not establish any Knowledge receipt or gameplay result.
-  const requirementsByScenario = new Map<string, string[]>();
   const requirementRowsByScenario =
     new Map<string, typeof knowledgeRequirements>();
   for (const item of knowledgeRequirements) {
-    const ids = requirementsByScenario.get(item.scenarioId);
-    if (ids) ids.push(item.id);
-    else requirementsByScenario.set(item.scenarioId, [item.id]);
     const rows = requirementRowsByScenario.get(item.scenarioId);
     if (rows) rows.push(item);
     else requirementRowsByScenario.set(item.scenarioId, [item]);
@@ -3607,9 +3594,8 @@ export function compileGameplayScenarioGraph(
     (scenario) => ({
       ...scenario,
       // Separate list per scenario, even for duplicate scenario IDs.
-      requiredKnowledgeIds: [
-        ...(requirementsByScenario.get(scenario.id) ?? []),
-      ],
+      requiredKnowledgeIds: (requirementRowsByScenario.get(scenario.id) ?? [])
+        .map(item => item.id),
     }),
   );
 
