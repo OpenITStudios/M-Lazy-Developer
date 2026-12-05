@@ -990,6 +990,30 @@ describe("reusable blind-spot obligations", () => {
       expect(pending?.subjectIds).toEqual([signal.surfaceId]);
       expect(pending?.stage).toBe("EVALUATE");
     }
+    // A second exact resource witness may share the same causal link but
+    // must not borrow the first witness's terminal path. Keep the ordinary
+    // source association and preserve both independent EVALUATE obligations.
+    const otherWitness = "op:other-write";
+    const multiResource = { ...resource, evidenceIds: ["op:write", otherWitness] };
+    const multiLink = { ...link, evidenceIds: [otherWitness, "op:write"] };
+    const multiIntent = { ...intent, nodes: [multiResource, mechanic, outcome],
+      evidence: [...intent.evidence, { ...intent.evidence[0]!, id: otherWitness }] };
+    const multiGraph = { ...candidate, components: [multiResource, mechanic, outcome],
+      causalLinks: [multiLink] };
+    const otherSignal = { ...signal, id: "shared-resource:deferred-writer:state:round",
+      kind: "deferred-writer-without-generation-proof", evidenceIds: [otherWitness] };
+    const multi = derive({ graph: multiGraph, intent: multiIntent,
+      sharedResourceSignals: [signal, otherSignal] });
+    expect(multi.find(item => item.id === signal.id)?.subjectIds)
+      .toEqual([mechanic.id, outcome.id, resource.id, signal.surfaceId].sort());
+    const other = multi.find(item => item.id === otherSignal.id);
+    expect(other?.subjectIds).toEqual([mechanic.id, resource.id, signal.surfaceId].sort());
+    expect(other?.evidenceIds).toEqual([otherWitness]);
+    expect(other?.stage).toBe("EVALUATE");
+    expect(derive({ graph: multiGraph, intent: multiIntent, sharedResourceSignals: [otherSignal] })
+      .find(item => item.id === otherSignal.id)?.subjectIds)
+      .toEqual([mechanic.id, resource.id, signal.surfaceId].sort());
+
     const draft = { ...directIntent, evidence: directIntent.evidence.map(item =>
       item.id === "design:goal" ? { ...item, designStatus: "draft" } : item) };
     expect(obligation(directGraph, draft)?.subjectIds).toEqual([signal.surfaceId]);

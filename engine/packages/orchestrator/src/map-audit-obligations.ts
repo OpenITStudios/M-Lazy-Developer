@@ -1323,40 +1323,45 @@ function sharedResourceGameplayAnchors(
           !owned.scenario.componentIds.includes(gameplayId)) continue;
       const gameplaySourceBound = gameplay.evidenceIds.some(id =>
         current(id) && gameplayComponent.evidenceIds.includes(id));
-      // Reuse the compiler's bounded, directed impact path. Only extend
-      // an exact resource-starting link; a reverse/structural association
-      // or a path borrowed from a runtime/domain anchor is navigation only.
+      // Reuse the compiler's bounded, directed impact path only when an
+      // exact resource witness can support it. Reverse/structural links
+      // retain their ordinary source association.
       const path = link.impactPathComponentIds;
-      const pathEvidence = link.impactPathEvidenceIds.map(id => evidence.get(id));
       const terminalId = path[path.length - 1];
-      const terminal = terminalId === undefined ? undefined : nodes.get(terminalId);
-      const terminalComponent = terminalId === undefined ? undefined : components.get(terminalId);
-      const terminalSupported = link.status === "PROVEN" &&
+      const pathEligible = link.status === "PROVEN" &&
         link.fromComponentId === resourceId && link.toComponentId === gameplayId &&
         isImpactEdgeKind(link.intentEdgeKind) &&
-        path.length >= 2 && path[0] === resourceId && path[1] === gameplayId &&
-        new Set(path).size === path.length &&
-        path.every(id => owned.scenario.componentIds.includes(id) &&
-          nodes.has(id) && nodes.get(id)?.status !== "hypothesis" &&
-          components.get(id)?.kind === nodes.get(id)?.kind) &&
-        terminal?.status === "authored" &&
-        (terminal.kind === "objective" || terminal.kind === "outcome") &&
-        terminalComponent !== undefined &&
-        pathEvidence.every(item => item !== undefined &&
-          ((current(item.id) && (item.origin === "source-code" || item.origin === "command")) ||
-           isSelectedArtifactApprovedDesignEvidence(item))) &&
-        terminal.evidenceIds.some(id => terminalComponent.evidenceIds.includes(id) &&
-          link.impactPathEvidenceIds.includes(id) &&
-          isSelectedArtifactApprovedDesignEvidence(evidence.get(id)) &&
-          hasIndependentApprovedDesignEvidence([
-            ...pathEvidence.filter(item => item?.origin !== "game-design-spec"),
-            evidence.get(id),
-          ]));
+        path.length >= 2 && path[0] === resourceId && path[1] === gameplayId;
+      // Evaluate once per association, and only on the first eligible witness.
+      let terminalSupported: boolean | undefined;
       for (const id of matched) {
         if (!resource.evidenceIds.includes(id) || !resourceComponent.evidenceIds.includes(id)) continue;
-        const terminalWitnessed = terminalSupported && terminalId !== undefined &&
+        const pathWitness = pathEligible && terminalId !== undefined &&
           link.impactPathEvidenceIds.includes(id) &&
           (evidence.get(id)?.origin === "source-code" || evidence.get(id)?.origin === "command");
+        if (pathWitness && terminalId !== undefined && terminalSupported === undefined) {
+          const pathEvidence = link.impactPathEvidenceIds.map(id => evidence.get(id));
+          const terminal = nodes.get(terminalId);
+          const terminalComponent = components.get(terminalId);
+          terminalSupported = new Set(path).size === path.length &&
+            path.every(id => owned.scenario.componentIds.includes(id) &&
+              nodes.has(id) && nodes.get(id)?.status !== "hypothesis" &&
+              components.get(id)?.kind === nodes.get(id)?.kind) &&
+            terminal?.status === "authored" &&
+            (terminal.kind === "objective" || terminal.kind === "outcome") &&
+            terminalComponent !== undefined &&
+            pathEvidence.every(item => item !== undefined &&
+              ((current(item.id) && (item.origin === "source-code" || item.origin === "command")) ||
+               isSelectedArtifactApprovedDesignEvidence(item))) &&
+            terminal.evidenceIds.some(id => terminalComponent.evidenceIds.includes(id) &&
+              link.impactPathEvidenceIds.includes(id) &&
+              isSelectedArtifactApprovedDesignEvidence(evidence.get(id)) &&
+              hasIndependentApprovedDesignEvidence([
+                ...pathEvidence.filter(item => item?.origin !== "game-design-spec"),
+                evidence.get(id),
+              ]));
+        }
+        const terminalWitnessed = pathWitness && terminalSupported === true;
         // A direct approved terminal may own design evidence only: the exact
         // resource-starting path supplies its implementation witness instead.
         if (!gameplaySourceBound && !(terminalWitnessed && terminalId === gameplayId)) continue;
