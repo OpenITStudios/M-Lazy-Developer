@@ -254,20 +254,31 @@ export function assessAuditHonesty(input: {
     ),
   ].sort();
 
+  // A confirmation index is not proof of a unique resolution. Do not
+  // allow a missing, duplicated or wrong-disposition row to silently vanish
+  // or let the last row select the expected PROVEN inventory.
+  const confirmedIds = new Set<string>();
+  const invalidConfirmedIds = new Set<string>();
+  for (const id of input.gate.confirmedDefectReadyIds) {
+    if (confirmedIds.has(id)) invalidConfirmedIds.add(id);
+    confirmedIds.add(id);
+  }
+  const confirmedRows = new Map<string, typeof input.gate.resolutions[number]>();
+  for (const resolution of input.gate.resolutions) {
+    const id = resolution.causalLinkId;
+    if (!confirmedIds.has(id)) continue;
+    if (confirmedRows.has(id) || resolution.disposition !== "CONFIRMED_DEFECT_READY")
+      invalidConfirmedIds.add(id);
+    confirmedRows.set(id, resolution);
+  }
+  for (const id of confirmedIds) {
+    if (!confirmedRows.has(id)) invalidConfirmedIds.add(id);
+  }
   const confirmedSaturation = new Map(
-    input.gate.resolutions
-      .filter((resolution) =>
-        input.gate.confirmedDefectReadyIds.includes(
-          resolution.causalLinkId,
-        )
-      )
-      .map((resolution) => [
-        resolution.causalLinkId,
-        assessReadyResolutionSaturation(
-          input.graph,
-          resolution,
-        ),
-      ]),
+    [...confirmedRows].filter(([id]) => !invalidConfirmedIds.has(id))
+      .map(([id, resolution]) => [
+        id, assessReadyResolutionSaturation(input.graph, resolution),
+      ] as const),
   );
 
   const expectedProvenIds = [
@@ -342,6 +353,10 @@ export function assessAuditHonesty(input: {
   }
 
   const reasons: string[] = [];
+  if (invalidConfirmedIds.size > 0) {
+    reasons.push("Confirmed causal links lack one valid confirmation resolution: " +
+      [...invalidConfirmedIds].sort().join(", ") + ".");
+  }
   if (duplicateVisibleIds.size > 0) {
     reasons.push(
       "Causal links appear more than once in visible findings: " +
@@ -383,7 +398,8 @@ export function assessAuditHonesty(input: {
       missingVisibleResidueIds.length === 0 &&
       missingProvenProjectionIds.length === 0 &&
       unsupportedVisibleProvenIds.length === 0 &&
-      duplicateVisibleIds.size === 0
+      duplicateVisibleIds.size === 0 &&
+      invalidConfirmedIds.size === 0
         ? "PASS"
         : "VIOLATION",
     expectedVisibleResidueIds,

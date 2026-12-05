@@ -421,17 +421,19 @@ export function assessReadyResolutionProof(
       {
         id: "scenario-grounded",
         description:
-          "Finding is attached to one concrete gameplay scenario with selected-artifact components.",
+          "Finding is attached to its exact current gameplay scenario with selected-artifact components.",
         satisfied:
           scenario !== undefined &&
+          resolution.scenarioId === scenario.id &&
           scenario.componentIds.length > 0,
         evidenceIds,
       },
       {
         id: "contradiction-grounded",
         description:
-          "Expected dependency and contradictory actual behavior are grounded.",
+          "Confirmed-defect disposition and contradictory actual behavior are grounded.",
         satisfied:
+          resolution.disposition === "CONFIRMED_DEFECT_READY" &&
           link?.status === "CONTRADICTED" &&
           nonEmpty(link.purpose) &&
           nonEmpty(link.reason),

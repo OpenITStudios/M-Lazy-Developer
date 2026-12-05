@@ -418,6 +418,39 @@ describe("EVALUATE to PROVE to issue projection", () => {
     expect(accepted.expectedProvenIds).toEqual(["link:capacity"]);
     expect(accepted.visibleProvenIds).toEqual(["link:capacity"]);
 
+    // Optional scenario identity is resolved once at canonical admission,
+    // never guessed by standalone saturation or a report consumer.
+    const { scenarioId: _omittedScenarioId, ...legacy } = submitted;
+    const legacyGate = assessGameplayDefectResolutionGate(baseGraph, [legacy]);
+    expect(legacyGate.confirmedDefectReadyIds).toEqual(["link:capacity"]);
+    expect(legacyGate.resolutions[0]?.scenarioId).toBe("scenario:capacity");
+    expect(projectReadyAuditIssues(baseGraph, legacyGate)).toEqual(proven);
+
+    for (const stale of [
+      { ...submitted, scenarioId: "scenario:foreign" },
+      { ...submitted, scenarioId: undefined },
+      { ...submitted, disposition: "BLOCKING_COUNTERPROOF" as const },
+    ]) {
+      expect(assessReadyResolutionSaturation(baseGraph, stale).saturated).toBe(false);
+      const staleGate = { ...provenGate, resolutions: [stale] };
+      expect(projectReadyAuditIssues(baseGraph, staleGate)).toEqual([]);
+      const honesty = assessAuditHonesty(honestyInput(baseGraph, staleGate, proven));
+      expect(honesty.expectedProvenIds).toEqual([]);
+      expect(honesty.status).toBe("VIOLATION");
+    }
+    // A confirmation index must not hide a missing or duplicate record,
+    // even when every unrelated obligation is already visible.
+    for (const malformed of [
+      { ...provenGate, resolutions: [] },
+      { ...provenGate, resolutions: [submitted, submitted] },
+      { ...provenGate, confirmedDefectReadyIds: ["link:capacity", "link:capacity"] },
+    ]) {
+      const honesty = assessAuditHonesty(honestyInput(baseGraph, malformed, []));
+      expect(honesty.status).toBe("VIOLATION");
+      expect(honesty.expectedProvenIds).toEqual([]);
+      expect(honesty.reasons.join(" ")).toContain("lack one valid confirmation resolution");
+    }
+
     const requirementId = "knowledge:capacity:state-flow";
     const pendingGraph: GameplayScenarioGraph = {
       ...baseGraph,

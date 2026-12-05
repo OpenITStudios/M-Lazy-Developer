@@ -6393,7 +6393,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "low",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "49c44a61addd007cabc8e1bdfbf90badffc87c52"
+        "sourceBlobSha": "16b61c0bb7c14b5cc6a0cce627679c39758acb27"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",

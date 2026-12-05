@@ -1382,7 +1382,12 @@ export function assessGameplayDefectResolutionGate(
       issues.push(...invalid);
       continue;
     }
-    byId.set(resolution.causalLinkId, resolution);
+    // Legacy responses may omit the redundant scenario ID. Canonicalize
+    // only after validating the unique current causal owner and receipt.
+    byId.set(resolution.causalLinkId,
+      resolution.disposition === "CONFIRMED_DEFECT_READY" && resolution.scenarioId === undefined
+        ? { ...resolution, scenarioId: sourceLink.scenarioId }
+        : resolution);
   }
 
   // byId contains only admitted resolutions. Reuse them here; the final
