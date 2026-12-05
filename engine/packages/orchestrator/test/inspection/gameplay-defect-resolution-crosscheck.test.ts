@@ -143,6 +143,66 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(valid.causalLinks[0]?.evidenceIds).toEqual(link.evidenceIds);
   });
 
+  it("preserves distinct Knowledge ownership and receipt gaps in scenario closure", () => {
+    const owner = graph.scenarios[0]!;
+    const required = {
+      id: "knowledge:state", scenarioId: owner.id, domain: "state-flow" as const,
+      reason: "State", capabilityIds: [], dependsOnRequirementIds: [],
+      subjectIds: owner.sourceSubjectIds, componentIds: owner.componentIds,
+    };
+    const dependent = { ...required, id: "knowledge:arena", domain: "arena-lifecycle" as const,
+      dependsOnRequirementIds: [required.id] };
+    const receipt = (item: typeof required | typeof dependent): GameplayScenarioGraph["knowledgeReceipts"][number] => ({
+      requirementId: item.id, scenarioId: item.scenarioId, domain: item.domain,
+      status: "SATISFIED", evidenceIds: ["source:" + item.id], knowledgeIds: [],
+      capabilityIdsUsed: [], subjectIds: item.subjectIds, componentIds: item.componentIds,
+      reason: "Source witness",
+    });
+    const valid: GameplayScenarioGraph = {
+      ...graph,
+      scenarios: [{ ...owner, requiredKnowledgeIds: [required.id, dependent.id] }],
+      components: owner.componentIds.map(id => ({
+        id, label: id, kind: "objective", technicalRole: "source",
+        gameplayPurpose: "Validate dependency", evidenceIds: ["source:component"],
+        usedByScenarioIds: [owner.id], orphan: false,
+      })),
+      causalLinks: [{ ...graph.causalLinks[0]!, status: "PROVEN",
+        knowledgeRequirementIds: [dependent.id] }],
+      knowledgeRequirements: [required, dependent],
+      knowledgeReceipts: [receipt(required), receipt(dependent)],
+    };
+    expect(assessGameplayScenarioClosure(valid).status).toBe("CLOSED");
+    expect(assessGameplayScenarioClosure(valid).missingRequiredKnowledgeIds).toEqual([]);
+
+    // A missing, empty, or ambiguous receipt does not erase structural ownership.
+    for (const receipts of [
+      [receipt(dependent)],
+      [{ ...receipt(required), evidenceIds: [] }, receipt(dependent)],
+      [...valid.knowledgeReceipts, { ...receipt(required), scenarioId: "foreign" }],
+    ]) {
+      const closure = assessGameplayScenarioClosure({ ...valid, knowledgeReceipts: receipts });
+      expect(closure.status).toBe("OPEN");
+      expect(closure.missingRequiredKnowledgeIds).toEqual([required.id]);
+      expect(closure.reasons.some(reason => /^(Missing scenario bindings|Invalid causal links|Invalid knowledge dependencies):/.test(reason)))
+        .toBe(false);
+    }
+    // A duplicate requirement ID invalidates ownership, even across scenarios.
+    const duplicate = assessGameplayScenarioClosure({
+      ...valid, knowledgeRequirements: [...valid.knowledgeRequirements, { ...required, scenarioId: "foreign" }],
+    });
+    expect(duplicate.status).toBe("OPEN");
+    expect(duplicate.missingRequiredKnowledgeIds).toEqual([required.id]);
+    expect(duplicate.reasons).toContain("Missing scenario bindings: " + owner.id);
+    expect(duplicate.reasons.some(reason => reason.startsWith("Invalid knowledge dependencies: ") &&
+      reason.includes(dependent.id))).toBe(true);
+    const detached = assessGameplayScenarioClosure({
+      ...valid, knowledgeReceipts: [...valid.knowledgeReceipts,
+        { ...receipt(required), requirementId: "knowledge:detached" }],
+    });
+    expect(detached.missingRequiredKnowledgeIds).toEqual(["knowledge:detached"]);
+    expect(detached.status).toBe("OPEN");
+  });
+
   it("keeps ownership-sensitive contradiction in targeted counterproof continuation after safe automatic search", () => {
     const result = assessGameplayDefectResolutionGate(graph);
 

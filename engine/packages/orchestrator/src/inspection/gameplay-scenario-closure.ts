@@ -4,8 +4,7 @@ import {
   type GameplayScenarioGraph,
 } from "./gameplay-scenario-model.js";
 import {
-  satisfiedScenarioKnowledgeReceipt,
-  uniqueScenarioKnowledgeRequirement,
+  prepareScenarioKnowledgeAssessment,
 } from "./gameplay-scenario-knowledge.js";
 
 export function assessGameplayScenarioClosure(
@@ -87,21 +86,16 @@ export function assessGameplayScenarioClosure(
   // Scenario closure and D1/PROVE must agree on receipt authority.
   // A missing, duplicate, detached, or evidence-free SATISFIED receipt is
   // unresolved even if no explicit MISSING_REQUIRED_KNOWLEDGE row exists.
+  const knowledge = prepareScenarioKnowledgeAssessment(graph);
   const missingRequiredKnowledgeIds = [
     ...new Set([
       ...graph.knowledgeRequirements
         .filter((required) =>
-          satisfiedScenarioKnowledgeReceipt(graph, required) === undefined
+          knowledge.assess(required.id, required.scenarioId)?.satisfiedReceipt === undefined
         )
         .map((required) => required.id),
       ...graph.knowledgeReceipts
-        .filter((receipt) =>
-          !graph.knowledgeRequirements.some((required) =>
-            required.id === receipt.requirementId &&
-            required.scenarioId === receipt.scenarioId &&
-            required.domain === receipt.domain
-          )
-        )
+        .filter((receipt) => !knowledge.hasOwner(receipt))
         .map((receipt) => receipt.requirementId),
     ]),
   ].sort();
@@ -146,7 +140,7 @@ export function assessGameplayScenarioClosure(
       scenario.componentIds.some((id) => !componentIds.has(id)) ||
       scenario.causalLinkIds.some((id) => !causalLinkIds.has(id)) ||
       scenario.requiredKnowledgeIds.some((id) =>
-        uniqueScenarioKnowledgeRequirement(graph, id, scenario.id) === undefined))
+        knowledge.assess(id, scenario.id) === undefined))
     .map((scenario) => scenario.id).sort();
   const invalidCausalLinks = graph.causalLinks
     .filter((edge) =>
@@ -154,7 +148,7 @@ export function assessGameplayScenarioClosure(
       !componentIds.has(edge.fromComponentId) ||
       !componentIds.has(edge.toComponentId) ||
       edge.knowledgeRequirementIds.some((id) =>
-        uniqueScenarioKnowledgeRequirement(graph, id, edge.scenarioId) === undefined))
+        knowledge.assess(id, edge.scenarioId) === undefined))
     .map((edge) => edge.id).sort();
   const scenarioComponents = new Map(
     graph.scenarios.map((scenario) => [scenario.id, new Set(scenario.componentIds)]),
@@ -180,7 +174,7 @@ export function assessGameplayScenarioClosure(
       !scenarioIds.has(item.scenarioId) ||
       item.componentIds.some((id) => !componentIds.has(id)) ||
       item.dependsOnRequirementIds.some((id) =>
-        uniqueScenarioKnowledgeRequirement(graph, id, item.scenarioId) === undefined) ||
+        knowledge.assess(id, item.scenarioId) === undefined) ||
       !graph.scenarios.some((scenario) =>
         scenario.id === item.scenarioId &&
         scenario.requiredKnowledgeIds.includes(item.id)))
