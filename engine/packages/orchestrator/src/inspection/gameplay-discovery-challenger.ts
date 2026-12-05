@@ -16,6 +16,7 @@ import {
 } from "../../../project-model/src/index.js";
 import {
   ambiguousGameplayGraphIds,
+  prepareGameplayCausalLinkScope,
   deriveObservedGameplaySourceRelationships,
   type GameplayScenarioGraph,
 } from "./gameplay-scenario-model.js";
@@ -71,29 +72,18 @@ function usedEvidenceIds(
   // Neither component placement nor unproven links establish a gameplay path.
   const ambiguous = ambiguousGameplayGraphIds(graph);
   const ambiguousComponents = new Set(ambiguous.componentIds);
-  const ambiguousLinks = new Set(ambiguous.causalLinkIds);
-  const ambiguousScenarios = new Set(ambiguous.scenarioIds);
   const components = new Set(graph.components
     .filter(component => !ambiguousComponents.has(component.id))
     .map(component => component.id));
-  const scenarios = new Map(graph.scenarios
-    .filter(scenario => !ambiguousScenarios.has(scenario.id))
-    .map(scenario => [scenario.id, scenario] as const));
+  const resolveScope = prepareGameplayCausalLinkScope(graph, ambiguous);
   const scenarioEvidenceIds = new Set(graph.causalLinks
-    .filter(link => {
-      const owner = scenarios.get(link.scenarioId);
-      // A PROVEN label on duplicate components/scenarios/causal links
-      // cannot independently close a selected-artifact source obligation.
-      return link.status === "PROVEN" &&
-        !ambiguousLinks.has(link.id) &&
-        owner !== undefined &&
-        !owner.componentIds.some(id => ambiguousComponents.has(id)) &&
-        owner.causalLinkIds.includes(link.id) &&
-        owner.componentIds.includes(link.fromComponentId) &&
-        owner.componentIds.includes(link.toComponentId) &&
-        components.has(link.fromComponentId) &&
-        components.has(link.toComponentId);
-    })
+    .filter(link =>
+      // Use the same ownership boundary as PROVE; keep Discovery's
+      // independent requirement for actual endpoint definitions.
+      link.status === "PROVEN" &&
+      resolveScope(link.id)?.link === link &&
+      components.has(link.fromComponentId) &&
+      components.has(link.toComponentId))
     .flatMap(link => link.evidenceIds));
   return new Set([...authoredEvidenceIds].filter(id =>
     groundedIds.has(id) && scenarioEvidenceIds.has(id)));

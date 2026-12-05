@@ -609,6 +609,7 @@ describe("gameplay discovery challenger", () => {
     });
     const link = { id: "link:wave", scenarioId: "scenario:wave",
       fromComponentId: "component:wave", toComponentId: "component:wave",
+      componentIds: ["component:wave"], impactPathComponentIds: [],
       status: "PROVEN", evidenceIds: [id] };
     const graph = { ...emptyGraph,
       components: [{ id: "component:wave", evidenceIds: [id] }],
@@ -620,6 +621,27 @@ describe("gameplay discovery challenger", () => {
       challengeGameplayDiscovery({ semanticIr: ir, intent: i, graph: g })
         .some(item => item.kind === "unowned-execution-edge");
     expect(open(intent, graph)).toBe(false);
+    // The endpoints and link ID remain valid. A foreign asserted component
+    // cannot satisfy Discovery while the same scope fails PROVE.
+    const foreignComponent = { ...graph.components[0]!, id: "component:foreign" };
+    const foreignScope: GameplayScenarioGraph = {
+      ...graph, components: [...graph.components, foreignComponent],
+      causalLinks: [{ ...graph.causalLinks[0]!,
+        componentIds: [...graph.causalLinks[0]!.componentIds, foreignComponent.id] }],
+    };
+    expect(open(intent, foreignScope)).toBe(true);
+    expect(open(intent, { ...foreignScope, scenarios: [{
+      ...graph.scenarios[0]!,
+      componentIds: [...graph.scenarios[0]!.componentIds, foreignComponent.id],
+    }] })).toBe(false);
+    // Ambiguous impact-path identities are not admissible source ownership.
+    const ambiguousImpact: GameplayScenarioGraph = {
+      ...graph, components: [...graph.components, foreignComponent, { ...foreignComponent }],
+      causalLinks: [{ ...graph.causalLinks[0]!, impactPathComponentIds: [foreignComponent.id] }],
+    };
+    expect(open(intent, ambiguousImpact)).toBe(true);
+    // Unrelated ambiguous definitions do not hide independent valid evidence.
+    expect(open(intent, { ...ambiguousImpact, causalLinks: graph.causalLinks })).toBe(false);
     // An individually authored and source-matched IR record stays open when
     // a supposed PROVEN link is unbound, even if Scenario Closure will also
     // reject the graph. No source/technical ownership can be fabricated.
@@ -674,6 +696,8 @@ describe("gameplay discovery challenger", () => {
       id: "link:reset", scenarioId: "scenario:arena", status: "PROVEN",
       fromComponentId: "component:reset",
       toComponentId: "component:unplaced",
+      componentIds: ["component:reset", "component:unplaced"],
+      impactPathComponentIds: [],
       evidenceIds: ["resource:reset"],
     };
     const graph = { ...emptyGraph,
