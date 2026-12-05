@@ -476,6 +476,43 @@ describe("cross-region source handoff tracing", () => {
     expect(prepare(base, new Set(["mechanic:trigger", "state:armed"]))
       .find(first.to, first).impactPathComponentIds).toEqual([]);
 
+    // An authored relation cannot promote a declaration-only node into a
+    // scenario component or a source-to-goal path. Preserve the candidate in
+    // Intent; independently grounded alternate routes must still be usable.
+    const hypothetical: GameplayIntentModel = { ...base, nodes: base.nodes.map(node =>
+      node.id === "state:armed" ? { ...node, status: "hypothesis" } : node) };
+    const scoped = compile(hypothetical);
+    const trigger = scoped.scenarios.find(item => item.id === "scenario:mechanic:trigger");
+    expect(trigger?.componentIds).toEqual(["mechanic:trigger"]);
+    expect(trigger?.causalLinkIds).toEqual([]);
+    expect(scoped.components.some(item => item.id === "state:armed")).toBe(false);
+    expect(scoped.scenarios.every(item =>
+      item.componentIds.every(id => scoped.components.some(component => component.id === id)) &&
+      item.causalLinkIds.every(id => scoped.causalLinks.some(link => link.id === id))))
+      .toBe(true);
+    expect(scoped.knowledgeRequirements.every(item =>
+      !item.componentIds.includes("state:armed"))).toBe(true);
+    expect(prepare(hypothetical).find(first.to, first).impactPathComponentIds).toEqual([]);
+    expect(prepare(hypothetical).find("mechanic:trigger").impactPathEvidenceIds).toEqual([]);
+    expect(hypothetical.nodes.find(node => node.id === "state:armed")?.status).toBe("hypothesis");
+
+    const directEdge: GameplayIntentModel["edges"][number] = {
+      ...first, id: "relation:trigger-result", to: "outcome:result",
+      evidenceIds: ["source:finish"],
+    };
+    const alternative = { ...hypothetical, edges: [...hypothetical.edges, directEdge] };
+    const alternativeGraph = compile(alternative);
+    expect(alternativeGraph.causalLinks.find(link =>
+      link.scenarioId === "scenario:mechanic:trigger" &&
+      link.toComponentId === "outcome:result")?.impactPathComponentIds)
+      .toEqual(["mechanic:trigger", "outcome:result"]);
+    expect(prepare(alternative).find("mechanic:trigger").impactPathComponentIds)
+      .toEqual(["mechanic:trigger", "outcome:result"]);
+    const inferred: GameplayIntentModel = { ...base, nodes: base.nodes.map(node =>
+      node.id === "state:armed" ? { ...node, status: "inferred" } : node) };
+    expect(firstLink(inferred)?.impactPathComponentIds)
+      .toEqual(["mechanic:trigger", "state:armed", "outcome:result"]);
+
     // Duplicate intermediate nodes, edges and evidence cannot supply
     // a source-to-goal witness even if one row looks valid.
     for (const ambiguous of [

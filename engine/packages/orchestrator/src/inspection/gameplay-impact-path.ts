@@ -111,8 +111,10 @@ export function prepareScopedImpactPathSearch(
   const reverse = new Map<string, Set<string>>();
   const sourceIdsByEdge = new Map<string, readonly string[]>();
   for (const edge of uniqueEdges.values()) {
+    const from = uniqueNodes.get(edge.from);
+    const to = uniqueNodes.get(edge.to);
     if (!allowedNodes.has(edge.from) || !allowedNodes.has(edge.to) ||
-        !uniqueNodes.has(edge.from) || !uniqueNodes.has(edge.to) ||
+        !from || !to || from.status === "hypothesis" || to.status === "hypothesis" ||
         edge.from === edge.to) continue;
     const ids = sourceIds(edge);
     if (ids.length === 0) continue;

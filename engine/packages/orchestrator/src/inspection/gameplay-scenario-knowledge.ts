@@ -383,8 +383,11 @@ const SCENARIO_STOP_NODE_KINDS =
  * This index preserves the previous traversal, not new causal proof.
  */
 function prepareGameplayScenarioNeighborhood(model: GameplayIntentModel) {
+  // Match the compiler's component admission. A declaration-only
+  // hypothesis stays in Intent, but must not bridge gameplay scenarios.
   const known = new Set(model.nodes
-    .filter(node => !isAuthoredSourceContentNode(node))
+    .filter(node => node.status !== "hypothesis" &&
+      !isAuthoredSourceContentNode(node))
     .map(node => node.id));
   const nodeById = new Map<string, GameplayIntentNode>();
   for (const node of model.nodes) {
