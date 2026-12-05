@@ -168,6 +168,16 @@ lastCommittedPhase
 
 Unknown/newer schema must not be silently parsed as current.
 
+## Persistent state integrity
+
+For durable state that authorizes allocation, identity, ownership or progression, follow the actual storage adapter → decoding/validation → fallback → consuming write or transition. Distinguish absent records, valid records (including legitimate null/zero values), malformed/incompatible records and failed or unknown reads. A default or a logged parse error does not establish that a resource is free.
+
+- **Identity:** compare a genuinely empty namespace with a missing, reset, invalid or stale sequence while dependent session/result/escrow records survive. Trace the generated key through the final write; check collision protection or a source-proven generation/reconciliation policy. Include selectively reset namespaces when the map exposes that operation.
+- **Ownership:** compare a free resource with valid foreign ownership, an invalid record and read failure. Trace selection, acquire, write, release and recovery on the same key/owner. Reject false positives when a later guard, verified reset, schema migration or authored vacancy sentinel actually makes allocation safe.
+- **Evidence:** when available, use exact selected-source functions with injected inputs, preserving existing records as the oracle. Compare successful first allocation and valid progression with failed-read/write and malformed-record cases. Demonstrate the first divergent write or decision; group variants of the same failure chain. Injected corruption is not evidence of persisted world corruption or live gameplay reachability. Unknown failure reachability, incomplete bindings and unresolved compensation remain explicit gaps.
+
+Apply this within existing persistence and failure-state review, not as a new audit stage or detector.
+
 ## Analyzer diagnostics
 
 - PERSISTENCE_TRANSIENT_STATE_SERIALIZED
