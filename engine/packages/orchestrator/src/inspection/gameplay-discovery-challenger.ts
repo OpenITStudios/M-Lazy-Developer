@@ -7,8 +7,11 @@ import {
   reconcileSourceResourceOutcomes,
   reconcileSourceWorldEffectOutcomes,
 } from "../../../behavior-model/src/index.js";
-import type {
-  GameplayIntentModel,
+import {
+  isCurrentArtifactSourceEvidence,
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
+  type GameplayIntentModel,
 } from "../../../gameplay-intent/src/index.js";
 import {
   sourceLocatorMatchesSourceRef,
@@ -42,17 +45,10 @@ export interface GameplayDiscoveryChallengeSignal {
 function uniquelySelectedEvidence(
   intent: GameplayIntentModel,
 ): ReadonlyMap<string, GameplayIntentModel["evidence"][number]> {
-  const counts = new Map<string, number>();
-  for (const item of intent.evidence) {
-    counts.set(item.id, (counts.get(item.id) ?? 0) + 1);
-  }
-  const selected = new Map<string, GameplayIntentModel["evidence"][number]>();
-  for (const item of intent.evidence) {
-    if (item.scope === "selected-artifact" && counts.get(item.id) === 1) {
-      selected.set(item.id, item);
-    }
-  }
-  return selected;
+  // Count identity collisions before selecting source authority. Approved
+  // design and external/runtime observations cannot account for raw IR.
+  return new Map([...uniqueGameplayIntentEvidenceById(intent)]
+    .filter(([, item]) => isCurrentArtifactSourceEvidence(item)));
 }
 
 function usedEvidenceIds(
@@ -61,13 +57,26 @@ function usedEvidenceIds(
   selected: ReadonlyMap<string, GameplayIntentModel["evidence"][number]>,
 ): ReadonlySet<string> {
   // Do not close an IR obligation from unregistered or duplicate IDs.
-  const groundedIds = new Set(selected.keys());
-  const authoredEvidenceIds = new Set([
-    ...intent.nodes.filter(node => node.status === "authored")
-      .flatMap(node => node.evidenceIds),
-    ...intent.edges.filter(edge => edge.status === "authored")
-      .flatMap(edge => edge.evidenceIds),
-  ]);
+  // A duplicate Intent identity has no unambiguous authored owner,
+  // even if one row is authored and the other is merely inferred.
+  const edgeCounts = new Map<string, number>();
+  for (const edge of intent.edges) {
+    edgeCounts.set(edge.id, (edgeCounts.get(edge.id) ?? 0) + 1);
+  }
+  const authoredEvidenceIds = new Set<string>();
+  for (const node of uniqueGameplayIntentNodesById(intent).values()) {
+    if (node.status !== "authored") continue;
+    for (const id of node.evidenceIds) {
+      if (selected.has(id)) authoredEvidenceIds.add(id);
+    }
+  }
+  for (const edge of intent.edges) {
+    if (edge.status !== "authored" || edgeCounts.get(edge.id) !== 1) continue;
+    for (const id of edge.evidenceIds) {
+      if (selected.has(id)) authoredEvidenceIds.add(id);
+    }
+  }
+  if (authoredEvidenceIds.size === 0) return authoredEvidenceIds;
   // Scenario composition must consume the same exact evidence identity.
   // A stranded intent fact is not proof of a modeled gameplay path.
   // Neither component placement nor unproven links establish a gameplay path.
@@ -84,10 +93,10 @@ function usedEvidenceIds(
       link.status === "PROVEN" &&
       resolveScope(link.id)?.link === link &&
       components.has(link.fromComponentId) &&
-      components.has(link.toComponentId))
+      components.has(link.toComponentId) &&
+      link.componentIds.every(id => components.has(id)))
     .flatMap(link => link.evidenceIds));
-  return new Set([...authoredEvidenceIds].filter(id =>
-    groundedIds.has(id) && scenarioEvidenceIds.has(id)));
+  return new Set([...authoredEvidenceIds].filter(id => scenarioEvidenceIds.has(id)));
 }
 
 /**

@@ -694,6 +694,37 @@ describe("gameplay discovery challenger", () => {
       challengeGameplayDiscovery({ semanticIr: ir, intent: i, graph: g })
         .some(item => item.kind === "unowned-execution-edge");
     expect(open(intent, graph)).toBe(false);
+
+    // Duplicate owners are not an authored interpretation, regardless of
+    // source order or which duplicate happens to be marked authored.
+    const node = intent.nodes[0]!;
+    const edge = {
+      id: "intent-edge:wave", from: node.id, to: node.id,
+      kind: "requires" as const, status: "authored" as const,
+      evidenceIds: [id],
+    };
+    const edgeOnly = { ...intent, nodes: [], edges: [edge] };
+    expect(open(edgeOnly, graph)).toBe(false);
+    for (const nodes of [
+      [node, { ...node }],
+      [node, { ...node, status: "inferred" as const }],
+      [{ ...node, status: "inferred" as const }, node],
+    ]) {
+      expect(open({ ...intent, nodes }, graph)).toBe(true);
+      // A genuinely independent authored edge still accounts for the source.
+      expect(open({ ...intent, nodes, edges: [edge] }, graph)).toBe(false);
+    }
+    for (const edges of [
+      [edge, { ...edge }],
+      [edge, { ...edge, status: "inferred" as const }],
+      [{ ...edge, status: "inferred" as const }, edge],
+    ]) {
+      expect(open({ ...edgeOnly, edges }, graph)).toBe(true);
+      expect(open({ ...intent, edges }, graph)).toBe(false);
+    }
+    expect(open({ ...intent, evidence: [{
+      ...intent.evidence[0]!, origin: "game-design-spec", designStatus: "approved",
+    }] }, graph)).toBe(true);
     // The endpoints and link ID remain valid. A foreign asserted component
     // cannot satisfy Discovery while the same scope fails PROVE.
     const foreignComponent = { ...graph.components[0]!, id: "component:foreign" };
@@ -703,10 +734,14 @@ describe("gameplay discovery challenger", () => {
         componentIds: [...graph.causalLinks[0]!.componentIds, foreignComponent.id] }],
     };
     expect(open(intent, foreignScope)).toBe(true);
-    expect(open(intent, { ...foreignScope, scenarios: [{
+    const declared = { ...foreignScope, scenarios: [{
       ...graph.scenarios[0]!,
       componentIds: [...graph.scenarios[0]!.componentIds, foreignComponent.id],
-    }] })).toBe(false);
+    }] };
+    expect(open(intent, declared)).toBe(false);
+    // Membership alone cannot substitute for a missing third component's
+    // definition while both endpoints are still present.
+    expect(open(intent, { ...declared, components: graph.components })).toBe(true);
     // Ambiguous impact-path identities are not admissible source ownership.
     const ambiguousImpact: GameplayScenarioGraph = {
       ...graph, components: [...graph.components, foreignComponent, { ...foreignComponent }],
