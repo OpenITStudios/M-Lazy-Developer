@@ -60,7 +60,7 @@ safe maximum + 1
 selected/presented maximum
 ```
 
-For players and sessions, evaluate both dimensions when they differ.
+For players and sessions, evaluate both dimensions when they differ. Start from a valid occupied state at the authored limit; follow the actual no-capacity branch through fallback selection, membership write, feedback and release/reuse. Compare max and max + 1, then one released-slot retry. A selection predicate that checks capacity does not establish that the fallback or final commit enforces it. If the over-limit input is only reachable in an isolated function test and upstream/platform admission is not established, report the conditional function behavior and leave actual gameplay admission unresolved.
 
 ## Design mismatch rule
 

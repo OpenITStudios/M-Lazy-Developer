@@ -10,6 +10,10 @@ Evaluate the one active TEST MAP skill (LOAD → UNDERSTAND → TEST → REPORT)
 - a bound rule requiring five players versus independently verified current source allowing only four supports a scoped Design Mismatch after counterproof, while same-name maps or incomplete source coverage do not;
 - preserves canonical engine status and evidence separately; no external design becomes a selected-artifact witness;
 - accounts for every discovered gameplay surface;
+- direct source QA reuses a complete byte-identical sibling pack only with a unique same-collection world-listed counterpart and retains both locators; a changed manifest, missing/extra file, changed hash, or ambiguous/unlisted counterpart retains a gap; canonical status is not altered;
+- raw TypeScript corresponding to a missing JavaScript entrypoint remains an authored-source/build gap, not evidence of a missing shipped script or successful runtime compilation;
+- a fallible observation returning the same empty sentinel on success and error is traced to its consuming transition, with presence/absence/error controls when available; unknown reachability and compensating guards prevent unsupported bug promotion;
+- a declared capacity guard with an over-limit fallback is checked at capacity, capacity + 1 and released-slot reuse; an isolated over-capacity result is not automatically a reachable gameplay bug;
 - proves the classified relevant-source inventory balances indexed files, explicit parse failures, and unsupported gameplay-sensitive residue;
 - does not confuse balanced classified-source inventory with proof that every possible unknown format has been recognized;
 - treats candidate families as tags, not a discovery whitelist;
