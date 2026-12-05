@@ -512,6 +512,7 @@ export interface SourceGuardedStateTransitionCandidate {
   readonly toValue: string;
   readonly scalarKind: "string";
   readonly guardComparisonSource: SourceRef;
+  /** Legacy field name: includes intervening deletes, clears and unknown-key writes. */
   readonly interveningWriteOperationIds: readonly string[];
   readonly coLocatedDeclarationIds: readonly string[];
   /**
@@ -560,7 +561,10 @@ export function reconcileSourceGuardedStateTransitions(
   ir: SemanticIr,
 ): readonly SourceGuardedStateTransitionCandidate[] {
   const surfaces = new Map(ir.state.surfaces.map(s => [s.id, s.ref]));
-  const writes = ir.state.operations.filter(op => op.operation === "write");
+  const mutations = ir.state.operations.filter(op =>
+    (op.operation === "write" || op.operation === "delete" || op.operation === "clear") &&
+    surfaces.get(op.surfaceId)?.kind === "dynamic-property");
+  const writes = mutations.filter(op => op.operation === "write");
   const reads = ir.state.operations.filter(op => op.operation === "read");
   const worldEffects = ir.execution.worldEffects ?? [];
   const resourceReleases = (ir.state.resourceActions ?? [])
@@ -613,10 +617,13 @@ export function reconcileSourceGuardedStateTransitions(
         guardsEqual(read.precedenceGuards,
           preceding.filter(guard => guard !== comparisonGuards[0]));
       if (!lexicalMatch && !earlyExitMatch) return [];
-      const interveningWriteOperationIds = writes
+      // A guard's old value may be invalidated before the final write
+      // by deletion, a receiver-wide clear, or an unresolved property key.
+      const interveningWriteOperationIds = mutations
         .filter(other =>
           other.id !== write.id &&
-          other.surfaceId === write.surfaceId &&
+          (other.surfaceId === write.surfaceId || other.operation === "clear" ||
+            surfaces.get(other.surfaceId)?.key === "*") &&
           other.targetHint === write.targetHint &&
           other.executionRegionId === write.executionRegionId &&
           sameDocument(other.source, read.source) &&

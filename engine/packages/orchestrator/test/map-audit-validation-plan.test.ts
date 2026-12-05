@@ -205,6 +205,12 @@ describe("map audit validation plan", () => {
     expect(common?.verificationMode).toBe("STATIC_PROOF_COMPLETION");
     const runtime = groups.find(group => group.findingIds.includes("link:e"));
     expect(runtime?.verificationMode).toBe("NARROW_RUNTIME_VERIFICATION");
+    // A legacy partial runtime hint without a route must retain its original
+    // narrow check, not crash or silently downgrade the proof mode.
+    expect(runtime?.test).toBe("Observe only the selected runtime boundary.");
+    expect(runtime?.assertions).toEqual([{
+      findingId: "link:e", test: "Observe only the selected runtime boundary.",
+    }]);
     expect(groups.every(group => group.broadPlaythroughAllowed === false)).toBe(true);
     expect(new Set(groups.map(group => group.key)).size).toBe(groups.length);
   });

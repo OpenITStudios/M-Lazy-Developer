@@ -5336,7 +5336,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-distinct-case; check fixture/positive-negative equivalence before any physical retirement",
-        "sourceBlobSha": "ca334314fbc25ac2309ad5bc27a6e2d809eb06ec",
+        "sourceBlobSha": "65bc2bcb2522159ba23eed36f3397f9ddda01c20",
         "consumerSymbol": "compileGameplayScenarioGraph"
       },
       "recommendation": "keep",
@@ -6595,7 +6595,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "high",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "84223c647577f59a6936a81af71d8293ee2a7564"
+        "sourceBlobSha": "183a5da081c4d7b2fd462766ba1574dd3605e50e"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",

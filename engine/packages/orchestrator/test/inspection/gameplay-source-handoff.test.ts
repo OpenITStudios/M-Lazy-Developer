@@ -145,11 +145,29 @@ describe("cross-region source handoff tracing", () => {
       'if (' + read + ' !== "ready") return;\nif (Math.random() > 0.5) return;\n' + write,
       'if (world.getDynamicProperty("other") !== "ready") return;\n' + write,
     ]) expect(transitions(body)).toEqual([]);
-    const intervening = transitions('if (' + read + ' !== "ready") return;\n' +
-      'world.setDynamicProperty("PHASE", "paused");\n' + write);
-    expect(intervening).toHaveLength(1);
-    expect(intervening[0]?.status).toBe("UNRESOLVED");
-    expect(intervening[0]?.interveningWriteOperationIds).toHaveLength(1);
+    const guarded = 'if (' + read + ' !== "ready") return;\n';
+    for (const mutation of [
+      'world.setDynamicProperty("PHASE", "paused");',
+      'world.setDynamicProperty("PHASE", void 0);',
+      'world.clearDynamicProperties();',
+      'world.setDynamicProperty(String(Math.random()), "paused");',
+    ]) {
+      for (const body of [
+        guarded + mutation + "\n" + write,
+        'if (' + read + ' === "ready") {\n' + mutation + "\n" + write + "\n}",
+      ]) {
+        const intervening = transitions(body);
+        expect(intervening).toHaveLength(1);
+        expect(intervening[0]?.status).toBe("UNRESOLVED");
+        expect(intervening[0]?.interveningWriteOperationIds).toHaveLength(1);
+        expect(intervening[0]?.provenance.evidenceIds)
+          .toContain(intervening[0]?.interveningWriteOperationIds[0]);
+      }
+    }
+    for (const body of [
+      guarded + 'world.setDynamicProperty("other", "paused");\n' + write,
+      guarded + write + '\nworld.clearDynamicProperties();',
+    ]) expect(transitions(body)).toEqual([expect.objectContaining(expected)]);
   });
 
   it("links a resolved deferred edge to only its DIRECT callback state/teleport/cleanup", () => {

@@ -32,7 +32,7 @@ function requiresRuntime(
 function decidingInstruction(
   finding: NeedValidationAuditIssueProjection,
 ): string {
-  const step = finding.proofNavigation?.route.find(
+  const step = finding.proofNavigation?.route?.find(
     (item) => item.evidencePreference !== "runtime",
   );
   if (step === undefined) return finding.validationTest;
