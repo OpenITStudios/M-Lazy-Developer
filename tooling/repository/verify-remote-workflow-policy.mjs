@@ -123,7 +123,9 @@ const requiredPolicy = [
       "TEST = internal EVALUATE + PROVE",
       "REPORT = internal REPORT",
       "runSelectedMapAudit()",
-      "Google Drive"
+      "Google Drive",
+      "No package, CI, manual user setup or external executor is a prerequisite for ChatGPT map QA.",
+      "Otherwise mark canonical engine NOT_EXECUTED and continue the direct selected-map QA"
     ]
   ],
   [

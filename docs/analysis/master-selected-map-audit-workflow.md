@@ -15,7 +15,7 @@ This is the operator-facing master sequence for one complete selected-map audit.
 
 **ChatGPT Chat is the operator for M-Lazy-Developer map checking.** Users can provide an accessible selected map archive through Google Drive (raw source ZIP preferred, `.mcworld` fallback); GitHub `Local` supplies the canonical code/knowledge and ChatGPT inspects the map with available tools. The evidence-first sequence below applies whether source evidence is reviewed directly or repository TypeScript genuinely executes. `runSelectedMapAudit()`, `SelectedMapAuditRun`, checkpoints and generated JSON receipts require actual execution before they may be claimed as observed. Neither source-only route is Minecraft live gameplay proof.
 
-It does not replace executable source owners. The following is the **canonical TypeScript implementation flow required for a full production audit**, subject to the [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) and active permissions. If exact execution is unavailable, follow the same evidence sequence for a bounded source review, retain the full audit as INCOMPLETE and never construct fictional engine receipts:
+The following is the **canonical TypeScript implementation flow required for a full production audit** of the machine output. The [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) makes direct ChatGPT source/artefact QA the normal operator path, with exact-revision executable checks only when already available and useful. No source package or manual setup is required. Follow the same evidence sequence without inventing machine receipts; distinguish completion of the requested source scope from NOT_EXECUTED/INCOMPLETE canonical execution:
 
 ~~~
 raw user request
@@ -219,10 +219,9 @@ different verdict merely because the chat changed.
 3. **No silent cross-version promotion.** If either SHA, knowledge revision,
    edition or source coverage changed, clearly label the old report as
    HISTORICAL and obtain a current executable result if truly available.
-   An exact-current-HEAD package is preferred. The manually disabled CI
-   must not be triggered to manufacture it. A historical portable base
-   alone is never evidence that current source ran; any reconstructed
-   current-source execution must pass its real provenance guards.
+   Do not search for or create a package as a prerequisite. CI stays held.
+   Any actual executable result must independently match the selected
+   source and map identity; historical results never establish current execution.
 4. **Preserve incomplete evidence.** If the engine is unavailable, label the
    result **SOURCE-ONLY / ENGINE NOT EXECUTED**, retaining supported
    individual findings, explicit unknowns and the missing current-engine
@@ -465,7 +464,7 @@ Further pages use `--handoff --handoff-read <scratch.json>
 --handoff-offset N --handoff-snapshot-sha256 <digest>
 --expected-source-sha <same HEAD> --expected-sha256 <same map SHA-256>`
 with **no map positional**. The reader verifies snapshot bytes, source/map
-identity, portable provenance and the original proof boundary before slicing.
+identity, applicable execution provenance and the original proof boundary before slicing.
 
 **Context consumption (same verified audit):** Keep the complete replay JSON,
 stderr and exit status in authorized scratch storage rather than inserting

@@ -76,7 +76,7 @@ higher execution context
 → only for claims inherently requiring artifact/Minecraft/runtime execution
 ```
 
-A genuinely executed script can strengthen a specific source claim if that capability is actually available in ChatGPT. Otherwise label TypeScript/test/runtime claims NOT EXECUTED without blocking independently supportable Minecraft source analysis.
+A genuinely executed script can strengthen a specific source claim if that capability is actually available in ChatGPT. Otherwise label TypeScript/test/runtime claims NOT EXECUTED without blocking independently supportable Minecraft source analysis. Direct source/artefact QA is the default; no package search, packaging workflow, dependency setup or manual user action is a prerequisite.
 
 ## Engineering invariants
 

@@ -13,13 +13,13 @@ lifecycle: ACTIVE
 
 ## Executable production map audits in ChatGPT Chat
 
-The [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) owns current-source delivery, canonical CLI invocation, provenance and incomplete-result handling. Full audits require the exact selected map and current engine; source-only review remains useful but is not a completed engine run. Never dispatch the manual source transport or CI to compensate for unavailable evidence.
+The [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) owns the direct ChatGPT source/artefact workflow and optional exact-source execution. Pin the selected map and current GitHub source. No package delivery, manual setup or CI is required to perform and close the supported source scope; never label that scope a completed canonical engine run.
 
 For continuation, report admission and exact open obligations from the [Master Audit](../analysis/master-selected-map-audit-workflow.md#reproducible-cross-chat-audit-identity-and-operator-result).
 
 ## Product acceptance scope: ChatGPT only
 
-The operator has explicitly excluded live Minecraft gameplay, import/play, live multiplayer networking and visual performance measurements from this product's QA scope. These may be explained as external verification limits, but they are neither tasks to execute nor prerequisites to completing the ChatGPT-source audit. Source-driven gameplay reasoning remains mandatory: inspect the selected archive, call the exact-HEAD canonical engine, follow callback/state/resource/control edges, test deterministic behavior where possible, evaluate normal/negative/recovery/boundary cases, and preserve source-grounded findings and counterproof.
+The operator has explicitly excluded live Minecraft gameplay, import/play, live multiplayer networking and visual performance measurements from this product's QA scope. These may be explained as external verification limits, but they are neither tasks to execute nor prerequisites to completing the ChatGPT-source audit. Source-driven gameplay reasoning remains mandatory: inspect the selected archive, use exact-source executable checks when already available and useful, follow callback/state/resource/control edges, test deterministic behavior where possible, evaluate normal/negative/recovery/boundary cases, and preserve source-grounded findings and counterproof.
 
 The existing canonical report remains the unmodified source of truth. If its `control.status` is `BLOCKED`, report that fact unchanged, then present separate operator summaries of open source-verifiable obligations, unresolved source ambiguity and **external-only Minecraft claims**. Never hide or count outside-scope proof as PASS, and never let live-game absence justify omitting an achievable source/artefact check.
 
@@ -589,7 +589,7 @@ Selected map archive
 → REPORT      [REPORT]
 ```
 
-There is one canonical TypeScript selected-map pipeline. Follow the TEST MAP executable preflight for a full production audit; when execution is unavailable, retain useful direct source evidence and report the full audit as INCOMPLETE. Direct source review uses the same evidence discipline, not fabricated engine receipts or another proof authority.
+There is one canonical TypeScript selected-map pipeline. Follow TEST MAP for direct ChatGPT source/artefact QA. When execution is unavailable, mark the canonical audit NOT_EXECUTED and complete the independently supportable scope with explicit gaps. Direct source review uses the same evidence discipline, not fabricated engine receipts or another proof authority.
 
 The engine authority chain is:
 

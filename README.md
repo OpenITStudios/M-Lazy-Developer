@@ -135,7 +135,7 @@ Selected Minecraft artifact
 → LOAD → UNDERSTAND → TEST → REPORT
 ```
 
-A requested **full production audit requires actual execution of `runSelectedMapAudit()` at the pinned source revision**, following the [TEST MAP executable preflight](.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) and active permissions. If exact execution is unavailable, complete the bounded source review, label the full audit INCOMPLETE, and preserve unresolved evidence. Never fabricate `SelectedMapAuditRun`, `MapAuditOutputV2`, audit revision, or handoff receipts. See [Product Flow](docs/product/flow.md#concrete-operating-loop--from-map-to-decision) for the single operating sequence.
+**ChatGPT source/artefact QA is the normal workflow:** inspect the selected map and relevant GitHub source/Knowledge using available ChatGPT tools. No executable package, manual setup, CI or user-PC action is required. Follow the [TEST MAP executable preflight](.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) for optional exact-source execution when available and useful. A canonical engine audit requires actual `runSelectedMapAudit()` execution; otherwise report NOT_EXECUTED and retain source findings and unresolved coverage without fabricating `SelectedMapAuditRun`, `MapAuditOutputV2`, audit revision, or handoff receipts. See [Product Flow](docs/product/flow.md#concrete-operating-loop--from-map-to-decision) for the single operating sequence.
 
 Canonical owners:
 - [Master Selected-Map Audit Workflow](docs/analysis/master-selected-map-audit-workflow.md)
