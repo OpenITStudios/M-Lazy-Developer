@@ -2749,6 +2749,37 @@ describe("issue-first current-source navigation", () => {
   });
 
 
+  it("does not navigate ambiguous evidence contexts or hide independent witnesses", () => {
+    const current = source("scripts/current.ts:12:3");
+    const other = source("scripts/independent.ts:20:2");
+    const candidate = task("ambiguous:source", {
+      stage: "PROVE", kind: "COUNTERPROOF_SEARCH",
+      scenarioId: "scenario:one", causalLinkId: "link:one",
+      evidenceIds: [current.id, other.id],
+      evidenceContext: [current, other],
+    });
+    const focus = (evidenceContext: typeof current[]) =>
+      planAuditIssueFirstFocus({
+        tasks: [{ ...candidate, evidenceContext }], obligations: [],
+        auditRevision: "revision:map",
+      });
+    expect(focus([current, other]).suggestions[0]?.sourceLocators)
+      .toEqual([current.locator, other.locator]);
+    for (const collision of [
+      { ...current },
+      { ...current, locator: "scripts/foreign.ts:1:1" },
+      { ...current, kind: "analysis-receipt" },
+    ]) {
+      expect(focus([current, collision]).suggestions).toEqual([]);
+      expect(focus([current, collision]).canonicalTaskCount).toBe(1);
+      expect(focus([current, collision, other]).suggestions[0]?.sourceLocators)
+        .toEqual([other.locator]);
+      expect(focus([other, collision, current]).suggestions[0]?.sourceLocators)
+        .toEqual([other.locator]);
+    }
+    expect(candidate.evidenceIds).toEqual([current.id, other.id]);
+  });
+
   it("shows only exact same-artifact resolved cross-file caller-to-callee jumps", () => {
     const current = task("bundle:source", {
       stage: "PROVE", kind: "COUNTERPROOF_SEARCH",

@@ -1931,18 +1931,26 @@ function buildInvestigationScenarioLookup(graph: GameplayScenarioGraph) {
   };
 }
 
-/** Bounded source-read preview, never an evidence authorization. Prefer
- * precise selected-source locators over file-only context and receipts.
- * Preserve the original ledger IDs and omission count; never invent IDs.
+/** Only canonical task IDs with exactly one context row can guide
+ * source navigation. Count collisions before filtering context kind.
  */
-function investigationEvidencePreview(task: AuditModelTaskPacket): readonly string[] {
-  if (task.evidenceIds.length <= 3) return task.evidenceIds.slice();
+function uniqueTaskEvidenceContext(task: AuditModelTaskPacket) {
   const owned = new Set(task.evidenceIds);
   const byId = new Map<string, AuditModelTaskEvidenceContext | undefined>();
   for (const item of task.evidenceContext) {
     if (!owned.has(item.id)) continue;
     byId.set(item.id, byId.has(item.id) ? undefined : item);
   }
+  return byId;
+}
+
+/** Bounded source-read preview, never an evidence authorization. Prefer
+ * precise selected-source locators over file-only context and receipts.
+ * Preserve the original ledger IDs and omission count; never invent IDs.
+ */
+function investigationEvidencePreview(task: AuditModelTaskPacket): readonly string[] {
+  if (task.evidenceIds.length <= 3) return task.evidenceIds.slice();
+  const byId = uniqueTaskEvidenceContext(task);
   const precise: string[] = [];
   const file: string[] = [];
   const rest: string[] = [];
@@ -2276,10 +2284,11 @@ export function planAuditIssueFirstFocus(input: {
 
     // Only the canonical task's selected source evidence can guide a
     // source jump. An unrelated evidenceContext entry is not sufficient.
-    const ownedIds = new Set(task.evidenceIds);
-    const selectedSource = task.evidenceContext.filter(e =>
-      e.kind === "selected-artifact-evidence" && ownedIds.has(e.id));
-    const bySelectedId = new Map(selectedSource.map(e => [e.id, e] as const));
+    const bySelectedId = new Map<string, AuditModelTaskEvidenceContext>();
+    for (const [id, item] of uniqueTaskEvidenceContext(task)) {
+      if (item?.kind === "selected-artifact-evidence") bySelectedId.set(id, item);
+    }
+    const selectedSource = [...bySelectedId.values()];
     const selectedLocators = selectedSource.flatMap(e =>
       typeof e.locator === "string" && precise(e.locator)
         ? [e.locator] : []);
@@ -2324,14 +2333,10 @@ export function planAuditIssueFirstFocus(input: {
       const obligationEvidence = new Set(sameStageObligation.evidenceIds);
       const regions = new Set(sameStageObligation.componentIds);
       const taskRegions = new Set(task.componentIds);
-      const contextCounts = new Map<string, number>();
-      for (const e of task.evidenceContext) {
-        contextCounts.set(e.id, (contextCounts.get(e.id) ?? 0) + 1);
-      }
       const byRegion = new Map<string, Set<string>>();
       for (const e of selectedSource) {
         const op = operations.get(e.id);
-        if (!op || contextCounts.get(e.id) !== 1 || !obligationEvidence.has(e.id) ||
+        if (!op || !obligationEvidence.has(e.id) ||
             op.surfaceId !== surface || !regions.has(op.executionRegionId) ||
             !taskRegions.has(op.executionRegionId) ||
             !["write", "clear", "delete"].includes(op.operation) ||
