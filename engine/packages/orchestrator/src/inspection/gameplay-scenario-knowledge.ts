@@ -447,33 +447,17 @@ export function gameplayScenarioNeighborhoodNodeIds(
 
 function semanticDomains(
   node: GameplayIntentNode,
-  model: GameplayIntentModel,
   world: GameplayWorldModel,
-  relatedIds: ReadonlySet<string>,
+  relatedKinds: ReadonlySet<GameplayIntentNode["kind"]>,
+  relatedEdgeKinds: ReadonlySet<GameplayIntentEdgeKind>,
 ): Set<GameplayKnowledgeDomain> {
   const domains = new Set<GameplayKnowledgeDomain>([
     "state-flow",
   ]);
 
-  const relatedEdges: GameplayIntentEdge[] =
-    model.edges.filter(
-      (edge) =>
-        edge.status !== "hypothesis" &&
-        relatedIds.has(edge.from) &&
-        relatedIds.has(edge.to),
-    );
-  const relatedNodes = model.nodes.filter((item) =>
-    relatedIds.has(item.id)
-  );
-
-  const hasActor = relatedNodes.some(
-    (item) =>
-      item.kind === "actor" || item.kind === "role",
-  );
+  const hasActor = relatedKinds.has("actor") || relatedKinds.has("role");
   if (hasActor) add(domains, "entity-behavior");
-  const hasSpatialRegion = relatedNodes.some(
-    (item) => item.kind === "spatial-region",
-  );
+  const hasSpatialRegion = relatedKinds.has("spatial-region");
   if (hasActor && hasSpatialRegion) {
     add(domains, "chunk-simulation");
   }
@@ -481,11 +465,7 @@ function semanticDomains(
     add(domains, "spatial-authority");
     add(domains, "world-structure");
   }
-  if (
-    relatedNodes.some((item) =>
-      item.kind === "resource"
-    )
-  ) {
+  if (relatedKinds.has("resource")) {
     if (
       world.inventory.regions > 0 ||
       world.inventory.grantRegions > 0
@@ -497,21 +477,16 @@ function semanticDomains(
     }
   }
   if (
-    relatedEdges.some((edge) =>
-      edge.kind === "persists" ||
-      edge.kind === "recovers-to" ||
-      edge.kind === "resets"
-    )
+    relatedEdgeKinds.has("persists") ||
+    relatedEdgeKinds.has("recovers-to") ||
+    relatedEdgeKinds.has("resets")
   ) {
     if ((world.persistence?.properties ?? 0) > 0) {
       add(domains, "persistence-recovery");
     }
   }
   if (
-    relatedEdges.some((edge) =>
-      edge.kind === "owns" ||
-      edge.kind === "scoped-to"
-    ) &&
+    (relatedEdgeKinds.has("owns") || relatedEdgeKinds.has("scoped-to")) &&
     world.arenas.detected
   ) {
     add(domains, "arena-lifecycle");
@@ -527,11 +502,9 @@ function semanticDomains(
     world.combat.deathHandlers > 0
   ) {
     if (
-      relatedNodes.some((item) =>
-        item.kind === "actor" ||
-        item.kind === "lifecycle" ||
-        item.kind === "outcome"
-      )
+      relatedKinds.has("actor") ||
+      relatedKinds.has("lifecycle") ||
+      relatedKinds.has("outcome")
     ) {
       add(domains, "combat-lifecycle");
     }
@@ -836,9 +809,34 @@ export function prepareIntentScenarioScope(
   readonly requiredDomains: readonly GameplayKnowledgeDomain[];
 } {
   const neighborhood = prepareGameplayScenarioNeighborhood(model);
+  // Knowledge demand depends only on kinds inside the current neighborhood.
+  // Retain all node kinds for duplicate IDs (the previous filter did so);
+  // neither this index nor a matching relation establishes proof.
+  const kindsById = new Map<string, Set<GameplayIntentNode["kind"]>>();
+  for (const node of model.nodes) {
+    const kinds = kindsById.get(node.id) ?? new Set<GameplayIntentNode["kind"]>();
+    kinds.add(node.kind);
+    kindsById.set(node.id, kinds);
+  }
+  const edgesByFrom = new Map<string, GameplayIntentEdge[]>();
+  for (const edge of model.edges) {
+    if (edge.status === "hypothesis") continue;
+    const edges = edgesByFrom.get(edge.from);
+    if (edges) edges.push(edge);
+    else edgesByFrom.set(edge.from, [edge]);
+  }
   return node => {
     const componentIds = neighborhood(node.id);
-    const domains = semanticDomains(node, model, world, new Set(componentIds));
+    const relatedIds = new Set(componentIds);
+    const relatedKinds = new Set<GameplayIntentNode["kind"]>();
+    const relatedEdgeKinds = new Set<GameplayIntentEdgeKind>();
+    for (const id of componentIds) {
+      for (const kind of kindsById.get(id) ?? []) relatedKinds.add(kind);
+      for (const edge of edgesByFrom.get(id) ?? []) {
+        if (relatedIds.has(edge.to)) relatedEdgeKinds.add(edge.kind);
+      }
+    }
+    const domains = semanticDomains(node, world, relatedKinds, relatedEdgeKinds);
     if (domains.has("chunk-simulation")) {
       domains.add("platform-constraints");
     }

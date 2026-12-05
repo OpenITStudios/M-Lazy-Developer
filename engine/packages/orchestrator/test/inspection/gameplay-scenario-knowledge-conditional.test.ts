@@ -315,6 +315,37 @@ describe("conditional gameplay knowledge dependencies", () => {
       "mechanic:a", "phase:shared", "resource:a",
     ]);
   });
+  it("limits Knowledge relation demand to both endpoints in the same scenario", () => {
+    const nodes: GameplayIntentModel["nodes"] = [
+      { id: "mechanic:entry", kind: "mechanic", label: "Entry", status: "authored", evidenceIds: [] },
+      { id: "phase:boundary", kind: "phase", label: "Boundary", status: "authored", evidenceIds: [] },
+      { id: "state:outside", kind: "state", label: "Outside", status: "authored", evidenceIds: [] },
+    ];
+    const edges: GameplayIntentModel["edges"] = [
+      { id: "entry", from: nodes[0]!.id, to: nodes[1]!.id,
+        kind: "produces", status: "authored", evidenceIds: [] },
+      { id: "foreign-persistence", from: nodes[1]!.id, to: nodes[2]!.id,
+        kind: "persists", status: "authored", evidenceIds: [] },
+      { id: "hypothetical-persistence", from: nodes[0]!.id, to: nodes[1]!.id,
+        kind: "persists", status: "hypothesis", evidenceIds: [] },
+    ];
+    const model: GameplayIntentModel = { schemaVersion: 1, id: "graph:knowledge-scope",
+      nodes, edges, evidence: [], invariants: [], unknowns: [] };
+    const selectedWorld = world();
+    const assess = prepareIntentScenarioScope(model, selectedWorld);
+    expect(assess(nodes[0]!)).toEqual({
+      componentIds: ["mechanic:entry", "phase:boundary"], requiredDomains: ["state-flow"],
+    });
+    expect(assess(nodes[1]!).requiredDomains).toContain("persistence-recovery");
+    expect(assess(nodes[0]!).requiredDomains).toEqual(["state-flow"]);
+    const inferred: GameplayIntentModel = { ...model, edges: edges.map(edge =>
+      edge.id === "hypothetical-persistence" ? { ...edge, status: "inferred" } : edge) };
+    expect(assessIntentScenarioScope(nodes[0]!, inferred, selectedWorld).requiredDomains)
+      .toContain("persistence-recovery");
+    const reversed = { ...model, nodes: [...nodes].reverse(), edges: [...edges].reverse() };
+    expect(prepareIntentScenarioScope(reversed, selectedWorld)(nodes[0]!))
+      .toEqual(assess(nodes[0]!));
+  });
   it("keeps source-only stage/wave/choice ownership outside causal scenarios while preserving real resources", () => {
     const evidence = {id:"e:source",origin:"source-code" as const,
       locator:"behavior_packs/example/scripts/game.js:20:2",
