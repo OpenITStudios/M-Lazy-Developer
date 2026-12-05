@@ -1,5 +1,6 @@
 import {
   ambiguousGameplayGraphIds,
+  prepareGameplayCausalLinkScope,
   uniqueGameplayCausalLinkScope,
   type GameplayCausalLink,
   type GameplayScenarioGraph,
@@ -931,6 +932,7 @@ function assessCounterProofDimension(
   contradicted: GameplayCausalLink,
   dimension: CounterProofSearchDimension,
   candidates = dimensionCandidates(graph, contradicted, EXACT_COUNTERPROOF_DIMENSIONS.has(dimension)),
+  resolveScope = prepareGameplayCausalLinkScope(graph),
 ): { readonly evidenceIds: readonly string[]; readonly exhaustiveWithinScope: boolean } {
   const componentHints: Readonly<Record<CounterProofSearchDimension, readonly string[]>> = {
     owner: ["runtime:arena", "runtime:persistence", "runtime:inventory", "runtime:state", "runtime:chunks"],
@@ -951,14 +953,20 @@ function assessCounterProofDimension(
   let exhaustive = true;
   for (const candidate of candidates) {
     const raw = boundedDimensionEvidence(candidate, dimension);
+    if (!exact && candidate.id !== contradicted.id && raw.length === 0) continue;
+    hasRelevant = true;
+    // A detached or ambiguous relevant link cannot supply witnesses, nor
+    // can ignoring it establish that the bounded search is exhaustive.
+    if (resolveScope(candidate.id)?.link !== candidate) {
+      exhaustive = false;
+      continue;
+    }
     const admitted = exact ? raw.filter(id => candidate.evidenceIds.includes(id)) : raw;
     // Hints constrain witness collection, never the closure of relevant scope.
     if (candidate.id === contradicted.id || componentHints[dimension].length === 0 ||
         candidate.componentIds.some(id => componentHints[dimension].includes(id))) {
       for (const id of admitted) witnesses.push(id);
     }
-    if (!exact && candidate.id !== contradicted.id && raw.length === 0) continue;
-    hasRelevant = true;
     if (candidate.evidenceIds.length === 0 ||
         candidate.status === "DETECTION_GAP" || candidate.status === "RUNTIME_BLOCKED" ||
         (exact && admitted.length === 0) ||
@@ -1032,11 +1040,12 @@ function buildCounterProofSearch(
   // their own witnesses and exhaustion. Neither scope survives this invocation.
   let exactCandidates: readonly GameplayCausalLink[] | undefined;
   let relatedCandidates: readonly GameplayCausalLink[] | undefined;
+  const resolveScope = prepareGameplayCausalLinkScope(graph);
   const dimensionReceipts = requiredDimensions.flatMap((dimension) => {
     const candidates = EXACT_COUNTERPROOF_DIMENSIONS.has(dimension)
       ? (exactCandidates ??= dimensionCandidates(graph, contradicted, true))
       : (relatedCandidates ??= dimensionCandidates(graph, contradicted, false));
-    const assessment = assessCounterProofDimension(graph, contradicted, dimension, candidates);
+    const assessment = assessCounterProofDimension(graph, contradicted, dimension, candidates, resolveScope);
     return assessment.evidenceIds.length === 0 ? [] : [{
       dimension,
       scopeIds,
@@ -1175,13 +1184,14 @@ export function blockingCounterProofFor(
   graph: GameplayScenarioGraph,
   contradicted: GameplayCausalLink,
 ): readonly string[] {
+  let resolveScope: ReturnType<typeof prepareGameplayCausalLinkScope> | undefined;
   return graph.causalLinks
-    .filter((candidate) =>
-      counterProofAppliesAtCommit(
-        candidate,
-        contradicted,
-      )
-    )
+    .filter((candidate) => {
+      if (!counterProofAppliesAtCommit(candidate, contradicted)) return false;
+      resolveScope ??= prepareGameplayCausalLinkScope(graph);
+      return resolveScope(contradicted.id)?.link === contradicted &&
+        resolveScope(candidate.id)?.link === candidate;
+    })
     // Only the exact witnessed exclusion IDs can dismiss a contradiction.
     // Other evidence attached to the same authored relation is contextual.
     .flatMap((candidate) => boundedDimensionEvidence(candidate, "exclusion"))

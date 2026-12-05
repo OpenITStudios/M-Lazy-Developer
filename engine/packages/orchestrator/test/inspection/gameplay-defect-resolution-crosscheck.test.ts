@@ -202,6 +202,9 @@ describe("gameplay defect resolution crosscheck depth", () => {
   it("accepts blocking counter-proof only when exclusion applies at the contradicted commit target", () => {
     const withExactGuard: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:exact-guard",
+      ] }],
       causalLinks: [
         ...graph.causalLinks,
         {
@@ -239,6 +242,42 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(result.resolutions[0]?.counterProofSearch?.conclusion).toBe("BLOCKING_PROOF_FOUND");
   });
 
+  it("denies detached or ambiguous exact exclusions without discarding valid target witnesses", () => {
+    const base = graph.causalLinks[0]!;
+    const target = { ...base, evidenceIds: [...base.evidenceIds, "source:target-scope"],
+      dimensionEvidence: { scope: ["source:target-scope"] } };
+    const blocker: GameplayScenarioGraph["causalLinks"][number] = {
+      ...base, id: "link:blocker", status: "PROVEN", intentEdgeKind: "excludes",
+      evidenceIds: ["source:blocker-scope", "source:blocker-exclusion"],
+      dimensionEvidence: { scope: ["source:blocker-scope"], exclusion: ["source:blocker-exclusion"] },
+    };
+    const valid: GameplayScenarioGraph = { ...graph, causalLinks: [target, blocker],
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [target.id, blocker.id] }],
+    };
+    const validSearch = automaticCounterProofSearch(valid, target, valid.scenarios[0]);
+    expect(validSearch.conclusion).toBe("BLOCKING_PROOF_FOUND");
+    expect(assessGameplayDefectResolutionGate(valid).blockingCounterProofIds).toEqual([target.id]);
+    const detached = { ...valid, scenarios: [{ ...valid.scenarios[0]!, causalLinkIds: [target.id] }] };
+    const ambiguous = { ...valid, causalLinks: [...valid.causalLinks, { ...blocker }] };
+    for (const invalid of [detached, ambiguous]) {
+      const search = automaticCounterProofSearch(invalid, target, invalid.scenarios[0]);
+      expect(search.conclusion).toBe("NO_BLOCKING_PROOF");
+      expect(search.exhaustiveWithinScope).toBe(false);
+      expect(search.evidenceIds).not.toContain("source:blocker-exclusion");
+      expect(search.evidenceIds).not.toContain("source:blocker-scope");
+      expect(search.dimensionReceipts.find(item => item.dimension === "scope"))
+        .toMatchObject({ evidenceIds: ["source:target-scope"], exhaustiveWithinScope: false });
+      const gate = assessGameplayDefectResolutionGate(invalid, [{
+        causalLinkId: target.id, scenarioId: target.scenarioId,
+        disposition: "BLOCKING_COUNTERPROOF", counterProofEvidenceIds: ["source:blocker-exclusion"],
+      }]);
+      expect(gate.status).toBe("BLOCKED");
+      expect(gate.blockingCounterProofIds).toEqual([]);
+      expect(gate.confirmedDefectReadyIds).toEqual([]);
+      expect(gate.counterProofSearchRequiredIds).toContain(target.id);
+    }
+  });
+
   it("does not suppress a defect without complete subject scope and an explicit scope witness", () => {
     const base = graph.causalLinks[0]!;
     const exact = {
@@ -251,18 +290,30 @@ describe("gameplay defect resolution crosscheck depth", () => {
     };
     const withoutScopeEvidence: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:source-exclusion",
+      ] }],
       causalLinks: [base, { ...exact, dimensionEvidence: { exclusion: ["source:guard"] } }],
     };
     const broaderSubject: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:source-exclusion",
+      ] }],
       causalLinks: [base, { ...exact, subjectIds: [...base.subjectIds, "arena:foreign"] }],
     };
     const partialComponents: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:source-exclusion",
+      ] }],
       causalLinks: [base, { ...exact, componentIds: ["runtime:arena"] }],
     };
     const exactMatch: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:source-exclusion",
+      ] }],
       causalLinks: [base, exact],
     };
     for (const candidate of [withoutScopeEvidence, broaderSubject, partialComponents]) {
@@ -337,6 +388,9 @@ describe("gameplay defect resolution crosscheck depth", () => {
   it("accepts a supplied blocker only when the same target has a real exclusion", () => {
     const withExactGuard: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:real-exclusion",
+      ] }],
       causalLinks: [
         ...graph.causalLinks,
         {
@@ -428,6 +482,9 @@ describe("gameplay defect resolution crosscheck depth", () => {
   it("does not allow incidental evidence on a proven exclusion to dismiss the same target", () => {
     const exact: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:exact-exclusion-with-context",
+      ] }],
       causalLinks: [
         ...graph.causalLinks,
         {
@@ -454,6 +511,9 @@ describe("gameplay defect resolution crosscheck depth", () => {
   it("does not accept supplied defect confirmation when source-proven exclusion blocks it", () => {
     const withGuard: GameplayScenarioGraph = {
       ...graph,
+      scenarios: [{ ...graph.scenarios[0]!, causalLinkIds: [
+        ...graph.scenarios[0]!.causalLinkIds, "link:source-guard",
+      ] }],
       causalLinks: [
         ...graph.causalLinks,
         {
@@ -590,8 +650,13 @@ describe("gameplay defect resolution crosscheck depth", () => {
       evidenceIds: ["source:foreign-owner"],
       dimensionEvidence: { owner: ["source:foreign-owner"] },
     };
-    const current = { ...graph, causalLinks: [target, related, hiddenClosure, foreign] };
-    const search = automaticCounterProofSearch(current, target, graph.scenarios[0]);
+    const current = { ...graph, causalLinks: [target, related, hiddenClosure, foreign],
+      scenarios: [{ ...graph.scenarios[0]!,
+        componentIds: [...graph.scenarios[0]!.componentIds, "policy:other"],
+        causalLinkIds: [target.id, related.id, hiddenClosure.id],
+      }],
+    };
+    const search = automaticCounterProofSearch(current, target, current.scenarios[0]);
     expect(search.dimensionReceipts.find(item => item.dimension === "scope"))
       .toMatchObject({ evidenceIds: ["source:scope"], exhaustiveWithinScope: true });
     expect(search.dimensionReceipts.find(item => item.dimension === "owner"))
@@ -602,7 +667,7 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(search.evidenceIds).not.toContain("source:unresolved-owner");
     const resolved = automaticCounterProofSearch({
       ...current, causalLinks: [target, related, foreign],
-    }, target, graph.scenarios[0]);
+    }, target, current.scenarios[0]);
     expect(resolved.dimensionReceipts.find(item => item.dimension === "owner"))
       .toMatchObject({ evidenceIds: ["source:owner", "source:related-owner"],
         exhaustiveWithinScope: true });
