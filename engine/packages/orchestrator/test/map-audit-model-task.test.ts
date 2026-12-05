@@ -2780,6 +2780,59 @@ describe("issue-first current-source navigation", () => {
     });
     expect(repeated.suggestions[0]?.sourceHops).toEqual(
       result.suggestions[0]?.sourceHops);
+
+    // Duplicate call IDs cannot be used as provenance even if all rows
+    // point to the same destination. Check collisions before site filtering.
+    for (const competitor of [
+      { ...edge },
+      { ...edge, source: { ...sourceSite, artifactId: "old-map" } },
+      { ...edge, kind: "static-module-dependency" },
+      { ...edge, source: { ...sourceSite, relativePath: "scripts/other.js" } },
+    ]) {
+      for (const edges of [[edge, competitor], [competitor, edge]]) {
+        const ambiguous = planAuditIssueFirstFocus({
+          ...input, semanticIr: { execution: {
+            edges,
+            get regions() { throw new Error("Ambiguous edges need no target index"); },
+          } } as any,
+        });
+        expect(ambiguous.suggestions[0]?.sourceHops).toBeUndefined();
+        expect(ambiguous.suggestions[0]?.sourceLocators)
+          .toEqual(result.suggestions[0]?.sourceLocators);
+        expect(ambiguous.canonicalTaskCount).toBe(result.canonicalTaskCount);
+      }
+    }
+    const independent = { ...edge, id: "edge:independent",
+      source: { ...sourceSite, relativePath: "scripts/independent.js" } };
+    const independentTask = task("bundle:independent", {
+      stage: "PROVE", kind: "COUNTERPROOF_SEARCH",
+      causalLinkId: "link:independent", scenarioId: "scenario:one",
+      evidenceContext: [source("scripts/independent.js:12:3")],
+    });
+    const isolated = planAuditIssueFirstFocus({
+      ...input, tasks: [current, independentTask], semanticIr: { execution: {
+        regions: ir.execution.regions, edges: [edge, { ...edge }, independent],
+      } } as any,
+    });
+    expect(isolated.suggestions.find(item => item.taskId === current.id)?.sourceHops)
+      .toBeUndefined();
+    expect(isolated.suggestions.find(item => item.taskId === independentTask.id)?.sourceHops)
+      .toMatchObject([{ edgeId: independent.id, calleeLocator: "scripts/chunks/store.js:81:4" }]);
+    expect(isolated.canonicalTaskCount).toBe(2);
+    // A different unique edge at an ambiguous caller cannot hide the collision.
+    const mixedIdentity = planAuditIssueFirstFocus({
+      ...input, semanticIr: { execution: {
+        regions: ir.execution.regions, edges: [edge, { ...edge }, { ...edge, id: "edge:unique" }],
+      } } as any,
+    });
+    expect(mixedIdentity.suggestions[0]?.sourceHops).toBeUndefined();
+    const unrelatedEdge = { ...edge, id: "edge:unrelated",
+      source: { ...sourceSite, relativePath: "scripts/unrelated.js" } };
+    expect(planAuditIssueFirstFocus({
+      ...input, semanticIr: { execution: {
+        regions: ir.execution.regions, edges: [edge, unrelatedEdge, { ...unrelatedEdge }],
+      } } as any,
+    })).toEqual(result);
   });
 
 

@@ -2420,8 +2420,9 @@ export function planAuditIssueFirstFocus(input: {
   // An unresolved competitor, missing exact target, or two distinct targets
   // for the SAME caller means UNKNOWN. Do not present one as definitive.
   const selectedArtifactId = input.selectedArtifactId;
-  const relevantCalls = !selectedArtifactId?.trim() || sites.size === 0
-    ? [] : (input.semanticIr?.execution.edges ?? []).flatMap(edge => {
+  const edges = !selectedArtifactId?.trim() || sites.size === 0
+    ? [] : input.semanticIr?.execution.edges ?? [];
+  const relevantCalls = edges.flatMap(edge => {
         if (edge.kind !== "synchronous-call" ||
             edge.source.artifactId !== selectedArtifactId ||
             !positive(edge.source.range?.lineStart) ||
@@ -2430,10 +2431,23 @@ export function planAuditIssueFirstFocus(input: {
           edge.source.range.lineStart + ":" + edge.source.range.columnStart;
         return sites.has(callerLocator) ? [{ edge, callerLocator }] : [];
       });
+  // An edge ID must identify exactly one IR row, including rows outside
+  // the selected artifact, call kind or shortlist. Count only wanted IDs.
+  const relevantEdgeIds = new Set(relevantCalls.map(({ edge }) => edge.id));
+  const seenEdgeIds = new Set<string>();
+  const ambiguousEdgeIds = new Set<string>();
+  if (relevantEdgeIds.size > 0) {
+    for (const edge of edges) {
+      if (!relevantEdgeIds.has(edge.id)) continue;
+      if (seenEdgeIds.has(edge.id)) ambiguousEdgeIds.add(edge.id);
+      else seenEdgeIds.add(edge.id);
+    }
+  }
   // Avoid indexing tens of thousands of unrelated IR regions. A matched,
   // source-resolved call is the only reason to look up its target source.
   const targetIds = new Set(relevantCalls.flatMap(({ edge }) =>
-    edge.resolution === "resolved" && edge.to !== undefined
+    !ambiguousEdgeIds.has(edge.id) &&
+      edge.resolution === "resolved" && edge.to !== undefined
       ? [edge.to] : []));
   // Count collisions before checking artifact or coordinates. A matching
   // row must not shadow another owner of the same execution region ID.
@@ -2447,7 +2461,8 @@ export function planAuditIssueFirstFocus(input: {
   const inconclusiveCallers = new Set<string>();
   const targetsByCaller = new Map<string, Set<string>>();
   const candidatesForHops = relevantCalls.flatMap(({ edge, callerLocator }) => {
-    if (edge.resolution !== "resolved" || edge.to === undefined) {
+    if (ambiguousEdgeIds.has(edge.id) ||
+        edge.resolution !== "resolved" || edge.to === undefined) {
       inconclusiveCallers.add(callerLocator);
       return [];
     }
