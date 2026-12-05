@@ -116,10 +116,11 @@ function assertExpectedArchiveFingerprint(
  * The extracted bytes are scratch data. Retain the original archive hash;
  * canonical locators map world/X -> X, packs/BP/X -> behavior_packs/BP/X,
  * packs/RP/X -> resource_packs/RP/X, stripping an optional single wrapper.
- * No compilation, generated JavaScript, or distribution equivalence inferred.
+ * Embedded-world deliveries retain sibling source as unbound evidence, never
+ * as another active pack. No compilation or distribution equivalence inferred.
  */
 async function normalizeRawWorldLayout(extracted: string, normalized: string): Promise<{
-  root: string; raw: boolean;
+  root: string; raw: boolean; unboundSourceRoots?: readonly string[];
 }> {
   const top = await readdir(extracted, { withFileTypes: true });
   const base = top.length === 1 && top[0]!.isDirectory()
@@ -127,9 +128,47 @@ async function normalizeRawWorldLayout(extracted: string, normalized: string): P
   const entries = base === extracted ? top : await readdir(base, { withFileTypes: true });
   const world = entries.find(entry => entry.name === "world" && entry.isDirectory());
   const packs = entries.find(entry => entry.name === "packs" && entry.isDirectory());
-  if (!world || !packs) return { root: extracted, raw: false };
+  if (!world) return { root: extracted, raw: false };
 
   const worldEntries = await readdir(join(base, "world"), { withFileTypes: true });
+  // A separate source tree is not an attached pack. Keep it physically
+  // inventoried, but never merge it into the embedded world's execution.
+  if (!packs) {
+    const embeddedCollections = worldEntries.filter(entry =>
+      entry.isDirectory() &&
+      ["behavior_packs", "resource_packs"].includes(entry.name));
+    const embeddedManifest = await Promise.all(embeddedCollections.map(async collection => {
+      const children = await readdir(join(base, "world", collection.name), { withFileTypes: true });
+      for (const child of children) {
+        if (!child.isDirectory()) continue;
+        const files = await readdir(join(base, "world", collection.name, child.name), { withFileTypes: true });
+        if (files.some(entry => entry.name === "manifest.json" && entry.isFile())) return true;
+      }
+      return false;
+    }));
+    if (!worldEntries.some(entry => entry.name === "level.dat" && entry.isFile()) ||
+        !embeddedManifest.some(Boolean)) {
+      throw new Error("Unsupported embedded world layout: require world/level.dat and embedded pack manifest.");
+    }
+    const siblings = entries.filter(entry => entry.name !== "world");
+    const destinations = new Set(worldEntries.map(entry => entry.name.toLowerCase()));
+    for (const entry of siblings) {
+      const key = entry.name.toLowerCase();
+      if (destinations.has(key) ||
+          ["level.dat", "db", "world_behavior_packs.json", "world_resource_packs.json",
+           "behavior_packs", "resource_packs", "packs"].includes(key) ||
+          (!entry.isFile() && (!entry.isDirectory() ||
+            !["source", "BP", "RP"].includes(entry.name))) ||
+          (entry.name === "BP" && !embeddedCollections.some(item => item.name === "behavior_packs")) ||
+          (entry.name === "RP" && !embeddedCollections.some(item => item.name === "resource_packs"))) {
+        throw new Error("Ambiguous raw world layout: " + entry.name);
+      }
+      destinations.add(key);
+    }
+    await rename(join(base, "world"), normalized);
+    for (const entry of siblings) await rename(join(base, entry.name), join(normalized, entry.name));
+    return { root: normalized, raw: false, unboundSourceRoots: siblings.map(entry => entry.name).sort() };
+  }
   const packEntries = await readdir(join(base, "packs"), { withFileTypes: true });
   if (!worldEntries.some(entry => entry.name === "level.dat" && entry.isFile()) ||
       packEntries.length === 0 ||
@@ -1198,6 +1237,7 @@ export async function withPreparedArtifactInspection<T>(
         artifactId: artifactIdFromFingerprint(fingerprint),
         sourceFingerprint: fingerprint,
         ...(layout.raw ? { rawSourceLayout: true } : {}),
+        ...(layout.unboundSourceRoots === undefined ? {} : { unboundSourceRoots: layout.unboundSourceRoots }),
       },
     };
     const result = await visit((

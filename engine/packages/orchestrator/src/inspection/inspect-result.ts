@@ -362,9 +362,8 @@ export function buildInspectionResult(
   } = input.causal;
 
   const dbFiles = input.files.filter((file) => {
-    const normalized =
-      "/" + file.relativePath.replaceAll("\\", "/");
-    return normalized.includes("/db/");
+    // Native inspection opens only the selected canonical world root.
+    return file.relativePath.replaceAll("\\", "/").startsWith("db/");
   });
 
   const scriptApiUsage = deriveScriptApiUsage(

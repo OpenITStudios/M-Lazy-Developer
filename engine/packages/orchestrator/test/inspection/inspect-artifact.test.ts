@@ -230,6 +230,60 @@ describe("inspectArtifact", () => {
     await expect(inspectArtifact(conflict)).rejects.toThrow(/Ambiguous raw world layout/);
   });
 
+  it("normalizes embedded-world deliveries without admitting unbound duplicate or divergent source", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-bedrock-embedded-raw-"));
+    const tree = join(root, "tree");
+    const world = join(tree, "world");
+    await mkdir(world, { recursive: true });
+    await createSyntheticWorldTree(world, false, true);
+    await writeFile(join(world, "level.dat"), Buffer.from([8, 0, 0, 0, 4, 0, 0, 0, 10, 0, 0, 0]));
+    await writeFile(join(world, "world_behavior_packs.json"), JSON.stringify([
+      { pack_id: "00000000-0000-0000-0000-000000000101", version: [1, 0, 0] },
+    ]));
+    for (const sibling of ["BP", "source/packs/BP", "source/behavior_packs/BP"]) {
+      const pack = join(tree, sibling);
+      await mkdir(join(pack, "scripts"), { recursive: true });
+      await writeFile(join(pack, "manifest.json"), JSON.stringify({
+        format_version: 2,
+        header: {
+          name: "Unbound", description: "Synthetic",
+          uuid: sibling === "BP" ? "00000000-0000-0000-0000-000000000101" : "00000000-0000-0000-0000-000000000201",
+          version: [1, 0, 0],
+        },
+        modules: [{ type: "data", uuid: "00000000-0000-0000-0000-000000000202", version: [1, 0, 0] }],
+      }));
+      await writeFile(join(pack, "scripts/round-manager.js"), "throw new Error('unbound');");
+    }
+    const archive = join(root, "fixture-embedded.zip");
+    await packageDirectoryDeterministically(tree, archive);
+    const sha = await sha256File(archive);
+    const result = await inspectArtifact(archive, {}, undefined, [], undefined, undefined, sha);
+    expect(result.fingerprint).toBe(sha);
+    expect(result.levelName).toBe("M-Bedrock-Dev Synthetic Fixture");
+    expect(result.packs.map(pack => [pack.root, pack.worldAttachment])).toEqual([
+      ["behavior_packs/demo", "listed"],
+    ]);
+    expect(result.scripts).toBe(2);
+    const unbound = ["BP", "source/packs/BP", "source/behavior_packs/BP"]
+      .flatMap(pack => [pack + "/manifest.json", pack + "/scripts/round-manager.js"]);
+    expect(result.fileInventory.map(file => file.relativePath)).toEqual(expect.arrayContaining([
+      "level.dat", "behavior_packs/demo/scripts/round-manager.js", ...unbound,
+    ]));
+    expect(result.gameplayDiscoveryClosure.unsupportedRelevantSourcePaths).toEqual(expect.arrayContaining(unbound));
+    expect(result.gameplayDiscoveryClosure.sourceCoverageComplete).toBe(false);
+    expect(result.gameplayDiscoveryClosure.sourceFileAccountingComplete).toBe(true);
+    expect(result.gameplayDiscoveryClosure.sourceInventoryBalanced).toBe(true);
+    expect(result.semanticIrModel.execution.regions.some(region =>
+      unbound.includes(region.source?.relativePath ?? ""))).toBe(false);
+
+    // A sibling colliding with the selected world remains an input failure.
+    await mkdir(join(world, "source"));
+    await writeFile(join(world, "source", "collision.txt"), "collision");
+    const conflict = join(root, "fixture-embedded-conflict.zip");
+    await packageDirectoryDeterministically(tree, conflict);
+    await expect(inspectArtifact(conflict)).rejects.toThrow(/Ambiguous raw world layout/);
+  });
+
   it("reuses one hash-pinned source across separate inspection passes", async () => {
     const root = await mkdtemp(join(tmpdir(), "m-bedrock-audit-passes-"));
     const world = join(root, "world");

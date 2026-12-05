@@ -88,6 +88,8 @@ export interface InspectionFileInventoryReuse {
   readonly sourceFingerprint: string;
   /** Source-delivery normalization of this exact archive; not a build receipt. */
   readonly rawSourceLayout?: true;
+  /** Embedded-world delivery siblings: inventoried, not bound to gameplay. */
+  readonly unboundSourceRoots?: readonly string[];
   files?: FileInventoryEntry[];
   /** Same source bytes as the cached parser snapshot. Absent for no
    * module calls, failed clone, or a source-index pass with parse failures.
@@ -191,10 +193,13 @@ export async function inspectDirectory(
     sourceInventoryReuse.files = files.map((file) => ({ ...file }));
   }
 
+  const unboundRoots = new Set(sourceInventoryReuse?.unboundSourceRoots ?? []);
+  const gameplayFiles = unboundRoots.size === 0 ? files : files.filter(file =>
+    !unboundRoots.has(file.relativePath.replaceAll("\\", "/").split("/")[0] ?? ""));
   const { packs, manifests } = await discoverInspectionPacks(
     root,
     artifactId,
-    files,
+    gameplayFiles,
   );
 
   // RIG's second pass changes demanded analysis domains, not selected
@@ -234,6 +239,7 @@ export async function inspectDirectory(
         attachedBehaviorPackRoots,
         attachedResourcePackRoots,
         ...(sourceInventoryReuse?.rawSourceLayout ? { rawSourceLayout: true } : {}),
+        unboundSourceRoots: unboundRoots,
       },
     );
     if (sourceInventoryReuse !== undefined &&
@@ -300,7 +306,7 @@ export async function inspectDirectory(
     await indexSelectedArtifactContractSources(
       root,
       artifactId,
-      files,
+      gameplayFiles,
       target.contractSourceRoots === undefined
         ? {}
         : {
@@ -409,7 +415,7 @@ export async function inspectDirectory(
   const gameplayResourceText =
     await deriveGameplayResourceTextSignals(
       root,
-      files,
+      gameplayFiles,
     );
 
   enrichInspectionSemanticGraph({
@@ -469,7 +475,7 @@ export async function inspectDirectory(
     })),
     // This inventory is generated from selected archive bytes before source
     // interpretation. Supplemental hints may NOT authorize their own path.
-    selectedSourceInventoryPaths: files.map(file => file.relativePath),
+    selectedSourceInventoryPaths: gameplayFiles.map(file => file.relativePath),
     crossFileCallEdges,
     semanticIr,
   });

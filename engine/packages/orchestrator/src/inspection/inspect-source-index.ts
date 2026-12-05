@@ -328,6 +328,7 @@ export async function indexInspectionSources(
     readonly attachedBehaviorPackRoots?: readonly string[];
     readonly attachedResourcePackRoots?: readonly string[];
     readonly rawSourceLayout?: true;
+    readonly unboundSourceRoots?: ReadonlySet<string>;
   } = {},
 ): Promise<InspectionSourceIndex> {
   const graph = new SemanticGraph();
@@ -356,6 +357,18 @@ export async function indexInspectionSources(
   const tickFunctionRegistrations: InspectionTickFunctionRegistration[] = [];
 
   for (const file of files) {
+    const rootSegment = file.relativePath.replaceAll("\\", "/").split("/")[0] ?? "";
+    if (options.unboundSourceRoots?.has(rootSegment)) {
+      // Preserve potentially material authored source as an explicit gap.
+      // Matching UUID/version alone is not a source-to-build binding.
+      // Other sibling assets remain in the physical inventory.
+      if (/\.(?:jsonc?|[cm]?js|[jt]sx?|mcfunction|mcstructure|nbt)$/i.test(file.relativePath)) {
+        relevantFiles += 1;
+        relevantPaths.push(file.relativePath);
+        unsupportedRelevantFiles.push(file.relativePath);
+      }
+      continue;
+    }
     const fnId = functionIdentifier(file.relativePath);
     if (fnId) {
       relevantFiles += 1;
