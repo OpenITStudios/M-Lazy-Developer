@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-// Exactly two top-level agent SKILLs; technical validators and source
+// Exactly two product work-lane SKILLs, plus the shared fallback bundle; technical validators and source
 // specialist references are not independent work lanes or installed ZIP skills.
 const failures=[];
 const two=["m-bedrock-map-testing","m-bedrock-system-improvement"].sort();
-const shared=["oits-agent-quality-review","oits-development-brief","oits-repository-audit"].sort();
+const shared=["oits-developing","oits-design"].sort();
 const registry=JSON.parse(readFileSync(".agents/skill-registry.json","utf8"));
 const registered=Object.keys(registry.workLanes??{}).sort();
 const folders=readdirSync(".agents/skills",{withFileTypes:true})
@@ -13,7 +13,7 @@ if(JSON.stringify(registered)!==JSON.stringify(two) ||
    JSON.stringify(folders)!==JSON.stringify([...two,...shared].sort()) ||
    Object.keys(registry.domainSpecialists??{}).length ||
    Object.keys(registry.routingOnly??{}).length) {
-  failures.push("Exactly two product work-lane Skills plus three non-product shared governance Skills are permitted.");
+  failures.push("Exactly two product work-lane Skills plus two non-product shared Skills are permitted.");
 }
 const required={
  "m-bedrock-system-improvement":[

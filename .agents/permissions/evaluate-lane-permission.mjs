@@ -32,8 +32,12 @@ function pathPermission(lane, path, mode) {
     decision: mode === "read" ? "ask" : "deny",
     reason: "Unknown source/workspace path; no implicit mutation.",
   };
+  if (mode === "write" && grants.includes("read-approval")) return {
+    decision: "ask",
+    reason: "Exact governance maintenance requires independently verified user approval, selected Local HEAD and tool capability.",
+  };
   const allowed = mode === "read"
-    ? grants.some(value => value === "read" || value === "read-write")
+    ? grants.some(value => value === "read" || value === "read-write" || value === "read-approval")
     : grants.includes("read-write");
   return allowed
     ? {decision:"allow",reason:"Matched explicit two-lane path permission."}

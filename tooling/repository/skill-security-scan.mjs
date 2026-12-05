@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, lstatSync } from "node:fs";
 import { join, relative } from "node:path";
+import { createHash } from "node:crypto";
 
 const root=".agents/skills";
 const findings=[];
@@ -54,7 +55,11 @@ for(const path of walk(root)){
     if(pattern.test(text)){
       const allowed=
         rel.endsWith("skill-security-scan.mjs") ||
-        (rule === "process-exec" && approvedDeterministicCommand(rel, text));
+        (rule === "process-exec" && approvedDeterministicCommand(rel, text)) ||
+        // Reviewed canonical preview explicitly prohibits relaying credentials.
+        // Only this rule and these exact bytes are admitted; drift reopens review.
+        (rule === "secret-access" && rel === ".agents/skills/oits-design/references/ui-ux-preview.md" &&
+          createHash("sha256").update(text, "utf8").digest("hex") === "89c0c2549594a9262841caac0341af1ea527055993a4389f27452061d9753fab");
       if(!allowed) findings.push({severity,path:rel,rule,message:"Potentially unsafe skill content requires review."});
     }
   }

@@ -165,6 +165,116 @@
       "path": "experiments/developer-practice-signals.json",
       "improveSystem": "read-write",
       "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/execution-sop.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/permission-and-security.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/evidence-and-recovery.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/skill-authoring.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/INDEX.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/decision-routing-and-ownership.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/context-and-session-continuity.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/engineering-and-review-methods.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/handoff-and-state.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/evaluation-and-improvement.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/tool-contracts-and-reliability.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/work-surfaces-and-phase-gates.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/host-identification.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/user-facing-communication.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/commit-continuity-and-recovery.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/methods.json",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/adapters/codex-cli.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/adapters/claude-code.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/adapters/opencode.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/profile.json",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/project-policy.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/standard.lock.json",
+      "improveSystem": "read-approval",
+      "testMap": "read"
     }
   ]
 }

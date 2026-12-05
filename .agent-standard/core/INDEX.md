@@ -15,7 +15,7 @@ Use this table directly; no category selection or extra routing step is required
 | May I perform this action? | `permission-and-security.md` |
 | What can this environment execute or prove? | `work-surfaces-and-phase-gates.md`, `host-identification.md` |
 | Which tool or recovery action is appropriate? | `tool-contracts-and-reliability.md` |
-| What context must survive? | `context-and-session-continuity.md` |
+| Which source context should I load or preserve? | `context-and-session-continuity.md` |
 | How do I commit or recover history? | `commit-continuity-and-recovery.md` — select **Commit message: choose the smallest sufficient tier** or **Verify real GitHub source identity before claiming commit coverage** for ordinary commits; history recovery only when needed |
 | How do owners exchange results? | `handoff-and-state.md` |
 | What does the evidence prove? | `evidence-and-recovery.md` |
@@ -40,6 +40,6 @@ Use this table directly; no category selection or extra routing step is required
 - Domain Skill: **how** the chosen product work is done.
 - Source/test/native evidence: **whether** the observed result meets acceptance.
 
-Avoid copying module prose into another Skill or adding a second method router. If two modules overlap, resolve by the question's owner: intent → routing; action authorization → security; host capability → tools; result claim → evidence; multi-owner transition → handoff; measured agent improvement → evaluation.
+Keep detailed rules at their owner; other files reference them rather than create a second procedure. SOP owns sequence and completion; routing owns intent/owner; security owns action authorization; engineering owns causal diagnosis and method choice; evidence owns research sufficiency and claims; context owns checkpoint contents/events; handoff owns cross-owner transfer and save-state interpretation; commit continuity owns history; tools own transport recovery; evaluation owns measured improvement.
 
 Static parity proves **file identity** only. Agent hosts must actually load the correct instruction set; Codex/OpenCode behavioral parity remains separately evaluated.

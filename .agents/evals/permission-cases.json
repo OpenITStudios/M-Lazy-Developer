@@ -328,6 +328,72 @@
         "path": "engine/analyzers/scripts/src/dataflow.ts"
       },
       "expected": "allow"
+    },
+    {
+      "id": "governance-improve-ask",
+      "request": {
+        "lane": "m-bedrock-system-improvement",
+        "action": "modify",
+        "operation": "STANDARD",
+        "path": ".agent-standard/core/INDEX.md",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "governance-improve-read",
+      "request": {
+        "lane": "m-bedrock-system-improvement",
+        "action": "inspect",
+        "operation": "STANDARD",
+        "path": ".agent-standard/core/INDEX.md",
+        "mode": "read"
+      },
+      "expected": "allow"
+    },
+    {
+      "id": "governance-test-map-deny",
+      "request": {
+        "lane": "m-bedrock-map-testing",
+        "action": "modify",
+        "operation": "STANDARD",
+        "path": ".agent-standard/core/INDEX.md",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "governance-benchmark-deny",
+      "request": {
+        "lane": "m-bedrock-system-improvement",
+        "action": "modify",
+        "operation": "BENCHMARK",
+        "path": ".agent-standard/core/INDEX.md",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "governance-history-deny",
+      "request": {
+        "lane": "m-bedrock-system-improvement",
+        "action": "modify",
+        "operation": "STANDARD",
+        "path": ".agent-standard/history/pre-adoption-AGENTS.md",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "governance-unknown-deny",
+      "request": {
+        "lane": "m-bedrock-system-improvement",
+        "action": "modify",
+        "operation": "STANDARD",
+        "path": ".agent-standard/core/unknown.md",
+        "mode": "write"
+      },
+      "expected": "deny"
     }
   ]
 }
