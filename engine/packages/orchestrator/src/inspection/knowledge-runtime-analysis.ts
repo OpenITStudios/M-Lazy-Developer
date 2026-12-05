@@ -210,13 +210,15 @@ function platformClaimsFromAssessments(
     satisfied: 2,
   } as const;
 
+  // This inventory feeds scenario Knowledge requirements, not just a
+  // display preview. A global top-N cutoff can discard the only decisive
+  // claim for a different scenario/domain before relevance is evaluated.
   return [...claims.values()]
     .sort((a, b) =>
       statusRank[a.status] - statusRank[b.status] ||
       a.domain.localeCompare(b.domain) ||
       a.relationId.localeCompare(b.relationId)
-    )
-    .slice(0, 32);
+    );
 }
 
 function validationCasesFromAssessments(

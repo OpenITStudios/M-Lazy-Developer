@@ -4,6 +4,8 @@ import type { RuntimeEvidenceRecord } from "../../../project-model/src/index.js"
 import { analyzeManifest } from "../../../../analyzers/manifest/src/index.js";
 import { parseMcFunction } from "../../../../analyzers/functions/src/index.js";
 import { analyzeKnowledgeRuntime, resolveInspectionKnowledgeProfile } from "../../src/inspection/knowledge-runtime-analysis.js";
+import { knowledgeIdsForRequirement } from "../../src/inspection/gameplay-scenario-knowledge.js";
+import type { GameplayWorldModel } from "../../src/inspection/gameplay-world-model.js";
 
 const catalog: KnowledgeCatalog = {
   schemaVersion: 1,
@@ -106,6 +108,70 @@ describe("orchestrator knowledge runtime analysis", () => {
       ["unknown", ["world:b.json"]],
       ["violation", ["world:a.json"]],
     ]);
+  });
+
+  it("preserves decisive scenario Knowledge behind unrelated high-priority claims", () => {
+    const chunkRelation = {
+      ...catalog.relations![1]!,
+      id: "chunks:exact", domain: "chunks" as const,
+      subject: "chunk-check", object: "chunk-ready",
+      applicability: { editions: ["bedrock" as const],
+        versions: { minMinecraftVersion: "1.21.0" } },
+    };
+    const selectedCatalog: KnowledgeCatalog = {
+      ...catalog,
+      relations: [...catalog.relations!, chunkRelation, {
+        ...chunkRelation, id: "chunks:future",
+        applicability: { editions: ["bedrock"], versions: { minMinecraftVersion: "1.26.0" } },
+      }, {
+        ...chunkRelation, id: "chunks:education",
+        applicability: { editions: ["education"] },
+      }],
+    };
+    const evidence = (arenaId: string, predicate: string,
+      state: RuntimeEvidenceRecord["state"]): RuntimeEvidenceRecord => ({
+      predicate, state, confidence: "observed", scope: { arenaId },
+      sourceRefs: [{ artifactId: "world", relativePath: arenaId + ".json" }],
+    });
+    const records = [
+      ...Array.from({ length: 33 }, (_, index) => [
+        evidence("unrelated-" + index, "block-write", "present"),
+        evidence("unrelated-" + index, "loaded-target-chunk", "absent"),
+      ]).flat(),
+      evidence("chunk-a", "chunk-check", "present"),
+      evidence("chunk-a", "chunk-ready", "present"),
+      evidence("chunk-b", "chunk-check", "present"),
+    ];
+    const requirement = {
+      id: "knowledge:chunk:platform", scenarioId: "scenario:chunk",
+      domain: "platform-constraints" as const, reason: "Platform",
+      capabilityIds: ["platform-knowledge-applicability"],
+      dependsOnRequirementIds: [], subjectIds: [], componentIds: [],
+    };
+    const requirements = [requirement, {
+      ...requirement, id: "knowledge:chunk:simulation",
+      domain: "chunk-simulation" as const,
+    }];
+    for (const input of [records, [...records].reverse()]) {
+      const result = analyzeKnowledgeRuntime(selectedCatalog,
+        { edition: "bedrock", version: "1.21.130" }, [], [], input);
+      expect(result.violations).toBe(33);
+      expect(result.evidenceGaps).toBe(1);
+      expect(result.platformClaims).toHaveLength(35);
+      expect(result.platformClaims.filter(item => item.domain === "chunks")
+        .map(item => [item.relationId, item.status, item.evidenceSourceIds]))
+        .toEqual([
+          ["chunks:exact", "unknown", ["world:chunk-b.json"]],
+          ["chunks:exact", "satisfied", ["world:chunk-a.json"]],
+        ]);
+      const world = { platformKnowledge: {
+        profileResolved: result.profileResolved,
+        profileSource: result.profileSource,
+        claims: result.platformClaims,
+      } } as unknown as GameplayWorldModel;
+      expect(knowledgeIdsForRequirement(world, requirement, requirements))
+        .toEqual(["chunks:exact"]);
+    }
   });
 
   it("keeps the profile unresolved when edition is genuinely unknown", () => {

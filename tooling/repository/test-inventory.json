@@ -5605,7 +5605,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "a0c3226441dfc07f0ae62d75add403ac0479fa74"
+        "sourceBlobSha": "0353cb57fa3fdb72bffd3244e2e743428365715c"
       },
       "recommendation": "defer",
       "rationale": "Source scenarios concern engineering projection, usage summaries or descriptive comparison; retain for targeted module changes.",
