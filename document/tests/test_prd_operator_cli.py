@@ -92,6 +92,42 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertEqual(scope, level)
             self.assertEqual(selected["artifact"], binding)
 
+    def test_technical_report_requires_consistent_current_artifact_binding(self) -> None:
+        sha = "a" * 64
+        artifact = {"artifactId": "drive:current", "artifactFingerprint": sha, "version": "1.0.0"}
+        world = {"fileId": "current", "artifactFingerprint": "sha256:" + sha, "version": "1.0.0"}
+        valid = {"artifact": artifact, "publication": {"drive": {"currentWorld": world}}}
+        prd_operator.assert_technical_report_binding(valid, sha, level_scope=False)
+        prd_operator.assert_technical_report_binding(
+            {"artifact": {**artifact, "artifactId": "local:archive"}}, sha, level_scope=False
+        )
+        prd_operator.assert_technical_report_binding(
+            {"artifact": artifact, "drive": {"currentWorld": world}}, sha, level_scope=True
+        )
+        for invalid in (
+            {},
+            {"artifact": {"artifactFingerprint": sha}},
+            {"artifact": {**artifact, "artifactFingerprint": "b" * 64}},
+            {"artifact": artifact, "publication": []},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                prd_operator.assert_technical_report_binding(invalid, sha, level_scope=False)
+        for wrong in (
+            {**world, "fileId": "previous"},
+            {**world, "artifactFingerprint": "b" * 64},
+            {**world, "version": "0.9.0"},
+            {**world, "artifactFingerprint": None},
+        ):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                prd_operator.assert_technical_report_binding(
+                    {"artifact": artifact, "publication": {"drive": {"currentWorld": wrong}}},
+                    sha, level_scope=False,
+                )
+            with self.subTest(level=wrong), self.assertRaises(ValueError):
+                prd_operator.assert_technical_report_binding(
+                    {"artifact": artifact, "drive": {"currentWorld": wrong}}, sha, level_scope=True
+                )
+
     def test_technical_report_uses_golden_and_preserves_source_limits(self) -> None:
         from renderer.technical_report import deliver_report
 

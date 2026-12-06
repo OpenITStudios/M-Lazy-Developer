@@ -777,6 +777,58 @@ def resolve_production_scope(project: Path, workspace: Path, *, report: bool = F
     return package, selected
 
 
+def assert_technical_report_binding(selected: dict[str, Any], expected_map_sha: str, *, level_scope: bool) -> None:
+    """Check the existing selected artifact and any recorded current-world binding.
+
+    This is a consistency check, not a replacement project schema or proof of
+    Drive acquisition, source provenance, or user authorization.
+    """
+    from renderer.technical_report import digest
+
+    artifact = selected.get("artifact")
+    if not isinstance(artifact, dict):
+        raise ValueError("Technical Report requires the exact current map binding")
+    artifact_id = artifact.get("artifactId")
+    if not isinstance(artifact_id, str) or not artifact_id.strip() or artifact_id == "drive:":
+        raise ValueError("Technical Report requires a current artifact identity")
+    if digest(artifact.get("artifactFingerprint")) != digest(expected_map_sha):
+        raise ValueError("Technical Report requires the exact current map binding")
+    version = artifact.get("version")
+    if version is not None and (not isinstance(version, str) or not version.strip()):
+        raise ValueError("Technical Report artifact version is invalid")
+
+    # Single-level projects own Drive under publication; independently
+    # versioned levels have their own drive field. No Drive is needed for a
+    # locally selected artifact. Do not borrow a sibling or root-level world.
+    if level_scope:
+        drive = selected.get("drive")
+    else:
+        publication = selected.get("publication", {})
+        if not isinstance(publication, dict):
+            raise ValueError("Technical Report project publication binding is invalid")
+        drive = publication.get("drive")
+    if drive is None:
+        return
+    if not isinstance(drive, dict):
+        raise ValueError("Technical Report Drive binding is invalid")
+    world = drive.get("currentWorld")
+    if world is None:
+        return
+    if not isinstance(world, dict):
+        raise ValueError("Technical Report current Drive world binding is invalid")
+    file_id = world.get("fileId")
+    world_version = world.get("version")
+    if (
+        not isinstance(file_id, str)
+        or not file_id.strip()
+        or digest(world.get("artifactFingerprint")) != digest(expected_map_sha)
+        or (artifact_id.startswith("drive:") and artifact_id != "drive:" + file_id)
+        or (world_version is not None and (not isinstance(world_version, str) or not world_version.strip()))
+        or (version is not None and world_version is not None and version != world_version)
+    ):
+        raise ValueError("Technical Report current Drive world contradicts the selected map binding")
+
+
 def resolve_production_project(project: Path, workspace: Path) -> Path:
     package, _ = resolve_production_scope(project, workspace)
     for child in ("state", "work", "output", "source"):
@@ -956,14 +1008,14 @@ def main() -> int:
         if args.command == "technical-report":
             if not args.production:
                 raise ValueError("Technical Report requires --production and a selected private map scope")
-            from renderer.technical_report import deliver_report, digest
+            from renderer.technical_report import deliver_report
 
             scope, selected = resolve_production_scope(
                 args.project, ROOT.parent / "workspace" / "projects", report=True
             )
-            artifact = selected.get("artifact")
-            if not isinstance(artifact, dict) or digest(artifact.get("artifactFingerprint")) != digest(args.expected_map_sha256):
-                raise ValueError("Technical Report requires the exact current map binding")
+            assert_technical_report_binding(
+                selected, args.expected_map_sha256, level_scope=scope.parent.name == "levels"
+            )
             result = deliver_report(
                 scope, args.analysis,
                 expected_analysis_sha=args.expected_analysis_sha256,
