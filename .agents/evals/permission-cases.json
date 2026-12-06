@@ -516,6 +516,61 @@
         "operation": "APPROVED_TARGET_REPAIR"
       },
       "expected": "deny"
+    },
+    {
+      "id": "technical-report-current-output",
+      "request": {
+        "lane": "document",
+        "action": "technical-report",
+        "path": "workspace/projects/demo/output/technical-report.html",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "technical-report-level-output",
+      "request": {
+        "lane": "document",
+        "action": "technical-report",
+        "path": "workspace/projects/demo/levels/level-1/output/technical-report.html",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "technical-report-read-identity",
+      "request": {
+        "lane": "document",
+        "action": "technical-report",
+        "path": "workspace/projects/demo/project.json",
+        "resource": "workspace",
+        "mode": "read"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "technical-report-denies-qa",
+      "request": {
+        "lane": "document",
+        "action": "technical-report",
+        "path": "workspace/projects/demo/report/bug-report.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "technical-report-denies-identity-write",
+      "request": {
+        "lane": "document",
+        "action": "technical-report",
+        "path": "workspace/projects/demo/project.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
     }
   ]
 }

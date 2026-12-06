@@ -126,6 +126,10 @@ For a settled brief, work continuously through Requirements, Production and Hand
 
 `build` refuses incomplete Project Requirements or missing canonical source. `deliver` is a **read-only delivery gate**; it releases `output/v<version>/prd.html` only when the relevant full PRD or PRD Handoff validation passes. A blocked result returns no HTML path. It does not authenticate actual human approval, semantic design fidelity or browser visual quality. Never substitute independent DOCX/Markdown/custom HTML for the requested Golden PRD.
 
+## Technical Report
+
+For existing maps, use [Shared Map Analysis](../docs/analysis/README.md#shared-map-analysis) and the [Technical Report route](../workspace/README.md#technical-report). The existing operator CLI consumes an exact hash-bound analysis and generates a Golden HTML source projection for the current private map or level. Do not invent requirements, runtime behavior or completion. Material mechanics must be reviewed against the original source. Bug Report retains its [independent existing QA contract](../docs/analysis/gameplay-bug-report-v2.md).
+
 ## Branch Model
 
 `Merge` is the only authorized consolidation source branch. Follow [root AgentSkill rules](../AGENTS.md), [GitHub execution policy](../GITHUB_RULES.md) and the [merged project policy](../.agent-standard/project-policy.md). No automatic promotion, release, CI or held validation.

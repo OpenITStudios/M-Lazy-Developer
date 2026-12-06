@@ -109,7 +109,8 @@
           "action": {
             "enum": [
               "document-production",
-              "initialize-design-project"
+              "initialize-design-project",
+              "technical-report"
             ]
           },
           "resource": {

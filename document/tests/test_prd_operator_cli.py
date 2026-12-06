@@ -76,6 +76,73 @@ class PrdOperatorCliContracts(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "symbolic links"):
                 prd_operator.resolve_production_project(package, workspace)
 
+    def test_technical_report_scope_requires_exact_level(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp).resolve()
+            project = workspace / "demo"
+            level = project / "levels" / "level-1"
+            level.mkdir(parents=True)
+            binding = {"artifactFingerprint": "a" * 64}
+            identity = {"schemaVersion": 1, "projectId": "demo", "projectName": "Demo",
+                        "levels": [{"level": 1, "artifact": binding}]}
+            (project / "project.json").write_text(json.dumps(identity), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "exact selected level"):
+                prd_operator.resolve_production_scope(project, workspace, report=True)
+            scope, selected = prd_operator.resolve_production_scope(level, workspace, report=True)
+            self.assertEqual(scope, level)
+            self.assertEqual(selected["artifact"], binding)
+
+    def test_technical_report_uses_golden_and_preserves_source_limits(self) -> None:
+        from renderer.technical_report import deliver_report
+
+        sha = "a" * 64
+        analysis = {
+            "policy": "selected-map-source-analysis",
+            "proofBoundary": "SOURCE_ANALYSIS_NOT_GAMEPLAY_OR_AUDIT_PROOF",
+            "identity": {"artifactId": "map:demo", "artifactFingerprint": sha, "levelName": "Demo <Map>"},
+            "targetCompatibility": {"edition": "bedrock"},
+            "coverage": {"status": "PARTIAL", "reasons": ["Unknown source activation"]},
+            "demand": {"stable": False, "missingDomains": ["state"]},
+            "gameplay": {"artifactId": "map:demo", "gameplayClosure": {"status": "PARTIAL"}},
+            "intent": {
+                "artifactId": "map:demo",
+                "evidence": [{"id": "e1", "origin": "source-code", "scope": "selected-artifact",
+                              "locator": "scripts/main.js:1", "summary": "<script>alert(1)</script>"}],
+                "nodes": [{"id": "m1", "label": "Capture", "kind": "mechanic", "status": "inferred",
+                           "evidenceIds": ["e1"]}],
+                "edges": [],
+                "unknowns": [{"id": "u1", "question": "When does capture start?", "blockedSubjectIds": ["m1"]}],
+            },
+            "configuration": {"resolvedBindings": [], "failedBindings": []},
+            "world": {"packs": [], "database": {}, "structurePlacements": []},
+            "mechanicReconstructions": None, "sourceFlowCandidates": None,
+            "gameplayJourneyCandidates": None, "gameplayJourneyTruncated": True,
+            "guardedSourceTransitions": None, "authoredWaveStages": [],
+            "authoredGameplayCatalog": [], "authoredContentCollections": [],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            scope = Path(temp)
+            source = scope / "analysis.json"
+            source.write_text(json.dumps(analysis), encoding="utf-8")
+            fingerprint = hashlib.sha256(source.read_bytes()).hexdigest()
+            options = dict(expected_analysis_sha=fingerprint, expected_map_sha=sha, source_commit="b" * 40)
+            target = deliver_report(scope, source, **options)
+            self.assertEqual(target, scope / "output" / "technical-report.html")
+            html = target.read_text(encoding="utf-8")
+            for text in ("Technical Report", "Capture", "inferred", "scripts/main.js:1",
+                         "When does capture start?", "PARTIAL", "surface not available",
+                         "&lt;script&gt;alert(1)&lt;/script&gt;", fingerprint, sha):
+                self.assertIn(text, html)
+            self.assertNotIn("<script>alert(1)</script>", html)
+            self.assertNotIn("__PRD_STORAGE_PREFIX__", html)
+            before = target.read_bytes()
+            with self.assertRaisesRegex(ValueError, "Analysis SHA-256 mismatch"):
+                deliver_report(scope, source, **{**options, "expected_analysis_sha": "0" * 64})
+            with self.assertRaisesRegex(ValueError, "fingerprint does not match"):
+                deliver_report(scope, source, **{**options, "expected_map_sha": "0" * 64})
+            self.assertEqual(target.read_bytes(), before)
+            self.assertEqual(deliver_report(scope, source, **options).read_bytes(), before)
+
     def test_design_context_reads_approved_source_before_prd(self) -> None:
         project = self.make_project()
         (project / "work" / "content.md").unlink()

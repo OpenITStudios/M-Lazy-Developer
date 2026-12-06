@@ -14,6 +14,7 @@ The [repository root rules](../../../AGENTS.md), [profile](../../../.agent-stand
 | Production Assets meaning | [Asset contract](production-assets/CONTRACT.md); machine state: `shared/assets.py` |
 | ElevenLabs non-dialogue SFX craft/generation | [Sound effects](production-assets/SOUND-EFFECTS.md) |
 | renderer/compositor/delivery | [Renderer contract](renderer/CONTRACT.md) |
+| Existing-map Technical Report | [Shared analysis and private report gate](../../../workspace/README.md#technical-report); `renderer/technical_report.py` |
 | Voice Requirements | [Extraction](voice/EXTRACTION.md) |
 | Voice Production / TTS-vs-Dialogue routing | [Performance writing](voice/PERFORMANCE-WRITING.md) |
 | Voice Delivery | [Voice validation](voice/VALIDATION.md) |
@@ -47,6 +48,7 @@ renderer/prd_render_engine.py        deterministic PRD composition
 renderer/template_adapter.py         only Golden shell mutation owner
 renderer/production_assets_compositor.py  Production Assets + Voice merge
 renderer/delivery.py                 atomic versioned HTML delivery
+renderer/technical_report.py         hash-bound existing-map source projection; no design/QA admission
 renderer/render.py                   thin CLI/orchestration
 
 validator/prd_validation_engine.py   PRD validation orchestration

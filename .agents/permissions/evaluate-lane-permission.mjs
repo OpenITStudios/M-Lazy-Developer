@@ -61,10 +61,16 @@ function documentPermission(request) {
   const relative = match[1];
   if (relative === "project.json") {
     if ((request.action === "initialize-design-project" && request.mode === "write") ||
-        (request.action === "document-production" && request.mode === "read")) {
+        (["document-production", "technical-report"].includes(request.action) && request.mode === "read")) {
       return {decision:"ask",reason:"Verify selected private project and explicit scope; initialization must be exclusive."};
     }
     return {decision:"deny",reason:"Document cannot replace an existing map or project binding."};
+  }
+  if (request.action === "technical-report") {
+    if (!/^(?:levels\/level-[1-9][0-9]*\/)?output\/technical-report\.html$/.test(relative)) {
+      return {decision:"deny",reason:"Technical Report may only access its own derived HTML; QA state and map sources are unchanged."};
+    }
+    return {decision:"ask",reason:"Verify exact selected map binding, private storage and explicit report scope; no automatic publication grant."};
   }
   if (request.action !== "document-production") {
     return {decision:"deny",reason:"Unknown Document production operation."};

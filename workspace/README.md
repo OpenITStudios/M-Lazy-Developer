@@ -83,7 +83,7 @@ Use the same selected project identity for planning and reporting. The existing 
 
 When an actual private Game Design package is authorized, keep its existing PRD `state/`, `work/` and versioned `output/` together under `projects/<project-id>/design/prd/` (or the matching level scope when the design is independently level-versioned). The package's own version is not the world version. Report uses the existing `report/` and `output/` owners; existing-map technical reports must preserve exact artifact identity, evidence and unknowns. Do not place live project data under the imported Document source tree.
 
-For Game Design production, use the existing `evaluateLanePermission` preflight with permission subject `document`, resource `workspace`, exact repository-relative artifact path, read/write mode and action `document-production` (or `initialize-design-project` for exclusive identity creation). Valid scoped operations return `ask`; all other writes are denied. Verify the actual selected project and level, private storage, resolved path and explicit user intent before acting. Never overwrite project binding or original map data; optional retained private source copies may be stored under the PRD package's `source/`. Technical Report and QA report writes retain their existing or pending owners.
+For Game Design production, use the existing `evaluateLanePermission` preflight with permission subject `document`, resource `workspace`, exact repository-relative artifact path, read/write mode and action `document-production` (or `initialize-design-project` for exclusive identity creation). Valid scoped operations return `ask`; all other writes are denied. Verify the actual selected project and level, private storage, resolved path and explicit user intent before acting. Never overwrite project binding or original map data; optional retained private source copies may be stored under the PRD package's `source/`. Technical Report uses the scoped permission and output below; QA report writes retain their existing owners.
 
 From the merged repository root, use the existing CLI with its merged workspace guard:
 
@@ -94,6 +94,21 @@ python document/tools/prd.py --production deliver workspace/projects/<project-id
 ```
 
 Use the matching level package only if the project record identifies that level uniquely. Build only absent/stale Golden output, and deliver only through the existing acceptance validator. The build's temporary staging remains inside its authorized output version directory. Do not pass arbitrary external output paths; separate browser screenshot evidence requires separate authorization. A selected workspace mount, executable source and supported Python dependencies must actually be available. This is a source-level route, not an executed migration, project creation or blanket write authorization. No project directories are created speculatively.
+
+## Technical Report
+
+Existing-map documentation is a derived source projection, not a design requirement, QA finding, or second canonical project state. Use the explicitly selected map or level and its current artifact fingerprint; a pre-build project cannot produce this report. Retain the exact full Map Analysis bytes in an authorized private source location or scratch workspace; the report references their SHA-256 and does not duplicate the full analysis store. Use the existing shared permission evaluator with subject `document`, action `technical-report`, resource `workspace` for the exact identity read and `output/technical-report.html` read/write. The evaluator returns `ask`, not a grant; verify actual user authority and the selected private storage before any write.
+
+When the actual matching runtime and source are available, the existing operator route is:
+
+```text
+npm run audit -- <selected-map-archive> --analysis --expected-sha256 <map-sha256>
+python document/tools/prd.py --production technical-report workspace/projects/<project-id> --analysis <private-analysis.json> --expected-analysis-sha256 <analysis-sha256> --expected-map-sha256 <map-sha256> --source-commit <engine-commit>
+```
+
+The first command emits analysis to stdout; capture those exact JSON bytes only in an authorized private location. For independently versioned levels, select the exact existing level scope instead of the project root. Do not create or change the selected project binding merely to satisfy the report command. The operator must independently verify the actual engine source, acquisition and analysis provenance. A matching digest confirms bytes only.
+
+The renderer reuses the approved Golden shell, existing page/table components and atomic private output; it does not require `ready_for_prd` or change any requirement register. It presents gameplay subjects, mechanic and source-flow candidates, authored values/world observations, coverage, unresolved questions and source evidence. The reader view is bounded to 200 rows per table and explicitly identifies additional rows; preserve the full snapshot and review material omitted or unresolved mechanics when needed. No observed play, whole-map completeness, approved design, QA admission or external publication follows from a successful projection. Only the derived HTML is written. Do not use it as canonical analysis, overwrite the selected source or publish to Drive without separate authorization.
 
 ## Versioning and archive
 

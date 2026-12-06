@@ -723,8 +723,8 @@ def delivery_payload(project: Path, *, preview: bool = False) -> dict[str, Any]:
     }
 
 
-def resolve_production_project(project: Path, workspace: Path) -> Path:
-    """Check the explicit shared workspace package, not user authorization."""
+def resolve_production_scope(project: Path, workspace: Path, *, report: bool = False) -> tuple[Path, dict[str, Any]]:
+    """Check the explicit shared workspace scope, not user authorization."""
     logical_root = workspace.absolute()
     root = workspace.resolve(strict=True)
     absolute = project.absolute()
@@ -736,14 +736,15 @@ def resolve_production_project(project: Path, workspace: Path) -> Path:
         except ValueError as exc:
             raise ValueError("Production requires a selected package in the shared private workspace") from exc
     parts = relative.parts
+    scope_parts = parts if report else parts[:-2]
     valid = (
-        len(parts) in {3, 5}
-        and re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", parts[0])
-        and parts[-2:] == ("design", "prd")
-        and (len(parts) == 3 or (parts[1] == "levels" and re.fullmatch(r"level-[1-9][0-9]*", parts[2])))
+        len(scope_parts) in {1, 3}
+        and re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", scope_parts[0])
+        and (report or parts[-2:] == ("design", "prd"))
+        and (len(scope_parts) == 1 or (scope_parts[1] == "levels" and re.fullmatch(r"level-[1-9][0-9]*", scope_parts[2])))
     )
     if not valid:
-        raise ValueError("Production requires the canonical project or level design/prd package")
+        raise ValueError("Production requires the canonical project or level" + (" scope" if report else " design/prd package"))
     if any(root.joinpath(*parts[:i]).is_symlink() for i in range(1, len(parts) + 1)):
         raise ValueError("Production package must not traverse symbolic links")
     package = root.joinpath(*parts)
@@ -762,13 +763,22 @@ def resolve_production_project(project: Path, workspace: Path) -> Path:
         or not identity["projectName"].strip()
     ):
         raise ValueError("Production project identity does not match the selected package")
-    if len(parts) == 5:
+    selected = identity
+    if len(scope_parts) == 3:
         levels = identity.get("levels")
-        number = int(parts[2].removeprefix("level-"))
+        number = int(scope_parts[2].removeprefix("level-"))
         matches = [level for level in levels if isinstance(level, dict) and
                    type(level.get("level")) is int and level["level"] == number] if isinstance(levels, list) else []
         if len(matches) != 1:
             raise ValueError("Production level must match exactly one recorded level")
+        selected = matches[0]
+    elif report and "levels" in identity:
+        raise ValueError("Technical Report requires the exact selected level of a multi-level project")
+    return package, selected
+
+
+def resolve_production_project(project: Path, workspace: Path) -> Path:
+    package, _ = resolve_production_scope(project, workspace)
     for child in ("state", "work", "output", "source"):
         if (package / child).is_symlink():
             raise ValueError("Production package child must not be a symbolic link")
@@ -782,6 +792,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--production", action="store_true", help="use the selected merged private project package")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    report_parser = subparsers.add_parser("technical-report", help="project a hash-bound selected-map analysis into Golden HTML")
+    report_parser.add_argument("project", type=Path, help="selected private project or level scope")
+    report_parser.add_argument("--analysis", type=Path, required=True)
+    report_parser.add_argument("--expected-analysis-sha256", required=True)
+    report_parser.add_argument("--expected-map-sha256", required=True)
+    report_parser.add_argument("--source-commit", required=True, help="independently selected engine source revision")
 
     impact_parser = subparsers.add_parser(
         "impact",
@@ -936,6 +953,32 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        if args.command == "technical-report":
+            if not args.production:
+                raise ValueError("Technical Report requires --production and a selected private map scope")
+            from renderer.technical_report import deliver_report, digest
+
+            scope, selected = resolve_production_scope(
+                args.project, ROOT.parent / "workspace" / "projects", report=True
+            )
+            artifact = selected.get("artifact")
+            if not isinstance(artifact, dict) or digest(artifact.get("artifactFingerprint")) != digest(args.expected_map_sha256):
+                raise ValueError("Technical Report requires the exact current map binding")
+            result = deliver_report(
+                scope, args.analysis,
+                expected_analysis_sha=args.expected_analysis_sha256,
+                expected_map_sha=args.expected_map_sha256,
+                source_commit=args.source_commit,
+            )
+            _print_json({
+                "status": "source_report_generated",
+                "path": str(result),
+                "proof_scope": "hash_bound_source_projection_only",
+                "semantic_review_required": True,
+                "runtime_verified": False,
+                "audit_approved": False,
+            })
+            return 0
         if args.command == "sfx-check":
             from shared.sfx import preflight as sfx_preflight
 
