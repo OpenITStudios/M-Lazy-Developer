@@ -1913,7 +1913,7 @@
         "owner": "engine/packages/analysis-planner",
         "riskHint": "medium",
         "action": "read-assertions-before-decision",
-        "sourceBlobSha": "0bc1b4f90018b36c3b944ff7985574e643a91acd"
+        "sourceBlobSha": "51108705b2e8cb3c66997b96f4e64f85e3a10ed4"
       },
       "recommendation": "keep",
       "rationale": "Requires correct evidence tier/traits and cheapest legitimate next step rather than fabricating runtime proof.",
@@ -2398,7 +2398,7 @@
         "owner": "engine/packages/diagnosis-pipeline",
         "riskHint": "medium",
         "action": "review-merged-file-isolation-and-affected-import-closure",
-        "sourceBlobSha": "2217ca76fbcb621fa48061c962d36ac7382ea056"
+        "sourceBlobSha": "b1add3bd8d55731e6a682b7be8b1dad4703948a0"
       },
       "recommendation": "keep",
       "rationale": "Owner-local feature/lane family: 4 -> 1. Source-level 25 registered it/test callsites and 47 expect() callsites retained verbatim with lexical isolation; TypeScript/Vitest/Minecraft not executed, no measured runtime speedup.",
@@ -3254,7 +3254,7 @@
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "riskHint": "low",
         "action": "validate-merged-suite-on-affected-change",
-        "sourceBlobSha": "c437249525b02356c051d86bcba5d89f599c58b0"
+        "sourceBlobSha": "8a5b32ff031c5e28b5d75d310b12993de9c04bc4"
       },
       "functionalArea": "arena-match",
       "mechanicTags": [
@@ -3275,7 +3275,7 @@
         "basis": "exact-Git-test-case-assertion-and-import-consumer-route-reviewed",
         "owner": "engine/packages/orchestrator",
         "action": "review-merged-file-isolation-and-affected-import-closure",
-        "sourceBlobSha": "c79a24e0958ec4d4c4cb9d403b5e8ecea4de97f3"
+        "sourceBlobSha": "fe47ee714c7aebc33064a200a2d69db3b116810d"
       },
       "functionalArea": "arena-match",
       "mechanicTags": [
@@ -6331,7 +6331,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "f1b9729a9e8e1757dac4e149582b6b815a2a9fff"
+        "sourceBlobSha": "d425323fb47291aafbfc3c5ec08ed987307d6ee0"
       },
       "recommendation": "keep",
       "rationale": "Selected-map source-to-handoff acceptance, new initial-run cost timing and read-only grouped obligation navigation with aligned global task offsets. Canonical audit and proof admission unchanged; existing unrelated failures retained. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.",
@@ -7921,7 +7921,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "203f9492dc9b43d6e81c720f6641cf91336688aa"
+        "sourceBlobSha": "772ac2f59e8af0fbe81847ce50950408212be7b4"
       },
       "recommendation": "keep",
       "rationale": "Same-directory development family 2 -> 1, retaining 28 it/test call sites and 71 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection.\nOne source-backed Analytics/Daigon exact ScriptEvent reference regression was authored in the existing suite and re-pinned to its new Git blob. Execution, TypeScript/Vitest and Minecraft outcomes remain deferred.\n2026-11-02 source-guard integration: Authored exact subscription-callee/guard source location regression excluding unrelated callback-body and cross-artifact references; execution deferred. NOT EXECUTED.\n2026-11-02 authored BP/RP particle source-bridge acceptance: Authored source-bound Resource Context admission test: exact six-source candidate and JSON-pointer domains, rejecting unrelated/forged/partial sources. No executable test performed. NOT EXECUTED.\n2026-11-02 Developer ZIP evidence-to-report integration: Source-typed particle reference authoring: narrow particle domain, reject generic entity/lifecycle/teleport, and preserve exact selected JSON Pointer provenance. Authored only; NOT EXECUTED.\n2026-11-04 source-site index regression: prepared Developer reference selection equals direct canonical witness filtering across overlapping line ranges, wide source spans, exact file/symbol locators, numeric columns, cross-file filename prefixes and missing sites. ChatGPT directly executed 32/32 focused tests and tsc --noEmit (0 diagnostics) on the staged source owner. Aftershock v1.1.0 canonical report and all 9,204 task packet identities hashed byte-for-byte equal before/after the index change; this does not certify Minecraft gameplay or all repository tests.",
@@ -8063,7 +8063,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "re-review original merged assertions and new per-project publication persistence cases before any consolidation",
-        "sourceBlobSha": "82754be7053f8c49fd6e642cd225bb17e1ba9616"
+        "sourceBlobSha": "b1dd60cd2b29166efd21e0455bf4504344c1896b"
       },
       "recommendation": "keep",
       "rationale": "Original 7 merged test/assertion sites retained; three source-authored single-level, stale/Drive, and multi-level fail-closed persistence cases added. Exact TS/Vitest and Minecraft NOT EXECUTED. Exact current Git blob re-reviewed against the previously pinned source: additions/changes remain within the existing owner, feature and lane. This is a source-case routing review, NOT an executed TypeScript/Node/Minecraft test result.",
@@ -8125,7 +8125,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "retain-case; revisit only upon changed consumer or demonstrable semantic redundancy",
-        "sourceBlobSha": "8b4a2e88eacc222e8b087f4fcdf5a6d0d5004a08",
+        "sourceBlobSha": "24cb81f155b8155020b982cee2a9e24eeec188ab",
         "consumerSymbol": "planRepositoryTasks"
       },
       "recommendation": "keep",
@@ -10002,7 +10002,7 @@
         "owner": "engine/packages/task-graph",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "1cf286d458f0cd2c1877d45af19351fb3d5e520b"
+        "sourceBlobSha": "9ed08294bf546c1fc75430d9d27774789a7255eb"
       },
       "recommendation": "keep",
       "rationale": "Source cases and assertion sites inspected; retain pending full assertion and consumer-equivalence review.",
@@ -10247,7 +10247,7 @@
         "owner": "tooling/bug-report-documents",
         "riskHint": "low",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "3c500c71a0afff9ad6d5aa76d2f37659d304d83c"
+        "sourceBlobSha": "4cdacf6c5931a321782c90530793872c780c9f92"
       },
       "recommendation": "keep",
       "rationale": "Same-directory development family 6 -> 1, retaining 42 it/test call sites and 301 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection.",
