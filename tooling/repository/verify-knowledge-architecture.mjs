@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { buildResourceCatalog, isDocumentSource } from "./resource-catalog.mjs";
+import { buildResourceCatalog, indexPhysicalResources, isDocumentSource } from "./resource-catalog.mjs";
+import { retrieveResources } from "../../engine/packages/analysis-planner/src/retrieval.ts";
 import { authoredLinks, buildGraph, documentGraphRootId } from "./graph.mjs";
 import { buildDocumentSectionIndex } from "./document-sections.mjs";
 import {
@@ -469,6 +470,49 @@ try {
     failures.push(
       "Lexical Resource Retrieval produced no result for baseline query.",
     );
+  }
+
+  // Text-only retrieval must be identical with and without unused graph edges.
+  for (const domains of [["analysis"], ["prd-design"], []]) {
+    const scoped = new Set(domains);
+    const query = {
+      text: "inventory reconnect lifecycle",
+      domains,
+      lexicalScores: scoreResourcesLexically(
+        catalog.resources.filter(resource =>
+          (!scoped.size || scoped.has(resource.domain)) &&
+          resource.authority !== "HISTORICAL"),
+        "inventory reconnect lifecycle",
+        knowledgeCache,
+      ),
+      graphDepth: 2,
+      limit: 12,
+    };
+    if (JSON.stringify(retrieveResources(catalog.resources, graph.edges, query)) !==
+        JSON.stringify(retrieveResources(catalog.resources, [], query))) {
+      failures.push("Unseeded retrieval depends on unused document Graph edges: " + domains.join(","));
+    }
+  }
+
+  // Preserve physical identity rejection even when the caller does not build a Graph.
+  const physical = {
+    id: "document.test.owner", path: "docs/test.md", lifecycle: "ACTIVE",
+    class: "DOCUMENT", domain: "test", role: "GUIDE", authority: "CANONICAL",
+  };
+  const alias = { ...physical, id: "document.test.alias" };
+  const located = { ...alias, locator: "fact:one", class: "KNOWLEDGE" };
+  if (indexPhysicalResources({ resources: [physical, located] }).size !== 1) {
+    failures.push("Physical identity check must not collapse located Knowledge records.");
+  }
+  for (const check of [indexPhysicalResources, buildGraph]) {
+    let rejected = false;
+    try {
+      check({ resources: [physical, alias] });
+    } catch (error) {
+      rejected = error instanceof Error &&
+        error.message.includes("Multiple physical Catalog resources share one path");
+    }
+    if (!rejected) failures.push("Physical Catalog alias was not rejected.");
   }
 
   // The Catalog registers Knowledge relations as resources. Require the

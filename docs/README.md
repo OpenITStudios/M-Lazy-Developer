@@ -163,7 +163,7 @@ Broad cross-domain discovery must be explicit:
 npm run retrieve:repository -- "unknown concern" --all
 ```
 
-This command is optional tooling, not a requirement for ChatGPT remote work. Its purpose is to expose the same Router → Catalog → Graph → Retrieval → section-selection flow in one query surface.
+This command is optional tooling, not a requirement for ChatGPT remote work. Its query surface follows Router → Catalog → Retrieval → section selection. Document Graph construction is reserved for explicit document navigation, exact resource inspection and summaries; text queries have no graph seeds, and source-dependency traces use the independent AST graph. The Catalog still checks physical resource identity before either path.
 
 ## Context policy
 

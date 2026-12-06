@@ -446,6 +446,21 @@ function catalogSchemas(resources, seen) {
   }
 }
 
+// The Catalog owns physical resource identity; Graph reuses the same check
+// for caller-supplied catalogs. Located facts can share their source file.
+export function indexPhysicalResources(catalog) {
+  const byPath = new Map();
+  for (const resource of catalog.resources) {
+    if (resource.lifecycle !== "ACTIVE" || resource.locator !== undefined) continue;
+    const previous = byPath.get(resource.path);
+    if (previous !== undefined && previous.id !== resource.id) {
+      throw new Error("Multiple physical Catalog resources share one path: " + resource.path);
+    }
+    byPath.set(resource.path, resource);
+  }
+  return byPath;
+}
+
 // Optional caller-owned snapshot for a single retrieval; never a persisted store.
 export function buildResourceCatalog(knowledgeCache) {
   const resources = [];
@@ -463,7 +478,9 @@ export function buildResourceCatalog(knowledgeCache) {
   catalogSchemas(resources, seen);
 
   resources.sort((a, b) => a.id.localeCompare(b.id));
-  return { schemaVersion: 1, resources };
+  const catalog = { schemaVersion: 1, resources };
+  indexPhysicalResources(catalog);
+  return catalog;
 }
 
 export function resourceIdForDocumentPath(path) {

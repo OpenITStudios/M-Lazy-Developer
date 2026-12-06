@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, lstatSync, realpathSync } from "node:fs";
 import { extname, isAbsolute, relative, resolve, sep, posix } from "node:path";
-import { buildResourceCatalog, resourceIdForDocumentPath } from "./resource-catalog.mjs";
+import { buildResourceCatalog, indexPhysicalResources, resourceIdForDocumentPath } from "./resource-catalog.mjs";
 import { importSpecifiers, resolveRelativeSourceImport } from "./source-import-specifiers.mjs";
 
 const TICK = String.fromCharCode(96);
@@ -135,15 +135,7 @@ function addEdge(edges, seen, edge) {
 }
 
 export function buildGraph(catalog = buildResourceCatalog()) {
-  const byPath = new Map();
-  for (const resource of catalog.resources) {
-    if (resource.lifecycle !== "ACTIVE" || resource.locator !== undefined) continue;
-    const previous = byPath.get(resource.path);
-    if (previous !== undefined && previous.id !== resource.id) {
-      throw new Error("Multiple physical Catalog resources share one path: " + resource.path);
-    }
-    byPath.set(resource.path, resource);
-  }
+  const byPath = indexPhysicalResources(catalog);
   const edges = [];
   const seen = new Set();
   for (const resource of catalog.resources) {

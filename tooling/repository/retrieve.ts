@@ -464,7 +464,6 @@ function main(): void {
     return;
   }
 
-  const graph = buildGraph(catalog);
   if (options.trace !== undefined) {
     if (options.sourceDependencies) {
       for (const id of [options.trace.from, options.trace.to]) {
@@ -477,7 +476,7 @@ function main(): void {
     const code = options.sourceDependencies
       ? buildSourceDependencyGraph({ catalog }) : undefined;
     const trace = explainResourcePath(
-      catalog.resources, code?.edges ?? graph.edges, options.trace.from, options.trace.to,
+      catalog.resources, code?.edges ?? buildGraph(catalog).edges, options.trace.from, options.trace.to,
       {
         maxHops: options.maxHops,
         allowReverse: options.allowReverse,
@@ -512,6 +511,7 @@ function main(): void {
   }
 
   if (options.summary) {
+    const graph = buildGraph(catalog);
     const sectionIndex = buildDocumentSectionIndex(catalog);
 
     process.stdout.write(
@@ -565,6 +565,7 @@ function main(): void {
       );
     }
 
+    const graph = buildGraph(catalog);
     const incoming = graph.edges
       .filter((edge) => edge.to === resource.id)
       .sort((a, b) =>
@@ -641,7 +642,7 @@ function main(): void {
 
   const resources = retrieveResources(
     catalog.resources,
-    graph.edges,
+    [], // No graph seeds: document edges cannot affect this ranking.
     {
       text: options.query,
       ...(options.domains.length === 0
@@ -649,7 +650,6 @@ function main(): void {
         : { domains: options.domains }),
       includeHistorical: options.includeHistorical,
       lexicalScores,
-      graphDepth: 2,
       limit: options.limit,
     },
   );
