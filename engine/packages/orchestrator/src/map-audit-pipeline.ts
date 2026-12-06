@@ -40,7 +40,6 @@ import {
 } from "./reporting/report-defect-collector.js";
 import {
   deriveGameplayArchitectureNavigation,
-  uniqueGameplayCausalLinkScope,
   type GameplayArchitectureNavigation,
 } from "./inspection/gameplay-scenario-model.js";
 import {
@@ -91,7 +90,7 @@ import {
 } from "./map-audit-issue-projection.js";
 import {
   mergePendingFamilyProof,
-  sourceBoundAuditEvidence,
+  prepareSourceBoundAuditEvidence,
 } from "./map-audit-proof-saturation.js";
 import {
   groupNeedValidationTests,
@@ -1478,8 +1477,15 @@ export function applySelectedMapAuditModelResponses(input: {
   if (compareSource && interpretations.length < 2) {
     throw new Error("Source comparison requires at least two source hypotheses.");
   }
+  if (interpretations.length === 0 && responses.resolutions.length === 0) return audit;
+
+  // A duplicate task identity is ambiguous, regardless of array order or
+  // which row happens to carry the current revision. Independent tasks remain usable.
+  const tasks = new Map<string, AuditModelTaskPacket | undefined>();
+  for (const task of audit.modelTaskPackets) {
+    tasks.set(task.id, tasks.has(task.id) ? undefined : task);
+  }
   if (interpretations.length > 0) {
-    const tasks = new Map(audit.modelTaskPackets.map(task => [task.id, task] as const));
     const reviewsByTask = new Map<string,
       ReturnType<typeof reviewAuditModelSourceInterpretation>[]>();
     const acceptedSourcePairs: {
@@ -1680,11 +1686,8 @@ export function applySelectedMapAuditModelResponses(input: {
       }),
     };
   }
-  if (responses.resolutions.length === 0) return audit;
-
   const graph = audit.inspection.hiddenGameplayDefects.scenarioAudit.graph;
-  const byTask = new Map(audit.modelTaskPackets
-    .map((task) => [task.id, task] as const));
+  const sourceAssessment = prepareSourceBoundAuditEvidence(graph);
   const seenTasks = new Set<string>();
   const seenLinks = new Set<string>();
   const candidateResolutions = new Map(
@@ -1707,7 +1710,7 @@ export function applySelectedMapAuditModelResponses(input: {
         answer.resolution === null || typeof answer.resolution !== "object") {
       throw new Error("Malformed model response; expected taskId and resolution.");
     }
-    const task = byTask.get(answer.taskId);
+    const task = tasks.get(answer.taskId);
     const resolution = answer.resolution;
     if (!task ||
         task.auditRevision !== audit.auditRevision ||
@@ -1722,19 +1725,22 @@ export function applySelectedMapAuditModelResponses(input: {
     // Model narrative cannot choose a component identity that canonical
     // Scenario Closure/PROVE has already found ambiguous. This check must
     // occur even when the model supplies no evidence IDs.
-    const link = uniqueGameplayCausalLinkScope(
-      graph, task.causalLinkId,
-    )?.link;
-    if (!link ||
+    if (!dispositionSet.has(resolution.disposition)) {
+      throw new Error("Model response has unsupported or ambiguous causal scope/disposition.");
+    }
+    if (seenTasks.has(task.id) || seenLinks.has(task.causalLinkId)) {
+      throw new Error("Duplicate model response for a task/causal link.");
+    }
+    // The existing batch selector checks graph ownership and derives current
+    // source evidence together. No caller receipt or prior revision is reused.
+    const source = sourceAssessment.forLink(task.causalLinkId);
+    const link = source?.link;
+    if (!source || !link ||
         !["CONTRADICTED", "RUNTIME_BLOCKED", "DETECTION_GAP"]
           .includes(link.status) ||
         (resolution.scenarioId !== undefined &&
-          resolution.scenarioId !== link.scenarioId) ||
-        !dispositionSet.has(resolution.disposition)) {
+          resolution.scenarioId !== link.scenarioId)) {
       throw new Error("Model response has unsupported or ambiguous causal scope/disposition.");
-    }
-    if (seenTasks.has(task.id) || seenLinks.has(link.id)) {
-      throw new Error("Duplicate model response for a task/causal link.");
     }
     seenTasks.add(task.id);
     seenLinks.add(link.id);
@@ -1755,10 +1761,6 @@ export function applySelectedMapAuditModelResponses(input: {
     // Admission must use precisely the same unique-link, typed-dimension,
     // satisfied-Knowledge authority as PROVE and REPORT. Neighboring links
     // and a task's broader source context cannot add proof.
-    const source = sourceBoundAuditEvidence(graph, link.id);
-    if (source?.link !== link) {
-      throw new Error("Model response has unsupported or ambiguous causal scope/disposition.");
-    }
     const allowedEvidence = new Set(source.evidenceIds);
     const claimedEvidence = [
       ...(resolution.evidenceIds ?? []),

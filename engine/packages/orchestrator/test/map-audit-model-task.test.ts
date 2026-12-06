@@ -849,6 +849,17 @@ describe("source interpretation admission is a read-only model-task review", () 
     });
     expect(reviewed.modelTaskPackets[0]?.sourceInterpretationReviews?.[0]
       ?.disposition).toBe("SOURCE_RELATION_UNRESOLVED");
+    const currentTask = sameArmAudit.modelTaskPackets[0]!;
+    const staleTask = { ...currentTask, auditRevision: "revision:stale" };
+    for (const modelTaskPackets of [
+      [currentTask, { ...currentTask }],
+      [staleTask, currentTask],
+      [currentTask, staleTask],
+    ]) {
+      expect(() => applySelectedMapAuditModelResponses({
+        audit: { ...sameArmAudit, modelTaskPackets }, responses,
+      })).toThrow(/no current matching model task/);
+    }
     expect(() => applySelectedMapAuditModelResponses({
       audit,
       responses: { ...responses, artifactId: "another-map" },
@@ -1436,6 +1447,26 @@ describe("PROVE model evidence handoff", () => {
     };
     expect(() => applySelectedMapAuditModelResponses({
       audit, responses,
+    })).toThrow(/unverified or out-of-scope evidence/);
+
+    // An ambiguous task ID cannot choose a current source owner by array order.
+    const currentTask = task!;
+    const staleTask = { ...currentTask, auditRevision: "revision:stale" };
+    for (const extraTasks of [
+      [currentTask, { ...currentTask }],
+      [staleTask, currentTask],
+      [currentTask, staleTask],
+    ]) {
+      expect(() => applySelectedMapAuditModelResponses({
+        audit: { ...audit, modelTaskPackets: extraTasks }, responses,
+      })).toThrow(/does not belong to a resolvable causal task/);
+    }
+    // An unrelated ambiguous task does not change the selected task's own
+    // evidence admission; the foreign witness remains rejected.
+    const unrelatedTask = { ...currentTask, id: "task:unrelated" };
+    expect(() => applySelectedMapAuditModelResponses({
+      audit: { ...audit, modelTaskPackets: [currentTask, unrelatedTask, { ...unrelatedTask }] },
+      responses,
     })).toThrow(/unverified or out-of-scope evidence/);
 
     // A legitimate selected-source ID alone must not authorize promotion.
