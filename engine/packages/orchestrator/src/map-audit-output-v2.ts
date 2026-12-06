@@ -628,6 +628,7 @@ function projectSelectedMapQaCoverage(
   relatedFindings: readonly AuditIssueProjection[],
   selectedIds: IntentEvidenceIndex,
   byNode: IntentNodeIndex,
+  uniqueLinkById: ReadonlyMap<string, GameplayCausalLink | undefined>,
 ): MapAuditQaCoverage {
   const intent = inspection.gameplayIntent.model;
   const preset = inspection.hiddenGameplayDefects.auditScenarioPreset;
@@ -731,10 +732,6 @@ function projectSelectedMapQaCoverage(
         : invariant.id === "qa:mode:" +
           encodeURIComponent(modeId) + ":" + id) &&
       invariant.evidenceIds.some(sourceId => selectedIds.has(sourceId)));
-  const causalIdCounts = new Map<string, number>();
-  for (const link of graph.causalLinks) {
-    causalIdCounts.set(link.id, (causalIdCounts.get(link.id) ?? 0) + 1);
-  }
   const relatedQaRuleFor = (
     id: string,
     relatedFindings: readonly AuditIssueProjection[],
@@ -783,7 +780,7 @@ function projectSelectedMapQaCoverage(
     // identity and carry its own current-artifact evidence. This proves
     // an exact source association, not that the rule's predicate was tested.
     const associated = graph.causalLinks.filter(link =>
-      causalIdCounts.get(link.id) === 1 &&
+      uniqueLinkById.get(link.id) === link &&
       subjectIds.every(subjectId => link.subjectIds.includes(subjectId)) &&
       link.evidenceIds.some(evidenceId => selectedIds.has(evidenceId)))
       .sort((a,b) => a.id.localeCompare(b.id));
@@ -825,15 +822,14 @@ function projectSelectedMapQaCoverage(
       if (resolution.qaInvariantId !== invariantId ||
           resolution.disposition !== "CONFIRMED_DEFECT_READY" ||
           !admittedDefects.has(resolution.causalLinkId)) return [];
-      const links = graph.causalLinks.filter(link =>
-        link.id === resolution.causalLinkId &&
-        link.status === "CONTRADICTED" &&
-        (resolution.scenarioId === undefined ||
-         resolution.scenarioId === link.scenarioId) &&
-        (modeGameSubjectId === undefined ||
-         link.subjectIds.includes(modeGameSubjectId)));
-      if (links.length !== 1) return [];
-      const link = links[0]!;
+      // Resolve uniqueness before status or scope filters; a second row
+      // cannot become invisible simply because it has a different status.
+      const link = uniqueLinkById.get(resolution.causalLinkId);
+      if (link === undefined || link.status !== "CONTRADICTED" ||
+          (resolution.scenarioId !== undefined &&
+           resolution.scenarioId !== link.scenarioId) ||
+          (modeGameSubjectId !== undefined &&
+           !link.subjectIds.includes(modeGameSubjectId))) return [];
       const admitted = relatedFindings.filter(finding =>
         finding.status === "PROVEN" &&
         (finding.issueType === "BUG" ||
@@ -871,7 +867,7 @@ function projectSelectedMapQaCoverage(
     const linkIds = scoped === undefined ? [] : graph.causalLinks.filter(link =>
       link.scenarioId === scoped.id &&
       scoped.causalLinkIds.includes(link.id) &&
-      causalIdCounts.get(link.id) === 1 &&
+      uniqueLinkById.get(link.id) === link &&
       link.evidenceIds.some(id => selectedIds.has(id))
     ).map(link => link.id).sort();
     for (const question of scenario.questions) {
@@ -1097,16 +1093,15 @@ export function projectMapAuditOutputV2(input: {
   ];
   // A cause is not a model guess: require the uniquely scoped current
   // CONTRADICTED link and evidence bound to the same finding.
-  const linksById = new Map<string, GameplayCausalLink[]>();
+  // The QA navigation and finding explanation use the same collision-aware
+  // lookup from this report's current graph. No proof or state is cached.
+  const uniqueLinkById = new Map<string, GameplayCausalLink | undefined>();
   for (const link of input.inspection.hiddenGameplayDefects.scenarioAudit?.graph.causalLinks ?? []) {
-    const group = linksById.get(link.id) ?? [];
-    group.push(link);
-    linksById.set(link.id, group);
+    uniqueLinkById.set(link.id, uniqueLinkById.has(link.id) ? undefined : link);
   }
   const causeFor = (finding: AuditIssueProjection): string | undefined => {
-    const group = linksById.get(finding.causalLinkId);
-    if (group?.length !== 1) return undefined;
-    const link = group[0]!;
+    const link = uniqueLinkById.get(finding.causalLinkId);
+    if (link === undefined) return undefined;
     if (link.status !== "CONTRADICTED" ||
         link.scenarioId !== finding.scenarioId ||
         !link.evidenceIds.some(id => finding.evidenceIds.includes(id))) return undefined;
@@ -1268,10 +1263,9 @@ export function projectMapAuditOutputV2(input: {
                 .classification,
           },
         }),
-    qaCoverage: projectSelectedMapQaCoverage(input.inspection, [
-      ...input.issueLanes.BUG,
-      ...input.issueLanes.DESIGN_MISMATCH,
-    ], sourceIds, nodes),
+    qaCoverage: projectSelectedMapQaCoverage(
+      input.inspection, allFindings, sourceIds, nodes, uniqueLinkById,
+    ),
     evidenceScope: {
       mode: "selected-map-version-only",
       selectedArtifact:

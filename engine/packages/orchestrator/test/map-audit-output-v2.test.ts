@@ -245,6 +245,82 @@ describe("Map Audit Output V2 projection", () => {
     expect(report.bugs[0]?.affectedScope).toBe("objective:1");
     expect(report.bugs[0]?.causalExplanation).toContain("completion transition retains");
     expect(report.bugs[1]?.causalExplanation).toContain("may retain a blocked state");
+
+    // A report may be asked to project a stale/inconsistent gate. Count
+    // every causal ID before selecting CONTRADICTED rows, in all QA views.
+    const qaScenarioId = "preset:qa-demo";
+    const qaLink = {
+      ...inspection.hiddenGameplayDefects.scenarioAudit.graph.causalLinks[0],
+      scenarioId: qaScenarioId, fromComponentId: "runtime:state",
+      toComponentId: "objective:1", subjectIds: ["objective:1"],
+      componentIds: ["runtime:state"], knowledgeRequirementIds: [],
+      impactPathComponentIds: [], impactPathEvidenceIds: [],
+    };
+    const qaScenario = {
+      id: qaScenarioId, label: "wave-progression", gameplayStage: "PROGRESSION",
+      componentIds: ["runtime:state", "objective:1"],
+      sourceSubjectIds: ["objective:1"], causalLinkIds: [qaLink.id],
+    };
+    const qaGraph = {
+      scenarios: [qaScenario], components: [],
+      causalLinks: [qaLink], knowledgeRequirements: [], knowledgeReceipts: [],
+    };
+    const qaInspection = {
+      ...inspection,
+      gameplayIntent: { model: { ...model, unknowns: [], invariants: [{
+        id: "qa:P01", status: "authored", strength: "must",
+        statement: "Progression must complete.", subjectIds: ["objective:1"],
+        evidenceIds: ["e:objective"],
+      }] } },
+      gameplayDiscoveryClosure: { status: "PARTIAL" },
+      hiddenGameplayDefects: {
+        ...inspection.hiddenGameplayDefects,
+        auditScenarioPreset: { sourceBoundModes: [], scenarios: [{
+          id: "qa-demo", kind: "wave-progression", flowStage: "PROGRESSION",
+          questions: ["P01: Does progression complete?"],
+        }] },
+        scenarioAudit: {
+          graph: qaGraph, closure: { status: "OPEN" },
+          defectResolution: { confirmedDefectReadyIds: [qaLink.id], resolutions: [{
+            causalLinkId: qaLink.id, scenarioId: qaScenarioId,
+            qaInvariantId: "qa:P01", disposition: "CONFIRMED_DEFECT_READY",
+            evidenceIds: ["e:objective"],
+          }] },
+        },
+      },
+    };
+    const qaReport = (causalLinks: readonly any[]) => projectMapAuditOutputV2({
+      ...projectionInput,
+      inspection: { ...qaInspection, hiddenGameplayDefects: {
+        ...qaInspection.hiddenGameplayDefects,
+        scenarioAudit: {
+          ...qaInspection.hiddenGameplayDefects.scenarioAudit,
+          graph: { ...qaGraph, causalLinks },
+        },
+      } },
+      issueLanes: { BUG: [{ ...proven, scenarioId: qaScenarioId }], DESIGN_MISMATCH: [] },
+    });
+    const singleQa = qaReport([qaLink]);
+    expect(singleQa.qaCoverage?.checks[0]?.status).toBe("QA_VIOLATION_PROVEN");
+    expect(singleQa.qaCoverage?.checks[0]?.qaViolation?.causalLinkId).toBe(qaLink.id);
+    expect(singleQa.bugs[0]?.causalExplanation).toContain("completion transition retains");
+    const conflicting = { ...qaLink, status: "PROVEN" };
+    for (const links of [
+      [qaLink, { ...qaLink }], [qaLink, conflicting], [conflicting, qaLink],
+      [qaLink, { ...qaLink, scenarioId: "scenario:foreign" }],
+    ]) {
+      const result = qaReport(links);
+      expect(result.qaCoverage?.checks[0]?.status).toBe("QA_SPECIFIC_PROOF_UNRESOLVED");
+      expect(result.qaCoverage?.checks[0]?.qaViolation).toBeUndefined();
+      expect(result.qaCoverage?.checks[0]?.relatedCausalLinkIds).toEqual([]);
+      expect(result.qaCoverage?.checks[0]?.exactSourceQaRule?.relatedCausalLinkIds).toEqual([]);
+      expect(result.bugs[0]?.causalExplanation).toBeUndefined();
+      expect(result.bugs.map(finding => finding.id)).toEqual([qaLink.id]);
+    }
+    const unrelated = { ...qaLink, id: "link:independent", subjectIds: [] };
+    expect(qaReport([qaLink, unrelated, { ...unrelated }]).qaCoverage?.checks[0]?.status)
+      .toBe("QA_VIOLATION_PROVEN");
+
     const mismatchReport = projectMapAuditOutputV2({
       ...projectionInput,
       issueLanes: {
