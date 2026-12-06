@@ -10,7 +10,8 @@
     "lane": {
       "enum": [
         "m-bedrock-system-improvement",
-        "m-bedrock-map-testing"
+        "m-bedrock-map-testing",
+        "document"
       ]
     },
     "action": {
@@ -85,5 +86,45 @@
     }
   },
   "additionalProperties": false,
-  "description": "Two public lanes; BENCHMARK is an immutable Improve System operation; approved working-copy repair requires explicit human approval within Test Map."
+  "description": "Two registered QA/maintenance lanes and a scoped Document permission subject. Existing benchmark and repair restrictions remain unchanged.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "lane": {
+            "const": "document"
+          }
+        },
+        "required": [
+          "lane"
+        ]
+      },
+      "then": {
+        "required": [
+          "path",
+          "resource",
+          "mode"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "document-production",
+              "initialize-design-project"
+            ]
+          },
+          "resource": {
+            "const": "workspace"
+          },
+          "operation": {
+            "const": "STANDARD"
+          }
+        },
+        "not": {
+          "required": [
+            "approval"
+          ]
+        }
+      }
+    }
+  ]
 }

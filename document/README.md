@@ -1,4 +1,6 @@
-# PRD-Creator
+# PRD-Creator — Document / Game Design
+
+This package is part of M-Lazy-Developer. Use the [merged project policy](../.agent-standard/project-policy.md) and [shared workspace](../workspace/README.md#document-package). Original donor branch/CI rules are historical; source-level integration is not runtime verification.
 
 PRD-Creator is an AI-assisted **Minecraft map Game Design and PRD production** system. It starts from a new project brief, goals, constraints and optional sources—even when **no map has been built**—and develops approved gameplay/system decisions into a development-ready PRD. Production Assets and Voice are optional downstream scopes. It does **not** build or QA a running Minecraft world.
 
@@ -112,12 +114,12 @@ HTML is the sole deliverable. Internal state, canonical Markdown and render data
 
 ## Canonical Golden HTML delivery
 
-For an authorized project with current, approved Project Requirements, the AI authors canonical `work/content.md` and `work/render-data.json`; the CLI does not invent those files from a brief. Use the same existing renderer and validators:
+For an authorized project with current, approved Project Requirements, the AI authors canonical `work/content.md` and `work/render-data.json`; the CLI does not invent those files from a brief. Use the same existing renderer and validators from the merged repository root, only after the [private project preflight and runtime requirements](../workspace/README.md#document-package) are satisfied:
 
 ```bash
-python tools/prd.py build workspace/active/<project>/
-python tools/prd.py deliver workspace/active/<project>/ --preview  # validated preview, not handoff
-python tools/prd.py deliver workspace/active/<project>/            # requires current PRD Handoff
+python document/tools/prd.py --production build workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd --preview  # validated preview, not handoff
+python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd            # requires current PRD Handoff
 ```
 
 For a settled brief, work continuously through Requirements, Production and Handoff; ask only about material undecided rules. The [default execution path](docs/foundation/01-production-flow.md#default-execution-path) and [Production artifact gate](.agents/skills/prd-map-design-specification/SKILL.md#required-prd-output-check) own the procedure. The commands above are alternatives by requested delivery scope: build only missing/stale output, use preview delivery when requested, and use final delivery after current acceptance is recorded. Do not run standalone validators just to duplicate the delivery gate.
@@ -126,19 +128,11 @@ For a settled brief, work continuously through Requirements, Production and Hand
 
 ## Branch Model
 
-```text
-develop  → active repository development
-Local    → clean verified integration baseline; one commit per approved update
-main     → stable repository history
-```
-
-Normal `develop` → `Local` promotion uses a verified squash boundary. `Local` → `main` remains explicit stable promotion. Version tags/releases are created only for approved feature/capability releases.
-
-Repository behavior follows the shared [AgentSkill rules](AGENTS.md) (Understand → Solve → Verify → Close) and [GitHub execution policy](GITHUB_RULES.md). The [local project policy](.agent-standard/project-policy.md) retains PRD-specific routing, branch and validation restrictions. The [adoption lock](.agent-standard/standard.lock.json) records the exact shared source revision; source parity does not prove host behavior.
+`Merge` is the only authorized consolidation source branch. Follow [root AgentSkill rules](../AGENTS.md), [GitHub execution policy](../GITHUB_RULES.md) and the [merged project policy](../.agent-standard/project-policy.md). No automatic promotion, release, CI or held validation.
 
 ## Repository Navigation and Continuity
 
-Repository knowledge starts at [Documentation Router](docs/README.md), then the exact [Production Foundation](docs/foundation/README.md) or [Repository Knowledge](docs/knowledge/README.md) owner. Current/future development *intent* lives in [Planning](planning/README.md); implementation continuity belongs to current GitHub source and topic-specific commits, not an always-active `next-action` file.
+Repository knowledge starts at [Documentation Router](docs/README.md), then the exact [Production Foundation](docs/foundation/README.md) or [Repository Knowledge](docs/knowledge/README.md) owner. Current/future development *intent* lives in [Planning](../planning/development.md#prd-creator-consolidation-2026-12-06); implementation continuity belongs to current GitHub source and topic-specific commits, not an always-active `next-action` file.
 
 For a known owner, read the exact pinned source directly. The [on-demand graph navigation guidance](docs/knowledge/README.md#graph-navigation-read-only) explains when a connector is sufficient and when the checkout-based graph tools add evidence.
 
@@ -153,9 +147,9 @@ python tools/repository_knowledge.py --id document.foundation.prd-production
 Changes to approved project state may invalidate optional downstream acceptance. Route exact affected checks with the existing CLI:
 
 ```bash
-python tools/prd.py impact state/requirement-register.yaml --project workspace/active/<project>/ --json
-python tools/prd.py trace workspace/active/<project>/
-python tools/prd.py revision workspace/active/<project>/ --before /path/to/previous-requirements.yaml
+python document/tools/prd.py --production impact state/requirement-register.yaml --project workspace/projects/<project-id>/design/prd --json
+python document/tools/prd.py --production trace workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production revision workspace/projects/<project-id>/design/prd --before /path/to/previous-requirements.yaml
 ```
 
 The `revision` command compares a caller-supplied prior register with the current
@@ -163,11 +157,11 @@ one; it does not create a history copy or modify project files. Known REQ locati
 come from the existing trace audit and are not semantic PASS. Changed SHA bindings
 and unmarked downstream dependencies still require their proper reviews.
 
-This impact result identifies possibly affected checks, not a substitute for semantic approval, a browser observation, or heard audio. The three-branch model remains unchanged. Actions workflows on `develop` are manual-only (`workflow_dispatch`); the two promotion gates require matching open PR numbers. Existing workflow definitions on `Local` and `main` remain unchanged until formally promoted.
+This impact result identifies possibly affected checks, not a substitute for semantic approval, a browser observation, or heard audio. The merged branch retains its CI and validation holds; donor repository-level checks require reconciliation with the merged layout.
 
-## Manual GitHub Actions
+## Validation hold
 
-Use **Actions → workflow → Run workflow**, then select the exact branch. Repository, PRD and Voice checks need no PR. Run `Local Promotion Verify` on `develop`, or `Release Verify` on `Local`, with the matching open PR number. The gates inspect the PR test-merge candidate, and must be re-run if its head/base changes.
+Do not dispatch donor workflows or run repository validation during this source-integration phase. The original verifier and tests remain source evidence until authorized validation on matching source becomes available.
 
 ## PRD Design Quality Benchmark
 
@@ -193,26 +187,9 @@ recoverable in Git history, not as parallel active benchmark cases.
 
 ## Developer Quick Start
 
-Prerequisite: **Python 3.11**.
+The existing Python 3.11 runtime and dependency locks remain the supported package inputs. Do not automatically install dependencies or run the retained donor checks; use the merged project policy. For authorized production, use the existing Golden delivery commands above from the merged repository root. The original standalone repository verifier is not a merged validation receipt.
 
-```bash
-python -m pip install -r requirements.lock.txt -r requirements-dev.lock.txt
-python -m pip check
-python tools/verify_repository.py
-ruff format --check kits/prd-creator tests tools
-ruff check kits/prd-creator tests tools
-mypy kits/prd-creator/shared kits/prd-creator/renderer kits/prd-creator/validator
-python -m unittest discover -s tests -p "test_prd_*.py" -v
-```
-
-Generate / validate a project:
-
-```bash
-python tools/prd.py build workspace/active/<project>/
-python tools/prd.py deliver workspace/active/<project>/ --preview
-```
-
-Project packages under `workspace/active/` / `workspace/archive/` are local/external production data and are not tracked in this public system repository.
+Project data stays private under the shared workspace, never under this source package.
 
 ## Package Architecture
 
@@ -241,7 +218,7 @@ Voice Delivery             → exact voice-production binding
 
 ## Skill boundaries
 
-Toolkit Development changes the software on `develop`; project Production uses the toolkit to create or revise private project specifications. See the [Skill Catalog](docs/knowledge/skills/README.md) for the current Skill IDs and activation boundaries. Neither work domain authorizes changes in the other.
+Toolkit maintenance uses IMPROVE SYSTEM on the authorized Merge branch; Game Design uses the toolkit to create or revise private project specifications with explicit project permission. See the [Skill Catalog](docs/knowledge/skills/README.md) for the current Skill IDs and activation boundaries. Neither work domain authorizes changes in the other.
 
 ## Repository Map
 
@@ -252,8 +229,7 @@ docs/knowledge/      continuation, ownership, decisions, evidence
 kits/prd-creator/    production procedure + implementation
 tests/               executable regression contracts
 tools/               repository verification/operator facade
-workspace/           local/external project-package mount convention
-.github/             CI / ownership / release policy
+workspace/           retained package guidance; root workspace owns project data
 ```
 
 ## Working Principle

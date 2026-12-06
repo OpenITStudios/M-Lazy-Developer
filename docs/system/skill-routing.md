@@ -21,7 +21,7 @@ Choose the requested result once; do not create another agent, registry or manda
 
 Game Design does not require a built world; technical documentation is about observed implementation, not an approved design. Map Testing supplies findings, provenance and limitations to Report; its current machine report and defect admission remain unchanged. Do not require full QA for a technical report. A request to change either subsystem's source uses IMPROVE SYSTEM, with the PRD toolkit procedure only as a scoped reference.
 
-**Current integration boundary:** Document is routed for design discussion and source review; full PRD/Voice delivery and new Technical Report production are not yet enabled in this branch. Do not claim execution, create ad hoc substitute deliverables or mutate private project files. The existing QA publication path remains intact. The two registered QA/maintenance lanes below continue to govern their technical permissions and frozen evaluations. Product selection is not a write grant.
+**Current integration boundary:** Game Design production has a scoped source route through the existing PRD CLI and [shared workspace permission](../../workspace/README.md#document-package). It may execute only with a selected private project, actual authorized scope and a matching runtime, preserving all Golden and Handoff checks. The `document` permission subject returns `ask` for valid private production paths; it is not another registered Skill or a write grant. Technical Report integration remains pending. Do not claim execution or substitute ad hoc deliverables. Existing QA publication, registered lanes and frozen evaluation expectations remain intact.
 
 ## Existing registered lanes (preserved during integration)
 

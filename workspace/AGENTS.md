@@ -14,5 +14,5 @@ Use `workspace/README.md` as the canonical workspace layout contract. Do not dup
 - Original/current artifact identity must remain bound to the exact Drive file/version/fingerprint.
 - Do not create empty optional folders or speculative lifecycle trees.
 - Do not flatten a real multi-level game into unrelated top-level projects.
-- Private user artifacts remain ignored and must not be committed. Document uses the [same project identity and scoped package layout](README.md#document-package); no project data in the imported source tree. Do not write a private document package until its scoped production permission is reconciled.
+- Private user artifacts remain ignored and must not be committed. Document uses the [same project identity and scoped package layout](README.md#document-package); no project data in the imported source tree. Use the scoped Document preflight and verify actual user authorization, project identity, private storage and resolved containment before any project write. Never write an original artifact or change an existing project binding through Document.
 - Planning/todo intent belongs in `planning/`, not `workspace/`.

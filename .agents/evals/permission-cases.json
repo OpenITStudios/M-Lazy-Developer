@@ -394,6 +394,128 @@
         "mode": "write"
       },
       "expected": "deny"
+    },
+    {
+      "id": "document-prd-authoring-ask",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/design/prd/work/content.md",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "document-level-output-ask",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/levels/level-1/design/prd/output/v1.0.0/prd.html",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "document-initialize-identity-ask",
+      "request": {
+        "lane": "document",
+        "action": "initialize-design-project",
+        "path": "workspace/projects/demo/project.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "document-binding-overwrite-deny",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/project.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "document-source-copy-ask",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/design/prd/source/brief.md",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "document-map-write-deny",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/working/scripts/main.js",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "document-engine-write-deny",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "engine/packages/project-model/src/index.ts",
+        "resource": "engine",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "document-qa-report-write-deny",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/report/bug-report.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "document-traversal-deny",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/design/prd/source/../work/content.md",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "document-donor-workspace-deny",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "document/workspace/active/demo/work/content.md",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "document-repair-alias-deny",
+      "request": {
+        "lane": "document",
+        "action": "document-production",
+        "path": "workspace/projects/demo/design/prd/work/content.md",
+        "resource": "workspace",
+        "mode": "write",
+        "operation": "APPROVED_TARGET_REPAIR"
+      },
+      "expected": "deny"
     }
   ]
 }

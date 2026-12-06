@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -722,8 +723,64 @@ def delivery_payload(project: Path, *, preview: bool = False) -> dict[str, Any]:
     }
 
 
+def resolve_production_project(project: Path, workspace: Path) -> Path:
+    """Check the explicit shared workspace package, not user authorization."""
+    logical_root = workspace.absolute()
+    root = workspace.resolve(strict=True)
+    absolute = project.absolute()
+    try:
+        relative = absolute.relative_to(logical_root)
+    except ValueError:
+        try:
+            relative = absolute.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Production requires a selected package in the shared private workspace") from exc
+    parts = relative.parts
+    valid = (
+        len(parts) in {3, 5}
+        and re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", parts[0])
+        and parts[-2:] == ("design", "prd")
+        and (len(parts) == 3 or (parts[1] == "levels" and re.fullmatch(r"level-[1-9][0-9]*", parts[2])))
+    )
+    if not valid:
+        raise ValueError("Production requires the canonical project or level design/prd package")
+    if any(root.joinpath(*parts[:i]).is_symlink() for i in range(1, len(parts) + 1)):
+        raise ValueError("Production package must not traverse symbolic links")
+    package = root.joinpath(*parts)
+    if not package.is_dir() or package.resolve(strict=True) != package:
+        raise ValueError("Production requires an existing canonical private PRD package")
+    identity_path = root / parts[0] / "project.json"
+    if identity_path.is_symlink() or not identity_path.is_file():
+        raise ValueError("Production requires the existing canonical project.json")
+    identity = json.loads(identity_path.read_text(encoding="utf-8"))
+    if (
+        not isinstance(identity, dict)
+        or type(identity.get("schemaVersion")) is not int
+        or identity["schemaVersion"] != 1
+        or identity.get("projectId") != parts[0]
+        or not isinstance(identity.get("projectName"), str)
+        or not identity["projectName"].strip()
+    ):
+        raise ValueError("Production project identity does not match the selected package")
+    if len(parts) == 5:
+        levels = identity.get("levels")
+        number = int(parts[2].removeprefix("level-"))
+        matches = [level for level in levels if isinstance(level, dict) and
+                   type(level.get("level")) is int and level["level"] == number] if isinstance(levels, list) else []
+        if len(matches) != 1:
+            raise ValueError("Production level must match exactly one recorded level")
+    for child in ("state", "work", "output", "source"):
+        if (package / child).is_symlink():
+            raise ValueError("Production package child must not be a symbolic link")
+    for name in PROJECT_PRD_PATHS | PROJECT_HANDOFF_PATHS | PROJECT_VOICE_PATHS | {"work/review.md"}:
+        if (package / name).is_symlink():
+            raise ValueError("Canonical production input must not be a symbolic link")
+    return package
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--production", action="store_true", help="use the selected merged private project package")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     impact_parser = subparsers.add_parser(
@@ -892,6 +949,8 @@ def main() -> int:
                 )
             )
         if args.command == "impact":
+            if args.production and args.project is not None:
+                args.project = resolve_production_project(args.project, ROOT.parent / "workspace" / "projects")
             changed = list(args.changed)
             if args.git_base is not None:
                 changed.extend(_git_changed_paths(args.git_base))
@@ -904,7 +963,10 @@ def main() -> int:
                 _print_impact(payload)
             return 0
 
-        project = args.project.resolve()
+        project = (
+            resolve_production_project(args.project, ROOT.parent / "workspace" / "projects")
+            if args.production else args.project.resolve()
+        )
         if args.command == "voice-context":
             from validator import voice_validation
 
@@ -1139,6 +1201,8 @@ def main() -> int:
             from tools.browser_verify import BrowserVerifyError
             from tools.browser_verify import verify as verify_browser
 
+            if args.production and args.screenshot is not None:
+                raise ValueError("Explicit browser screenshot output needs a separately authorized evidence location")
             screenshot = args.screenshot.resolve() if args.screenshot is not None else None
             try:
                 return _result_exit(verify_browser(_current_prd_html(project), screenshot))

@@ -43,8 +43,44 @@ function pathPermission(lane, path, mode) {
     ? {decision:"allow",reason:"Matched explicit two-lane path permission."}
     : {decision:"deny",reason:"Path mutation/read denied in active lane."};
 }
+// Document is a scoped permission subject, not an additional registered Skill.
+function documentPermission(request) {
+  const path = request.path;
+  if (
+    request.resource !== "workspace" ||
+    !["read", "write"].includes(request.mode) ||
+    (request.operation !== undefined && request.operation !== "STANDARD") ||
+    request.approval !== undefined ||
+    typeof path !== "string" || /[\\:\x00-\x1f\x7f]/.test(path) ||
+    path.split("/").some(part => !part || part === "." || part === "..")
+  ) {
+    return {decision:"deny",reason:"Document requires an exact canonical private workspace path."};
+  }
+  const match = /^workspace\/projects\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*\/(.+)$/.exec(path);
+  if (!match) return {decision:"deny",reason:"Outside the private project workspace."};
+  const relative = match[1];
+  if (relative === "project.json") {
+    if ((request.action === "initialize-design-project" && request.mode === "write") ||
+        (request.action === "document-production" && request.mode === "read")) {
+      return {decision:"ask",reason:"Verify selected private project and explicit scope; initialization must be exclusive."};
+    }
+    return {decision:"deny",reason:"Document cannot replace an existing map or project binding."};
+  }
+  if (request.action !== "document-production") {
+    return {decision:"deny",reason:"Unknown Document production operation."};
+  }
+  const packagePath = /^(?:levels\/level-[1-9][0-9]*\/)?design\/prd\/(.+)$/.exec(relative)?.[1];
+  if (!packagePath) return {decision:"deny",reason:"Outside the selected PRD package."};
+  const canonical = /^(?:state\/(?:source-inventory|requirement-register|intake-state|handoff-state|voice-state)\.yaml|work\/(?:content|asset-requirements|acceptance|voice-requirements|voice-production|voice-acceptance|review)\.md|work\/render-data\.json|output\/v[0-9]+\.[0-9]+\.[0-9]+\/prd\.html)$/.test(packagePath);
+  if (!canonical && !packagePath.startsWith("source/")) {
+    return {decision:"deny",reason:"Not an owned PRD artifact or private source copy."};
+  }
+  return {decision:"ask",reason:"Verify actual user intent, selected project, private storage and resolved path; no automatic write grant."};
+}
+
 export function evaluateLanePermission(request) {
   const lane = request?.lane;
+  if (lane === "document") return documentPermission(request);
   const profile = profiles[lane];
   if (!profile || !columns[lane]) return {
     decision:"deny",reason:"Only IMPROVE SYSTEM and TEST MAP are active skills.",

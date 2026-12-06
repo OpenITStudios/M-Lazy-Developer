@@ -37,6 +37,45 @@ class PrdOperatorCliContracts(unittest.TestCase):
         write_base_project(project)
         return project
 
+    def test_merged_production_uses_existing_identity_without_map(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp).resolve()
+            package = workspace / "demo" / "design" / "prd"
+            package.mkdir(parents=True)
+            identity_path = workspace / "demo" / "project.json"
+            identity = {"schemaVersion": 1, "projectId": "demo", "projectName": "Demo"}
+            identity_path.write_text(json.dumps(identity), encoding="utf-8")
+            self.assertEqual(prd_operator.resolve_production_project(package, workspace), package)
+            with self.assertRaisesRegex(ValueError, "canonical project or level"):
+                prd_operator.resolve_production_project(workspace / "demo", workspace)
+            level = workspace / "demo" / "levels" / "level-1" / "design" / "prd"
+            level.mkdir(parents=True)
+            with self.assertRaisesRegex(ValueError, "recorded level"):
+                prd_operator.resolve_production_project(level, workspace)
+            identity_path.write_text(json.dumps({**identity, "levels": [{"level": 1}]}), encoding="utf-8")
+            self.assertEqual(prd_operator.resolve_production_project(level, workspace), level)
+            identity_path.write_text(json.dumps({**identity, "projectId": "other"}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "identity"):
+                prd_operator.resolve_production_project(package, workspace)
+
+    def test_merged_production_rejects_external_and_symlink_package(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            workspace = base / "projects"
+            workspace.mkdir()
+            external = base / "outside"
+            external.mkdir()
+            with self.assertRaisesRegex(ValueError, "shared private workspace"):
+                prd_operator.resolve_production_project(external, workspace)
+            package = workspace / "demo" / "design" / "prd"
+            package.parent.mkdir(parents=True)
+            try:
+                package.symlink_to(external, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks unavailable")
+            with self.assertRaisesRegex(ValueError, "symbolic links"):
+                prd_operator.resolve_production_project(package, workspace)
+
     def test_design_context_reads_approved_source_before_prd(self) -> None:
         project = self.make_project()
         (project / "work" / "content.md").unlink()

@@ -83,7 +83,17 @@ Use the same selected project identity for planning and reporting. The existing 
 
 When an actual private Game Design package is authorized, keep its existing PRD `state/`, `work/` and versioned `output/` together under `projects/<project-id>/design/prd/` (or the matching level scope when the design is independently level-versioned). The package's own version is not the world version. Report uses the existing `report/` and `output/` owners; existing-map technical reports must preserve exact artifact identity, evidence and unknowns. Do not place live project data under the imported Document source tree.
 
-This is the selected integration layout, not an executed migration or permission to write a client package. Actual private project writes and document delivery remain gated; the identity contract is implemented in source but has not been executed. No project directories are created speculatively.
+For Game Design production, use the existing `evaluateLanePermission` preflight with permission subject `document`, resource `workspace`, exact repository-relative artifact path, read/write mode and action `document-production` (or `initialize-design-project` for exclusive identity creation). Valid scoped operations return `ask`; all other writes are denied. Verify the actual selected project and level, private storage, resolved path and explicit user intent before acting. Never overwrite project binding or original map data; optional retained private source copies may be stored under the PRD package's `source/`. Technical Report and QA report writes retain their existing or pending owners.
+
+From the merged repository root, use the existing CLI with its merged workspace guard:
+
+```bash
+python document/tools/prd.py --production build workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd --preview
+# final delivery uses the same command without --preview after accepted Handoff
+```
+
+Use the matching level package only if the project record identifies that level uniquely. Build only absent/stale Golden output, and deliver only through the existing acceptance validator. The build's temporary staging remains inside its authorized output version directory. Do not pass arbitrary external output paths; separate browser screenshot evidence requires separate authorization. A selected workspace mount, executable source and supported Python dependencies must actually be available. This is a source-level route, not an executed migration, project creation or blanket write authorization. No project directories are created speculatively.
 
 ## Versioning and archive
 

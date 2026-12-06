@@ -1,19 +1,6 @@
 # Project Workspace
 
-`workspace/` is a **local/external mount convention** for project-specific production packages. The public PRD-Creator repository tracks the system; it does not track live project/client package contents.
-
-Reusable behavior belongs under `kits/prd-creator/`. Durable workflow policy belongs under `docs/foundation/`.
-
-## Lifecycle
-
-```text
-current project           → workspace/active/<project>/
-inactive retained project → workspace/archive/<project>/
-```
-
-Project subdirectories are ignored by Git. Keep their actual bytes locally or in a separate authorized/private repository or storage location.
-
-A project moves to `archive/` only when its active production status actually ends. Do not archive merely to make the workspace look smaller.
+The [merged workspace](../../workspace/README.md#document-package) is the sole project placement and identity owner. Do not create project data under this imported source package. Use the selected project or level's private `design/prd/` package and the existing canonical state/work/output contracts below.
 
 ### Selecting a project
 
@@ -102,10 +89,10 @@ Only the versioned HTML is delivered. State and work files remain internal. Old 
 Normal delivery:
 
 ```bash
-python tools/prd.py build \
-  workspace/active/<project>/
-python tools/prd.py deliver workspace/active/<project>/ --preview
-# or: python tools/prd.py deliver workspace/active/<project>/ after current Handoff acceptance
+python document/tools/prd.py --production build \
+  workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd --preview
+# or: python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd after current Handoff acceptance
 ```
 
 PRD mechanical validation uses `kits/prd-creator/validator/validate.py`. PRD → Voice handoff uses `kits/prd-creator/validator/validate_handoff.py` only at that boundary. Voice mechanical validation uses `kits/prd-creator/validator/validate_voice.py` only when Voice scope exists.
@@ -134,7 +121,7 @@ Do not commit live project packages into this public repository. In particular, 
 
 The Git ignore rules prevent new project subdirectories from being tracked accidentally. They do not erase project material already present in historical commits. History rewriting or repository-visibility changes are separate operations requiring explicit authorization.
 
-See `../SECURITY.md` for the public-repository data boundary.
+See the [root security policy](../../SECURITY.md) and [shared workspace permission boundary](../../workspace/README.md#document-package).
 
 ## Version Rule
 
