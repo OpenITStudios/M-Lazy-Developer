@@ -242,6 +242,16 @@
       "testMap": "read"
     },
     {
+      "path": ".agent-standard/core/technical-documentation.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": ".agent-standard/core/google-docs-formatting.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
       "path": ".agent-standard/methods.json",
       "improveSystem": "read-approval",
       "testMap": "read"
