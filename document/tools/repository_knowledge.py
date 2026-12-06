@@ -315,6 +315,16 @@ def validate_repository_docs(root: Path = ROOT) -> list[str]:
         edges, routes = route_index(catalog, root)
     except (KnowledgeError, OSError, UnicodeError) as exc:
         return [str(exc)]
+    return _validate_catalog(root, catalog, edges, routes)
+
+
+def _validate_catalog(
+    root: Path,
+    catalog: dict[str, Document],
+    edges: dict[str, list[str]],
+    routes: dict[str, list[str]],
+) -> list[str]:
+    """Check the same active catalog and routes already loaded by the caller."""
     errors: list[str] = []
     by_path = {doc.path for doc in catalog.values()}
     # Explicit Obsidian document links are authored navigation, not fuzzy aliases.
@@ -390,37 +400,7 @@ def main() -> int:
     if args.format == "mermaid" and not args.trace:
         parser.error("--format mermaid requires --trace")
     try:
-        catalog = load_catalog(ROOT, include_history=args.include_history)
-        edges, routes = route_index(catalog)
-        if args.summary:
-            result = {
-                "documents": len(catalog),
-                "explicit_edges": sum(map(len, edges.values())),
-                "reachable": len(routes),
-                "by_domain": {
-                    domain: sum(d.domain == domain for d in catalog.values())
-                    for domain in sorted({d.domain for d in catalog.values()})
-                },
-                "validation": validate_repository_docs(ROOT),
-            }
-        elif args.id:
-            if args.id not in catalog:
-                parser.error("unknown document id: " + args.id)
-            doc = catalog[args.id]
-            result = {
-                "id": doc.id,
-                "path": doc.path,
-                "domain": doc.domain,
-                "role": doc.role,
-                "authority": doc.authority,
-                "routes_to": edges[doc.id],
-                "route": routes.get(doc.id, []),
-            }
-        elif args.trace:
-            result = trace_documents(catalog, args.trace[0], args.trace[1], ROOT)
-        elif args.dependents:
-            result = dependent_documents(catalog, args.dependents, ROOT)
-        else:
+        if args.query is not None:
             result = {
                 "query": args.query,
                 "matches": search_documents(
@@ -430,6 +410,43 @@ def main() -> int:
                     include_history=args.include_history,
                 ),
             }
+        else:
+            catalog = load_catalog(ROOT, include_history=args.include_history)
+            if args.trace:
+                result = trace_documents(catalog, args.trace[0], args.trace[1], ROOT)
+            elif args.dependents is not None:
+                result = dependent_documents(catalog, args.dependents, ROOT)
+            else:
+                edges, routes = route_index(catalog, ROOT)
+                if args.summary:
+                    result = {
+                        "documents": len(catalog),
+                        "explicit_edges": sum(map(len, edges.values())),
+                        "reachable": len(routes),
+                        "by_domain": {
+                            domain: sum(d.domain == domain for d in catalog.values())
+                            for domain in sorted({d.domain for d in catalog.values()})
+                        },
+                        # History must not make an active document reachable.
+                        "validation": (
+                            validate_repository_docs(ROOT)
+                            if args.include_history
+                            else _validate_catalog(ROOT, catalog, edges, routes)
+                        ),
+                    }
+                else:
+                    if args.id not in catalog:
+                        parser.error("unknown document id: " + args.id)
+                    doc = catalog[args.id]
+                    result = {
+                        "id": doc.id,
+                        "path": doc.path,
+                        "domain": doc.domain,
+                        "role": doc.role,
+                        "authority": doc.authority,
+                        "routes_to": edges[doc.id],
+                        "route": routes.get(doc.id, []),
+                    }
     except (KnowledgeError, OSError, UnicodeError) as exc:
         parser.error(str(exc))
     print(trace_mermaid(result) if args.format == "mermaid" else json.dumps(result, indent=2, ensure_ascii=False))
