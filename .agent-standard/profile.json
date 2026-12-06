@@ -33,7 +33,7 @@
     }
   ],
   "dataPolicy": "confidential-project",
-  "note": "Read .agent-standard/project-policy.md after shared rules/profile. Merge is the explicitly authorized consolidation branch only. Existing two QA domain Skills and shared fallback Skills remain until their consumers and permissions are reconciled. Document and Test Map are target product functions, not new permission lanes.",
+  "note": "Read .agent-standard/project-policy.md after shared rules/profile. Merge is the explicitly authorized consolidation branch only. Existing two QA domain Skills and shared fallback Skills remain until their consumers and permissions are reconciled. Document and Map Testing are target product functions, not new permission lanes.",
   "workflowPolicy": {
     "sourceSurface": "CHATGPT_GITHUB",
     "localValidationSurface": "LOCAL_PC_AGENT",
