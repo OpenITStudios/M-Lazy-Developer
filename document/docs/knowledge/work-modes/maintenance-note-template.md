@@ -9,7 +9,7 @@ lifecycle: ACTIVE
 
 # Maintenance Note Template
 
-Use only when a durable maintenance note is useful. The shared [communication contract](../../../.agent-standard/core/user-facing-communication.md) owns chat reporting.
+Use only when a durable maintenance note is useful. The shared [communication contract](../../../../.agent-standard/core/user-facing-communication.md) owns chat reporting.
 
 ## Current result
 

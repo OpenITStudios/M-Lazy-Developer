@@ -98,7 +98,7 @@ For new projects, record `Generation Model: eleven_v4` once near the source head
 **Operator path:** check the VO ID, speaker, voice/target profile and model in Production Assets; obtain the real ElevenLabs voice ID; run the offline command below; copy the reviewed request; listen before approving audio.
 
 ```bash
-python tools/prd.py voice-preview workspace/active/<project> \
+python document/tools/prd.py --production voice-preview workspace/projects/<project-id>/design/prd \
   --voice VO-INTRO-01=ACTUAL_ELEVENLABS_VOICE_ID
 # Add --model eleven_v4 for a legacy file missing Generation Model.
 # Repeat --voice in speaking order for a dialogue in one Owner + Moment.

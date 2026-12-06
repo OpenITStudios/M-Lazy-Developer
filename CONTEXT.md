@@ -6,6 +6,8 @@ This file contains only stable repository/product facts. It does not own current
 
 ## Product
 
+On the authorized Merge consolidation branch, the product has two functions: **Document** (Game Design and Report) and **Map Testing** (shared map analysis and testing). IMPROVE SYSTEM is internal maintenance. The existing audit lifecycle below is specific to Map Testing and separately authorized map repair; it is not a prerequisite for new Game Design or Technical Report. See [Skill Routing](docs/system/skill-routing.md#merged-product-selection).
+
 **M-Lazy-Developer is a Minecraft Bedrock/Education map-checking system operated through ChatGPT Chat.** Users provide an accessible selected raw ZIP or `.mcworld` link from Google Drive (same-version raw source preferred when selection is delegated); ChatGPT retrieves and examines the selected artifact read-only with available tools, using GitHub `Local` for the canonical source, knowledge, policy and development continuity. Source modules and authored tests are not evidence of executed code or observed gameplay.
 
 Primary lifecycle:
@@ -25,7 +27,8 @@ The repository owns reusable parsers, semantic reasoning, canonical audit coordi
 ## Branch authority
 
 ```text
-Local → active development / source authority
+Merge → authorized consolidation source authority
+Local → existing development baseline (unchanged by consolidation)
 main  → stable / release authority
 ```
 
@@ -34,6 +37,7 @@ main  → stable / release authority
 ```text
 apps/          optional CLI/report-interface source; not the ChatGPT operator
 engine/        semantic/analysis source and intended executable contracts
+document/      Game Design and Technical Report source; existing Bug Report renderer is in tooling/
 docs/          durable human-facing documentation
 planning/      development / operations / project work intent
 workspace/     working artifacts, project continuity, and current report handoff

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static checks for durable PRD-Creator repository mechanics."""
+"""Document package checks; repository governance is owned by the merged root."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT_ROOT = ROOT / "kits" / "prd-creator"
+REPOSITORY_ROOT = ROOT.parent
 
 CANONICAL_SKILLS = {
     "prd-toolkit-development",
@@ -39,27 +40,14 @@ KIT_ROOT_MARKDOWN = {"README.md", "AGENTS.md"}
 
 REQUIRED_FILES = {
     ".gitattributes",
-    ".github/CODEOWNERS",
-    ".github/PULL_REQUEST_TEMPLATE.md",
-    ".github/workflows/local-promotion-verify.yml",
-    ".github/workflows/prd-verify.yml",
-    ".github/workflows/release-verify.yml",
-    ".github/workflows/repository-verify.yml",
-    ".github/workflows/voice-verify.yml",
     ".gitignore",
     "docs/README.md",
     "docs/knowledge/agent-rules.md",
-    "planning/README.md",
-    "planning/development.md",
-    "planning/backlog.md",
     "AGENTS.md",
     "CHANGELOG.md",
     "CONTEXT.md",
-    "CONTRIBUTING.md",
-    "GITHUB_RULES.md",
     "LICENSE",
     "README.md",
-    "SECURITY.md",
     "pyproject.toml",
     "requirements.lock.txt",
     "requirements-dev.lock.txt",
@@ -89,6 +77,7 @@ REQUIRED_FILES = {
     "kits/prd-creator/voice/PERFORMANCE-WRITING.md",
     "kits/prd-creator/voice/VALIDATION.md",
     "kits/prd-creator/template/golden-reference.html",
+    "kits/prd-creator/renderer/technical_report.py",
 }
 
 REQUIRED_DIRS = {
@@ -100,7 +89,9 @@ REQUIRED_DIRS = {
 }
 
 RETIRED_PATHS = {
-    ".github/workflows/production-verify.yml",
+    ".github",
+    ".agent-standard",
+    "planning",
     "docs/knowledge/index.md",
     "docs/knowledge/minimal-nav.md",
     "docs/knowledge/workspace-map.md",
@@ -138,28 +129,22 @@ RETIRED_PATHS = {
 
 MARKDOWN_ROOTS = [
     ROOT / "AGENTS.md",
-    ROOT / "GITHUB_RULES.md",
     ROOT / "CONTEXT.md",
     ROOT / "README.md",
-    ROOT / "CONTRIBUTING.md",
     ROOT / ".agents" / "skills",
     ROOT / "docs" / "foundation",
     ROOT / "docs" / "knowledge",
-    ROOT / "planning",
     ROOT / "workspace" / "README.md",
     KIT_ROOT,
 ]
 
 CURRENT_PATH_REFERENCE_ROOTS = [
     ROOT / "AGENTS.md",
-    ROOT / "GITHUB_RULES.md",
     ROOT / "CONTEXT.md",
     ROOT / "README.md",
-    ROOT / "CONTRIBUTING.md",
     ROOT / ".agents" / "skills",
     ROOT / "docs" / "foundation",
     ROOT / "docs" / "knowledge" / "README.md",
-    ROOT / "planning" / "development.md",
     ROOT / "docs" / "knowledge" / "ownership.md",
     ROOT / "docs" / "knowledge" / "source-authority.md",
     ROOT / "docs" / "knowledge" / "work-routing.md",
@@ -180,7 +165,6 @@ CURRENT_WORKFLOW_NAMING_ROOTS = [
     ROOT / ".agents" / "skills",
     ROOT / "docs" / "foundation",
     ROOT / "docs" / "knowledge" / "README.md",
-    ROOT / "planning" / "development.md",
     ROOT / "docs" / "knowledge" / "ownership.md",
     ROOT / "docs" / "knowledge" / "source-authority.md",
     ROOT / "docs" / "knowledge" / "work-routing.md",
@@ -296,17 +280,18 @@ def parse_skill_metadata(path: Path, errors: list[str]) -> tuple[str | None, str
 def check_skill_metadata(errors: list[str]) -> None:
     skill_root = ROOT / ".agents" / "skills"
     actual = {path.name for path in skill_root.iterdir() if path.is_dir() and not path.name.startswith(".")}
-    if actual != CANONICAL_SKILLS | SHARED_GOVERNANCE_SKILLS:
-        fail(errors, f"canonical skill set drift: expected {sorted(CANONICAL_SKILLS | SHARED_GOVERNANCE_SKILLS)}, got {sorted(actual)}")
+    if actual != CANONICAL_SKILLS:
+        fail(errors, f"canonical Document skill set drift: expected {sorted(CANONICAL_SKILLS)}, got {sorted(actual)}")
 
     for skill in sorted(CANONICAL_SKILLS | SHARED_GOVERNANCE_SKILLS):
-        path = skill_root / skill / "SKILL.md"
+        owner = skill_root if skill in CANONICAL_SKILLS else REPOSITORY_ROOT / ".agents" / "skills"
+        path = owner / skill / "SKILL.md"
         if not path.is_file():
             fail(errors, f"missing SKILL.md for canonical skill: {skill}")
             continue
         name, _ = parse_skill_metadata(path, errors)
         if name != skill:
-            fail(errors, f"skill metadata mismatch in {path.relative_to(ROOT)}: expected name {skill!r}, got {name!r}")
+            fail(errors, f"skill metadata mismatch in {path}: expected name {skill!r}, got {name!r}")
 
     nested = list((ROOT / "kits").glob("**/.agents/skills")) if (ROOT / "kits").exists() else []
     for path in nested:
@@ -316,7 +301,7 @@ def check_skill_metadata(errors: list[str]) -> None:
     _, version = parse_skill_metadata(production_skill, errors)
     if not version or not SEMVER_RE.fullmatch(version):
         fail(errors, f"production SKILL version must be semantic version metadata, got {version!r}")
-    expected_files = {skill_root / skill / "SKILL.md" for skill in CANONICAL_SKILLS | SHARED_GOVERNANCE_SKILLS}
+    expected_files = {skill_root / skill / "SKILL.md" for skill in CANONICAL_SKILLS}
     for path in skill_root.rglob("SKILL.md"):
         if path not in expected_files:
             fail(errors, f"unexpected nested Skill: {path.relative_to(ROOT)}")
@@ -444,7 +429,7 @@ def check_explicit_repository_paths(errors: list[str]) -> None:
             rel = normalize_code_path(raw)
             if not rel or not rel.startswith(PATH_REFERENCE_PREFIXES):
                 continue
-            if (ROOT / rel).exists():
+            if (ROOT / rel).exists() or (REPOSITORY_ROOT / rel).exists():
                 continue
             fail(errors, f"stale repository path reference in {source.relative_to(ROOT)}: {rel}")
 
@@ -468,11 +453,11 @@ def check_canonical_workflow_naming(errors: list[str]) -> None:
 
 def check_agent_rules(errors: list[str]) -> None:
     """Verify pinned shared policy and local skill separation, not host behavior."""
-    root_file = ROOT / "AGENTS.md"
-    methods_file = ROOT / ".agent-standard" / "methods.json"
-    local_policy = ROOT / ".agent-standard" / "project-policy.md"
-    original_policy = ROOT / ".agent-standard" / "history" / "pre-adoption-AGENTS.md"
-    if not root_file.is_file() or not methods_file.is_file() or not local_policy.is_file():
+    root_file = REPOSITORY_ROOT / "AGENTS.md"
+    methods_file = REPOSITORY_ROOT / ".agent-standard" / "methods.json"
+    local_policy = REPOSITORY_ROOT / ".agent-standard" / "project-policy.md"
+    document_policy = ROOT / "AGENTS.md"
+    if not all(path.is_file() for path in (root_file, methods_file, local_policy, document_policy)):
         fail(errors, "AgentSkill shared root, methods or PRD-Creator local policy missing")
         return
     root_text = root_file.read_text(encoding="utf-8")
@@ -495,13 +480,13 @@ def check_agent_rules(errors: list[str]) -> None:
     except (OSError, ValueError, KeyError, TypeError):
         fail(errors, "invalid AgentSkill method registry")
     local_text = local_policy.read_text(encoding="utf-8")
-    for marker in ("develop", "Local", "main", "prd-toolkit-development", "prd-map-design-specification",
-                   "kits/prd-creator/",
-                   "AUDIO_HEARD", "Golden"):
+    for marker in ("Merge", "IMPROVE SYSTEM", "Game Design", "Map Testing", "Golden"):
         if marker not in local_text:
-            fail(errors, f"PRD-Creator local policy missing domain guard: {marker}")
-    if not original_policy.is_file() or "## Agent Rules — independent eight-method contract" not in original_policy.read_text(encoding="utf-8"):
-        fail(errors, "original PRD-Creator root instruction archive missing")
+            fail(errors, f"merged project policy missing domain guard: {marker}")
+    document_text = document_policy.read_text(encoding="utf-8")
+    for marker in ("private", "Golden", "prd-map-design-specification", "prd-toolkit-development", "AUDIO_HEARD", "NOT_EXECUTED"):
+        if marker not in document_text:
+            fail(errors, f"Document boundary missing domain guard: {marker}")
 
 
 def check_python_syntax(errors: list[str]) -> None:
@@ -529,8 +514,7 @@ def main() -> int:
     check_skill_metadata(errors)
     check_retired_paths(errors)
     check_dependency_locks(errors)
-    check_workflow_action_pins(errors)
-    check_manual_workflow_triggers(errors)
+    # Root repository verification owns shared workflow policy. No donor CI.
     check_markdown_links(errors)
     check_document_routing(errors)
     check_explicit_repository_paths(errors)
@@ -539,17 +523,17 @@ def main() -> int:
     check_python_syntax(errors)
 
     if errors:
-        print("REPOSITORY VERIFY FAILED")
+        print("DOCUMENT PACKAGE VERIFY FAILED")
         for error in errors:
             print(f"- {error}")
         return 1
 
-    print("REPOSITORY VERIFY PASSED")
+    print("DOCUMENT PACKAGE VERIFY PASSED")
     print(f"- canonical skills: {', '.join(sorted(CANONICAL_SKILLS))}")
     print("- active production kit and entrypoints: present")
     print("- single production skill metadata and discovery layout: valid")
     print("- retired repository paths: absent")
-    print("- external GitHub Actions: immutable commit-SHA pinned; manual-only dispatch")
+    print("- shared GitHub workflow policy: root verifier; no donor workflows")
     print(f"- relative Markdown links checked: {len(iter_markdown_files())} files")
     print("- current explicit repository path references: valid")
     print("- canonical workflow naming: valid")

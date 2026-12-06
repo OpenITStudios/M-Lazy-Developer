@@ -7,39 +7,18 @@ authority: CANONICAL
 lifecycle: ACTIVE
 ---
 
-# Development Workflow
+# Development Workflow — Document-specific constraints
 
-Updated: 2026-12-03
-
-This file is the human-readable lifecycle overview for **repository/system Development**. The PRD-specific implementation procedure is `.agents/skills/prd-toolkit-development/SKILL.md`; shared Skill selection remains with `.agent-standard/core/decision-routing-and-ownership.md`. Do not duplicate either procedure here.
-
-Normal project Production Execution does **not** use this workflow.
-
-## Entry
-
-Development changes the PRD-Creator toolkit itself, not a map or client PRD. Recover repository continuity before authorized Development:
-
-```text
-AGENTS.md
-→ .agent-standard/profile.json + project-policy.md
-→ GITHUB_RULES.md for GitHub work
-→ CONTEXT.md + current owner
-→ topic-related commits only for material gaps
-→ shared routing decision + relevant PRD owner
-```
-
-`CONTEXT.md` protects stable boundaries. Git commits and current canonical source protect topic-based continuation; read `planning/development.md` only when the plan is relevant. The latest unrelated task never becomes default authority.
-
-A read-only request stops at inspection or validation. Agent-quality work uses `oits-agent-quality-review` even when an authorized correction is system development. Other complex changes use the applicable development brief; bounded changes route directly to the owner.
+Use the root [Development Discipline](../../../../docs/system/development-discipline.md) and [IMPROVE SYSTEM](../../../../.agents/skills/m-bedrock-system-improvement/SKILL.md). They own the single Understand → Solve → Verify → Close sequence, permissions, method selection and continuity. This package reference adds only PRD/Voice-specific constraints. Normal project production does not invoke system maintenance.
 
 ## Development Operating Standard
 
 AgentSkill's shared `.agent-standard/core/execution-sop.md` owns the universal **Understand → Solve → Verify → Close** workflow. This document adds only PRD-Creator domain constraints; consult the relevant local procedure when those constraints matter.
 
-- **Understand:** recover `develop` HEAD, the domain owner, consumers, protected invariants and original acceptance. Use history only for material gaps. For source-only work, follow [on-demand graph navigation](../README.md#graph-navigation-read-only); do not run catalog/import tools merely to rediscover a known owner.
+- **Understand:** recover the authorized Merge HEAD, the domain owner, consumers, protected invariants and original acceptance. Use history only for material gaps. For source-only work, follow [on-demand graph navigation](../README.md#graph-navigation-read-only); do not run catalog/import tools merely to rediscover a known owner.
 - **Solve:** prefer no change, safe removal, correction or reuse before adding a subsystem. Complete the smallest coherent owner-to-consumer path; preserve semantic authority and production contracts.
 - **Verify:** inspect source contracts, imports, consumers and provenance. Group necessary executable checks at integration, or earlier only for a concrete risk, subject to local execution restrictions. Source review is not runtime PASS.
-- **Close:** publish one authorized coherent milestone on `develop`, verify its real receipt and stop at the scoped proof ceiling. No automatic promotion to `Local` or `main`.
+- **Close:** publish one authorized coherent milestone on the authorized Merge branch, verify its real receipt and stop at the scoped proof ceiling. No automatic promotion to `Local` or `main`.
 
 ### Adaptive Agent Rules
 

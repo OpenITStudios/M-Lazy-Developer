@@ -1,16 +1,8 @@
-# PRD-Creator Context
+# Document / Game Design Context
 
-Status: active production system  
-Development branch: `develop`  
-Verified integration baseline: `Local`  
-Stable branch: `main`
+This is the retained PRD package's product context, not a separate repository or branch model. Root [CONTEXT.md](../CONTEXT.md), [project policy](../.agent-standard/project-policy.md) and [Skill Routing](../docs/system/skill-routing.md) own merged identity and operating authority. Development uses the selected authorized Merge branch; no automatic promotion or held validation.
 
-PRD-Creator creates **Minecraft map designs before implementation**: brief and
-optional project sources → material Game Design decisions in Project Requirements
-→ actionable Gameplay, Level Design and Developer specifications in PRD Production
-→ accepted PRD Handoff. No existing `.mcworld`, map script, test arena or
-runtime QA is required to author a new PRD. Production Assets and Voice
-remain conditional; world building and gameplay QA are downstream work.
+Game Design creates Minecraft map designs from briefs before implementation. Existing-map documentation belongs to Document / Report, and map testing uses the shared analysis engine. Game Design preserves approved design as independent intent, never inferred from current source. Production Assets and Voice remain conditional.
 
 ## Canonical workflow
 
@@ -46,15 +38,9 @@ current user instruction
 
 Authority decreases downstream. AI design alternatives require project approval when they materially change gameplay; reference maps do not authorize borrowed rules. Generated artifacts never repair or outrank canonical source. If downstream work exposes missing upstream meaning, reopen only the affected owner.
 
-## Branch model
+## Branch authority
 
-```text
-develop → active repository Development
-Local   → verified integration baseline; one squash commit per approved update
-main    → stable repository history
-```
-
-`develop → Local` requires Local Promotion Verify and squash. After promotion, synchronize `develop` to the resulting `Local` HEAD. `Local → main` requires explicit stable promotion and the Stable release gate. Version tags/releases are separate publishing actions.
+See the root [project policy](../.agent-standard/project-policy.md). The donor branch and promotion history are historical, not a second active policy.
 
 ## Product package
 
@@ -75,7 +61,7 @@ template/           one approved canonical Golden source
 
 ## Project-data boundary
 
-The public repository owns the system, not live client/project production data. `workspace/active/` and `workspace/archive/` are ignored local/external mount conventions. Do not commit credentials, private client material, live requirement state, or generated client output without an explicit visibility decision.
+The repository owns system source, not live client/project production data. Use the [shared private workspace](../workspace/README.md#document-package). Do not commit credentials, private client material, live requirement state, or generated client output without an explicit visibility decision.
 
 ## Golden boundary
 
@@ -102,19 +88,8 @@ output/v<document.version>/prd.html
 
 Generated output is replaceable projection; canonical state/work remains upstream.
 
-## Repository map
+## Source navigation
 
-```text
-AGENTS.md            routing, authority, continuity, branch kernel
-GITHUB_RULES.md      GitHub execution and repository mutation discipline
-CONTEXT.md           this stable orientation
-planning/development.md  topic-scoped development intent only
-docs/foundation/     durable production policy
-docs/knowledge/      decisions, ownership, evidence, historical context
-.agents/skills/      reusable semantic judgment
-kits/prd-creator/    product procedure + implementation
-tests/ + tools/      deterministic verification/operator facade
-.github/             CI and promotion gates
-```
+The [package owner table](kits/prd-creator/AGENTS.md) and [production foundation](docs/foundation/README.md) own exact Game Design source contracts. Root governance and planning own repository work; Document does not recreate them.
 
-For a new Development session, inspect the current topic's commits and exact owner; read `planning/development.md` only when its active scope is relevant. For normal Production Execution, use the matching production skill and smallest project owner instead of broad-reading repository context.
+For repository changes, use IMPROVE SYSTEM and [root planning](../planning/development.md) when relevant. For normal Production Execution, use the matching production skill and smallest project owner instead of broad-reading repository context.

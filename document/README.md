@@ -191,7 +191,7 @@ recoverable in Git history, not as parallel active benchmark cases.
 
 ## Developer Quick Start
 
-The existing Python 3.11 runtime and dependency locks remain the supported package inputs. Do not automatically install dependencies or run the retained donor checks; use the merged project policy. For authorized production, use the existing Golden delivery commands above from the merged repository root. The original standalone repository verifier is not a merged validation receipt.
+The existing Python 3.11 runtime and dependency locks remain the supported package inputs. Do not automatically install dependencies or run the retained donor checks; use the merged project policy. For authorized production, use the existing Golden delivery commands above from the merged repository root. The package verifier now checks the Document package in the merged layout (`python document/tools/verify_repository.py` from the repository root); root repository policy remains with the existing Node verifier. Both checks remain held and their compatibility is not yet proven by execution.
 
 Project data stays private under the shared workspace, never under this source package.
 

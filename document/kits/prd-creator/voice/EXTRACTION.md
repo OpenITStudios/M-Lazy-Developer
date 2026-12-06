@@ -7,7 +7,7 @@ Voice Requirements converts one accepted `handoff_ready` PRD state into justifie
 Run:
 
 ```bash
-python kits/prd-creator/validator/validate_handoff.py workspace/active/<project>/
+python document/tools/prd.py --production handoff workspace/projects/<project-id>/design/prd
 ```
 
 Start only when PRD Handoff, exact accepted Render Data / Production Assets revision, canonical PRD, and versioned delivery agree.
@@ -181,7 +181,7 @@ These are machine state names, not alternate workflow-stage names.
 After requirements are written:
 
 ```bash
-python kits/prd-creator/validator/validate_voice.py workspace/active/<project>/
+python document/tools/prd.py --production voice workspace/projects/<project-id>/design/prd
 ```
 
 At `voice_requirements_ready`, validation checks current PRD Handoff, source PRD identity, strict Voice Requirements fields, and Owner topology without requiring `voice-production.md` yet.

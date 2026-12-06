@@ -63,6 +63,13 @@ const required = [
   "tooling/AGENTS.md",
   "tooling/ownership.json",
   "workspace/AGENTS.md",
+  "document/AGENTS.md",
+  "document/README.md",
+  "document/tools/prd.py",
+  "document/tools/verify_repository.py",
+  "document/kits/prd-creator/template/golden-reference.html",
+  "document/requirements.lock.txt",
+  "document/requirements-dev.lock.txt",
   "tooling/repository/verify-contract-registry.mjs",
   "tooling/repository/verify-module-shape.mjs",
   "tooling/repository/verify-engine-ownership.mjs",
@@ -112,6 +119,7 @@ const allowedRootEntries = new Set([
   "VERSION",
   "apps",
   "docs",
+  "document",
   "engine",
   "experiments",
   "package-lock.json",
@@ -134,6 +142,22 @@ const unexpectedRootEntries = [...trackedRootEntries]
 if (unexpectedRootEntries.length > 0) {
   console.error("Unexpected tracked repository root entries:");
   for (const entry of unexpectedRootEntries) console.error("- " + entry);
+  process.exit(1);
+}
+
+// Document is source-only. No revived donor governance/CI or private package data.
+const forbiddenDocumentEntries = trackedFiles.filter(path =>
+  /^document\/(?:\.github|\.agent-standard|planning)\//.test(path) ||
+  (path.startsWith("document/workspace/") && ![
+    "document/workspace/README.md",
+    "document/workspace/active/README.md",
+    "document/workspace/archive/README.md",
+  ].includes(path)) ||
+  (path.startsWith("workspace/projects/") && path !== "workspace/projects/.gitkeep")
+);
+if (forbiddenDocumentEntries.length > 0) {
+  console.error("Private project data or duplicate Document governance is tracked:");
+  for (const path of forbiddenDocumentEntries) console.error("- " + path);
   process.exit(1);
 }
 
@@ -175,15 +199,19 @@ if (missing.length > 0) {
 const agentRules = readFileSync("AGENTS.md", "utf8");
 const domainRules = readFileSync(".agent-standard/project-policy.md", "utf8");
 const methods = JSON.parse(readFileSync(".agent-standard/methods.json", "utf8"));
-const reviewedMethods = new Set(methods.methods?.map(item=>item.id));
+const activeMethods = new Set(methods.methods?.map(item=>item.id));
+const reviewedMethods = new Set(methods.provenance?.map(item=>item.id));
+const expectedActive = ["minimal-complete-solution", "evidence-led-analysis", "adaptive-optimization"];
+const expectedReferences = ["karpathy-guidelines", "ponytail", "pstack-poteto", "harness2", "deepseek-harness", "rea", "ui-ux-pro-max", "matt-pocock"];
 if (!agentRules.includes("# OpenITStudios — Shared Agent Rules") ||
     !agentRules.includes(".agent-standard/profile.json") ||
     !domainRules.includes("ChatGPT Chat is the sole user-facing workflow") ||
     !domainRules.includes("m-bedrock-map-testing") ||
     !domainRules.includes("m-bedrock-system-improvement") ||
-    reviewedMethods.size!==8 || !reviewedMethods.has("matt-pocock") ||
+    activeMethods.size !== expectedActive.length || expectedActive.some(id => !activeMethods.has(id)) ||
+    reviewedMethods.size !== expectedReferences.length || expectedReferences.some(id => !reviewedMethods.has(id)) ||
     agentRules.includes("github.com/OpenITStudios/M-LazyDesigner/blob/")) {
-  console.error("Canonical AgentSkill source, eight methods or two-domain-lane contract is missing.");
+  console.error("Canonical AgentSkill source, three active methods, eight reviewed references or two registered QA/maintenance lanes are missing.");
   process.exit(1);
 }
 

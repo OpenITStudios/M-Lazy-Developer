@@ -11,7 +11,7 @@ lifecycle: ACTIVE
 
 Single entry point for human and AI documentation discovery.
 
-**Product identity:** M-Lazy-Developer is operated through **ChatGPT Chat** to inspect Minecraft Bedrock/Education `.mcworld` maps provided by accessible Google Drive links. GitHub `Local` owns source, knowledge and policy. Names such as `runSelectedMapAudit()`, CLI, UI, `engine` and `production` refer to repository contracts; none proves execution unless actually invoked. ChatGPT can independently examine source evidence read-only and report precise proof ceilings.
+**Product identity:** M-Lazy-Developer is operated through **ChatGPT Chat** to inspect Minecraft Bedrock/Education `.mcworld` maps provided by accessible Google Drive links. GitHub `Merge` is the authorized consolidation source; `Local` remains the unchanged baseline. Document shares project identity and analysis with Map Testing. Names such as `runSelectedMapAudit()`, CLI, UI, `engine` and `production` refer to repository contracts; none proves execution unless actually invoked. ChatGPT can independently examine source evidence read-only and report precise proof ceilings.
 
 > Repository work planning is intentionally separate from documentation. Use `../planning/` for development, operations, and project continuation intent. Use `workspace/` for working artifacts and execution data.
 
@@ -24,6 +24,8 @@ Choose the requested responsibility, follow **one** domain router, and load the 
 | Concern | Domain router |
 |---|---|
 | Product behavior and user-facing flow | [Product](./product/README.md) |
+| Game Design production contracts (Document) | [Document package](../document/docs/README.md) |
+| Existing-map technical and approved bug-report delivery | [Shared workspace](../workspace/README.md#technical-report) |
 | Artifacts and packaging | [Artifacts](./artifacts/README.md) |
 | Audit procedure and analysis semantics | [Analysis](./analysis/README.md) |
 | Repair and authorized mutation | [Repair](./repair/README.md) |

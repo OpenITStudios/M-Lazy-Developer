@@ -7,13 +7,11 @@ description: Develop the PRD-Creator software toolkit for authorized complex arc
 
 ## Activation
 
-Follow `.agent-standard/core/decision-routing-and-ownership.md`. For non-trivial PRD-system development, use this Skill alone if its domain procedure suffices and the shared brief's negative trigger applies; otherwise consult only relevant clauses under `oits-development-brief`, without a second activation or brief. Agent-quality work uses `oits-agent-quality-review`; bounded fixes, read-only audits and normal production do not use this brief.
+This preserved donor Skill is a **conditional procedure reference**, not a second active maintenance lane. Route authorized system changes through [IMPROVE SYSTEM](../../../../.agents/skills/m-bedrock-system-improvement/SKILL.md) and the [merged project policy](../../../../.agent-standard/project-policy.md). Read only relevant PRD-specific clauses below. Do not activate a second Skill or brief. Read-only inspection, bounded known-owner fixes, and project production do not require this procedure.
 
 ## Input and context
 
-Target the toolkit repository, not a client project workspace. Production feedback is evidence, not permission to modify the toolkit.
-
-Apply the shared SOP (`AGENTS.md`, `.agent-standard/core/execution-sop.md`), profile, project policy and `GITHUB_RULES.md`. Recover the current target and constraints using [Development Workflow](../../../docs/knowledge/work-modes/development.md#development-operating-standard). Preserve `develop → Local → main`; no implicit promotion.
+Target the Document package source on the authorized Merge branch, not a client project workspace. Production feedback is evidence, not permission to change system source. Shared SOP, branch, proof and GitHub rules belong to the repository root. No implicit promotion or held validation.
 
 ## Development contract
 
@@ -40,7 +38,7 @@ A user-proposed implementation is evidence about the requirement, not automatica
    - Voice Requirements / Voice Production / Voice Delivery semantic-system change → consult the Main Production Skill's [Audio reference](../prd-map-design-specification/references/asset/audio.md) only for the relevant Voice semantic question;
    - pure technical mechanics with correct semantics → package `AGENTS.md` + exact implementation owner.
 5. **Implement** — after authorization, make one reversible coherent integration, not speculative tests/frameworks; follow only invalidated dependencies.
-6. **Verify and close** — review Standards (authority, ownership, preservation, evidence) and Spec (requested outcome, acceptance, affected consumers) in one pass, not two review stages. Check the GitHub receipt under `GITHUB_RULES.md`; update `planning/development.md` only for changed intent. Report missing proof; on the ChatGPT/GitHub source surface do not substitute CI or localtest.
+6. **Verify and close** — review Standards (authority, ownership, preservation, evidence) and Spec (requested outcome, acceptance, affected consumers) in one pass, not two review stages. Check the GitHub receipt under the root [GITHUB_RULES.md](../../../../GITHUB_RULES.md); update root [planning](../../../../planning/development.md) only for changed intent. Report missing proof; on the ChatGPT/GitHub source surface do not substitute CI or localtest.
 
 ## Output and verification
 

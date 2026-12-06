@@ -9,7 +9,7 @@ lifecycle: ACTIVE
 
 # Agent Rules — PRD-Creator conditional reference
 
-**Owner:** root [AGENTS.md](../../AGENTS.md), the shared `.agent-standard/methods.json` registry and `.agent-standard/core/engineering-and-review-methods.md` own method selection; the local project policy retains domain restrictions. This document supplies optional source provenance and activation examples. It is neither a new Skill nor an installed agent runtime. The [Development Workflow](work-modes/development.md) owns implementation discipline; [GITHUB_RULES.md](../../GITHUB_RULES.md) owns GitHub mutations, proof and history. The selected PRD-Creator `develop → Local → main` policy never changes because another repository uses a different branch model.
+**Owner:** root [AGENTS.md](../../../AGENTS.md), the shared `.agent-standard/methods.json` registry and `.agent-standard/core/engineering-and-review-methods.md` own method selection; the local project policy retains domain restrictions. This document supplies optional source provenance and activation examples. It is neither a new Skill nor an installed agent runtime. The [Development Workflow](work-modes/development.md) owns implementation discipline; [GITHUB_RULES.md](../../../GITHUB_RULES.md) owns GitHub mutations, proof and history. The donor branch policy is historical. The merged repository's [project policy](../../../.agent-standard/project-policy.md) owns current branch, authorization and holds.
 
 ## Eight historical source lenses — domain examples, not installation
 

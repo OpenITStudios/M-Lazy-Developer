@@ -34,9 +34,9 @@ Use these names in all current ownership/routing language. Numbered document/fil
 |---|---|
 | Shared workflow / boot / authority / continuity / skill routing | `AGENTS.md` + shared SOP |
 | Project Setup / local work modes / branch and domain restrictions | `.agent-standard/project-policy.md` + `.agent-standard/profile.json` |
-| GitHub mutation/history/CI/safety | `GITHUB_RULES.md` |
+| GitHub mutation/history/CI/safety | root [GITHUB_RULES.md](../../../GITHUB_RULES.md) |
 | Stable repository/product orientation | `CONTEXT.md` |
-| Repository development intent | `planning/development.md` (topic-scoped); `planning/backlog.md` for non-active proposals |
+| Repository development intent | root [planning/development.md](../../../planning/development.md) (topic-scoped) |
 | Documentation routing / identity | `docs/README.md` + domain routers; `tools/repository_knowledge.py` derives read-only Catalog/Graph/Context candidates |
 | Repository document/reachability gate | `tools/verify_repository.py` consumes `tools/repository_knowledge.py` validation |
 | Read-only Python import impact | `tools/source_impact.py` owns static AST import witnesses; not a semantic/call/runtime graph |

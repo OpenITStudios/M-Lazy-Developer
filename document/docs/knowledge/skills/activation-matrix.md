@@ -15,14 +15,14 @@ Use only when root `AGENTS.md` plus the nearest obvious owner still leave a PRD-
 
 | Actual problem | Applicable procedure, if needed |
 |---|---|
-| Authorized complex toolkit architecture, implementation or contract change | `prd-toolkit-development` subject to the shared primary-owner rule; no second brief |
+| Authorized complex toolkit architecture, implementation or contract change | IMPROVE SYSTEM; `prd-toolkit-development` reference clauses only when necessary |
 | Project Requirements, PRD Production/Assets/Handoff or Voice meaning | [Main Production Skill](../../../.agents/skills/prd-map-design-specification/SKILL.md#owners), or exact owner for bounded work |
 | Semantics correct; renderer/template/validator/compositor/CLI mechanics wrong | No → `kits/prd-creator/AGENTS.md` |
 | Shared dependency/test/CI mechanics wrong | No → repository engineering |
 
 Do not select a semantic specialist merely because HTML, Python, ElevenLabs, renderer, validator, or another implementation technology appears in the task.
 
-For agent-quality or complex implementation requests, use the shared decision-routing policy; select `oits-developing` only when no sufficient local domain procedure exists. Preserve the local `prd-toolkit-development` activation boundary. Do not activate duplicate owners or repeat planning. Bounded known-owner fixes use the owner directly; normal production never needs a development brief just because files are involved.
+For agent-quality or complex implementation requests, use the [merged Skill Routing](../../../../docs/system/skill-routing.md). Preserve the original PRD-specific procedure as reference under IMPROVE SYSTEM. Do not activate duplicate owners or repeat planning. Bounded known-owner fixes use the owner directly; normal production never needs a development brief just because files are involved.
 
 ## Ambiguity test
 

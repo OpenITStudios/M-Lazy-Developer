@@ -189,22 +189,22 @@ Commands are alternatives for actual needs. Load only the required operator proc
 Use `impact` for read-only affected-check planning. Adding `--project` inspects which optional Handoff/Voice files actually exist; it does **not** assert stale SHAs or execute a semantic review.
 
 ```bash
-python tools/prd.py impact state/requirement-register.yaml --project workspace/active/<project>/ --json
-python tools/prd.py status workspace/active/<project>/
-python tools/prd.py trace workspace/active/<project>/
-python tools/prd.py trace workspace/active/<project>/ --requirement REQ-014
-python tools/prd.py trace workspace/active/<project>/ --package core
-python tools/prd.py revision workspace/active/<project>/ --before /path/to/previous-requirements.yaml
-python tools/prd.py design-context workspace/active/<project>/ --requirement REQ-001
-python tools/prd.py design-check workspace/active/<project>/ --model /path/to/temporary-model.json --require-evidence --focus-requirement REQ-001
-python tools/prd.py design-check workspace/active/<project>/ --model /path/to/temporary-model.json --impact-event collect
-python tools/prd.py build workspace/active/<project>/
-python tools/prd.py deliver workspace/active/<project>/ --preview
-python tools/prd.py deliver workspace/active/<project>/
-python tools/prd.py browser workspace/active/<project>/
-python tools/prd.py validate workspace/active/<project>/
-python tools/prd.py handoff workspace/active/<project>/
-python tools/prd.py voice workspace/active/<project>/
+python document/tools/prd.py --production impact state/requirement-register.yaml --project workspace/projects/<project-id>/design/prd --json
+python document/tools/prd.py --production status workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production trace workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production trace workspace/projects/<project-id>/design/prd --requirement REQ-014
+python document/tools/prd.py --production trace workspace/projects/<project-id>/design/prd --package core
+python document/tools/prd.py --production revision workspace/projects/<project-id>/design/prd --before /path/to/previous-requirements.yaml
+python document/tools/prd.py --production design-context workspace/projects/<project-id>/design/prd --requirement REQ-001
+python document/tools/prd.py --production design-check workspace/projects/<project-id>/design/prd --model /path/to/temporary-model.json --require-evidence --focus-requirement REQ-001
+python document/tools/prd.py --production design-check workspace/projects/<project-id>/design/prd --model /path/to/temporary-model.json --impact-event collect
+python document/tools/prd.py --production build workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd --preview
+python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production browser workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production validate workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production handoff workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production voice workspace/projects/<project-id>/design/prd
 ```
 
 The optional `design-check` command explores a temporary, **source-hash-bound**

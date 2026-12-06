@@ -196,8 +196,8 @@ Production Assets may not rewrite accepted PRD-core meaning/page identity.
 ## Versioned delivery
 
 ```bash
-python tools/prd.py build workspace/active/<project>/
-python tools/prd.py deliver workspace/active/<project>/ --preview  # or final deliver after acceptance
+python document/tools/prd.py --production build workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production deliver workspace/projects/<project-id>/design/prd --preview  # or final deliver after acceptance
 ```
 
 produces one deliverable:

@@ -31,7 +31,7 @@ current Project Requirements revision
 For diagnostic review run:
 
 ```bash
-python kits/prd-creator/validator/validate.py workspace/active/<project>/
+python document/tools/prd.py --production validate workspace/projects/<project-id>/design/prd
 ```
 
 The normal artifact gate in [Main Production Skill](../../../.agents/skills/prd-map-design-specification/SKILL.md#required-prd-output-check)
@@ -59,9 +59,9 @@ Mechanical PASS does not prove semantic fidelity or browser visual quality.
 ## Trace review (read-only)
 
 ```bash
-python tools/prd.py trace workspace/active/<project>/
-python tools/prd.py trace workspace/active/<project>/ --requirement REQ-014
-python tools/prd.py trace workspace/active/<project>/ --package core
+python document/tools/prd.py --production trace workspace/projects/<project-id>/design/prd
+python document/tools/prd.py --production trace workspace/projects/<project-id>/design/prd --requirement REQ-014
+python document/tools/prd.py --production trace workspace/projects/<project-id>/design/prd --package core
 ```
 
 The default trace remains complete. Use `--requirement` to read one
@@ -372,7 +372,7 @@ Any edit to Render Data or Production Assets after review invalidates acceptance
 Only `handoff_ready` crosses into **Voice Requirements**.
 
 ```bash
-python kits/prd-creator/validator/validate_handoff.py workspace/active/<project>/
+python document/tools/prd.py --production handoff workspace/projects/<project-id>/design/prd
 ```
 
 `state/handoff-state.yaml` stays minimal:
@@ -401,7 +401,7 @@ The returned `status: pass` has `proof_scope: mechanical_only` and `semantic_rev
 ## Targeted requirement revision review
 
 ```bash
-python tools/prd.py revision workspace/active/<project>/ --before /path/to/previous-requirements.yaml
+python document/tools/prd.py --production revision workspace/projects/<project-id>/design/prd --before /path/to/previous-requirements.yaml
 ```
 
 This report is read-only. `--before` must reference a distinct, explicitly

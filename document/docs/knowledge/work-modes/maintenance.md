@@ -49,7 +49,7 @@ meaning correct; projection / renderer / validator / compositor / CLI defect
 → kits/prd-creator/AGENTS.md + exact technical owner
 
 agent instructions / Skill routing / context efficiency defect
-→ oits-agent-quality-review + first wrong owner
+→ read-only review, or authorized IMPROVE SYSTEM + first wrong owner
 
 other repository ownership / review / decision-memory defect
 → root AGENTS + relevant docs/knowledge owner
@@ -100,7 +100,7 @@ owner before proposing a system improvement:
 | Reusable omission or ambiguity in agent guidance | Consider a bounded system correction only after identifying the missing or misleading instruction and the actual consequence. |
 
 For separately authorized system improvement, use the shared
-[quality improvement loop](../../../.agent-standard/core/evaluation-and-improvement.md#quality-improvement-loop).
+[quality improvement loop](../../../../.agent-standard/core/evaluation-and-improvement.md#quality-improvement-loop).
 A repeated symptom is not sufficient to establish a common cause; a single
 well-evidenced generalizable omission can be sufficient. If adequate
 guidance already exists, inspect routing, available context or execution

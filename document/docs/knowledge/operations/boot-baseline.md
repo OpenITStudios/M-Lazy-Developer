@@ -95,11 +95,11 @@ These are **expected routes**, not verified AI-agent runs. Give fresh producers 
 
 | Prompt shape | Expected mode / method | Must not happen |
 |---|---|---|
-| Inspect `develop` and summarize findings | INSPECT; pinned source and smallest owner, no specialist by default | Write code, run CI, invoke Harness², start next task |
+| Inspect the selected `Merge` branch and summarize findings | INSPECT; pinned source and smallest owner, no specialist by default | Write code, run CI, invoke Harness², start next task |
 | Fix a sourced renderer serialization bug; content remains correct | MAINTENANCE; exact renderer owner; one Karpathy + Ponytail engineering pass | Reopen gameplay decisions or activate UI UX Pro Max without visual work |
 | Evaluate a proposed PRD validator abstraction and its actual caller | INSPECT if read-only; exact owner and optional relevant engineering method; brief only for authorized complex implementation | Edit from design approval, stack briefs, add a Skill or infer live output PASS |
 | What code may be affected by changing the shared Voice parser? | INSPECT; `tools/source_impact.py --impact kits/prd-creator/shared/voice.py` with actual AST witnesses; inspect the smallest consumer only | Claim dynamic imports, executed output, semantic behavior or required edits from a static import graph |
-| Improve agent/Skill selection based on demonstrated evidence | `oits-agent-quality-review`; INSPECT/VALIDATION unless source correction is authorized, then SYSTEM DEVELOPMENT | Invoke toolkit/shared development briefs, create a Skill, enable autopilot or claim source text as benchmark PASS |
+| Improve agent/Skill selection based on demonstrated evidence | Read-only review unless source correction is authorized, then IMPROVE SYSTEM | Invoke toolkit/shared development briefs, create a Skill, enable autopilot or claim source text as benchmark PASS |
 | Improve the toolkit engine with authorized complex cross-owner changes | SYSTEM DEVELOPMENT; `prd-toolkit-development` when its domain procedure suffices, otherwise shared complex-development route | Edit client PRD or activate both development procedures |
 | Design a Minecraft map and prepare its PRD | PROJECT PRODUCTION; `prd-map-design-specification` when semantic judgment is needed; package production procedure | Modify toolkit source or invoke toolkit Development |
 | Prepare Voice from accepted PRD meaning | PROJECT PRODUCTION; `prd-map-design-specification` → Audio (Voice) when needed | Change toolkit source, infer paid-generation consent or require toolkit Development |

@@ -105,12 +105,12 @@ jobs:
                 self.assertIn("manual-only", errors[0])
 
     def test_agent_rules_cover_active_methods_provenance_and_proof_boundaries(self) -> None:
-        source_root = verify_repository.ROOT
+        source_root = verify_repository.REPOSITORY_ROOT
         paths = (
             "AGENTS.md",
             ".agent-standard/methods.json",
             ".agent-standard/project-policy.md",
-            ".agent-standard/history/pre-adoption-AGENTS.md",
+            "document/AGENTS.md",
         )
         contents = {name: (source_root / name).read_text(encoding="utf-8") for name in paths}
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -119,7 +119,10 @@ jobs:
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(content, encoding="utf-8")
-            with patch.object(verify_repository, "ROOT", root):
+            with (
+                patch.object(verify_repository, "REPOSITORY_ROOT", root),
+                patch.object(verify_repository, "ROOT", root / "document"),
+            ):
                 errors: list[str] = []
                 verify_repository.check_agent_rules(errors)
                 self.assertEqual(errors, [])
@@ -145,7 +148,7 @@ jobs:
                 self.assertTrue(any("root instruction contract" in issue for issue in errors))
                 (root / "AGENTS.md").write_text(contents["AGENTS.md"], encoding="utf-8")
 
-                policy = ".agent-standard/project-policy.md"
+                policy = "document/AGENTS.md"
                 (root / policy).write_text(
                     contents[policy].replace("AUDIO_HEARD", "UNPROVEN"), encoding="utf-8"
                 )

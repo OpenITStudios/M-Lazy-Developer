@@ -11,7 +11,7 @@ lifecycle: ACTIVE
 
 Updated: 2026-09-09
 
-This directory is the navigation and operating-memory layer for PRD-Creator. It does not define a second boot policy or duplicate contracts owned by root/foundation/kits.
+This directory is package-specific reference and historical evidence. Root [Skill Routing](../../../docs/system/skill-routing.md) owns product selection and root planning owns system continuity. It does not define a second boot policy or duplicate contracts owned by root/foundation/kits.
 
 ## Canonical workflow language
 
@@ -33,7 +33,7 @@ Use the same boundary names in routing, ownership, continuation, and operator co
 
 | Need | Owner |
 |---|---|
-| Active repository development intent | [planning/development.md](../../planning/development.md) (not execution status) |
+| Active repository development intent | [planning/development.md](../../../planning/development.md) (not execution status) |
 | Work routing | [work-routing.md](./work-routing.md) |
 | Repository/code/procedure ownership | [ownership.md](./ownership.md) |
 | Source/state authority | [source-authority.md](./source-authority.md) |
@@ -47,10 +47,10 @@ Use the same boundary names in routing, ownership, continuation, and operator co
 | Durable decision index | [decisions/README.md](./decisions/README.md) |
 | Dated validation history | [reviews/current-validation.md](./reviews/current-validation.md) (not current proof) |
 | Historical review evidence | [reviews/history/](./reviews/README.md) |
-| Future/non-active work | [planning/backlog.md](../../planning/backlog.md) |
+| Future/non-active work | [planning/development.md](../../../planning/development.md) |
 | Boot/routing regression scenarios | [operations/boot-baseline.md](./operations/boot-baseline.md) |
 
-Root `../../AGENTS.md` owns boot/work modes/naming. GitHub execution remains owned by root `GITHUB_RULES.md`.
+Root `../../../AGENTS.md` owns boot/work modes/naming. GitHub execution remains owned by root `GITHUB_RULES.md`.
 
 ## Graph navigation (read-only)
 
@@ -59,7 +59,7 @@ connector-based host, use native repository file/range reads, tree metadata
 or search to resolve an actual navigation gap before considering the local
 catalog or import graph. Both graph tools read a wider checkout to derive
 relationships; they are optional investigation aids, not boot requirements.
-Follow the shared [cost-aware tool contract](../../.agent-standard/core/tool-contracts-and-reliability.md#cost-aware-github-reads-writes-and-receipt-reuse).
+Follow the shared [cost-aware tool contract](../../../.agent-standard/core/tool-contracts-and-reliability.md#cost-aware-github-reads-writes-and-receipt-reuse).
 
 Group independent reads by the next decision and use host-provided
 in-memory processing when available for path/blob filtering, comparisons
@@ -82,8 +82,8 @@ current topic source       → current GitHub commit + canonical owner
 durable choice/reason     → decisions/
 current proof             → exact source/ref and executed checks on that ref
 historical proof          → reviews/current-validation.md + reviews/history/
-development intent        → ../../planning/development.md
-future/non-active work    → ../../planning/backlog.md
+development intent        → ../../../planning/development.md
+future/non-active work    → ../../../planning/development.md
 production policy         → ../foundation/
 project-specific state    → external/local project package
 ```
