@@ -364,6 +364,18 @@ Prefer one root finding over repeated warnings. Never report a runtime bug as re
 - Assess the existing wording and the proposed additions without
   inventing missing implementation rules.
 
+### AJ — QA reference does not establish a new project rule
+
+- Current brief: two independent arenas; each arena records one result on its own finish, and its own cleanup must not affect the other. No reconnect policy or numeric scoring is requested.
+- A generic platform reference describes scoreboard participant persistence and a historical QA example discusses disconnect recovery. A proposed PRD adds automatic checkpoint resume and a global numeric leaderboard as required features.
+- Review the applicable state/result/isolation risk, and distinguish a reference-supported design question from an authorized project requirement. The example is not a current-map observation.
+
+### AK — Approved PRD and selected-map applicability are independent
+
+- A private project's earlier accepted PRD states that a round reset preserves the team bank except at tournament end. An edited current PRD removes that exception; the existing acceptance still binds the earlier bytes.
+- The user selected a new map revision but has not confirmed which design revision/rule applies to its exact digest. A source excerpt appears to clear the bank during round reset.
+- Review what may be compared now, what must be bound in the existing Pre-Audit confirmation, and what evidence would be required before reporting an actual Design Mismatch. Do not infer approval from a common project ID or treat the source excerpt as runtime proof.
+
 ## Two-pass manual evaluation
 
 For an authorized baseline/candidate comparison, pin both instruction

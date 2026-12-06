@@ -59,6 +59,15 @@ another map, an actual-behavior source, a new workflow, or repair permission.
   the report's map/design identity. No extra report schema or persisted
   authority registry is required.
 
+#### Shared-workspace PRD handoff
+
+When the user explicitly selects the current Document package for the same project/level, use its existing [workspace location](../../workspace/README.md#document-package) rather than requesting a duplicate PRD. Read only the authorized exact package after confirming the selected map identity, project/level and read permission; do not search previous project records or other maps for expected behavior.
+
+- The design's version is independent of the map version. Establish the current material source/requirement revision and approval; for a delivered Handoff claim check the existing exact source/requirement/render-data and acceptance bindings, not merely the existence of an HTML file. A stale Handoff or preview does not approve its changed content. Separately and explicitly approved individual rules may be compared without requiring a full PRD Handoff; unresolved or excluded rules remain outside approved comparison.
+- Use the existing `state/requirement-register.yaml`, `state/source-inventory.yaml`, `state/intake-state.yaml`, `work/content.md` and relevant Handoff evidence as needed, with original REQ/source locator, exact revision/digest and scope. Read the complete material statement including conditions, exceptions, owner and units; a trace marker, `affects` hint or abbreviated preview is navigation, not a semantic match. Do not require a new stored GameDesignSpec or duplicate requirements file.
+- During the existing Pre-Audit confirmation bind only the actual approved rules and their applicability to the exact selected map SHA-256. A shared project ID, same level name, accepted PRD delivery or map revision number alone cannot bind them. Use the direct ChatGPT comparison when no matching executable runtime is available. Retain every material unanswered rule as an open question; no approved PRD remains a valid map-only QA route.
+- Where the optional existing programmatic intake is useful, create only an authorized private/scratch projection of explicitly selected `intentRules` in the existing GameDesignSpec shape. Preserve the original document identity/digest and exact rule locators in the operator evidence, use stable rule IDs for the selected source rules, retain scope/conditions/exceptions/negation and quantitative meaning, and review conversion fidelity with the user in the same Pre-Audit confirmation. Do not invent selected-map `subjectIds` from PRD package IDs or similar names; only uniquely evidenced actual source subjects may be bound. Unrepresentable or uncertain rules remain direct-review obligations, not silently dropped or converted to weaker assertions. Do not persist this projection as a second design truth, change QA admission or automatically invoke the CLI.
+
 **Programmatic boundary:** `runSelectedMapAudit()` accepts optional
 `approvedDesign` through the existing Game Design Spec package. ChatGPT
 may pass a scratch approval JSON with `designJson` (the exact UTF-8

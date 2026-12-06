@@ -280,5 +280,7 @@ inventing timing, scoring or another review requirement.
 - **AG:** preserve unequal maxima; no normalization blocker.
 - **AH:** preserve the completion-relative delay, continuous timer and final exception.
 - **AI:** retain the simple actionable rule; no forced visual component.
+- **AJ:** preserve one result and arena-local cleanup; use scoreboard/state ownership as a scoped feasibility or counterexample question only. Reject invented checkpoint resume and global numeric ranking. No new approved requirement or observed current-map bug follows from the historical example.
+- **AK:** the current edited PRD is not accepted by the older binding, and the new map has no confirmed design applicability. Retain the apparent source behavior and comparison as unresolved; obtain exact current approved rule (including its exception), provenance and selected-map digest binding in the existing Pre-Audit. Only an independently supported contradiction in the actual round owner/scope after counterproof supports a direct source Design Mismatch, not runtime PASS or repair permission. No second design store.
 - Record the first factual or semantic mismatch and do not rewrite the reference answer to obtain a PASS.
 - Never infer real-world PRD quality from these synthetic examples alone.

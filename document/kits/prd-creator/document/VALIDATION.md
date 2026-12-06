@@ -246,7 +246,7 @@ embedding a guessed QA assertion. Use a concrete observable outcome, not
 "works correctly" or a restatement of the task. Distinguish normal path,
 negative guard, result/recovery and isolation checks only when the approved
 mechanic needs them. State what is expected, not an assumed test result; the
-actual QA evidence belongs to downstream map implementation and testing.
+actual QA evidence belongs to downstream map implementation and testing. Within the merged system, use the [approved design handoff](../../../../docs/system/authority-model.md#shared-workspace-prd-handoff) to compare the selected current PRD requirement against independent selected-map evidence; keep original rule provenance and exceptions. The existing optional GameDesignSpec projection is a review input, not a replacement for canonical PRD or an automatically evaluated result. QA observations return through the existing Project Requirements feedback route only when relevant; a design mismatch is not a new approved requirement.
 
 ### Operated-session acceptance (only when source-backed)
 
