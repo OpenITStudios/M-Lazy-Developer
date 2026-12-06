@@ -1288,6 +1288,72 @@ describe("selected-map Knowledge consumption (read-only)", () => {
     )).toBe(true);
   });
 
+  it("rejects partial matches combined from different grounded mechanics", () => {
+    const mixedIntent = {
+      ...intent,
+      nodes: [...intent.nodes, {
+        ...intent.nodes[0]!, id: "mechanic:checkpoint", label: "Checkpoint respawn",
+      }],
+    };
+    const distractor = {
+      ...catalog.facts[0]!, id: "noise.cross-subject",
+      domain: "inventory" as const,
+      subject: "Arena checkpoint", statement: "Arena checkpoint inventory reset.",
+      capabilityTags: [], riskSurfaces: [],
+    };
+    const lookup = deriveAuditModelKnowledgeLookup(
+      mixedIntent, "Inspect inventory reset", mixedIntent.nodes.map(node => node.id),
+    )!;
+    expect(lookup.matchedSubjectIds).toEqual([
+      "mechanic:arena-cleanup", "mechanic:checkpoint",
+    ]);
+    const selection = retrieveAuditTaskKnowledge({
+      catalog: { ...catalog, facts: [catalog.facts[0]!, distractor] },
+      lookup, intent: mixedIntent, edition: "bedrock",
+    });
+    expect(selection.references.map(item => item.knowledgeId))
+      .toEqual(["cleanup.arena-state-reset"]);
+    expect(retrieveAuditTaskKnowledge({
+      catalog: { ...catalog, facts: [distractor] },
+      lookup, intent: mixedIntent, edition: "bedrock",
+    }).status).toBe("NO_SCOPED_MATCH");
+  });
+
+  it("retains a single-term mechanic when another subject has multiple terms", () => {
+    const mixedIntent = {
+      ...intent,
+      nodes: [...intent.nodes, {
+        ...intent.nodes[0]!, id: "mechanic:teleport", label: "Teleport",
+      }],
+    };
+    const teleport = {
+      ...catalog.facts[0]!, id: "teleport.cooldown",
+      domain: "teleport" as const,
+      subject: "Teleport", statement: "Teleport cooldown.",
+      capabilityTags: [], riskSurfaces: [],
+    };
+    const mixedCatalog = { ...catalog, facts: [catalog.facts[0]!, teleport] };
+    const lookup = deriveAuditModelKnowledgeLookup(
+      mixedIntent, "Inspect inventory reset and cooldown", mixedIntent.nodes.map(node => node.id),
+    )!;
+    const selection = retrieveAuditTaskKnowledge({
+      catalog: mixedCatalog, lookup, intent: mixedIntent, edition: "bedrock",
+    });
+    expect(selection.references.map(item => item.knowledgeId)).toEqual([
+      "cleanup.arena-state-reset", "teleport.cooldown",
+    ]);
+    expect(selection.references[1]?.matchedMechanicTerms).toEqual(["teleport"]);
+    expect(selection.references[1]?.sourceIds).toEqual(["source:official"]);
+    expect(selection.references[1]?.authority).toBe("RETRIEVED_REFERENCE_NOT_BUG_PROOF");
+
+    const single = deriveAuditModelKnowledgeLookup(
+      mixedIntent, "Inspect cooldown", ["mechanic:teleport"],
+    )!;
+    expect(retrieveAuditTaskKnowledge({
+      catalog: mixedCatalog, lookup: single, intent: mixedIntent, edition: "bedrock",
+    }).references.map(item => item.knowledgeId)).toEqual(["teleport.cooldown"]);
+  });
+
   it("does not retrieve from goal-only/historical-looking prompts without selected artifact grounding", () => {
     const lookup = deriveAuditModelKnowledgeLookup(
       intent, "Maybe a historical arena was faulty.", ["mechanic:missing"],

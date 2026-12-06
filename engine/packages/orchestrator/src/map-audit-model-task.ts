@@ -666,13 +666,11 @@ export function retrieveAuditTaskKnowledge(input: {
     "determine", "whether", "expected", "actual", "result",
     "before", "after", "into", "with", "from", "keep",
   ]);
-  const mechanicTokens = [...new Set(
-    groundedSubjectIds
-      .flatMap((id) =>
-        subjects.get(id)?.label.toLowerCase()
-          .match(/[\p{L}\p{N}]+/gu) ?? [])
-      .filter((token) => token.length >= 3 && !common.has(token)),
-  )].sort();
+  const subjectTerms = groundedSubjectIds.map(id => [...new Set(
+    (subjects.get(id)?.label.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+      .filter(token => token.length >= 3 && !common.has(token)),
+  )]);
+  const mechanicTokens = [...new Set(subjectTerms.flat())].sort();
   if (mechanicTokens.length === 0) return empty();
   const questionTerms = [...new Set(
     input.lookup.query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
@@ -687,20 +685,26 @@ export function retrieveAuditTaskKnowledge(input: {
       ? input.preparedKnowledge
       : prepareAuditTaskKnowledgeIndex(input.catalog, edition);
   const { sourcesById, entries, bodyTerms, entriesByTerm } = prepared;
-  // Only records sharing the map's authored mechanic vocabulary can pass the
-  // existing >=2 (or >=1) gate. Count matches using the once-built postings
-  // instead of rescanning every unrelated catalog entry for every packet.
-  const mechanicMatchCounts = new Map<number, number>();
-  for (const token of mechanicTokens) {
-    for (const index of entriesByTerm.get(token) ?? []) {
-      mechanicMatchCounts.set(index, (mechanicMatchCounts.get(index) ?? 0) + 1);
+  // Apply the existing >=2 (or >=1) gate to each grounded subject,
+  // not the union of unrelated labels. A candidate must match at least
+  // one subject; partial matches across subjects cannot add eligibility.
+  // Use the strongest coherent match for ranking and reuse the postings.
+  const eligibleMatches = new Map<number, number>();
+  for (const terms of subjectTerms) {
+    const counts = new Map<number, number>();
+    for (const token of terms) {
+      for (const index of entriesByTerm.get(token) ?? []) {
+        counts.set(index, (counts.get(index) ?? 0) + 1);
+      }
+    }
+    const minimumMatch = Math.min(2, terms.length);
+    for (const [index, count] of counts) {
+      if (count >= minimumMatch) {
+        eligibleMatches.set(index, Math.max(count, eligibleMatches.get(index) ?? 0));
+      }
     }
   }
-  const minimumMatch = mechanicTokens.length >= 2 ? 2 : 1;
-  const candidateIndices = [...mechanicMatchCounts]
-    .filter(([, count]) => count >= minimumMatch)
-    .map(([index]) => index)
-    .sort((a, b) => a - b);
+  const candidateIndices = [...eligibleMatches.keys()].sort((a, b) => a - b);
   // BM25 can only rank eligible mechanic candidates. An empty inverted
   // intersection cannot yield a reference, so skip query scoring entirely.
   if (candidateIndices.length === 0) return empty();
@@ -741,7 +745,7 @@ export function retrieveAuditTaskKnowledge(input: {
         matchedMechanicTerms,
         authority: "RETRIEVED_REFERENCE_NOT_BUG_PROOF" as const,
       },
-      relevance: matchedMechanicTerms.length,
+      relevance: eligibleMatches.get(index)!,
       questionRelevance: matchedQuestionTerms.length,
       score: scores[item.id] ?? 0,
     }];

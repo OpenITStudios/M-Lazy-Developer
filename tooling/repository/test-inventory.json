@@ -6331,7 +6331,7 @@
         "owner": "engine/packages/orchestrator",
         "riskHint": "medium",
         "action": "review-assertion-and-consumer-equivalence",
-        "sourceBlobSha": "d425323fb47291aafbfc3c5ec08ed987307d6ee0"
+        "sourceBlobSha": "0bc8bc26d60850daee40161b508da489ec23dd42"
       },
       "recommendation": "keep",
       "rationale": "Selected-map source-to-handoff acceptance, new initial-run cost timing and read-only grouped obligation navigation with aligned global task offsets. Canonical audit and proof admission unchanged; existing unrelated failures retained. Added bounded eight-member AI source-investigation acceptance: no loss of task offsets, original reasons or provenance, separated causal/source-specific tasks, snapshot digest/member tamper rejection and original handoff pagination equivalence. All original canonical proof gates remain authoritative; no Minecraft execution implied.",

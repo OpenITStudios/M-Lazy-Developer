@@ -188,6 +188,14 @@ bounded `knowledgeLookup` and existing typed-IR developer-reference
 selector receive those subjects. This is navigation in the existing
 model handoff, never closure of a Mandatory Audit checkpoint.
 
+Retrieved platform Knowledge must match at least one grounded subject's
+own mechanic vocabulary (two distinct terms, or one for a single-term
+subject). Partial matches across different subjects do not establish
+eligibility. The strongest coherent match helps rank candidates; the
+existing question focus, provenance, edition filter and three-reference
+limit remain. This is advisory retrieval, not complete mechanic coverage
+or proof of applicability or gameplay.
+
 If the operator explicitly enables the reviewed ZIP context with
 `--developer-practice`, the same `modelTaskPackets` may include bounded
 `developerPractice` hints and externally attributed test reports. Always
