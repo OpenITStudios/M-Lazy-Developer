@@ -426,12 +426,16 @@ function graphScores(
   return scores;
 }
 
+function rankSignal(value: number | undefined): number {
+  return Math.round(clamp(value ?? 0, 0, 1) * 30);
+}
+
 function candidateResources(
   resources: readonly CatalogResource[],
   graphScore: ReadonlyMap<string, number>,
   domains: ReadonlySet<string>,
-  classes: ReadonlySet<CatalogResourceClass>,
   seeds: ReadonlySet<string>,
+  hasQueryText: boolean,
   queryTokens: readonly string[],
   lexicalScores: Readonly<Record<string, number>>,
   semanticScores: Readonly<Record<string, number>>,
@@ -440,31 +444,25 @@ function candidateResources(
     return resources;
   }
 
-  // A source-module seed can lack relevant graph neighbors after removing
-  // declaration-only bindings. Do not interpret that as no relevant Knowledge.
+  // Only eligible resources may suppress fallback. Use the same effective
+  // relevance signals as final ranking, including lexical-only Unicode text.
   // Keep domain-scoped and graph-only searches strict.
-  const hasRelevantNeighbor = resources.some((resource) =>
-    !seeds.has(resource.id) &&
-    graphScore.has(resource.id) &&
-    (classes.size === 0 || classes.has(resource.class)) &&
-    (
+  if (seeds.size > 0 && domains.size === 0 && hasQueryText) {
+    const hasTextMatch = (resource: CatalogResource) =>
       structuralScore(resource, queryTokens) > 0 ||
-      (lexicalScores[resource.id] ?? 0) > 0 ||
-      (semanticScores[resource.id] ?? 0) > 0
-    ),
-  );
-  if (
-    seeds.size > 0 &&
-    domains.size === 0 &&
-    queryTokens.length > 0 &&
-    !hasRelevantNeighbor
-  ) {
-    return resources.filter((resource) =>
-      graphScore.has(resource.id) ||
-      structuralScore(resource, queryTokens) > 0 ||
-      (lexicalScores[resource.id] ?? 0) > 0 ||
-      (semanticScores[resource.id] ?? 0) > 0
+      rankSignal(lexicalScores[resource.id]) > 0 ||
+      rankSignal(semanticScores[resource.id]) > 0;
+
+    const hasRelevantNeighbor = resources.some((resource) =>
+      !seeds.has(resource.id) &&
+      graphScore.has(resource.id) &&
+      hasTextMatch(resource),
     );
+    if (!hasRelevantNeighbor) {
+      return resources.filter((resource) =>
+        graphScore.has(resource.id) || hasTextMatch(resource),
+      );
+    }
   }
 
   return resources.filter(
@@ -496,16 +494,7 @@ export function retrieveResources(
   const semanticScores = query.semanticScores ?? {};
   const limit = clamp(query.limit ?? 12, 1, 50);
 
-  return candidateResources(
-    resources,
-    graphScore,
-    domains,
-    classes,
-    seedIds,
-    queryTokens,
-    lexicalScores,
-    semanticScores,
-  )
+  const eligibleResources = resources
     .filter((resource) => resource.lifecycle === "ACTIVE")
     .filter(
       (resource) =>
@@ -522,7 +511,18 @@ export function retrieveResources(
       (resource) =>
         authorities.size === 0 ||
         authorities.has(resource.authority),
-    )
+    );
+
+  return candidateResources(
+    eligibleResources,
+    graphScore,
+    domains,
+    seedIds,
+    query.text.trim().length > 0,
+    queryTokens,
+    lexicalScores,
+    semanticScores,
+  )
     .map((resource): RetrievalResult => {
       const routing =
         domains.size > 0 && domains.has(resource.domain)
@@ -530,12 +530,8 @@ export function retrieveResources(
           : 0;
       const graph = graphScore.get(resource.id) ?? 0;
       const structural = structuralScore(resource, queryTokens);
-      const lexical = Math.round(
-        clamp(lexicalScores[resource.id] ?? 0, 0, 1) * 30,
-      );
-      const semantic = Math.round(
-        clamp(semanticScores[resource.id] ?? 0, 0, 1) * 30,
-      );
+      const lexical = rankSignal(lexicalScores[resource.id]);
+      const semantic = rankSignal(semanticScores[resource.id]);
       const authority = AUTHORITY_SCORE[resource.authority];
       const total =
         routing +

@@ -507,6 +507,62 @@ describe("retrieveResources", () => {
     expect(relevantLink[0]?.reasons).toContain("graph-relation");
   });
 
+  it("does not let ineligible graph neighbors suppress eligible text fallback", () => {
+    const seed: CatalogResource = {
+      id: "source.seed", class: "SOURCE", domain: "source",
+      authority: "CANONICAL", path: "engine/seed", lifecycle: "ACTIVE",
+    };
+    const match: CatalogResource = {
+      id: "knowledge.current", class: "KNOWLEDGE", domain: "platform",
+      authority: "REFERENCE", path: "current.json", lifecycle: "ACTIVE",
+    };
+    const neighbor: CatalogResource = { ...match, id: "knowledge.neighbor" };
+    const query = {
+      text: "synchronization", seedIds: [seed.id],
+      classes: ["KNOWLEDGE" as const],
+      lexicalScores: { [match.id]: 1, [neighbor.id]: 1 },
+    };
+    const link: GraphEdge = { from: seed.id, to: neighbor.id, type: "USES" };
+    const ids = (items: readonly CatalogResource[], options = query) =>
+      retrieveResources(items, [link], options).map(item => item.resource.id);
+
+    expect(ids([seed, match, { ...neighbor, lifecycle: "RETIRED" }])).toEqual([match.id]);
+    expect(ids([seed, match, { ...neighbor, authority: "HISTORICAL" }])).toEqual([match.id]);
+    expect(retrieveResources([seed, match, { ...neighbor, authority: "CANONICAL" }], [link], {
+      ...query, authorities: ["REFERENCE"],
+    }).map(item => item.resource.id)).toEqual([match.id]);
+    expect(ids([seed, match, neighbor])).toEqual([neighbor.id]);
+    expect(retrieveResources([seed, match, { ...neighbor, authority: "HISTORICAL" }], [link], {
+      ...query, includeHistorical: true,
+    }).map(item => item.resource.id)).toEqual([neighbor.id]);
+    expect(retrieveResources([seed, match, neighbor], [link], {
+      ...query, lexicalScores: { [match.id]: 1, [neighbor.id]: 0.01 },
+    }).map(item => item.resource.id)).toContain(match.id);
+    expect(retrieveResources([seed, match, neighbor], [link], {
+      ...query, lexicalScores: { [match.id]: 1, [neighbor.id]: 0.01 },
+      domains: ["platform-only"],
+    }).map(item => item.resource.id)).toEqual([neighbor.id]);
+  });
+
+  it("recovers Unicode-only lexical matches without widening empty graph queries", () => {
+    const seed: CatalogResource = {
+      id: "source.seed", class: "SOURCE", domain: "source",
+      authority: "CANONICAL", path: "engine/seed", lifecycle: "ACTIVE",
+    };
+    const match: CatalogResource = {
+      id: "knowledge.current", class: "KNOWLEDGE", domain: "platform",
+      authority: "REFERENCE", path: "current.json", lifecycle: "ACTIVE",
+    };
+    const query = {
+      text: "重大", seedIds: [seed.id], classes: ["KNOWLEDGE" as const],
+      lexicalScores: scoreTextDocuments([{ id: match.id, text: "重大" }], "重大"),
+    };
+    expect(retrieveResources([seed, match], [], query).map(item => item.resource.id))
+      .toEqual([match.id]);
+    expect(retrieveResources([seed, match], [], { ...query, text: "" })).toEqual([]);
+    expect(retrieveResources([seed, match], [], { ...query, domains: ["source"] })).toEqual([]);
+  });
+
   it("never returns retired resources", () => {
     const results = retrieveResources(resources, edges, {
       text: "",
