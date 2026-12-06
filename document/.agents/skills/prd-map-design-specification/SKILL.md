@@ -38,7 +38,7 @@ For ChatGPT/GitHub, a heading/anchor identifies the necessary passage, not proof
 
 ## Required PRD output check
 
-This section owns the artifact and delivery gate referenced by the local [project policy](../../../.agent-standard/project-policy.md). Apply it before drafting and before releasing an in-system PRD. Do not invoke it for design discussion alone: a brief, decision review or critique is not a claim of delivery.
+This section owns the artifact and delivery gate referenced by the local [project policy](../../../../.agent-standard/project-policy.md). Apply it before drafting and before releasing an in-system PRD. Do not invoke it for design discussion alone: a brief, decision review or critique is not a claim of delivery.
 
 - **Input:** establish the selected project, authoritative sources, inherited specifications, material open decisions, and the real approved requirement revision. An incomplete source is a scoped blocker, not permission to invent a finished PRD.
 - **Runtime:** for actual generation or delivery, use the [production runtime access contract](../../../workspace/README.md#production-runtime-access). Reuse an accessible revision-matched system snapshot and selected private workspace; a GitHub connector alone does not execute the engine.

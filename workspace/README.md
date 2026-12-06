@@ -77,6 +77,14 @@ Do not create `levels/` for a single-level project. Do not flatten independent l
 
 HTML and JSON output are generated from the same validated projection and must contain the same canonical IDs.
 
+## Document package
+
+Use the same selected project identity for planning and reporting. The existing `project.json` is the identity/Drive owner; do not invent a file ID, version or fingerprint for an unbuilt map. An approved design can be discussed from a brief alone. Before persisting a pre-build project, reconcile the current project identity contract; do not fabricate an artifact binding.
+
+When an actual private Game Design package is authorized, keep its existing PRD `state/`, `work/` and versioned `output/` together under `projects/<project-id>/design/prd/` (or the matching level scope when the design is independently level-versioned). The package's own version is not the world version. Report uses the existing `report/` and `output/` owners; existing-map technical reports must preserve exact artifact identity, evidence and unknowns. Do not place live project data under the imported Document source tree.
+
+This is the selected integration layout, not an executed migration or permission to write a client package. Actual project writes, the pre-build identity contract and delivery consumers remain gated. No project directories are created speculatively.
+
 ## Versioning and archive
 
 `project.json` owns the current version and exact Drive binding. Current `report/` and `output/` always describe that current version.

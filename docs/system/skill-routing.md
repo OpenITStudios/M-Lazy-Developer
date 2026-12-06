@@ -7,7 +7,23 @@ authority: CANONICAL
 lifecycle: ACTIVE
 ---
 
-# Skill Routing — exactly two internal skills
+# Skill Routing — product selection and existing QA skills
+
+## Merged product selection
+
+Choose the requested result once; do not create another agent, registry or mandatory sequence.
+
+| Product function | Requested result | Current source owner |
+|---|---|---|
+| Document / Game Design | New or revised map design, PRD, production assets or Voice | [PRD design procedure](../../document/.agents/skills/prd-map-design-specification/SKILL.md) and its smallest relevant contract |
+| Document / Report | Existing-map technical documentation or publication of supported findings | Existing source/evidence owners; [Bug Report contract](../analysis/gameplay-bug-report-v2.md) for bug reports |
+| Map Testing | Inspect one map, test mechanics, identify defects | Existing TEST MAP skill and audit gates below |
+
+Game Design does not require a built world; technical documentation is about observed implementation, not an approved design. Map Testing supplies findings, provenance and limitations to Report; its current machine report and defect admission remain unchanged. Do not require full QA for a technical report. A request to change either subsystem's source uses IMPROVE SYSTEM, with the PRD toolkit procedure only as a scoped reference.
+
+**Current integration boundary:** Document is routed for design discussion and source review; full PRD/Voice delivery and new Technical Report production are not yet enabled in this branch. Do not claim execution, create ad hoc substitute deliverables or mutate private project files. The existing QA publication path remains intact. The two registered QA/maintenance lanes below continue to govern their technical permissions and frozen evaluations. Product selection is not a write grant.
+
+## Existing registered lanes (preserved during integration)
 
 Two **ChatGPT Chat** operator modes select one active internal
 `SKILL.md` and keep it until STOP or explicit user handoff:

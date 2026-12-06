@@ -275,6 +275,76 @@
       "path": ".agent-standard/standard.lock.json",
       "improveSystem": "read-approval",
       "testMap": "read"
+    },
+    {
+      "path": "document/kits/**",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/docs/**",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/tests/**",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/tools/**",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/.agents/skills/**",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/README.md",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/CONTEXT.md",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/CHANGELOG.md",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/pyproject.toml",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/requirements.lock.txt",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/requirements-dev.lock.txt",
+      "improveSystem": "read-write",
+      "testMap": "read"
+    },
+    {
+      "path": "document/AGENTS.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": "document/kits/prd-creator/template/golden-reference.html",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
+      "path": "document/LICENSE",
+      "improveSystem": "read",
+      "testMap": "read"
     }
   ]
 }

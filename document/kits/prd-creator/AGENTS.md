@@ -1,6 +1,6 @@
 # PRD Creator Kit Agent Rules
 
-Root `AGENTS.md` owns shared workflow and authority; the local `.agent-standard/profile.json` and `.agent-standard/project-policy.md` own branch and domain restrictions. The canonical production workflow owns names; the [Main Production Skill](../../.agents/skills/prd-map-design-specification/SKILL.md) owns orchestration and the artifact/delivery gate. This file owns package-level file/mechanical routing and context economy.
+The [repository root rules](../../../AGENTS.md), [profile](../../../.agent-standard/profile.json), [project policy](../../../.agent-standard/project-policy.md) and [Document boundary](../../AGENTS.md) own workflow, authority and branch restrictions. The canonical production workflow owns names; the [Main Production Skill](../../.agents/skills/prd-map-design-specification/SKILL.md) owns orchestration and the artifact/delivery gate. This file owns package-level file/mechanical routing and context economy.
 
 ## Open the smallest owner
 

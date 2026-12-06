@@ -1,6 +1,6 @@
-# M-Lazy-Developer — two internal skills
+# M-Lazy-Developer — agent routing
 
-Exactly **two** product/operator `SKILL.md` files are registered and selected:
+The [merged product selection](../docs/system/skill-routing.md#merged-product-selection) owns Document and Map Testing. Exactly **two** existing QA/maintenance `SKILL.md` files remain registered during integration:
 
 - **IMPROVE SYSTEM:** `.agents/skills/m-bedrock-system-improvement/SKILL.md` — architecture, engine, references, detector work, constrained benchmark and development.
 - **TEST MAP:** `.agents/skills/m-bedrock-map-testing/SKILL.md` — one selected map using **LOAD → UNDERSTAND → TEST → REPORT**, with an explicit optional approved working-copy repair action, never an automatic audit stage.
