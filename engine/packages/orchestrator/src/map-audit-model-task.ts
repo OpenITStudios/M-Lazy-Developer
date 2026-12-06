@@ -40,6 +40,7 @@ import type {
 import type {
   GameplayWorldModel,
 } from "./inspection/gameplay-world-model.js";
+import { platformClaimDomainsForScenario } from "./inspection/gameplay-scenario-knowledge.js";
 import {
   compareGameplayAnalysisPriority,
   type GameplayAnalysisPriority,
@@ -824,6 +825,7 @@ function knowledgeContextFor(
   scenarioId: string,
   assess: ReturnType<typeof prepareSourceBoundAuditEvidence>["assessKnowledge"],
   world: GameplayWorldModel,
+  requirements: GameplayScenarioGraph["knowledgeRequirements"],
 ): readonly AuditModelTaskKnowledgeContext[] {
   return unique(requirementIds).flatMap<AuditModelTaskKnowledgeContext>((requirementId) => {
     const assessment = assess(requirementId, scenarioId);
@@ -837,6 +839,13 @@ function knowledgeContextFor(
       evidenceIds: [],
     }];
     const { requirement, receipt: scoped, satisfiedReceipt: admitted } = assessment;
+    const platformDomains = requirement.domain === "platform-constraints"
+      ? platformClaimDomainsForScenario(requirement.scenarioId, requirements)
+      : undefined;
+    // Keep relevant unknowns and every explicitly referenced current claim,
+    // even if a receipt's relation is outside the derived domain scope.
+    // Selection is advisory; only the existing assessment supplies receipt proof.
+    const referencedClaims = new Set(scoped?.knowledgeIds ?? []);
     return [{
       requirementId,
       domain: requirement.domain,
@@ -849,9 +858,10 @@ function knowledgeContextFor(
           ? [...admitted.capabilityIdsUsed]
           : [...requirement.capabilityIds],
       evidenceIds: [...(admitted?.evidenceIds ?? [])],
-      ...(requirement.domain === "platform-constraints"
-        ? { platformClaims: world.platformKnowledge.claims }
-        : {}),
+      ...(platformDomains === undefined ? {} : {
+        platformClaims: world.platformKnowledge.claims.filter(claim =>
+          platformDomains.has(claim.domain) || referencedClaims.has(claim.relationId)),
+      }),
     }];
   });
 }
@@ -1829,7 +1839,10 @@ function provePackets(
         evidenceContext: evidence.context,
         unresolvedEvidenceIds: evidence.unresolved,
         knowledgeContext:
-          knowledgeContextFor(requirementIds, link.scenarioId, sourceAssessment.assessKnowledge, world),
+          knowledgeContextFor(
+            requirementIds, link.scenarioId, sourceAssessment.assessKnowledge,
+            world, graph.knowledgeRequirements,
+          ),
         unresolvedObligationIds: [],
         allowedOutputs:
           needsTranslation
@@ -2698,6 +2711,7 @@ export function deriveAuditModelTaskPackets(input: {
             finding.scenarioId,
             sourceAssessment.assessKnowledge,
             input.world,
+            input.graph.knowledgeRequirements,
           ),
           unresolvedObligationIds: [],
           proofGoal: navigation.proofGoal,

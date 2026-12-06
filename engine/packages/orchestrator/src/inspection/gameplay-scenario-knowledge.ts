@@ -199,7 +199,8 @@ function domainExecuted(
   ).length > 0;
 }
 
-function platformClaimDomainsForScenario(
+/** Shared domain scope for platform receipts and read-only task context. */
+export function platformClaimDomainsForScenario(
   scenarioId: string,
   requirements: readonly GameplayKnowledgeRequirement[],
 ): ReadonlySet<string> {

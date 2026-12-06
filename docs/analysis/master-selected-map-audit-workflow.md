@@ -196,6 +196,14 @@ existing question focus, provenance, edition filter and three-reference
 limit remain. This is advisory retrieval, not complete mechanic coverage
 or proof of applicability or gameplay.
 
+Platform-constraint task context reuses the canonical scenario-domain
+selection used by Knowledge receipts. Include relevant unknown claims and
+claims explicitly referenced by the uniquely scoped receipt; do not copy
+unrelated platform claims from other scenarios into every task. This
+projection does not alter the full world model, receipt status, evidence
+IDs or proof admission. Full platform claims remain in the canonical
+world model.
+
 If the operator explicitly enables the reviewed ZIP context with
 `--developer-practice`, the same `modelTaskPackets` may include bounded
 `developerPractice` hints and externally attributed test reports. Always

@@ -1162,6 +1162,79 @@ describe("model handoff Knowledge owner boundary", () => {
   });
 });
 
+describe("model handoff platform context scope", () => {
+  it("retains scenario claims, unknowns and explicit receipt references without unrelated platform context", () => {
+    const requirement = {
+      id: "knowledge:platform", scenarioId: "scenario:owned",
+      domain: "platform-constraints", reason: "Platform behavior",
+      capabilityIds: ["platform-knowledge-applicability"],
+      dependsOnRequirementIds: [], subjectIds: ["state:owned"],
+      componentIds: ["state:owned"],
+    };
+    const receipt = {
+      requirementId: requirement.id, scenarioId: requirement.scenarioId,
+      domain: requirement.domain, status: "SATISFIED",
+      evidenceIds: ["analysis:platform-constraints"],
+      knowledgeIds: ["claim:chunks", "claim:explicit"],
+      capabilityIdsUsed: requirement.capabilityIds,
+      subjectIds: requirement.subjectIds, componentIds: requirement.componentIds,
+      reason: "Recorded scenario receipt",
+    };
+    const claim = (relationId: string, domain: string, status: string) => ({
+      relationId, domain, status, kind: "requires", subject: "subject",
+      object: "object", message: relationId,
+      knowledgeSourceIds: ["source:official"], evidenceSourceIds: ["ev:platform"],
+      sources: [{ id: "source:official", title: "Reference",
+        url: "https://learn.microsoft.com/minecraft/creator/", authority: "official" }],
+    });
+    const claims = [
+      claim("claim:chunks", "chunks", "satisfied"),
+      claim("claim:unknown", "compatibility", "unknown"),
+      claim("claim:unrelated", "persistence", "violation"),
+      claim("claim:explicit", "world-state", "violation"),
+      claim("claim:chunks-unknown", "chunks", "unknown"),
+    ];
+    const base = {
+      admission: { status: "BLOCKED", firstBlockingStage: "PROVE", issues: [] },
+      procedure: { checkpoints: [], blockingCheckpointIds: [] },
+      graph: {
+        scenarios: [{ id: "scenario:owned", label: "Own scenario",
+          gameplayStage: "PROGRESSION", purpose: "Resolve owned causal dependency" }],
+        causalLinks: [{
+          id: "link:owned", scenarioId: "scenario:owned",
+          knowledgeRequirementIds: [requirement.id], status: "CONTRADICTED",
+          evidenceIds: ["e:link"], subjectIds: ["state:owned"], componentIds: ["state:owned"],
+        }],
+        knowledgeRequirements: [requirement, {
+          ...requirement, id: "knowledge:chunks", domain: "chunk-simulation",
+        }, {
+          ...requirement, id: "knowledge:foreign", scenarioId: "scenario:foreign",
+          domain: "persistence-recovery",
+        }],
+        knowledgeReceipts: [receipt],
+      },
+      defectResolution: { gameplayTranslationRequiredIds: ["link:owned"],
+        counterProofSearchRequiredIds: [] },
+      intent: { nodes: [], evidence: [] }, auditRevision: "revision:owned",
+      world: { platformKnowledge: { claims } },
+    } as any;
+    const task = deriveAuditModelTaskPackets(base).find(item => item.kind === "GAMEPLAY_TRANSLATION");
+    const context = task?.knowledgeContext[0];
+    expect(context?.status).toBe("SATISFIED");
+    expect(context?.evidenceIds).toEqual(receipt.evidenceIds);
+    expect(context?.platformClaims).toEqual([claims[0], claims[1], claims[3], claims[4]]);
+    expect(base.world.platformKnowledge.claims).toEqual(claims);
+
+    const blocked = deriveAuditModelTaskPackets({
+      ...base, graph: { ...base.graph, knowledgeReceipts: [] },
+    }).find(item => item.kind === "GAMEPLAY_TRANSLATION");
+    expect(blocked?.knowledgeContext[0]?.status).toBe("MISSING_RECEIPT");
+    expect(blocked?.knowledgeContext[0]?.evidenceIds).toEqual([]);
+    expect(blocked?.knowledgeContext[0]?.platformClaims).toEqual([claims[0], claims[1], claims[4]]);
+    expect(blocked?.id).toBe(task?.id);
+  });
+});
+
 describe("selected-map Knowledge consumption (read-only)", () => {
   const intent = {
     schemaVersion: 1 as const,
