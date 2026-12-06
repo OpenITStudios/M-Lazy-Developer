@@ -159,4 +159,4 @@ A note/tool/path can be retired when its useful behavior has moved to the canoni
 - [Work Routing](../work-routing.md)
 - [Repository Ownership](../ownership.md)
 - [Review Register](../reviews/README.md)
-- [Decision Recording Policy](../decisions/recording-policy.md)
+- [Root commit continuity and recovery](../../../../.agent-standard/core/commit-continuity-and-recovery.md)

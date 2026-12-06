@@ -37,8 +37,8 @@ Use these names in all current ownership/routing language. Numbered document/fil
 | GitHub mutation/history/CI/safety | root [GITHUB_RULES.md](../../../GITHUB_RULES.md) |
 | Stable repository/product orientation | `CONTEXT.md` |
 | Repository development intent | root [planning/development.md](../../../planning/development.md) (topic-scoped) |
-| Documentation routing / identity | `docs/README.md` + domain routers; `tools/repository_knowledge.py` derives read-only Catalog/Graph/Context candidates |
-| Repository document/reachability gate | `tools/verify_repository.py` consumes `tools/repository_knowledge.py` validation |
+| Documentation routing / identity | [merged root router](../../../docs/README.md) → package domain routers; root `tooling/repository/retrieve.ts` owns normal shared retrieval. `tools/repository_knowledge.py` is retained for package verification and historical access. |
+| Repository document/reachability gate | Root Knowledge architecture verifier owns merged coverage; package `tools/verify_repository.py` retains package-local validation. Root `verify:full` includes `verify:document`; neither is authorization to execute. |
 | Read-only Python import impact | `tools/source_impact.py` owns static AST import witnesses; not a semantic/call/runtime graph |
 | Source/state precedence | `docs/knowledge/source-authority.md` |
 | Durable decisions/rationale | `docs/knowledge/decisions/` |

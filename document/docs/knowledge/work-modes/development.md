@@ -115,10 +115,10 @@ Before `Selesai`, re-check:
 
 Distinguish `implemented` from `verified` when browser/audio/runtime proof remains unavailable.
 
-Do not create a planning note per task. `planning/development.md` records only material scope/intent changes; material development commits own recoverable topic-based proof. Durable decisions require the threshold in `../decisions/recording-policy.md`.
+Do not create a planning note per task. `planning/development.md` records only material scope/intent changes; material development commits own recoverable topic-based proof. Current durable decisions follow the [root commit continuity contract](../../../../.agent-standard/core/commit-continuity-and-recovery.md); the donor recording decision is historical.
 
 ## Related
 
 - [Work Routing](../work-routing.md)
 - [Maintenance Workflow](maintenance.md)
-- [Decision Recording Policy](../decisions/recording-policy.md)
+- [Root commit continuity and recovery](../../../../.agent-standard/core/commit-continuity-and-recovery.md)

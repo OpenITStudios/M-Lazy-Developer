@@ -57,8 +57,7 @@ Root `../../../AGENTS.md` owns boot/work modes/naming. GitHub execution remains 
 For a known owner, open that exact source at the pinned revision. On a
 connector-based host, use native repository file/range reads, tree metadata
 or search to resolve an actual navigation gap before considering the local
-catalog or import graph. Both graph tools read a wider checkout to derive
-relationships; they are optional investigation aids, not boot requirements.
+catalog or import graph. The root retrieval and Python import-impact tools read a wider checkout to derive relationships; they are optional investigation aids, not boot requirements.
 Follow the shared [cost-aware tool contract](../../../.agent-standard/core/tool-contracts-and-reliability.md#cost-aware-github-reads-writes-and-receipt-reuse).
 
 Group independent reads by the next decision and use host-provided
@@ -73,7 +72,7 @@ connector inspection alone is not an AST graph or repository gate result.
 
 The merged repository catalog derives routes from explicit authored links, not semantic similarity. From the merged root use `npm run retrieve:repository -- --trace document.docs.router document.knowledge.agent-rules` or `npm run retrieve:repository -- --id document.knowledge.agent-rules` to inspect the route or incoming/outgoing relationships. The retained `document/tools/repository_knowledge.py` is package-scoped verification and historical/compatibility navigation, not the normal merged retrieval route; its package router ID is `document.docs.game-design-router`. These relationships are not Python dependencies, verified AI routing or executed tests.
 
-When the static Python import relationships are actually needed, the independent read-only tool is: `python tools/source_impact.py --impact kits/prd-creator/shared/voice.py`, `python tools/source_impact.py --trace tools/prd.py kits/prd-creator/shared/voice.py`, or `python tools/source_impact.py --summary`. `--trace` also supports `--format mermaid`. It parses AST imports under `tools/`, `tests/` and `kits/prd-creator/` only; a result identifies **potential** import dependents, never dynamic loading, function calls, actual execution or required edits. Inspect its actual file/line witnesses before changing a canonical owner.
+When the static Python import relationships are actually needed, use the independent read-only tool from the Document directory: `python tools/source_impact.py --impact kits/prd-creator/shared/voice.py`, `python tools/source_impact.py --trace tools/prd.py kits/prd-creator/shared/voice.py`, or `python tools/source_impact.py --summary`. From the merged root use `python document/tools/source_impact.py` with the same package-relative arguments. `--trace` also supports `--format mermaid`. It parses AST imports under `tools/`, `tests/` and `kits/prd-creator/` only; a result identifies **potential** import dependents, never dynamic loading, function calls, actual execution or required edits. Inspect its actual file/line witnesses before changing a canonical owner.
 
 ## Separation rule
 

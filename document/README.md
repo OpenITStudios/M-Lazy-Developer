@@ -136,17 +136,19 @@ For existing maps, use [Shared Map Analysis](../docs/analysis/README.md#shared-m
 
 ## Repository Navigation and Continuity
 
-Repository knowledge starts at [Documentation Router](docs/README.md), then the exact [Production Foundation](docs/foundation/README.md) or [Repository Knowledge](docs/knowledge/README.md) owner. Current/future development *intent* lives in [Planning](../planning/development.md#prd-creator-consolidation-2026-12-06); implementation continuity belongs to current GitHub source and topic-specific commits, not an always-active `next-action` file.
+Repository knowledge starts at the [merged root router](../docs/README.md), then the [Document package router](docs/README.md) and exact [Production Foundation](docs/foundation/README.md) or [Repository Knowledge](docs/knowledge/README.md) owner. Current/future development *intent* lives in [Planning](../planning/development.md#prd-creator-consolidation-2026-12-06); implementation continuity belongs to current GitHub source and topic-specific commits, not an always-active `next-action` file.
 
 For a known owner, read the exact pinned source directly. The [on-demand graph navigation guidance](docs/knowledge/README.md#graph-navigation-read-only) explains when a connector is sufficient and when the checkout-based graph tools add evidence.
 
-Optional read-only document lookup (stdlib only; no persistent index or network calls):
+Optional read-only lookup from the merged root (no persistent index):
 
 ```bash
-python tools/repository_knowledge.py --summary
-python tools/repository_knowledge.py --query "voice requirements" --domain foundation
-python tools/repository_knowledge.py --id document.foundation.prd-production
+npm run retrieve:repository -- --summary
+npm run retrieve:repository -- "voice requirements" --domain foundation,prd-voice
+npm run retrieve:repository -- --id document.foundation.prd-production
 ```
+
+The retained package-local Python reader is for explicit historical review and package verification, not a parallel normal retrieval route.
 
 Changes to approved project state may invalidate optional downstream acceptance. Route exact affected checks with the existing CLI:
 
@@ -191,7 +193,7 @@ recoverable in Git history, not as parallel active benchmark cases.
 
 ## Developer Quick Start
 
-The existing Python 3.11 runtime and dependency locks remain the supported package inputs. Do not automatically install dependencies or run the retained donor checks; use the merged project policy. For authorized production, use the existing Golden delivery commands above from the merged repository root. The package verifier now checks the Document package in the merged layout (`python document/tools/verify_repository.py` from the repository root); root repository policy remains with the existing Node verifier. Both checks remain held and their compatibility is not yet proven by execution.
+The existing Python 3.11 runtime and dependency locks remain the supported package inputs. Do not automatically install dependencies or run the retained donor checks; use the merged project policy. For authorized production, use the existing Golden delivery commands above from the merged repository root. For separately authorized full executable validation, the existing root `npm run verify:full` includes `npm run verify:document`, which uses the retained package verifier, Python dependency integrity, Ruff, mypy and full unittest/coverage checks under Python 3.11 with the existing locks. The Node-only `verify:repository` and `verify:source` remain available for their bounded scopes. No command installs dependencies or changes execution permission. All validation remains held; compatibility is not yet proven by execution.
 
 Project data stays private under the shared workspace, never under this source package.
 
