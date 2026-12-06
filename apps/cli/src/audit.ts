@@ -15,6 +15,7 @@ async function main(): Promise<void> {
   const rawArgs = process.argv.slice(2);
   const auditArgs: string[] = [];
   let brief = false;
+  let analysis = false;
   let reportNext = false;
   let handoff = false;
   let compact = false;
@@ -42,6 +43,11 @@ async function main(): Promise<void> {
         throw new Error("--developer-practice may only be supplied once");
       }
       legacyDeveloperPracticeFlagSeen = true;
+      continue;
+    }
+    if (argument === "--analysis") {
+      if (analysis) throw new Error("--analysis may only be supplied once");
+      analysis = true;
       continue;
     }
     if (argument === "--timings") {
@@ -150,6 +156,16 @@ async function main(): Promise<void> {
     }
     auditArgs.push(argument);
   }
+  if (analysis && (
+      expectedArtifactFingerprint === undefined || brief || handoff || reportNext ||
+      timings || offsetSupplied || batchOffsetSupplied || responsesPath !== undefined ||
+      approvedDesignPath !== undefined || executionReceiptPath !== undefined ||
+      executionOutputPath !== undefined || handoffSavePath !== undefined ||
+      handoffReadPath !== undefined || handoffSnapshotSha256 !== undefined ||
+      legacyDeveloperPracticeFlagSeen
+  )) {
+    throw new Error("--analysis requires --expected-sha256 and cannot be combined with audit views, responses, receipts or approved design.");
+  }
   if (approvedDesignPath !== undefined &&
       (expectedArtifactFingerprint === undefined || handoffReadPath !== undefined ||
         reportNext || executionReceiptPath !== undefined)) {
@@ -249,8 +265,13 @@ async function main(): Promise<void> {
     return;
   }
   const { parseCliTargetOptions } = await import("./target-options.js");
-  const { positionals, target, telemetryPath, arenaRegionContractsPath } =
+  const { positionals, target, telemetryPath, arenaRegionContractsPath,
+    probeTranscriptPath, probeBindingsPath, probeContext } =
     parseCliTargetOptions(auditArgs);
+  if (analysis && (positionals.length !== 1 || probeTranscriptPath !== undefined ||
+      probeBindingsPath !== undefined || probeContext !== undefined)) {
+    throw new Error("--analysis requires one map archive and source-only target options.");
+  }
   const [input] = positionals;
   if (approvedDesignPath !== undefined && positionals.length !== 1) {
     throw new Error("--approved-design requires exactly one selected map input.");
@@ -262,7 +283,7 @@ async function main(): Promise<void> {
     throw new Error("Execution receipt requires exactly one selected map input.");
   }
   if (!input) {
-    throw new Error("Usage: npm run audit -- <selected-map-archive> [--expected-source-sha <Local HEAD>] [--approved-design <approval.json> --expected-sha256 <map>] [--brief|--handoff|--report-next] [--compact] [--gzip] [--timings] [--handoff-offset N] [--handoff-batch-offset N] [--handoff-save <scratch.json>] [--responses model.json] [--execution-receipt <new-scratch.json> --execution-output <new-canonical-json>] [target options]; offline: --handoff --handoff-read <scratch.json> --handoff-snapshot-sha256 <digest> --expected-sha256 <map> --expected-source-sha <HEAD>");
+    throw new Error("Usage: npm run audit -- <selected-map-archive> [--expected-source-sha <Local HEAD>] [--approved-design <approval.json> --expected-sha256 <map>] [--analysis|--brief|--handoff|--report-next] [--compact] [--gzip] [--timings] [--handoff-offset N] [--handoff-batch-offset N] [--handoff-save <scratch.json>] [--responses model.json] [--execution-receipt <new-scratch.json> --execution-output <new-canonical-json>] [target options]; offline: --handoff --handoff-read <scratch.json> --handoff-snapshot-sha256 <digest> --expected-sha256 <map> --expected-source-sha <HEAD>");
   }
   if (telemetryPath !== undefined || arenaRegionContractsPath !== undefined) {
     throw new Error(
@@ -317,6 +338,22 @@ async function main(): Promise<void> {
     formatSelectedMapAuditFinalReport,
   } = orchestrator;
   const knowledge = await knowledgeLoader.loadKnowledgeDirectory(resolve("engine/knowledge"));
+  if (analysis) {
+    const result = await orchestrator.analyzeSelectedMap({
+      artifactPath: resolve(input),
+      expectedArtifactFingerprint: expectedArtifactFingerprint!,
+      target: selectMapAuditRuntimeTarget(target),
+      knowledgeCatalog: knowledge,
+    });
+    const output = JSON.stringify(result, null, compact ? undefined : 2) + "\n";
+    if (gzip) {
+      await pipeline(Readable.from([output]), createGzip(), process.stdout);
+    } else {
+      process.stdout.write(output);
+    }
+    // A successful analysis emission is not audit closure or document acceptance.
+    return;
+  }
   // Curated developer methodology is available by default, but remains
   // advisory and selected-source-scoped. Never execute the upstream ZIP.
   // The previous --developer-practice flag remains a compatible no-op.

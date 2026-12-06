@@ -13,6 +13,22 @@ Canonical semantic-analysis policy. Analyzers are read-only evidence providers; 
 
 **Current operating workflow: ChatGPT Chat + selected `.mcworld` from an accessible Google Drive link + GitHub `Local`.** ChatGPT examines source evidence read-only using available tools and reports supported findings and uncertainty. The TypeScript audit flow below is a source contract; its `runSelectedMapAudit()`, checkpoint statuses and JSON receipts must be attributed to actual code execution only.
 
+## Shared Map Analysis
+
+Document / Report may inspect one explicitly selected immutable raw ZIP or `.mcworld` without requesting a full bug audit. The existing orchestrator's `analyzeSelectedMap()` uses the same prepared inspection and bounded knowledge-demand reconciliation as `runSelectedMapAudit()`. It does not assemble a SelectedMapAuditRun, issue audit authority, admit findings, produce a QA report or require approved design. Underlying inspection still performs its existing source-level analyses; this change does not claim a measured performance improvement.
+
+When the matching authorized source runtime is actually available, the existing CLI exposes the read-only projection:
+
+```text
+npm run audit -- <selected-map-archive> --analysis --expected-sha256 <exact-map-sha256> [target options]
+```
+
+Pin the actual engine revision independently. The optional legacy portable transport remains Local-bound and is not a new Merge execution route; do not use CI as a workaround. The CLI rejects audit views, model responses, approved design, audit receipts and runtime-probe inputs with analysis. On a connector-only surface, inspect the exact artifact directly where tools permit and report the canonical engine NOT_EXECUTED.
+
+The result preserves existing identity, platform target, source coverage, demand residue, Gameplay Intent and its evidence, semantic model, source-flow/mechanic/journey/guarded-transition candidates, Semantic IR, authored configuration/content and world/arena observations. Missing optional graph surfaces stay null; empty arrays mean only that the analyzer returned none. `SOURCE_ANALYSIS_NOT_GAMEPLAY_OR_AUDIT_PROOF` is a limitation, not a new readiness status. Candidate source activation, literal UI wording, inferred relations, declared counts and native/static observations are not observed play. Retain unresolved references, partial discovery, missing domains, truncation and source locators; use the original artifact for material claims. The output may contain private selected-map details and is not published by the engine.
+
+For Technical Report, describe implemented source behavior with its conditions and evidence, separate from design intent. Do not treat source recognition, a successful analysis exit or an empty finding set as gameplay verification. This route has no report delivery gate yet. For Map Testing, the full audit entrypoint and existing ordered admission remain mandatory.
+
 ## Selected-map audit — one door
 
 For the **source-declared programmatic audit**, there is one canonical semantic procedure and one TypeScript entrypoint. This is not a requirement for ChatGPT to run code before reviewing the map:

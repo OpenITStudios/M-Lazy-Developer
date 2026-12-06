@@ -7,6 +7,7 @@ import type {
 import type { GameplayIntentModel } from
   "../../gameplay-intent/src/index.js";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import { packageDirectoryDeterministically } from "../../archive/src/index.js";
 import {
   runSelectedMapAudit,
+  analyzeSelectedMap,
   applySelectedMapAuditModelResponses,
   projectSelectedMapAuditModelHandoff,
   projectSelectedMapAuditHandoffSnapshot,
@@ -403,6 +405,31 @@ function expectReconstructionContract(
 }
 
 describe("Game Reconstruction selected-map production acceptance (synthetic)", () => {
+  it("shares exact selected-map evidence with Document without producing audit authority", async () => {
+    const fixture = await syntheticMcworld("dialogue");
+    try {
+      const sha = createHash("sha256").update(readFileSync(fixture.archive)).digest("hex");
+      await expect(analyzeSelectedMap({ artifactPath: fixture.archive, expectedArtifactFingerprint: "bad" }))
+        .rejects.toThrow("exact selected archive SHA-256");
+      await expect(analyzeSelectedMap({ artifactPath: fixture.archive, expectedArtifactFingerprint: "0".repeat(64) }))
+        .rejects.toThrow("differs from the acquired artifact");
+      const analysis = await analyzeSelectedMap({ artifactPath: fixture.archive, expectedArtifactFingerprint: sha });
+      const audit = await runSelectedMapAudit({ artifactPath: fixture.archive, expectedArtifactFingerprint: sha });
+      expect(analysis.identity).toEqual(audit.identity);
+      expect(analysis.coverage).toEqual(audit.inspection.gameplayDiscoveryClosure);
+      expect(analysis.intent).toEqual(audit.inspection.gameplayIntent.model);
+      expect(analysis.mechanicReconstructions).toEqual(
+        audit.inspection.hiddenGameplayDefects.scenarioAudit.graph.mechanicReconstructions ?? null);
+      expect(analysis.proofBoundary).toBe("SOURCE_ANALYSIS_NOT_GAMEPLAY_OR_AUDIT_PROOF");
+      expect(analysis).not.toHaveProperty("mapAuditReport");
+      expect(analysis).not.toHaveProperty("admission");
+      expect(analysis).not.toHaveProperty("issueLanes");
+      expect(analysis).not.toHaveProperty("auditRevision");
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
   it("follows NPC button -> unique function -> sourced score and teleport effects", async () => {
     const fixture = await syntheticMcworld("dialogue");
     try {

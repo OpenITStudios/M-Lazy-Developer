@@ -769,6 +769,63 @@ async function inspectSelectedMapToDemandFixedPoint(
   );
 }
 
+/**
+ * Document / Technical Report consumes the SAME prepared inspection as QA.
+ * This projection is not a second audit entrypoint, a gameplay model owner,
+ * a completeness decision or an authority token for approval/publication.
+ */
+export type SelectedMapAnalysisInput = Pick<
+  SelectedMapAuditInput, "artifactPath" | "target" | "knowledgeCatalog"
+> & { readonly expectedArtifactFingerprint: string };
+
+export async function analyzeSelectedMap(input: SelectedMapAnalysisInput) {
+  if (typeof input.expectedArtifactFingerprint !== "string" ||
+      !/^(?:sha256:)?[a-f0-9]{64}$/i.test(input.expectedArtifactFingerprint)) {
+    throw new Error("Map Analysis requires the exact selected archive SHA-256.");
+  }
+  // Explicit input allowlist: even structurally compatible callers cannot
+  // inject approved design, QA responses, external contracts or runtime data.
+  const { inspection, reconciliation } = await inspectSelectedMapToDemandFixedPoint({
+    artifactPath: input.artifactPath,
+    expectedArtifactFingerprint: input.expectedArtifactFingerprint,
+    ...(input.target === undefined ? {} : { target: input.target }),
+    ...(input.knowledgeCatalog === undefined ? {} : { knowledgeCatalog: input.knowledgeCatalog }),
+  });
+  const graph = inspection.hiddenGameplayDefects.scenarioAudit.graph;
+  return {
+    policy: "selected-map-source-analysis" as const,
+    proofBoundary: "SOURCE_ANALYSIS_NOT_GAMEPLAY_OR_AUDIT_PROOF" as const,
+    identity: deriveSelectedMapAuditIdentity(inspection),
+    targetCompatibility: inspection.targetCompatibility,
+    coverage: inspection.gameplayDiscoveryClosure,
+    demand: reconciliation,
+    // Preserve source ownership and gaps; no inferred genre defaults.
+    gameplay: inspection.gameplaySemantic,
+    intent: inspection.gameplayIntent.model,
+    sourceFlowCandidates: graph.sourceFlowCandidates ?? null,
+    mechanicReconstructions: graph.mechanicReconstructions ?? null,
+    gameplayJourneyCandidates: graph.gameplayJourneyCandidates ?? null,
+    gameplayJourneyTruncated: graph.gameplayJourneyTruncated ?? null,
+    guardedSourceTransitions: graph.guardedSourceTransitions ?? null,
+    semanticIr: inspection.semanticIrModel,
+    configuration: inspection.scriptSafeConfig,
+    authoredWaveStages: inspection.authoredWaveStages,
+    authoredGameplayCatalog: inspection.authoredGameplayCatalog,
+    authoredContentCollections: inspection.authoredContentCollections,
+    world: {
+      packs: inspection.packs,
+      fileInventory: inspection.fileInventory,
+      database: inspection.worldDatabase,
+      spatial: inspection.scriptSpatial,
+      arenaLayout: inspection.arenaAnalysis.spatialLayout ?? null,
+      arenaCapacity: inspection.arenaAnalysis.capacity ?? null,
+      structurePlacements: inspection.structureRuntime.structurePlacements,
+    },
+  };
+}
+
+export type SelectedMapAnalysis = Awaited<ReturnType<typeof analyzeSelectedMap>>;
+
 function assembleSelectedMapAuditRun(
   inspection: InspectArtifactResult,
   reconciliation: AuditDemandReconciliation,

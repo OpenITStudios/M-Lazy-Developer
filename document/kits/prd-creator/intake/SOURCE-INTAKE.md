@@ -22,6 +22,10 @@ authoritative | supporting | reference | generated
 
 Current repository-retained sources use safe project-relative paths and matching SHA-256 bytes. Do not ask users to maintain source IDs, hashes, YAML, or workspace mechanics.
 
+### Shared Map Analysis boundary
+
+For an existing map, use [Shared Map Analysis](../../../../docs/analysis/README.md#shared-map-analysis) as source-linked implementation evidence. Preserve exact artifact identity, source revision, locators, coverage, unresolved mechanics and the distinction between authored, inferred and runtime-observed facts. The generated analysis projection is not an approved requirement or the original source. An approved prior design remains independent intent; implementation differences are not silently approved changes. Do not use audit checklist order as a reconstructed player journey. Technical Report composition is owned separately from Game Design requirements; do not route observed behavior through `ready_for_prd` merely to reuse the renderer.
+
 ### Iterative design and revision evidence
 
 When a project is developed through discussion, review small meaningful
