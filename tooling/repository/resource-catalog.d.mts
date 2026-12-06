@@ -6,3 +6,5 @@ export function buildResourceCatalog(knowledgeCache?: Map<string, unknown>): {
   resources: CatalogResource[];
 };
 export function resourceIdForDocumentPath(path: string): string;
+export function isDocumentSource(resource: CatalogResource): boolean;
+export function indexPhysicalResources(catalog: { resources: readonly CatalogResource[] }): Map<string, CatalogResource>;

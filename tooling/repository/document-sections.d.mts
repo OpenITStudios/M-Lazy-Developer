@@ -3,7 +3,7 @@ import type { DocumentSection } from "../../engine/packages/analysis-planner/src
 
 /** Source metadata consumed by the canonical document-section indexer. */
 export function indexDocumentSections(resource: CatalogResource): DocumentSection[];
-export function buildDocumentSectionIndex(): {
+export function buildDocumentSectionIndex(catalog?: { resources: readonly CatalogResource[] }): {
   schemaVersion: 1;
   sections: DocumentSection[];
 };
