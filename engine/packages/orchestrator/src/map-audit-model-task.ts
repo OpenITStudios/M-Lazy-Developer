@@ -2860,31 +2860,17 @@ export function deriveAuditModelTaskPackets(input: {
   );
   // All canonical tasks exist before any optional reference retrieval. A
   // page needs only its own Knowledge/Skills context; no other task is lost.
-  const hasReferenceTasks = orderedPackets.length > 0 &&
-    (range === undefined || (range.limit > 0 && range.offset < orderedPackets.length));
-  // Pages containing only ungrounded/subjectless questions need no catalog
-  // indexing. Prepare the same immutable index at the first grounded lookup.
+  // Prepare advisory indexes only when an in-range task has eligible input.
+  // Core packets and their evidence are independent of reference selection.
   let preparedKnowledge: ReturnType<typeof prepareAuditTaskKnowledgeIndex> | undefined;
-  const selectDeveloperReference = hasReferenceTasks && input.developerPractice !== undefined &&
-    input.semanticIr !== undefined && input.intent.artifactId
-      ? prepareDeveloperPracticeReferenceSelector(
-          input.semanticIr, input.intent.artifactId,
-        ) : undefined;
-  // Source/pack inputs are immutable during this audit projection. Index
-  // uniquely owned node positions once, preserving source-array order.
-  // Ambiguous subjects do not acquire developer-reference domains.
-  // Neither these routing indexes nor vendor references create map proof.
-  const sourceNodePositionsById = new Map<string, number[]>();
-  if (selectDeveloperReference !== undefined) {
+  const prepareDeveloperContext = (semanticIr: SemanticIr, artifactId: string) => {
+    const sourceNodePositionById = new Map<string, number>();
     input.intent.nodes.forEach((node, index) => {
-      if (lookupIndex.nodeById.get(node.id) !== node) return;
-      const positions = sourceNodePositionsById.get(node.id);
-      if (positions) positions.push(index);
-      else sourceNodePositionsById.set(node.id, [index]);
+      if (lookupIndex.nodeById.get(node.id) === node) {
+        sourceNodePositionById.set(node.id, index);
+      }
     });
-  }
-  const manifestWitnesses = selectDeveloperReference === undefined ? [] :
-    (input.selectedPacks ?? [])
+    const manifestWitnesses = (input.selectedPacks ?? [])
       .filter(pack => pack.manifestSource !== undefined)
       .map(pack => ({
         packRoot: pack.root,
@@ -2895,6 +2881,13 @@ export function deriveAuditModelTaskPackets(input: {
         ...(pack.worldAttachment === undefined ? {} :
           { worldAttachment: pack.worldAttachment }),
       }));
+    return {
+      select: prepareDeveloperPracticeReferenceSelector(semanticIr, artifactId),
+      sourceNodePositionById,
+      manifestWitnesses,
+    };
+  };
+  let developerContext: ReturnType<typeof prepareDeveloperContext> | undefined;
   return orderedPackets.map((packet, index) => {
     const base = userSearchContext === undefined ? packet : { ...packet, userSearchContext };
     if (range !== undefined && (index < range.offset || index - range.offset >= range.limit)) {
@@ -2927,34 +2920,14 @@ export function deriveAuditModelTaskPackets(input: {
     // Previously that source was invisible to the same canonical reference
     // consumer because its optional Knowledge lookup was GOAL_ONLY/absent.
     // Do not invent a subject or weaken Knowledge provenance to bridge it.
-    const scopedSourceLocators = unique(packet.evidenceContext.flatMap(item =>
-      item.kind === "selected-artifact-evidence" && item.locator
-        ? [item.locator] : []));
     let reference: CompiledDeveloperPracticeReferenceContext | undefined;
-    if (selectDeveloperReference !== undefined &&
-        (knowledgeLookup?.grounding === "SELECTED_ARTIFACT" ||
-         scopedSourceLocators.length > 0)) {
-      const subjectIds = new Set(knowledgeLookup?.matchedSubjectIds ?? []);
-      const authoredKinds = [...subjectIds]
-        .flatMap(id => sourceNodePositionsById.get(id) ?? [])
-        .sort((left, right) => left - right)
-        .flatMap(index => {
-          const kind = input.intent.nodes[index]!.kind;
-          return [kind, ...(DEVELOPER_KIND_DOMAINS[kind] ?? [])];
-        });
-      const domains = [...new Set([
-        // Keep canonical hyphenated domain IDs untouched. Maintain original
-        // source-array kind order for uniquely owned subjects.
-        ...packet.knowledgeContext.map(item => item.domain.toLowerCase()),
-        ...[knowledgeLookup?.query ?? packet.decisionNeeded, ...authoredKinds]
-          .join(" ").toLowerCase().split(/[^a-z0-9]+/g),
-      ].filter(Boolean))];
-      const versionQuestion = domains.some(term => [
-        "manifest", "version", "versions", "edition", "compatibility",
-        "compatible", "experiments", "experiment", "api",
-      ].includes(term));
-      // A causal task can carry an exact authored guard/effect site even
-      // when its Gameplay Intent subject is not yet classified.
+    if (input.developerPractice !== undefined && input.semanticIr !== undefined &&
+        input.intent.artifactId) {
+      const scopedSourceLocators = unique(packet.evidenceContext.flatMap(item =>
+        item.kind === "selected-artifact-evidence" && item.locator
+          ? [item.locator] : []));
+      // Prefer the causal task's exact authored site. Keep the original
+      // broader locator fallback for tasks without a precise scoped site.
       const candidateSourceLocators = unique([
         ...(knowledgeLookup?.sourceLocators ?? []),
         ...scopedSourceLocators,
@@ -2967,16 +2940,41 @@ export function deriveAuditModelTaskPackets(input: {
         packet.causalLinkId !== undefined && scopedSites.length > 0
           ? scopedSites
           : allSites.length > 0 ? allSites : candidateSourceLocators;
-      if (referenceSourceLocators.length > 0 && domains.length > 0) {
-        reference = selectDeveloperReference({
-          data: input.developerPractice!,
-          domains: [...new Set([
-            ...domains,
-            ...(versionQuestion ? ["manifest", "edition", "script-api"] : []),
-          ])],
-          sourceLocators: referenceSourceLocators,
-          manifestWitnesses,
-        });
+      if (referenceSourceLocators.length > 0 &&
+          (knowledgeLookup?.grounding === "SELECTED_ARTIFACT" || scopedSourceLocators.length > 0)) {
+        const prepared = developerContext ??= prepareDeveloperContext(
+          input.semanticIr, input.intent.artifactId,
+        );
+        const authoredKinds = [...new Set(knowledgeLookup?.matchedSubjectIds ?? [])]
+          .flatMap(id => {
+            const position = prepared.sourceNodePositionById.get(id);
+            return position === undefined ? [] : [position];
+          })
+          .sort((left, right) => left - right)
+          .flatMap(index => {
+            const kind = input.intent.nodes[index]!.kind;
+            return [kind, ...(DEVELOPER_KIND_DOMAINS[kind] ?? [])];
+          });
+        const domains = [...new Set([
+          ...packet.knowledgeContext.map(item => item.domain.toLowerCase()),
+          ...[knowledgeLookup?.query ?? packet.decisionNeeded, ...authoredKinds]
+            .join(" ").toLowerCase().split(/[^a-z0-9]+/g),
+        ].filter(Boolean))];
+        const versionQuestion = domains.some(term => [
+          "manifest", "version", "versions", "edition", "compatibility",
+          "compatible", "experiments", "experiment", "api",
+        ].includes(term));
+        if (domains.length > 0) {
+          reference = prepared.select({
+            data: input.developerPractice,
+            domains: [...new Set([
+              ...domains,
+              ...(versionQuestion ? ["manifest", "edition", "script-api"] : []),
+            ])],
+            sourceLocators: referenceSourceLocators,
+            manifestWitnesses: prepared.manifestWitnesses,
+          });
+        }
       }
     }
     return {

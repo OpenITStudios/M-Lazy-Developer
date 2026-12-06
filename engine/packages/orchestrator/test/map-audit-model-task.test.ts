@@ -1392,6 +1392,23 @@ describe("PROVE model evidence handoff", () => {
       item.kind === "COUNTERPROOF_SEARCH");
     expect(unowned?.developerPractice).toBeUndefined();
 
+    // A reference-enabled page can still have no grounded locator. It must
+    // not scan Semantic IR or prepare manifests solely because metadata exists.
+    const unusedIr = {
+      ...semanticIr,
+      get state() { throw new Error("Unneeded developer IR scan"); },
+    };
+    const noGrounding = { ...input, intent: { ...intent, nodes: [], evidence: [] } };
+    const noGroundingBaseline = deriveAuditModelTaskPackets(noGrounding);
+    expect(deriveAuditModelTaskPackets({
+      ...noGrounding, developerPractice, semanticIr: unusedIr,
+      get selectedPacks() { throw new Error("Unneeded manifest preparation"); },
+    })).toEqual(noGroundingBaseline);
+    expect(deriveAuditModelTaskPackets({
+      ...input, developerPractice, semanticIr: unusedIr,
+      referenceRange: { offset: 0, limit: 0 },
+    })).toEqual(reportWithoutReferences);
+
     // A genuine source mention in a model prompt does not authorize that
     // source as proof for a different causal-link target.
     const fingerprint = "a".repeat(64);
