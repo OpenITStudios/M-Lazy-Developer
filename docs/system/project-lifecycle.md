@@ -11,7 +11,7 @@ lifecycle: ACTIVE
 
 ## Authority
 
-Project identity, current version, and exact Drive binding belong to `workspace/projects/<project-id>/project.json`. There is no global project registry.
+Project identity, current version, and exact Drive binding belong to `workspace/projects/<project-id>/project.json`. There is no global project registry. Before a map exists, the same file may contain only `schemaVersion: 1`, `projectId`, and `projectName`. This is project identity, not a map-bound publication record. The project record store reads identity without asserting a map, exclusively creates identity-only records, and requires the same identity, exact artifact SHA-256 and revision-one working state on initial map binding. An identity-only record cannot enter map audit publication; malformed partial records and multi-level records remain fail-closed for the existing single-level publication API.
 
 The legacy TypeScript publication flow must update that existing per-project file rather than creating `workspace/project-registry.json`. It may hydrate omitted fields from an existing single-level record without altering the selected world identity. A multi-level record requires explicit level-scoped routing; until that adapter exists the legacy publication flow must fail closed rather than flatten levels or create another project owner. See [Workspace](../../workspace/README.md) for the canonical single-level and multi-level directory contracts.
 

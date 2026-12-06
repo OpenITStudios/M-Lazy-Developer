@@ -42,10 +42,15 @@ export interface ProjectPublicationState {
   readonly drivePublishReceiptFingerprint?: string;
 }
 
-export interface ProjectRecord {
+/** Identity-only project.json is valid for design before a world is selected. */
+export interface ProjectIdentity {
   readonly schemaVersion: 1;
   readonly projectId: string;
   readonly projectName: string;
+}
+
+/** Map-bound record: audit and publication still require an actual artifact. */
+export interface ProjectRecord extends ProjectIdentity {
   readonly taskClass: ProjectTaskClass;
   readonly revision: number;
   readonly artifact: ProjectArtifactBinding;
@@ -144,6 +149,31 @@ function hasOnlyKeys(
   return Object.keys(value).every(
     (key) => keys.has(key),
   );
+}
+
+/** Read identity only; this never validates artifact or publication proof. */
+export function normalizeProjectIdentity(input: unknown): ProjectIdentity {
+  if (input === null || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("Project identity must be an object.");
+  }
+  const record = input as Record<string, unknown>;
+  if (
+    record.schemaVersion !== 1 ||
+    typeof record.projectId !== "string" ||
+    !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(record.projectId) ||
+    typeof record.projectName !== "string" ||
+    !record.projectName.trim()
+  ) {
+    throw new Error("Project identity requires schemaVersion 1, a canonical projectId and a projectName.");
+  }
+  return { schemaVersion: 1, projectId: record.projectId, projectName: record.projectName.trim() };
+}
+
+/** Only the exact identity fields may represent an unbound design project. */
+export function isIdentityOnlyProject(input: unknown): boolean {
+  return input !== null && typeof input === "object" && !Array.isArray(input) &&
+    Object.keys(input).length === 3 &&
+    hasOnlyKeys(input as Record<string, unknown>, ["schemaVersion", "projectId", "projectName"]);
 }
 
 function clean(value: string): string {

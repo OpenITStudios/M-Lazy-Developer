@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { projectApprovedBugReportToHistoricalRegressions, syncApprovedProjectIssueHistory } from "../../src/workflow/project-history-sync.js";
 import { approveAuditProjectAndPersist } from "../../src/workflow/project-publication-workflow.js";
-import { assertProjectRecordWritable, loadProjectRecord, upsertProjectRecord } from "../../src/workflow/project-record-store.js";
+import { assertProjectRecordWritable, initializeDesignProject, loadProjectIdentity, loadProjectRecord, upsertProjectRecord } from "../../src/workflow/project-record-store.js";
 
 // Source engine/packages/orchestrator/test/project-drive-publish-executor.test.ts; blob 6afe5f5f9a31fe069f8945c77c5e7ff0317a15c6
 {
@@ -599,6 +599,51 @@ describe("canonical per-project publication persistence", () => {
       },
     },
   };
+
+  it("preserves one design identity without fabricating a map and binds only a working artifact", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-lazy-project-"));
+    const identity = { schemaVersion: 1 as const, projectId: "defense-v2", projectName: "Defense V2" };
+    const path = join(root, "workspace", "projects", identity.projectId, "project.json");
+    const next = {
+      ...baseline,
+      artifact: { ...baseline.artifact, artifactFingerprint: "sha256:" + "a".repeat(64) },
+      work: {},
+      knowledge: {},
+      publication: {},
+    };
+    try {
+      await expect(initializeDesignProject(root, identity)).resolves.toEqual(identity);
+      await expect(loadProjectIdentity(root, identity.projectId)).resolves.toEqual(identity);
+      expect(JSON.parse(await readFile(path, "utf8"))).toEqual(identity);
+      await expect(loadProjectRecord(root, identity.projectId)).rejects.toThrow("no selected map");
+      await expect(initializeDesignProject(root, identity)).rejects.toMatchObject({ code: "EEXIST" });
+      await expect(upsertProjectRecord(root, { ...next, projectName: "Other project" })).rejects.toThrow("Initial map binding");
+      await expect(upsertProjectRecord(root, { ...next, artifact: baseline.artifact })).rejects.toThrow("exact artifact SHA-256");
+      await expect(upsertProjectRecord(root, { ...next, publication: { approvalSnapshotFingerprint: "sha256:approval" } })).rejects.toThrow("working state");
+      expect(JSON.parse(await readFile(path, "utf8"))).toEqual(identity);
+      await expect(upsertProjectRecord(root, next)).resolves.toMatchObject(next);
+      await expect(loadProjectRecord(root, identity.projectId)).resolves.toMatchObject(next);
+      await expect(loadProjectIdentity(root, identity.projectId)).resolves.toEqual(identity);
+      await expect(initializeDesignProject(root, identity)).rejects.toMatchObject({ code: "EEXIST" });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not treat a malformed partial map record as a design identity", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-lazy-project-"));
+    const dir = join(root, "workspace", "projects", "defense-v2");
+    const path = join(dir, "project.json");
+    const broken = { schemaVersion: 1, projectId: "defense-v2", projectName: "Defense V2", artifact: {} };
+    try {
+      await mkdir(dir, { recursive: true });
+      await writeFile(path, JSON.stringify(broken));
+      await expect(upsertProjectRecord(root, { ...baseline, work: {}, knowledge: {}, publication: {} })).rejects.toThrow();
+      expect(JSON.parse(await readFile(path, "utf8"))).toEqual(broken);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
   it("reads a canonical minimal record and writes approval only to its project", async () => {
     const root = await mkdtemp(join(tmpdir(), "m-lazy-project-"));

@@ -1,6 +1,7 @@
 import {
   mkdir,
   readFile,
+  writeFile,
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { atomicWriteText } from "../../../repair/src/index.js";
@@ -11,6 +12,9 @@ import {
 } from "./project-lifecycle.js";
 import {
   normalizeProjectRecord,
+  normalizeProjectIdentity,
+  isIdentityOnlyProject,
+  type ProjectIdentity,
   projectLifecycleStatus,
   type ProjectApprovalSnapshot,
   type ProjectDrivePublishReceipt,
@@ -44,6 +48,40 @@ async function readJsonIfExists(path: string): Promise<unknown | undefined> {
   }
 }
 
+function checkedIdentity(raw: unknown, expectedId: string): ProjectIdentity {
+  const identity = normalizeProjectIdentity(raw);
+  if (identity.projectId !== expectedId) {
+    throw new Error("Canonical project.json projectId does not match its path.");
+  }
+  return identity;
+}
+
+/** Read the same project.json for design and testing without claiming map binding. */
+export async function loadProjectIdentity(
+  repositoryRoot: string,
+  projectId: string,
+): Promise<ProjectIdentity | undefined> {
+  const raw = await readJsonIfExists(projectRecordPath(repositoryRoot, projectId));
+  return raw === undefined ? undefined : checkedIdentity(raw, projectId);
+}
+
+/** Caller must have actual permission to create a private project.
+ * Exclusive creation cannot replace an existing design, map or publication record.
+ */
+export async function initializeDesignProject(
+  repositoryRoot: string,
+  input: ProjectIdentity,
+): Promise<ProjectIdentity> {
+  if (!isIdentityOnlyProject(input)) {
+    throw new Error("A new design project accepts identity fields only.");
+  }
+  const identity = normalizeProjectIdentity(input);
+  const path = projectRecordPath(repositoryRoot, identity.projectId);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(identity, null, 2) + "\n", { flag: "wx" });
+  return identity;
+}
+
 function assertCurrentWorldIdentity(project: ProjectRecord): void {
   const world = project.publication.drive?.currentWorld;
   if (world === undefined) return;
@@ -72,6 +110,10 @@ function normalizeStoredProject(raw: unknown, expectedId: string): ProjectRecord
     throw new Error("Canonical project.json must contain a project object.");
   }
   const record = raw as Record<string, unknown>;
+  if (isIdentityOnlyProject(record)) {
+    checkedIdentity(record, expectedId);
+    throw new Error("Design project has no selected map; bind the exact artifact before map testing or publication.");
+  }
   if (Object.hasOwn(record, "levels")) {
     throw new Error(
       "Multi-level project.json needs an explicit level-scoped publication adapter; " +
@@ -183,13 +225,35 @@ function verifyProjectTransition(
   }
 }
 
+/** Initial binding is allowed only for the same identity, a real fingerprint,
+ * and the existing revision-one working state. No design approval is QA approval.
+ */
+async function previousMapRecord(
+  repositoryRoot: string,
+  next: ProjectRecord,
+): Promise<ProjectRecord | undefined> {
+  const raw = await readJsonIfExists(projectRecordPath(repositoryRoot, next.projectId));
+  if (raw === undefined) return undefined;
+  if (!isIdentityOnlyProject(raw)) return normalizeStoredProject(raw, next.projectId);
+  const identity = checkedIdentity(raw, next.projectId);
+  if (
+    identity.projectName !== next.projectName ||
+    !/^(?:sha256:)?[a-f0-9]{64}$/i.test(next.artifact.artifactFingerprint) ||
+    next.revision !== 1 ||
+    projectLifecycleStatus(next) !== "working"
+  ) {
+    throw new Error("Initial map binding requires the same design identity, exact artifact SHA-256 and revision-one working state.");
+  }
+  return undefined;
+}
+
 export async function assertProjectRecordWritable(
   repositoryRoot: string,
   project: ProjectRecord,
 ): Promise<void> {
   const normalized = normalizeProjectRecord(project);
   assertCurrentWorldIdentity(normalized);
-  const previous = await loadProjectRecord(repositoryRoot, normalized.projectId);
+  const previous = await previousMapRecord(repositoryRoot, normalized);
   verifyProjectTransition(previous, normalized);
 }
 
@@ -199,7 +263,7 @@ export async function upsertProjectRecord(
 ): Promise<ProjectRecord> {
   const normalized = normalizeProjectRecord(project);
   assertCurrentWorldIdentity(normalized);
-  const previous = await loadProjectRecord(repositoryRoot, normalized.projectId);
+  const previous = await previousMapRecord(repositoryRoot, normalized);
   verifyProjectTransition(previous, normalized);
   if (
     previous !== undefined &&
