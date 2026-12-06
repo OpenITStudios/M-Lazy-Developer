@@ -1,5 +1,7 @@
 # Lazy-Developer
 
+> **Merge development branch:** the authorized target is one Minecraft system with **Document** (planning and reporting, including Test Map reports) and **Test Map** (inspection, testing and findings). See [consolidation plan](planning/development.md#prd-creator-consolidation-2026-12-06). Existing capabilities and proof gates below remain active; the merger is not yet implemented.
+
 **M-Lazy-Developer is a Minecraft Bedrock/Education map-checking system operated through ChatGPT Chat.** The user provides a Google Drive link to a selected map archive (raw ZIP preferred; `.mcworld` fallback); ChatGPT reads that accessible map with available tools, analyzes game mechanics and possible bugs, and reports supported findings and precise unknowns. GitHub `Local` stores the canonical source, knowledge, policies and development history. Exact repository TypeScript execution is a separate proof tier and is never inferred from source files.
 
 The working goal is to inspect `.mcworld` evidence (scripts, functions, manifests, NBT/LevelDB, structures and spatial data when accessible), reconstruct authored game design, distinguish intended behavior from credible defects, and preserve precisely scoped proof limits. ChatGPT can perform supported analysis without running a repository program. Source commits do not prove TypeScript execution or live Minecraft gameplay.

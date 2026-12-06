@@ -34,7 +34,7 @@ function pathPermission(lane, path, mode) {
   };
   if (mode === "write" && grants.includes("read-approval")) return {
     decision: "ask",
-    reason: "Exact governance maintenance requires independently verified user approval, selected Local HEAD and tool capability.",
+    reason: "Exact governance maintenance requires independently verified user approval, selected authorized branch HEAD and tool capability.",
   };
   const allowed = mode === "read"
     ? grants.some(value => value === "read" || value === "read-write" || value === "read-approval")

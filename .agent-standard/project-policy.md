@@ -2,6 +2,18 @@
 
 **Authority:** project-specific operational constraints under byte-identical AgentSkill root instructions and selected `.agent-standard/profile.json`. Preserve all nested `AGENTS.md` and original local Skill files. Current source, user instructions and selected-map permissions are mandatory.
 
+## Merge branch — authorized consolidation
+
+This branch is the selected source-development workspace for integrating M-PRD-Creator into M-Lazy-Developer. Baselines: M-Lazy-Developer Local `4abc7ee081f47ae0b724f98414f28517992eb009`; M-PRD-Creator develop `0107e47854a49c65a12ba733c898bf3a6b2f3479`. Only `Merge` may be changed for this consolidation. Local, main, the old PRD-Creator repository and their releases remain unchanged. Existing CI, test, repair, privacy and proof holds apply without exception. Governance maintenance authorized for this branch still requires exact user scope and verified writes; it does not grant automatic cross-repository or release actions.
+
+**Target product: two functions.**
+- **Document** owns planning and reporting: Create PRD, Document Map, production assets/Voice when justified, and publication of Test Map reports. Preserve the current PRD Golden and Bug Report contracts and their independent evidence/acceptance gates until an authorized, verified simplification.
+- **Test Map** owns map inspection, gameplay/system checks, defect investigation and proof. It supplies evidence and findings to Document; this does not transfer QA authority or approve repairs. The existing canonical audit REPORT stage and machine output remain intact during migration; Document will own final report presentation, not defect admission.
+- Share Minecraft analysis, knowledge and project identity without conflating approved intent with source-observed or runtime-observed behavior. No mandatory document before QA or full QA before Document Map. No second parser, gameplay model, project truth store or reporting pipeline for equivalent work.
+- IMPROVE SYSTEM remains an internal maintenance route, not a third product function. Existing Skills, routing, permissions and checks remain operative until explicitly reconciled; do not advertise the target functions as implemented merely because this policy records them.
+
+Migration acceptance and next source work are owned by [planning/development.md](../planning/development.md#prd-creator-consolidation-2026-12-06). The existing policy below governs unchanged behavior; branch-specific selection above supersedes only its Local-only source-development wording for this merger.
+
 ## Product identity and operator
 - M-Lazy-Developer is a Minecraft Bedrock/Education map-checking system operated through **ChatGPT Chat**. ChatGPT Chat is the sole user-facing workflow; selected map/source documents may come from authorized connected **Google Drive**. GitHub `Local` is the repository source/knowledge branch, not a PC-local command runner.
 - **Operating contract: ChatGPT Chat is the only user-facing workspace**. Actual world/map inspection can use available authorized ChatGPT tools against the explicitly selected immutable map archive (prefer same-version raw source ZIP; `.mcworld` fallback when no suitable raw delivery exists) with exact SHA-256 identity, without demanding user PC tests. **Never ask the user to run npm, Vitest, TypeScript, Minecraft, or a checkout on their own computer**. Do not require ChatGPT Work or hosted CI as a workaround.
@@ -15,7 +27,7 @@
 - `TEST MAP` executes the `LOAD → UNDERSTAND → TEST → REPORT` source-observable workstream. The selected world is read-only until a separate user-authorized working-copy repair. Preserve Must Change, Must Preserve, evidence tiers, capability-gap and attribution; an absent Minecraft game runtime is not an automatic blocker to ChatGPT source-audit completion.
 - `IMPROVE SYSTEM` changes the detection engine/knowledge/capabilities only on explicit authorization. It can use **Matt Pocock Skills** as an adapted reference within `docs/system/development-discipline.md#matt-pocock-engineering-method-adapted`; it is not an installed third-party Skill, new agent or a replacement for these two native work lanes.
 - The two shared `oits-developing` and `oits-design` Skills apply only when no sufficient domain procedure exists; they are not product/operator work lanes. They do not change the exact two-domain-Skill registry and cannot take ownership of selected-map evaluation.
-- Exact `.agent-standard/` maintenance paths require IMPROVE SYSTEM and a separate actual user authorization, pinned Local HEAD and trusted source-write verification; the local evaluator returns `ask`, never a write grant, for these paths. TEST MAP is read-only; benchmark and historical-path restrictions remain in force.
+- Exact `.agent-standard/` maintenance paths require IMPROVE SYSTEM and a separate actual user authorization, pinned authorized branch HEAD and trusted source-write verification; the local evaluator returns `ask`, never a write grant, for these paths. TEST MAP is read-only; benchmark and historical-path restrictions remain in force.
 - Preserve all nested product subdirectory `AGENTS.md` and local permissions. `docs/analysis/master-selected-map-audit-workflow.md` is the accepted source of selected-map audit state; `CONTEXT.md`, `planning/` and actual current source govern continuation.
 
 
@@ -24,7 +36,7 @@
 When an explicitly authorized task involves another Lazy Minecraft product, consult this repository's `README.md` **Related Lazy-family handoff** section to locate the actual artifact and evidence owner. This is a navigation pointer, not another agent/router. Read the other repository's current selected ref and own local policy only when the handoff is genuinely required. Preserve exact asset/world identity, edition/version, user approval, evidence tier and every local test/CI hold. A relationship never grants automatic transfer, cross-repository writes, native host access or gameplay approval.
 
 ## Branch, CI, proof and data
-- `Local` is the only ordinary GitHub source-development branch; `main` is reserved. No auto-branch, merge, deployment, release or cross-repo mutation on this task.
+- `Local` remains the ordinary GitHub source-development baseline; `Merge` is the sole authorized branch for this consolidation. `main` is reserved. No automatic branch creation, promotion, deployment, release or cross-repository mutation.
 - CI and large repository tests are **on hold**. Existing `.github/workflows/package-source.yml` is manual-only transport and must never be dispatched automatically; cloud verification cannot substitute for user-PC/local native proof. Direct ChatGPT source/artifact inspection is separate from authoring/test-running the repository code.
 - Never upload protected customer/world data, credentials, passwords, raw private worlds or unreleased source without explicit scope and access. Do not invent game results, false selected-map PASS or lost source limitations.
 - The original pre-adoption root policy is preserved under `.agent-standard/history/` for targeted domain restriction review only, not a second active root. Preserve all meaningful restrictions, current action holds and product files unchanged.

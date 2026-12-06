@@ -1,3 +1,19 @@
+## PRD-Creator consolidation (2026-12-06)
+
+**Work:** prd-creator-consolidation. ACTIVE; SOURCE_INTEGRATION. Destination: M-Lazy-Developer `Merge`, branched from Local `4abc7ee081f47ae0b724f98414f28517992eb009`. Donor: [M-PRD-Creator develop at 0107e47](https://github.com/OpenITStudios/M-PRD-Creator/tree/0107e47854a49c65a12ba733c898bf3a6b2f3479). User approved two product functions: **Document** (planning, existing-map documentation, assets/Voice, and reporting including Test Map output) and **Test Map** (map understanding, gameplay/system testing and evidence-backed findings). IMPROVE SYSTEM is maintenance, not a third product function.
+
+**Observed baseline:** complete Git trees contain 2,230 destination blobs and 224 donor blobs; 28 same-path blobs identical, 14 same-path blobs differ, 182 donor-only paths. These counts are an inventory, not a semantic duplication or import result. Both repos have matching canonical shared AgentSkill files. The current QA entrypoint, QA report/admission, PRD Golden, Python renderer/validators and production Skill contracts remain separate functional owners until their consumers can be reconciled. The TypeScript/Python boundary is not a reason for a rewrite.
+
+| Sequence | Acceptance / stop rule |
+| --- | --- |
+| 1. Branch and scope | Pin both source revisions; authorize only Merge, retain all holds. No change to Local/main/donor. |
+| 2. Preserve donor source | Inventory donor paths, nested policy, license, runtime locks, tests and Golden assets; retain exact bytes or explicit reviewed adaptation and origin. Do not import duplicate root governance, donor CI triggers or project/client data. Do not claim history preservation unless actual Git ancestry is retained; if cross-repo Git objects cannot be transferred, report the limit before choosing a snapshot. |
+| 3. Reconcile ownership | Document owns planning and publication; Test Map owns test execution, findings and proof. Keep approved design separate from observed implementation. Preserve Bug Report and PRD Golden presentation and their validation consumers, asset/Voice functionality, and approved repair boundaries. Reconcile skill registry/routing, permissions, checks and workspace privacy as a coherent unit before any activation. |
+| 4. Share Map Analysis | Reuse current inspection, Semantic IR, Gameplay Intent and gameplay semantic/coverage owners. No full QA requirement for Document Map; no new audit bypass or duplicate parser. Preserve source identity, applicability, activation gaps and proof tier. Audit checklist is not gameplay flow. |
+| 5. Simplify and accept | Remove only proven redundant paths/logic after consumer review. Evaluate existing PRD, existing QA/report, and Document Map against independent known examples including unknowns; no invented runtime or quality PASS. Explicit approval required for any held checks, promotion, release or retiring the donor. |
+
+**Current proof:** baseline inventory and source review only. All tests/CI/native/real-map analysis NOT_EXECUTED. Next: preserve donor source and identify integration consumers, without activating an alternate workflow or changing output contracts.
+
 ## System retirement and canonical naming (2026-12-04)
 
 **Work:** game-flow-driven-qa / retirement. User-approved implementation scope: retire unnecessary source, paths and references without losing required behavior. Baseline Local `877328403c7161f2f099049eebd898f6056f18e7`. Use [Canonical Naming](../docs/system/canonical-naming.md) and [Implementation Map](../docs/system/implementation-map.md); do not create a new retirement registry, manager, Skill or versioned source copy.

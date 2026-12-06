@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "repository": "OpenITStudios/M-Lazy-Developer",
-  "activeBranch": "Local",
+  "activeBranch": "Merge",
   "branchPolicy": {
     "writableBranches": [
-      "Local"
+      "Merge"
     ],
     "allowAutoBranch": false,
     "allowAutoPromotion": false
@@ -23,7 +23,7 @@
   "holds": [
     {
       "id": "lazydev-ci-source-test-hold",
-      "reason": "Maintainer suspended CI and broad executable validation on Local during source work; no GitHub Actions dispatch/cloud substitution.",
+      "reason": "Maintainer suspended CI and broad executable validation on Local; this hold is inherited by Merge during source work; no GitHub Actions dispatch/cloud substitution.",
       "paths": [],
       "blockedActions": [
         "ci",
@@ -33,7 +33,7 @@
     }
   ],
   "dataPolicy": "confidential-project",
-  "note": "Read .agent-standard/project-policy.md after shared rules/profile. Exactly TWO domain Skills remain; two shared Skills are conditional fallback owners, not operator work lanes. Existing ChatGPT Chat map-checking and selected Drive world authorization remain local project policy.",
+  "note": "Read .agent-standard/project-policy.md after shared rules/profile. Merge is the explicitly authorized consolidation branch only. Existing two QA domain Skills and shared fallback Skills remain until their consumers and permissions are reconciled. Document and Test Map are target product functions, not new permission lanes.",
   "workflowPolicy": {
     "sourceSurface": "CHATGPT_GITHUB",
     "localValidationSurface": "LOCAL_PC_AGENT",
