@@ -7,7 +7,7 @@ import type { BugTrackerDocument, TrackerIssue } from "./model.js";
 import { exportBugTracker, verifyPublishedBugTracker } from "./export.js";
 import { renderBugTrackerHtml } from "./render-html.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
-import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint } from "./project.js";
+import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint, assertDocumentReportDrive } from "./project.js";
 import type { DeveloperNoteRegistry, ProjectRegistry } from "./project.js";
 import { trackerIssueIds, validateBugTrackerDocument } from "./validate.js";
 import { auditBugTrackerInformation } from "./quality.js";
@@ -1206,6 +1206,43 @@ describe("Document approved Bug Report production boundary", () => {
       await mkdir(join(output, "bug-tracker.html"));
       await expect(resolveDocumentReportScope(root, report, output)).rejects.toThrow(/regular file/);
     } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  it("rejects a ledger Drive reference from another map even when name and version match", () => {
+    const source = {
+      projectId: "demo-level-2",
+      artifactId: "drive:world-current",
+      artifactFingerprint: "a".repeat(64),
+      version: "1.0.0",
+      driveFolder: "https://drive.google.com/drive/folders/level-folder",
+      worldFile: "https://drive.google.com/file/d/world-current/view",
+      worldFilename: "Demo v1.0.0.mcworld",
+    };
+    for (const url of [
+      source.worldFile,
+      source.worldFile + "?usp=sharing&resourcekey=0-example",
+      "https://drive.google.com/file/u/2/d/world-current/view",
+      "https://drive.google.com/open?id=world-current",
+      "https://drive.google.com/uc?id=world-current&export=download",
+      source.driveFolder,
+      "https://drive.google.com/drive/u/2/folders/level-folder?usp=sharing",
+      "https://drive.google.com/open?id=level-folder",
+    ]) {
+      expect(() => assertDocumentReportDrive(url, source)).not.toThrow();
+    }
+    for (const url of [
+      "https://drive.google.com/file/d/world-previous/view",
+      "https://drive.google.com/file/d/world-current-extra/view",
+      "https://drive.google.com/drive/folders/other-level",
+      "https://drive.google.com/file/d/level-folder/view",
+      "https://drive.google.com/drive/folders/world-current",
+      "https://drive.google.com/open?id=world-current&id=world-previous",
+      "https://drive.google.com/uc?id=level-folder",
+      "https://drive.google.com.example/file/d/world-current/view",
+      "https://other.example/file/d/world-current/view",
+      "https://drive.google.com/unknown",
+    ]) {
+      expect(() => assertDocumentReportDrive(url, source)).toThrow(/Map Drive/);
+    }
   });
   it("requires independently pinned SHA-256, not a placeholder or stale value", () => {
     const sha = "a".repeat(64);

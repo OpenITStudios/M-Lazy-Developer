@@ -18,6 +18,7 @@ import {
   projectClientDocumentToTracker,
   resolveDocumentReportScope,
   assertDocumentReportFingerprint,
+  assertDocumentReportDrive,
   type ProjectRegistry,
   type DeveloperNoteRegistry,
 } from "./tracker/project.js";
@@ -991,6 +992,16 @@ async function main(): Promise<void> {
     registry,
     developerNotes,
   );
+  if (selected) {
+    // The client projection intentionally omits map.drive. Compare the
+    // original canonical ledger locator against the resolved tracker source
+    // before either verification or publication can report success.
+    const source = tracker.games[0]?.levels[0]?.source;
+    if (!source || source.projectId !== scope.sourceProjectId) {
+      throw new Error("Approved Bug Report projection lost the selected source binding.");
+    }
+    assertDocumentReportDrive(parsed.report.map.drive, source);
+  }
   if (args.check) {
     await verifyPublishedBugTracker(tracker, args.outDir, renderBugTrackerHtml);
     process.stdout.write("Bug Tracker HTML/JSON publication matches current sources and renderer.\n");

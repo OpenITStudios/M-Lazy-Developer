@@ -63,6 +63,36 @@ export function assertDocumentReportFingerprint(actual: unknown, expected: unkno
   }
 }
 
+/** A report's stored Drive locator must not contradict the selected project.
+ * Identity comparison only: a folder/open link or matching file ID does not
+ * attest immutable bytes, approval, or actual gameplay. */
+export function assertDocumentReportDrive(value: string, source: TrackerSourceBinding): void {
+  function reference(raw: string): { kind: "file" | "folder" | "open"; id: string } | undefined {
+    let url: URL;
+    try { url = new URL(raw); } catch { return undefined; }
+    if (url.origin !== "https://drive.google.com" || url.username || url.password) return undefined;
+    const file = /^\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]+)(?:\/(?:view|edit|preview))?\/?$/.exec(url.pathname);
+    if (file) return { kind: "file", id: file[1]! };
+    const folder = /^\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname);
+    if (folder) return { kind: "folder", id: folder[1]! };
+    if (url.pathname === "/open" || url.pathname === "/uc") {
+      const ids = url.searchParams.getAll("id");
+      if (ids.length === 1 && /^[A-Za-z0-9_-]+$/.test(ids[0]!)) {
+        return { kind: url.pathname === "/uc" ? "file" : "open", id: ids[0]! };
+      }
+    }
+    return undefined;
+  }
+  const actual = reference(value);
+  const file = reference(source.worldFile);
+  const folder = reference(source.driveFolder);
+  if (!actual || !file || !folder ||
+      !((actual.kind !== "folder" && actual.id === file.id) ||
+        (actual.kind !== "file" && actual.id === folder.id))) {
+    throw new Error("Approved Bug Report Map Drive does not identify the selected map file or its bound map folder.");
+  }
+}
+
 export interface DeveloperNoteRegistry {
   readonly schema: "m-bedrock-dev-notes/v1";
   readonly notes: readonly TrackerDeveloperNoteSource[];
