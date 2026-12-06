@@ -6,7 +6,6 @@ import {
   uniqueScenarioKnowledgeRequirement,
 } from "./inspection/gameplay-scenario-knowledge.js";
 import {
-  blockingCounterProofFor,
   capabilityDeliveryMatchesScope,
   requiredCounterProofDimensions,
   type CounterProofSearchDimension,
@@ -266,11 +265,10 @@ function projectAuditIssues(
     const scope = uniqueGameplayCausalLinkScope(graph, resolution.causalLinkId);
     if (scope?.link.status !== "CONTRADICTED" ||
         resolution.scenarioId !== scope.link.scenarioId) continue;
-    // An exact blocker rejects the hypothesis, not just its PROVEN status.
-    // The PROVEN-only call already checks this in the canonical saturation.
-    if (filter !== "PROVEN" && blockingCounterProofFor(graph, scope.link).length > 0) continue;
-
     const { saturation, source } = assessReadyResolutionProof(graph, resolution);
+    // An exact blocker rejects the hypothesis, not merely its PROVEN status.
+    // Reuse the fresh canonical search, not a second scan or submitted receipt.
+    if (source?.counterProofSearch.conclusion === "BLOCKING_PROOF_FOUND") continue;
     const status = saturation.saturated ? "PROVEN" : "NEED_VALIDATION";
     if (filter !== undefined && status !== filter) continue;
     const isProven = status === "PROVEN";

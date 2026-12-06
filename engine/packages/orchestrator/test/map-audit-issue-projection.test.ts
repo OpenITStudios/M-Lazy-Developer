@@ -558,6 +558,28 @@ describe("EVALUATE to PROVE to issue projection", () => {
     expect(projectReadyAuditIssues(detached, proof)).toEqual([]);
     expect(projectNeedValidationAuditIssues(detached, proof)
       .map(item => item.causalLinkId)).toEqual(["link:capacity"]);
+    expect(projectAllAuditIssues(detached, proof)).toEqual(
+      projectNeedValidationAuditIssues(detached, proof));
+
+    // Even an otherwise identical guard owned by another scenario cannot
+    // dismiss this contradiction. The old receipt must still be rechecked.
+    const foreignGuard = {
+      ...updatedGraph.causalLinks[1]!,
+      scenarioId: "scenario:other",
+    };
+    const foreign: GameplayScenarioGraph = {
+      ...baseGraph,
+      scenarios: [...baseGraph.scenarios, {
+        ...baseGraph.scenarios[0]!,
+        id: "scenario:other", causalLinkIds: [foreignGuard.id],
+      }],
+      causalLinks: [...baseGraph.causalLinks, foreignGuard],
+    };
+    expect(projectReadyAuditIssues(foreign, proof)).toEqual(
+      projectReadyAuditIssues(baseGraph, proof));
+    expect(projectNeedValidationAuditIssues(foreign, proof)).toEqual([]);
+    expect(projectAllAuditIssues(foreign, proof)).toEqual(
+      projectReadyAuditIssues(baseGraph, proof));
   });
 
   it("does not borrow a guard from an unrelated commit target", () => {
