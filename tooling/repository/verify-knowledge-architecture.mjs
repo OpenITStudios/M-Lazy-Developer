@@ -422,6 +422,49 @@ try {
   if (buildDocumentSectionIndex({ ...catalog, resources: [] }).sections.length !== 0) {
     failures.push("Empty source selection must not index unrelated sections.");
   }
+
+  // Independent heading/range oracle. The synthetic path has no file;
+  // both operations must consume the same caller-owned source snapshot.
+  const sectionFixture = {
+    id: "document.test.sections", class: "DOCUMENT", domain: "test",
+    role: "GUIDE", authority: "CANONICAL", lifecycle: "ACTIVE",
+    path: "docs/test-section-snapshot-fixture.md",
+  };
+  const fixtureLines = new Map([[sectionFixture.path, [
+    "---", "title: fixture", "---",
+    "## Setup", "~~~md", "## Not a heading", "~~~",
+    "### Setup", "## Setup-2", "````md", "## Not a heading either",
+    "```", "### Still inside", "````", "## Setup", "verifiedneedle",
+  ]]]);
+  const fixtureSections = buildDocumentSectionIndex(
+    { resources: [sectionFixture] }, fixtureLines,
+  ).sections;
+  const actualFixture = fixtureSections.map(section =>
+    [section.anchor, section.startLine, section.endLine]);
+  const expectedFixture = [
+    ["setup", 4, 7], ["setup-2", 8, 8],
+    ["setup-2-2", 9, 14], ["setup-3", 15, 16],
+  ];
+  if (JSON.stringify(actualFixture) !== JSON.stringify(expectedFixture)) {
+    failures.push("Section boundaries or duplicate anchors are incorrect.");
+  }
+  const fixtureScores = scoreSectionsLexically(fixtureSections, "verifiedneedle", fixtureLines);
+  if (JSON.stringify(fixtureScores) !== JSON.stringify({
+    "document.test.sections#setup-3": 1,
+  })) {
+    failures.push("Section scoring did not reuse the exact indexed source snapshot.");
+  }
+  const selectedScope = { ...catalog, resources: catalog.resources.filter(
+    resource => resource.class === "DOCUMENT" && resource.path === "docs/README.md",
+  ) };
+  const selectedLines = new Map();
+  const selectedIndex = buildDocumentSectionIndex(selectedScope, selectedLines);
+  if (selectedLines.size !== 1 ||
+      JSON.stringify(selectedIndex) !== JSON.stringify(buildDocumentSectionIndex(selectedScope)) ||
+      JSON.stringify(scoreSectionsLexically(selectedIndex.sections, "retrieval", selectedLines)) !==
+        JSON.stringify(scoreSectionsLexically(selectedIndex.sections, "retrieval"))) {
+    failures.push("Shared section snapshot changed selected-document index or ranking.");
+  }
   if (byId.get("source.prd-voice.kit.voice.references.aftershock.readme")?.authority !== "HISTORICAL") {
     failures.push("Aftershock historical example must not become current production authority.");
   }

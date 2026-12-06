@@ -15,4 +15,5 @@ export function scoreResourcesLexically(
 export function scoreSectionsLexically(
   sections: readonly DocumentSection[],
   query: string,
+  linesByPath?: Map<string, readonly string[]>,
 ): Readonly<Record<string, number>>;

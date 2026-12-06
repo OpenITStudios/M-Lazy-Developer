@@ -153,19 +153,14 @@ export function scoreResourcesLexically(resources, query, jsonCache = new Map())
   return scoreTextDocuments(documents, query);
 }
 
-export function scoreSectionsLexically(sections, query) {
-  const byPath = new Map();
-
+export function scoreSectionsLexically(sections, query, byPath = new Map()) {
   for (const section of sections) {
-    if (!readableFile(section.path)) continue;
+    if (byPath.has(section.path) || !readableFile(section.path)) continue;
 
-    let lines = byPath.get(section.path);
-    if (lines === undefined) {
-      lines = readFileSync(section.path, "utf8")
-        .replaceAll("\r\n", "\n")
-        .split("\n");
-      byPath.set(section.path, lines);
-    }
+    const lines = readFileSync(section.path, "utf8")
+      .replaceAll("\r\n", "\n")
+      .split("\n");
+    byPath.set(section.path, lines);
   }
 
   const documents = sections.flatMap((section) => {

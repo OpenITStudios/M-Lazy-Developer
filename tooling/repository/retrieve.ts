@@ -677,11 +677,16 @@ function main(): void {
 
   // An empty selected-document set means no section work, not a broad
   // fallback. Index only selected owners and reuse the existing catalog.
-  const sectionIndex = buildDocumentSectionIndex({ ...catalog, resources: selectedDocuments });
+  const sectionLines = new Map<string, readonly string[]>();
+  const sectionIndex = buildDocumentSectionIndex(
+    { ...catalog, resources: selectedDocuments }, sectionLines,
+  );
   const sectionLexicalScores = scoreSectionsLexically(
     sectionIndex.sections,
     options.query,
+    sectionLines,
   );
+  sectionLines.clear();
 
   const sections = retrieveDocumentSections(
     sectionIndex.sections,

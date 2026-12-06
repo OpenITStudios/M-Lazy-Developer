@@ -13,9 +13,15 @@ function slug(value) {
 
 function uniqueAnchor(base, used) {
   const initial = base || "section";
-  const count = used.get(initial) ?? 0;
+  let count = used.get(initial) ?? 0;
+  let anchor = count === 0 ? initial : initial + "-" + (count + 1);
+  while (used.has(anchor)) {
+    count += 1;
+    anchor = initial + "-" + (count + 1);
+  }
   used.set(initial, count + 1);
-  return count === 0 ? initial : initial + "-" + (count + 1);
+  used.set(anchor, anchor === initial ? count + 1 : 1);
+  return anchor;
 }
 
 function contentStartLine(lines) {
@@ -28,17 +34,34 @@ function contentStartLine(lines) {
   return 1;
 }
 
-export function indexDocumentSections(resource) {
+export function indexDocumentSections(resource, linesByPath) {
   if (resource.class !== "DOCUMENT" && !isDocumentSource(resource)) return [];
 
-  const text = readFileSync(resource.path, "utf8");
-  const lines = text.replaceAll("\r\n", "\n").split("\n");
+  let lines = linesByPath?.get(resource.path);
+  if (lines === undefined) {
+    lines = readFileSync(resource.path, "utf8").replaceAll("\r\n", "\n").split("\n");
+    linesByPath?.set(resource.path, lines);
+  }
   const start = contentStartLine(lines);
   const headings = [];
   const usedAnchors = new Map();
+  let fence;
 
   for (let index = start - 1; index < lines.length; index += 1) {
-    const match = lines[index].match(HEADING);
+    const line = lines[index];
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (fence !== undefined) {
+      if (marker && marker[1][0] === fence[0] &&
+          marker[1].length >= fence.length && marker[2].trim() === "") {
+        fence = undefined;
+      }
+      continue;
+    }
+    if (marker) {
+      fence = marker[1];
+      continue;
+    }
+    const match = line.match(HEADING);
     if (!match) continue;
 
     const heading = match[2].trim();
@@ -72,14 +95,15 @@ export function indexDocumentSections(resource) {
   });
 }
 
-export function buildDocumentSectionIndex(catalog = buildResourceCatalog()) {
+// Optional caller-owned line snapshot for indexing and scoring one selection.
+export function buildDocumentSectionIndex(catalog = buildResourceCatalog(), linesByPath) {
   const sections = catalog.resources
     .filter(
       (resource) =>
         (resource.class === "DOCUMENT" || isDocumentSource(resource)) &&
         resource.lifecycle === "ACTIVE",
     )
-    .flatMap(indexDocumentSections)
+    .flatMap(resource => indexDocumentSections(resource, linesByPath))
     .sort((left, right) => left.id.localeCompare(right.id));
 
   return {
