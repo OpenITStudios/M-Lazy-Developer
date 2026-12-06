@@ -21,6 +21,7 @@ Use this table directly; no category selection or extra routing step is required
 | What does the evidence prove? | `evidence-and-recovery.md` |
 | How do I measure agent improvement? | `evaluation-and-improvement.md` |
 | How do I present results? | `user-facing-communication.md` |
+| How do I author or review a technical document? | `technical-documentation.md`; `google-docs-formatting.md` only for Google Docs |
 | May I release or adopt the standard? | `GITHUB_RULES.md`, local profile; central `docs/adoption.md` |
 
 **Always-loaded gates:** root rules, actual selected branch and target profile determine authority. Execution and evidence rules apply in every environment. The communication contract applies to every answer. Do not preload unrelated owners.
