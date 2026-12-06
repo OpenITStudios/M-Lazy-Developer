@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Preserve source-derived invariants, exact source range/JSON-pointer and artifact identity, source handoff guards/proof, pack identity/version/module evidence and structure placement options in the existing Technical Report projection. Preserve the Golden shell, row-bound disclosures and source-only proof boundary. Regression coverage authored; not executed.
+
 ### Repository maintenance — unversioned
 
 - Refine PRD writing and reader-first composition inside the existing content contract: order rules around reader tasks, keep guards and exceptions together, use explicit timing references and precise obligation language, and preserve role-local actionability when referencing shared details. Route authoring and existing semantic review to the same guidance. Add manual semantic-loss and simple-rule control cases. Golden, schema, renderer and Full HD standard unchanged; independent output improvement remains unmeasured.

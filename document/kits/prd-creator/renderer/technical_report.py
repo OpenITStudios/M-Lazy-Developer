@@ -52,11 +52,23 @@ def locator(value: Any) -> str:
     path = value.get("relativePath")
     if not isinstance(path, str) or not path:
         return display(value)
-    if "jsonPointer" in value:
-        return path + "#" + display(value["jsonPointer"])
+    # Preserve precise source coordinates, including columns in one-line
+    # bundles and the valid empty/root JSON pointer. Never fill absent bounds.
+    pointer = value.get("jsonPointer")
+    if isinstance(pointer, str):
+        path += "#" + pointer
     range_ = value.get("range")
-    if isinstance(range_, dict) and range_.get("lineStart") is not None:
-        return path + ":" + str(range_["lineStart"])
+    if isinstance(range_, dict):
+        positions = [
+            f"{key}={display(range_[key])}"
+            for key in ("lineStart", "columnStart", "lineEnd", "columnEnd")
+            if key in range_ and range_[key] is not None
+        ]
+        if positions:
+            path += " [" + ", ".join(positions) + "]"
+    artifact = value.get("artifactId")
+    if isinstance(artifact, str) and artifact:
+        path += " (artifact: " + artifact + ")"
     return path
 
 
@@ -101,6 +113,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     evidence = records(intent.get("evidence"), "intent.evidence")
     nodes = records(intent.get("nodes"), "intent.nodes")
     edges = records(intent.get("edges"), "intent.edges")
+    invariants = records(intent.get("invariants"), "intent.invariants")
     unknowns = records(intent.get("unknowns"), "intent.unknowns")
     evidence_index = {}
     for item in evidence:
@@ -159,6 +172,19 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     mechanics_body += table("Source-derived relations", ["From", "Relation", "To", "Meaning", "Evidence"],
         [[e.get("from"), e.get("kind"), e.get("to"), e.get("status"), refs(e.get("evidenceIds"))] for e in edges])
 
+    mechanics_body += table(
+        "Source-derived invariants (not approved design or runtime proof)",
+        ["ID", "Rule", "Strength / status", "Subjects", "Evidence"],
+        [
+            [
+                item.get("id"), item.get("statement"),
+                f"{display(item.get('strength'))} / {display(item.get('status'))}",
+                item.get("subjectIds"), refs(item.get("evidenceIds")),
+            ]
+            for item in invariants
+        ],
+    )
+
     flow_body = '<p>Candidate source paths and lexical steps only; not chronological player activity.</p>'
     flow_body += table("Source flow candidates", ["Flow / entry", "Trace status", "Branch points",
         "Unresolved edges", "Omitted handoffs"],
@@ -169,6 +195,26 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
         [[f.get("id"), s.get("executionRegionId"), f"{display(s.get('kind'))}: {display(s.get('operation'))} {display(s.get('targetLabel'))}",
           s.get("authoredWriteValueSyntax"), s.get("authoredTimingSeconds"), locator(s.get("source"))]
          for f in flows or [] for s in records(f.get("sourceSteps"), "sourceSteps")])
+    # Source handoffs describe candidate edges, not observed execution.
+    flow_body += table(
+        "Source handoffs (not runtime execution)",
+        ["Flow / edge", "From → to", "Kind / scheduler", "Generation guard", "Target step IDs", "Omitted steps", "Source / proof"],
+        [
+            [
+                f"{display(flow.get('id'))} / {display(handoff.get('edgeId'))}",
+                f"{display(handoff.get('fromRegionId'))} → {display(handoff.get('toRegionId'))}",
+                f"{display(handoff.get('kind'))} / {display(handoff.get('scheduler'))}",
+                handoff.get("generationGuard"), handoff.get("directTargetStepIds"),
+                handoff.get("omittedDirectTargetSteps"),
+                f"{locator(handoff.get('source'))} — {display(handoff.get('proof'))}",
+            ]
+            for flow in flows or []
+            for handoff in records(flow.get("sourceHandoffs", []), "sourceHandoffs")
+        ],
+    )
+    missing_handoffs = sum(1 for flow in flows or [] if "sourceHandoffs" not in flow)
+    if missing_handoffs:
+        flow_body += f"<p>{i18n(f'{missing_handoffs} flow(s) did not supply a handoff surface; consult the bound analysis.')}</p>"
     flow_body += table("Journey candidates", ["Subjects", "Meaning", "Boundary", "Evidence"],
         [[j.get("subjectIds"), j.get("meaningStatus"), j.get("boundary"), refs(j.get("evidenceIds"))] for j in journeys or []])
     flow_body += table("Guarded source transition candidates", ["Candidate (source only)"], [[g] for g in guards or []])
@@ -184,11 +230,25 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     world_body += table("World / arena evidence", ["Surface", "Selected-source observation"],
         [["Arena summary", gameplay.get("arenas")], ["Arena layout", world.get("arenaLayout")],
          ["Arena capacity", world.get("arenaCapacity")], ["World database scan", record(world.get("database"), "world.database").get("nativeScan", {}).get("status") if isinstance(record(world.get("database"), "world.database").get("nativeScan"), dict) else None]])
-    world_body += table("Pack declarations", ["Root", "Type", "World attachment", "Manifest"],
-        [[p.get("root"), p.get("type"), p.get("worldAttachment"), locator(p.get("manifestSource"))]
-         for p in records(world.get("packs"), "world.packs")])
-    world_body += table("Structure placements", ["Target", "Position", "Function", "Line"],
-        [[s.get("target"), s.get("position"), s.get("functionId"), s.get("line")] for s in records(world.get("structurePlacements"), "structurePlacements")])
+    world_body += table(
+        "Pack declarations",
+        ["Root", "Type", "World attachment", "UUID / version", "Minimum engine", "Script modules", "Manifest"],
+        [
+            [
+                p.get("root"), p.get("type"), p.get("worldAttachment"),
+                f"{display(p.get('uuid'))} / {display(p.get('packVersion'))}",
+                p.get("minEngineVersion"), p.get("scriptModules"), locator(p.get("manifestSource")),
+            ]
+            for p in records(world.get("packs"), "world.packs")
+        ],
+    )
+    world_body += table(
+        "Structure placements", ["Target", "Position", "Options", "Function", "Line"],
+        [
+            [s.get("target"), s.get("position"), s.get("options"), s.get("functionId"), s.get("line")]
+            for s in records(world.get("structurePlacements"), "structurePlacements")
+        ],
+    )
     for key, label in (("authoredWaveStages", "Authored wave recipes"), ("authoredGameplayCatalog", "Authored gameplay catalog"),
                        ("authoredContentCollections", "Authored content collections")):
         world_body += table(label, ["Source record"], [[x] for x in records(analysis.get(key), key)])

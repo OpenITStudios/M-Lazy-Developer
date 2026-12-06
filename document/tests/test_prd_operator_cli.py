@@ -111,11 +111,45 @@ class PrdOperatorCliContracts(unittest.TestCase):
                 "nodes": [{"id": "m1", "label": "Capture", "kind": "mechanic", "status": "inferred",
                            "evidenceIds": ["e1"]}],
                 "edges": [],
+                "invariants": [{
+                    "id": "inv1", "statement": "Keep capture state per arena",
+                    "strength": "must", "status": "inferred", "subjectIds": ["m1"], "evidenceIds": ["e1"],
+                }],
                 "unknowns": [{"id": "u1", "question": "When does capture start?", "blockedSubjectIds": ["m1"]}],
             },
             "configuration": {"resolvedBindings": [], "failedBindings": []},
-            "world": {"packs": [], "database": {}, "structurePlacements": []},
-            "mechanicReconstructions": None, "sourceFlowCandidates": None,
+            "world": {
+                "packs": [{
+                    "root": "behavior_packs/demo", "type": "behavior_pack", "worldAttachment": "listed",
+                    "uuid": "pack-identity-example", "packVersion": "2.1.0", "minEngineVersion": "1.21.0",
+                    "scriptModules": [{"moduleName": "@minecraft/server", "version": "2.0.0", "track": "stable"}],
+                    "manifestSource": {"artifactId": "map:demo", "relativePath": "manifest.json", "jsonPointer": ""},
+                }],
+                "database": {},
+                "structurePlacements": [{
+                    "target": "demo:arena", "position": {"x": 1, "y": 2, "z": 3},
+                    "options": {"rotation": "90_degrees"}, "functionId": "load", "line": 7,
+                }],
+            },
+            "mechanicReconstructions": None,
+            "sourceFlowCandidates": [{
+                "id": "flow1", "entryRegionId": "entry", "sourceTraceStatus": "SOURCE_ROOT_TRACE",
+                "sourceSteps": [{
+                    "id": "step1", "executionRegionId": "callback", "kind": "state",
+                    "source": {"artifactId": "map:demo", "relativePath": "scripts/bundle.js",
+                               "range": {"lineStart": 1, "columnStart": 21, "lineEnd": 1, "columnEnd": 39}},
+                }],
+                "sourceHandoffs": [{
+                    "edgeId": "edge1", "fromRegionId": "entry", "toRegionId": "callback",
+                    "kind": "scheduled", "scheduler": "runTimeout", "generationGuard": "UNRESOLVED",
+                    "directTargetStepIds": ["step1"], "omittedDirectTargetSteps": 2,
+                    "source": {"artifactId": "map:demo", "relativePath": "scripts/bundle.js",
+                               "range": {"lineStart": 1, "columnStart": 5, "lineEnd": 1, "columnEnd": 19}},
+                    "proof": "RESOLVED_SOURCE_EDGE_NOT_RUNTIME_EXECUTION",
+                }],
+            }, {
+                "id": "legacy-flow", "entryRegionId": "legacy", "sourceSteps": [],
+            }],
             "gameplayJourneyCandidates": None, "gameplayJourneyTruncated": True,
             "guardedSourceTransitions": None, "authoredWaveStages": [],
             "authoredGameplayCatalog": [], "authoredContentCollections": [],
@@ -131,7 +165,12 @@ class PrdOperatorCliContracts(unittest.TestCase):
             html = target.read_text(encoding="utf-8")
             for text in ("Technical Report", "Capture", "inferred", "scripts/main.js:1",
                          "When does capture start?", "PARTIAL", "surface not available",
-                         "&lt;script&gt;alert(1)&lt;/script&gt;", fingerprint, sha):
+                         "&lt;script&gt;alert(1)&lt;/script&gt;", fingerprint, sha,
+                         "Keep capture state per arena", "columnStart=21", "columnEnd=39",
+                         "columnStart=5", "columnEnd=19", "edge1", "runTimeout", "UNRESOLVED",
+                         "RESOLVED_SOURCE_EDGE_NOT_RUNTIME_EXECUTION", "1 flow(s) did not supply a handoff surface",
+                         "pack-identity-example", "2.1.0", "@minecraft/server", "manifest.json#",
+                         "90_degrees"):
                 self.assertIn(text, html)
             self.assertNotIn("<script>alert(1)</script>", html)
             self.assertNotIn("__PRD_STORAGE_PREFIX__", html)
