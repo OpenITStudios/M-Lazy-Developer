@@ -61,10 +61,18 @@ function documentPermission(request) {
   const relative = match[1];
   if (relative === "project.json") {
     if ((request.action === "initialize-design-project" && request.mode === "write") ||
-        (["document-production", "technical-report"].includes(request.action) && request.mode === "read")) {
+        (["document-production", "technical-report", "bug-report"].includes(request.action) && request.mode === "read")) {
       return {decision:"ask",reason:"Verify selected private project and explicit scope; initialization must be exclusive."};
     }
     return {decision:"deny",reason:"Document cannot replace an existing map or project binding."};
+  }
+  if (request.action === "bug-report") {
+    const input = /^(?:levels\/level-[1-9][0-9]*\/)?report\/(?:bug-report|developer-notes)\.json$/.test(relative);
+    const output = /^(?:levels\/level-[1-9][0-9]*\/)?output\/bug-tracker\.(?:html|json)$/.test(relative);
+    if ((!input || request.mode !== "read") && !output) {
+      return {decision:"deny",reason:"Document may read approved Bug Report inputs and project identity, and access only its own derived tracker output."};
+    }
+    return {decision:"ask",reason:"Verify selected map, exact approved ledger, private storage and user scope; no QA mutation or external publication grant."};
   }
   if (request.action === "technical-report") {
     if (!/^(?:levels\/level-[1-9][0-9]*\/)?output\/technical-report\.html$/.test(relative)) {

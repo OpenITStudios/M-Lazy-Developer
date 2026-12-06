@@ -128,7 +128,7 @@ For a settled brief, work continuously through Requirements, Production and Hand
 
 ## Technical Report
 
-For existing maps, use [Shared Map Analysis](../docs/analysis/README.md#shared-map-analysis) and the [Technical Report route](../workspace/README.md#technical-report). The existing operator CLI consumes an exact hash-bound analysis and generates a Golden HTML source projection for the current private map or level. Do not invent requirements, runtime behavior or completion. Material mechanics must be reviewed against the original source. Bug Report retains its [independent existing QA contract](../docs/analysis/gameplay-bug-report-v2.md).
+For existing maps, use [Shared Map Analysis](../docs/analysis/README.md#shared-map-analysis) and the [Technical Report route](../workspace/README.md#technical-report). The existing operator CLI consumes an exact hash-bound analysis and generates a Golden HTML source projection for the current private map or level. Do not invent requirements, runtime behavior or completion. Material mechanics must be reviewed against the original source. [Bug Report](../workspace/README.md#bug-report) uses the existing scoped Bug Tracker publisher; admission, proof and ledger updates retain their [independent existing QA contract](../docs/analysis/gameplay-bug-report-v2.md).
 
 ## Branch Model
 

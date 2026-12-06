@@ -110,7 +110,8 @@
             "enum": [
               "document-production",
               "initialize-design-project",
-              "technical-report"
+              "technical-report",
+              "bug-report"
             ]
           },
           "resource": {

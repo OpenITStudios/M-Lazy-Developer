@@ -1,5 +1,5 @@
 // Source-preserving tracker feature suite; original cases in isolated blocks.
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import type { BugTrackerDocument, TrackerIssue } from "./model.js";
 import { exportBugTracker, verifyPublishedBugTracker } from "./export.js";
 import { renderBugTrackerHtml } from "./render-html.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
-import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry } from "./project.js";
+import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint } from "./project.js";
 import type { DeveloperNoteRegistry, ProjectRegistry } from "./project.js";
 import { trackerIssueIds, validateBugTrackerDocument } from "./validate.js";
 import { auditBugTrackerInformation } from "./quality.js";
@@ -1185,3 +1185,32 @@ describe("workspace version layout", () => {
   });
 });
 }
+
+describe("Document approved Bug Report production boundary", () => {
+  it("selects one canonical level scope and refuses unrelated output or input", async () => {
+    const root = await mkdtemp(join(tmpdir(), "document-bug-report-"));
+    const project = join(root, "demo");
+    const scope = join(project, "levels", "level-2");
+    const report = join(scope, "report", "bug-report.json");
+    const output = join(scope, "output");
+    try {
+      await mkdir(join(scope, "report"), { recursive: true });
+      await writeFile(join(project, "project.json"), "{}");
+      await writeFile(report, "{}");
+      await expect(resolveDocumentReportScope(root, report, output)).resolves.toEqual({
+        projectId: "demo", level: 2, reportRoot: join(scope, "report"),
+      });
+      await expect(resolveDocumentReportScope(root, report, join(project, "output"))).rejects.toThrow(/selected scope/);
+      await expect(resolveDocumentReportScope(root, join(root, "copy.json"), output)).rejects.toThrow(/canonical project/);
+      await mkdir(output);
+      await mkdir(join(output, "bug-tracker.html"));
+      await expect(resolveDocumentReportScope(root, report, output)).rejects.toThrow(/regular file/);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+  it("requires independently pinned SHA-256, not a placeholder or stale value", () => {
+    const sha = "a".repeat(64);
+    expect(() => assertDocumentReportFingerprint("sha256:" + sha, sha, "Report")).not.toThrow();
+    expect(() => assertDocumentReportFingerprint("sha256:fixture", "sha256:fixture", "Report")).toThrow(/SHA-256/);
+    expect(() => assertDocumentReportFingerprint(sha, "b".repeat(64), "Map")).toThrow(/SHA-256/);
+  });
+});

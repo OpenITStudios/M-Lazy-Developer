@@ -218,6 +218,10 @@ approved bug set
 
 Publication is one-way. HTML edits never flow back into canonical state.
 
+### Document / Report integration
+
+Document owns presentation and authorized delivery of the current approved Bug Report; Map Testing and the existing bug-report engine continue to own findings, proof, approval/admission and canonical ledger updates. The existing `tooling/bug-report-documents/render.ts` remains the single publisher. Use its [scoped production route](../../workspace/README.md#bug-report) with an exact private ledger path, independently selected map and ledger digests, and existing projection, quality, parity and publication checks. No report generation from an unapproved audit, no new issue IDs or tracker state, and no automatic Drive publication. The older CLI path remains available for existing consumers and explicit audit-output projection; it does not become the Document production route.
+
 ## Review boundary
 
 Normal user-facing bug-report production is discussion-first.

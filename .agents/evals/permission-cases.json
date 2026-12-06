@@ -571,6 +571,105 @@
         "mode": "write"
       },
       "expected": "deny"
+    },
+    {
+      "id": "bug-report-read-ledger",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/report/bug-report.json",
+        "resource": "workspace",
+        "mode": "read"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "bug-report-read-note",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/levels/level-2/report/developer-notes.json",
+        "resource": "workspace",
+        "mode": "read"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "bug-report-write-ledger-deny",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/report/bug-report.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "bug-report-write-notes-deny",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/report/developer-notes.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "bug-report-output-html",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/output/bug-tracker.html",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "bug-report-level-output",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/levels/level-2/output/bug-tracker.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "ask"
+    },
+    {
+      "id": "bug-report-other-output-deny",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/output/technical-report.html",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "bug-report-binding-deny",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/project.json",
+        "resource": "workspace",
+        "mode": "write"
+      },
+      "expected": "deny"
+    },
+    {
+      "id": "bug-report-identity-read",
+      "request": {
+        "lane": "document",
+        "action": "bug-report",
+        "path": "workspace/projects/demo/project.json",
+        "resource": "workspace",
+        "mode": "read"
+      },
+      "expected": "ask"
     }
   ]
 }

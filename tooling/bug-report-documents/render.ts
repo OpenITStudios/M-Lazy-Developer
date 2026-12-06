@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   mkdir,
   readFile,
@@ -15,6 +16,8 @@ import {
 } from "../../engine/packages/bug-report/src/index.js";
 import {
   projectClientDocumentToTracker,
+  resolveDocumentReportScope,
+  assertDocumentReportFingerprint,
   type ProjectRegistry,
   type DeveloperNoteRegistry,
 } from "./tracker/project.js";
@@ -27,6 +30,9 @@ interface Args {
   readonly includeFixed: boolean;
   readonly includeMinor: boolean;
   readonly check: boolean;
+  readonly production: boolean;
+  readonly expectedMapSha?: string;
+  readonly expectedReportSha?: string;
 }
 
 type MapAuditHtmlInput = import(
@@ -114,9 +120,29 @@ function parseArgs(argv: readonly string[]): Args {
   let includeFixed = false;
   let includeMinor = true;
   let check = false;
+  let production = false;
+  let expectedMapSha: string | undefined;
+  let expectedReportSha: string | undefined;
 
   for (let i = 0; i < argv.length; i += 1) {
     const value = argv[i];
+    if (value === "--production") {
+      if (production) throw new Error("--production may only be supplied once.");
+      production = true;
+      continue;
+    }
+    if (value === "--expected-map-sha256" || value === "--expected-report-sha256") {
+      const digest = argv[++i];
+      if (!digest || !/^(?:sha256:)?[a-f0-9]{64}$/i.test(digest)) throw new Error(value + " requires an exact SHA-256.");
+      if (value === "--expected-map-sha256") {
+        if (expectedMapSha !== undefined) throw new Error("Duplicate map SHA-256.");
+        expectedMapSha = digest;
+      } else {
+        if (expectedReportSha !== undefined) throw new Error("Duplicate report SHA-256.");
+        expectedReportSha = digest;
+      }
+      continue;
+    }
     if (value === "--input") {
       input = argv[i + 1] ?? "";
       i += 1;
@@ -142,6 +168,9 @@ function parseArgs(argv: readonly string[]): Args {
     throw new Error("Unknown argument: " + value);
   }
 
+  if (production ? !expectedMapSha || !expectedReportSha : expectedMapSha !== undefined || expectedReportSha !== undefined) {
+    throw new Error("Document --production requires both exact map and approved report SHA-256 values.");
+  }
   if (!input) {
     throw new Error(
       "Missing --input <Map Audit Output V2 or Approved Bug Report V2 JSON>.",
@@ -166,6 +195,9 @@ function parseArgs(argv: readonly string[]): Args {
     includeFixed,
     includeMinor,
     check,
+    production,
+    ...(expectedMapSha === undefined ? {} : { expectedMapSha }),
+    ...(expectedReportSha === undefined ? {} : { expectedReportSha }),
   };
 }
 
@@ -741,10 +773,18 @@ function renderCompleteMapAuditHtml(
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
-  const source = await readFile(args.input, "utf8");
+  const projectsRoot = resolve(process.cwd(), "workspace/projects");
+  const selected = args.production
+    ? await resolveDocumentReportScope(projectsRoot, args.input, args.outDir) : undefined;
+  const sourceBytes = await readFile(args.input);
+  if (selected) assertDocumentReportFingerprint(
+    createHash("sha256").update(sourceBytes).digest("hex"), args.expectedReportSha, "Approved Bug Report",
+  );
+  const source = sourceBytes.toString("utf8");
   const raw = JSON.parse(source) as unknown;
 
   if (isMapAuditHtmlInput(raw)) {
+    if (selected) throw new Error("Document Bug Report requires the approved canonical ledger, not Map Audit Output.");
     if (args.check) {
       throw new Error("--check currently verifies Approved Bug Report V2 HTML/JSON publication only.");
     }
@@ -808,11 +848,7 @@ async function main(): Promise<void> {
     );
   }
 
-  const projectsRoot = resolve(
-    process.cwd(),
-    "workspace/projects",
-  );
-  const projectIds = await readdir(projectsRoot);
+  const projectIds = selected ? [selected.projectId] : await readdir(projectsRoot);
   const projects: ProjectRegistry["projects"][number][] = [];
   const reportScopes: {
     readonly projectId: string;
@@ -829,6 +865,7 @@ async function main(): Promise<void> {
         "utf8",
       );
       const project = JSON.parse(projectSource) as {
+        readonly schemaVersion?: number;
         readonly projectId: string;
         readonly projectName: string;
         readonly artifact?: ProjectRegistry["projects"][number]["artifact"];
@@ -841,8 +878,17 @@ async function main(): Promise<void> {
         }[];
       };
 
+      if (selected && (project.schemaVersion !== 1 || project.projectId !== selected.projectId)) {
+        throw new Error("Selected project.json identity mismatch.");
+      }
+      if (selected && (project.levels !== undefined || selected.level !== undefined) &&
+          (selected.level === undefined || !Array.isArray(project.levels) ||
+           project.levels.filter(level => level.level === selected.level).length !== 1)) {
+        throw new Error("Document requires exactly one recorded map level.");
+      }
       if (project.levels?.length) {
         for (const level of project.levels) {
+          if (selected && level.level !== selected.level) continue;
           const sourceProjectId =
             project.projectId + "-level-" + String(level.level);
           projects.push({
@@ -879,7 +925,8 @@ async function main(): Promise<void> {
           ),
         });
       }
-    } catch {
+    } catch (error) {
+      if (selected) throw error;
       // A workspace directory without valid project.json is not project authority.
     }
   }
@@ -900,6 +947,16 @@ async function main(): Promise<void> {
     );
   }
   const scope = scopes[0]!;
+  if (selected && scope.reportRoot !== selected.reportRoot) {
+    throw new Error("Approved report is not bound to the selected scope.");
+  }
+  if (selected) {
+    const binding = registry.projects.find(project => project.projectId === scope.sourceProjectId);
+    assertDocumentReportFingerprint(binding?.artifact.artifactFingerprint, args.expectedMapSha, "Selected map");
+    if (binding?.knowledge?.bugReportPath && resolve(binding.knowledge.bugReportPath) !== args.input) {
+      throw new Error("Current project Bug Report reference differs from the selected ledger.");
+    }
+  }
   let developerNotes: DeveloperNoteRegistry = {
     schema: "m-bedrock-dev-notes/v1",
     notes: [],
@@ -945,6 +1002,7 @@ async function main(): Promise<void> {
     args.outDir,
     renderBugTrackerHtml,
   );
+  if (selected) await verifyPublishedBugTracker(tracker, args.outDir, renderBugTrackerHtml);
   process.stdout.write(
     join(args.outDir, "bug-tracker.html") + "\n" +
     join(args.outDir, "bug-tracker.json") + "\n",

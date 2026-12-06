@@ -1,3 +1,5 @@
+import { lstat } from "node:fs/promises";
+import { relative, resolve, sep } from "node:path";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
 import type { BugTrackerDocument, TrackerDeveloperNote, TrackerGame, TrackerIssue, TrackerSourceBinding } from "./model.js";
 
@@ -10,6 +12,56 @@ interface RegistryProject {
 }
 
 export interface ProjectRegistry { readonly projects: readonly RegistryProject[] }
+
+/** Production projection uses one exact private project/level, not a name search. */
+export async function resolveDocumentReportScope(projectsRoot: string, input: string, outDir: string) {
+  const root = resolve(projectsRoot);
+  const parts = relative(root, resolve(input)).split(sep);
+  const projectId = parts[0] ?? "";
+  const level = parts.length === 5 && parts[1] === "levels"
+    ? /^level-([1-9]\d*)$/.exec(parts[2] ?? "") : null;
+  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(projectId) ||
+      (parts.length !== 3 && !level) ||
+      parts.slice(-2).join("/") !== "report/bug-report.json") {
+    throw new Error("Document requires the canonical project or level report/bug-report.json.");
+  }
+  const scopeParts = parts.slice(0, -2);
+  const reportRoot = resolve(root, ...scopeParts, "report");
+  const output = resolve(root, ...scopeParts, "output");
+  if (resolve(outDir) !== output) throw new Error("Document output must stay in the selected scope.");
+  async function check(path: string, kind: "file" | "directory", optional = false): Promise<void> {
+    try {
+      const info = await lstat(path);
+      if (info.isSymbolicLink() || !(kind === "file" ? info.isFile() : info.isDirectory())) {
+        throw new Error("Document requires a regular " + kind + " without symbolic links: " + path);
+      }
+    } catch (error) {
+      if (optional && (error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+  }
+  for (let i = 1; i <= scopeParts.length; i++) {
+    await check(resolve(root, ...scopeParts.slice(0, i)), "directory");
+  }
+  await check(resolve(root, projectId, "project.json"), "file");
+  await check(reportRoot, "directory");
+  await check(resolve(input), "file");
+  await check(resolve(reportRoot, "developer-notes.json"), "file", true);
+  await check(output, "directory", true);
+  for (const name of ["bug-tracker.html", "bug-tracker.json"]) {
+    await check(resolve(output, name), "file", true);
+  }
+  return { projectId, level: level ? Number(level[1]) : undefined, reportRoot };
+}
+
+export function assertDocumentReportFingerprint(actual: unknown, expected: unknown, label: string): void {
+  const normalize = (value: unknown) => typeof value === "string"
+    ? value.replace(/^sha256:/i, "").toLowerCase() : "";
+  const wanted = normalize(expected);
+  if (!/^[a-f0-9]{64}$/.test(wanted) || normalize(actual) !== wanted) {
+    throw new Error(label + " SHA-256 does not match the independently selected value.");
+  }
+}
 
 export interface DeveloperNoteRegistry {
   readonly schema: "m-bedrock-dev-notes/v1";
