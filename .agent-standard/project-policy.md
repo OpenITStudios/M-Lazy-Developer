@@ -12,6 +12,8 @@ This branch is the selected source-development workspace for integrating M-PRD-C
 - Share Minecraft analysis, knowledge and project identity without conflating approved intent with source-observed or runtime-observed behavior. No mandatory document before QA or full QA before Document Map. No second parser, gameplay model, project truth store or reporting pipeline for equivalent work.
 - IMPROVE SYSTEM remains an internal maintenance route, not a third product function. Existing Skills, routing, permissions and checks remain operative until explicitly reconciled; do not advertise the target functions as implemented merely because this policy records them.
 
+The imported `document/` tree retains the donor package, its two original domain Skills, content contracts, Golden template, tests, dependency locks, license, and supporting source documentation at the pinned donor revision. It is a source-preservation boundary during integration, not a second active repository, governance root, operator workflow or permission profile. Root governance and existing QA routing remain authoritative. Do not activate the imported Skills, run the donor CLI, publish artifacts, or use its workspace until actual consumers, donor restrictions, private workspace boundaries and acceptance gates are reconciled. Donor repository policy and history remain available at the pinned source; no CI workflows or project payload were imported.
+
 Migration acceptance and next source work are owned by [planning/development.md](../planning/development.md#prd-creator-consolidation-2026-12-06). The existing policy below governs unchanged behavior; branch-specific selection above supersedes only its Local-only source-development wording for this merger.
 
 ## Product identity and operator

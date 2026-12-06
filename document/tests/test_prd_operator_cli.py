@@ -1,0 +1,537 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from prd_fixture import acceptance_text, handoff_state_text, write_base_project
+
+from tools import prd as prd_operator
+from validator import api as prd_api
+from validator import validate_handoff as handoff_validator
+
+ROOT = Path(__file__).resolve().parents[1]
+OPERATOR = ROOT / "tools" / "prd.py"
+
+
+def run_operator(*args: Path | str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(OPERATOR), *(str(arg) for arg in args)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+class PrdOperatorCliContracts(unittest.TestCase):
+    def make_project(self) -> Path:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        project = Path(temp.name)
+        write_base_project(project)
+        return project
+
+    def test_design_context_reads_approved_source_before_prd(self) -> None:
+        project = self.make_project()
+        (project / "work" / "content.md").unlink()
+        result = run_operator("design-context", project, "--requirement", "REQ-001")
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        context = json.loads(result.stdout)
+        self.assertEqual(context["status"], "source_context_only")
+        self.assertEqual(context["requirements"][0]["id"], "REQ-001")
+        self.assertFalse(context["actual_user_approval_authenticated"])
+
+    def test_design_check_rejects_unquoted_ai_claims_in_strict_mode(self) -> None:
+        project = self.make_project()
+        requirement_sha = hashlib.sha256(
+            (project / "state" / "requirement-register.yaml").read_bytes()
+        ).hexdigest()
+        model = {
+            "requirement_sha256": requirement_sha,
+            "domains": {"door": ["closed", "open"]},
+            "initial": {"door": "closed"},
+            "transitions": [
+                {
+                    "id": "open",
+                    "requirement_ids": ["REQ-001"],
+                    "when": {"door": "closed"},
+                    "set": {"door": "open"},
+                }
+            ],
+            "properties": [
+                {
+                    "id": "open_reachable",
+                    "kind": "reachable",
+                    "requirement_ids": ["REQ-001"],
+                    "state": {"door": "open"},
+                }
+            ],
+        }
+        result = subprocess.run(
+            [
+                sys.executable, str(OPERATOR), "design-check", str(project),
+                "--model", "-", "--require-evidence",
+            ],
+            cwd=ROOT,
+            input=json.dumps(model),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2, result.stderr or result.stdout)
+        self.assertIn("requirement_quotes", json.loads(result.stdout)["error"])
+
+    def test_design_check_uses_caller_supplied_focus_not_model_selected_ids(self) -> None:
+        project = self.make_project()
+        model = {
+            "requirement_sha256": hashlib.sha256(
+                (project / "state" / "requirement-register.yaml").read_bytes()
+            ).hexdigest(),
+            "domains": {"door": [False, True]},
+            "initial": {"door": False},
+            "transitions": [{
+                "id": "open", "requirement_ids": ["REQ-001"],
+                "when": {"door": False}, "set": {"door": True},
+            }],
+            "properties": [{
+                "id": "door_reachable", "kind": "reachable",
+                "requirement_ids": ["REQ-001"], "state": {"door": True},
+            }],
+        }
+        result = subprocess.run(
+            [
+                sys.executable, str(OPERATOR), "design-check", str(project),
+                "--model", "-", "--focus-requirement", "REQ-999",
+            ],
+            cwd=ROOT, input=json.dumps(model), text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 2, result.stderr or result.stdout)
+        self.assertIn("unknown current focused requirement", json.loads(result.stdout)["error"])
+
+    def test_design_check_exposes_opt_in_maintenance_impact(self) -> None:
+        project = self.make_project()
+        model = {
+            "requirement_sha256": hashlib.sha256(
+                (project / "state" / "requirement-register.yaml").read_bytes()
+            ).hexdigest(),
+            "domains": {"key": [False, True], "gate": [False, True]},
+            "initial": {"key": False, "gate": False},
+            "transitions": [
+                {
+                    "id": "collect", "requirement_ids": ["REQ-001"],
+                    "when": {"key": False}, "set": {"key": True},
+                },
+                {
+                    "id": "open_gate", "requirement_ids": ["REQ-001"],
+                    "when": {"key": True}, "set": {"gate": True},
+                },
+            ],
+            "properties": [
+                {
+                    "id": "gate_reachable", "kind": "reachable",
+                    "requirement_ids": ["REQ-001"], "state": {"gate": True},
+                },
+            ],
+        }
+        process = subprocess.run(
+            [
+                sys.executable, str(OPERATOR), "design-check", str(project),
+                "--model", "-", "--impact-event", "collect",
+            ],
+            cwd=ROOT, input=json.dumps(model), text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(process.returncode, 0, process.stderr or process.stdout)
+        report = json.loads(process.stdout)
+        self.assertEqual(report["maintenance_impact"]["event_id"], "collect")
+        self.assertEqual(
+            report["maintenance_impact"]["direct_guard_dependents"][0]["id"], "open_gate"
+        )
+        self.assertFalse(report["maintenance_impact"]["implementation_dependencies_verified"])
+
+    def test_status_reports_first_wrong_owner_before_delivery(self) -> None:
+        project = self.make_project()
+        status = run_operator("status", project, "--json")
+        self.assertEqual(status.returncode, 1, status.stderr or status.stdout)
+        payload = json.loads(status.stdout)
+        self.assertEqual(payload["mechanical_status"], "blocked")
+        self.assertEqual(payload["prd"]["status"], "fail")
+        self.assertEqual(payload["first_issue"]["code"], "PRD_HTML_MISSING")
+        self.assertEqual(payload["first_issue"]["owner"], "flow3.renderer")
+        self.assertIn("first wrong owner", payload["next_action"])
+
+    def test_build_then_status_is_compact_and_clear(self) -> None:
+        project = self.make_project()
+        built = run_operator("build", project)
+        self.assertEqual(built.returncode, 0, built.stderr or built.stdout)
+        build_result = json.loads(built.stdout)
+        self.assertEqual(build_result["operation"], "build")
+        self.assertEqual(build_result["proof_scope"], "generated_artifacts_only")
+        self.assertFalse(build_result["handoff_verified"])
+        outputs = build_result["outputs"]
+        self.assertEqual(outputs, {"prd": "output/v1.0.0/prd.html"})
+
+        status = run_operator("status", project, "--json")
+        self.assertEqual(status.returncode, 0, status.stderr or status.stdout)
+        payload = json.loads(status.stdout)
+        self.assertEqual(payload["mechanical_status"], "clear")
+        self.assertEqual(payload["prd"]["status"], "pass")
+        self.assertEqual(payload["handoff"]["status"], "not_present")
+        self.assertEqual(payload["proof_scope"], "mechanical_only")
+        self.assertEqual(payload["voice"]["status"], "not_present")
+        self.assertIsNone(payload["first_issue"])
+        self.assertIn("no handoff readiness is claimed", payload["next_action"])
+
+
+    def test_build_admission_blocks_unready_project_without_output(self) -> None:
+        project = self.make_project()
+        state = project / "state" / "intake-state.yaml"
+        state.write_text(
+            state.read_text(encoding="utf-8").replace(
+                "status: ready_for_prd", "status: needs_decision"
+            ),
+            encoding="utf-8",
+        )
+        result = run_operator("build", project)
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["status"], "blocked")
+        self.assertEqual(payload["first_issue"]["code"], "FLOW2_NOT_READY")
+        self.assertFalse((project / "output" / "v1.0.0" / "prd.html").exists())
+
+    def test_build_admission_requires_canonical_content(self) -> None:
+        project = self.make_project()
+        (project / "work" / "content.md").unlink()
+        result = run_operator("build", project)
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["first_issue"]["code"], "PRD_CONTENT_MISSING")
+        self.assertFalse((project / "output" / "v1.0.0" / "prd.html").exists())
+
+    def test_deliver_blocks_unbuilt_prd_without_releasing_html_path(self) -> None:
+        project = self.make_project()
+        result = run_operator("deliver", project, "--preview")
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["status"], "blocked")
+        self.assertEqual(payload["first_issue"]["code"], "PRD_HTML_MISSING")
+        self.assertNotIn("html", payload)
+
+    def test_deliver_preview_never_impersonates_handoff(self) -> None:
+        project = self.make_project()
+        self.assertEqual(run_operator("build", project).returncode, 0)
+        blocked = run_operator("deliver", project)
+        self.assertEqual(blocked.returncode, 1, blocked.stderr or blocked.stdout)
+        denied = json.loads(blocked.stdout)
+        self.assertEqual(denied["first_issue"]["code"], "HANDOFF_STATE_MISSING")
+        self.assertNotIn("html", denied)
+
+        preview = run_operator("deliver", project, "--preview")
+        self.assertEqual(preview.returncode, 0, preview.stderr or preview.stdout)
+        payload = json.loads(preview.stdout)
+        self.assertEqual(payload["html"], "output/v1.0.0/prd.html")
+        self.assertEqual(payload["delivery_scope"], "preview")
+        self.assertEqual(payload["proof_scope"], "prd_mechanical_only")
+        self.assertFalse(payload["handoff_verified"])
+        self.assertFalse(payload["semantic_review_authenticated"])
+        self.assertFalse(payload["browser_visual_verified"])
+
+    def test_deliver_handoff_reuses_exact_existing_validator(self) -> None:
+        project = self.make_project()
+        (project / "work" / "acceptance.md").write_text(
+            acceptance_text(project), encoding="utf-8"
+        )
+        (project / "state" / "handoff-state.yaml").write_text(
+            handoff_state_text(), encoding="utf-8"
+        )
+        self.assertEqual(run_operator("build", project).returncode, 0)
+        delivered = run_operator("deliver", project)
+        self.assertEqual(delivered.returncode, 0, delivered.stderr or delivered.stdout)
+        payload = json.loads(delivered.stdout)
+        self.assertEqual(payload["status"], "pass")
+        self.assertEqual(payload["html"], "output/v1.0.0/prd.html")
+        self.assertEqual(payload["delivery_scope"], "handoff")
+        self.assertEqual(payload["proof_scope"], "handoff_mechanical_only")
+        self.assertTrue(payload["handoff_verified"])
+        self.assertFalse(payload["human_approval_authenticated"])
+        self.assertFalse(payload["semantic_review_authenticated"])
+        self.assertFalse(payload["browser_visual_verified"])
+
+    def test_deliver_rejects_tampered_html_after_handoff(self) -> None:
+        project = self.make_project()
+        (project / "work" / "acceptance.md").write_text(
+            acceptance_text(project), encoding="utf-8"
+        )
+        (project / "state" / "handoff-state.yaml").write_text(
+            handoff_state_text(), encoding="utf-8"
+        )
+        self.assertEqual(run_operator("build", project).returncode, 0)
+        current = project / "output" / "v1.0.0" / "prd.html"
+        current.write_text("<html><body>Unapproved substitute</body></html>", encoding="utf-8")
+
+        refused = run_operator("deliver", project)
+        self.assertEqual(refused.returncode, 1, refused.stderr or refused.stdout)
+        payload = json.loads(refused.stdout)
+        self.assertEqual(payload["status"], "blocked")
+        self.assertNotIn("html", payload)
+
+    def test_operator_exposes_unreviewed_trace_and_semantic_proof_limits(self) -> None:
+        project = self.make_project()
+        self.assertEqual(run_operator("build", project).returncode, 0)
+        status = run_operator("status", project, "--json")
+        self.assertEqual(status.returncode, 0, status.stderr or status.stdout)
+        payload = json.loads(status.stdout)
+        self.assertFalse(payload["semantic_review_authenticated"])
+        self.assertEqual(payload["prd"]["requirement_trace"]["status"], "unreviewed")
+        self.assertEqual(payload["prd"]["requirement_trace"]["total_requirements"], 1)
+        self.assertTrue(any("traceability is unreviewed" in item for item in payload["warnings"]))
+        self.assertTrue(any("mechanical-only" in item for item in payload["warnings"]))
+
+        (project / "work" / "acceptance.md").write_text(acceptance_text(project), encoding="utf-8")
+        (project / "state" / "handoff-state.yaml").write_text(handoff_state_text(), encoding="utf-8")
+        accepted = run_operator("status", project, "--json")
+        self.assertEqual(accepted.returncode, 0, accepted.stderr or accepted.stdout)
+        accepted_payload = json.loads(accepted.stdout)
+        self.assertEqual(accepted_payload["handoff"]["status"], "pass")
+        self.assertEqual(accepted_payload["handoff"]["requirement_trace"]["status"], "unreviewed")
+        self.assertTrue(any("does not authenticate" in item for item in accepted_payload["warnings"]))
+        self.assertFalse(accepted_payload["semantic_review_authenticated"])
+
+    def test_status_fails_closed_without_structured_validator_issue(self) -> None:
+        project = self.make_project()
+        with patch.object(
+            prd_api, "validate", return_value={"status": "fail", "errors": [], "issues": []}
+        ):
+            payload = prd_operator.status_payload(project)
+
+        self.assertEqual(payload["mechanical_status"], "blocked")
+        self.assertEqual(payload["prd"]["status"], "fail")
+        self.assertEqual(payload["first_issue"]["code"], "VALIDATION_FAILURE_WITHOUT_ISSUE")
+        self.assertEqual(payload["first_issue"]["owner"], "prd.validation")
+        self.assertIn("first wrong owner", payload["next_action"])
+
+    def test_status_reuses_handoff_prd_proof(self) -> None:
+        project = self.make_project()
+        self.assertEqual(run_operator("build", project).returncode, 0)
+        (project / "work" / "acceptance.md").write_text(acceptance_text(project), encoding="utf-8")
+        (project / "state" / "handoff-state.yaml").write_text(handoff_state_text(), encoding="utf-8")
+
+        original_validate = prd_api.validate
+        with patch.object(prd_api, "validate", wraps=original_validate) as validate_prd:
+            payload = prd_operator.status_payload(project)
+
+        self.assertEqual(payload["mechanical_status"], "clear")
+        self.assertEqual(payload["prd"]["status"], "pass")
+        self.assertEqual(payload["handoff"]["status"], "pass")
+        self.assertEqual(validate_prd.call_count, 1)
+
+    def test_status_reuses_failed_upstream_results_without_inferred_pass(self) -> None:
+        project = self.make_project()
+        (project / "work" / "acceptance.md").write_text(acceptance_text(project), encoding="utf-8")
+        (project / "state" / "handoff-state.yaml").write_text(handoff_state_text(), encoding="utf-8")
+        render_sha = hashlib.sha256((project / "work" / "render-data.json").read_bytes()).hexdigest()
+        (project / "state" / "voice-state.yaml").write_text(
+            "status: no_voice_required\n"
+            "source_handoff: state/handoff-state.yaml\n"
+            "source_prd_revision: 1.0.0\n"
+            f"source_prd_sha256: {render_sha}\n"
+            "canonical_prd: work/content.md\n"
+            "requirements: work/voice-requirements.md\n"
+            "production: work/voice-production.md\n",
+            encoding="utf-8",
+        )
+        # No HTML yet: PRD, Handoff and Voice must remain blocked.
+        with (
+            patch.object(prd_api, "validate", wraps=prd_api.validate) as prd_check,
+            patch.object(
+                handoff_validator, "validate", wraps=handoff_validator.validate
+            ) as handoff_check,
+        ):
+            payload = prd_operator.status_payload(project)
+        self.assertEqual(prd_check.call_count, 1)
+        self.assertEqual(handoff_check.call_count, 1)
+        self.assertEqual(payload["mechanical_status"], "blocked")
+        self.assertEqual(payload["first_issue"]["code"], "PRD_HTML_MISSING")
+        for stage in ("prd", "handoff", "voice"):
+            self.assertEqual(payload[stage]["status"], "fail")
+
+        # A later operation must read current files again, not reuse old proof.
+        self.assertEqual(run_operator("build", project).returncode, 0)
+        with patch.object(
+            prd_api, "validate", wraps=prd_api.validate
+        ) as prd_check:
+            current = prd_operator.status_payload(project)
+        self.assertEqual(prd_check.call_count, 1)
+        self.assertEqual(current["mechanical_status"], "clear")
+        self.assertEqual(current["prd"]["requirement_trace"]["status"], "unreviewed")
+        self.assertFalse(current["semantic_review_authenticated"])
+
+        # If Handoff throws after completing PRD validation, Voice catches
+        # the failure; status must preserve it without retrying either gate.
+        with (
+            patch.object(prd_api, "validate", wraps=prd_api.validate) as prd_check,
+            patch.object(
+                handoff_validator, "acceptance_issues", side_effect=OSError("acceptance read failed")
+            ) as acceptance_check,
+            patch.object(
+                handoff_validator, "validate", wraps=handoff_validator.validate
+            ) as handoff_check,
+        ):
+            failed = prd_operator.status_payload(project)
+        self.assertEqual(prd_check.call_count, 1)
+        self.assertEqual(handoff_check.call_count, 1)
+        self.assertEqual(acceptance_check.call_count, 1)
+        self.assertEqual(failed["mechanical_status"], "blocked")
+        self.assertEqual(failed["prd"]["status"], "pass")
+        self.assertEqual(failed["handoff"]["status"], "fail")
+        self.assertEqual(failed["voice"]["status"], "fail")
+        self.assertEqual(failed["first_issue"]["code"], "HANDOFF_VALIDATION_EXCEPTION")
+        self.assertEqual(failed["first_issue"]["owner"], "flow4.validation")
+
+    def test_status_checks_prd_when_handoff_returns_before_upstream(self) -> None:
+        project = self.make_project()
+        (project / "state" / "handoff-state.yaml").write_text("invalid: true\n", encoding="utf-8")
+        with patch.object(
+            prd_api, "validate", wraps=prd_api.validate
+        ) as prd_check:
+            payload = prd_operator.status_payload(project)
+        self.assertEqual(prd_check.call_count, 1)
+        self.assertEqual(payload["prd"]["status"], "fail")
+        self.assertEqual(payload["handoff"]["status"], "fail")
+
+    def test_lightweight_impact_does_not_import_production_modules(self) -> None:
+        # Isolate module loading from this test process's already-loaded fixtures.
+        process = subprocess.run(
+            [
+                sys.executable, "-S", "-c",
+                "import sys; from tools import prd; "
+                "sys.argv = ['prd.py', 'impact', 'work/content.md', '--json']; "
+                "code = prd.main(); "
+                "assert not any(name == 'yaml' or name.startswith(('renderer.', 'validator.', 'shared.')) "
+                "or name == 'tools.browser_verify' for name in sys.modules); "
+                "sys.exit(code)",
+            ],
+            cwd=ROOT, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(process.returncode, 0, process.stderr or process.stdout)
+        self.assertEqual(json.loads(process.stdout)["recommended_checks"], ["prd"])
+
+    def test_lightweight_help_does_not_require_runtime_dependencies(self) -> None:
+        process = subprocess.run(
+            [sys.executable, "-S", str(OPERATOR), "--help"],
+            cwd=ROOT, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("impact", process.stdout)
+        self.assertIn("deliver", process.stdout)
+
+    def test_impact_routes_only_affected_domains(self) -> None:
+        impact = run_operator(
+            "impact",
+            "work/voice-production.md",
+            "kits/prd-creator/renderer/static/production-assets.css",
+            "--json",
+        )
+        self.assertEqual(impact.returncode, 0, impact.stderr or impact.stdout)
+        payload = json.loads(impact.stdout)
+        self.assertEqual(payload["recommended_checks"], ["repository", "prd", "voice", "browser"])
+        self.assertTrue(payload["browser_required"])
+        self.assertFalse(payload["full_regression_required"])
+
+    def test_impact_rejects_direct_derived_output_as_work_owner(self) -> None:
+        impact = run_operator("impact", "output/v1.0.0/prd.html", "--json")
+        self.assertEqual(impact.returncode, 0, impact.stderr or impact.stdout)
+        payload = json.loads(impact.stdout)
+        self.assertEqual(payload["derived_edits"], ["output/v1.0.0/prd.html"])
+        self.assertIn("canonical owner", payload["next_action"])
+
+    def test_impact_scopes_optional_downstream_checks_to_real_project(self) -> None:
+        project = self.make_project()
+        changed = ["state/requirement-register.yaml"]
+        before = prd_operator.impact_payload(changed, project=project)
+        self.assertEqual(before["recommended_checks"], ["prd"])
+        self.assertIn("PRD Handoff", before["potential_downstream"])
+        self.assertIn("semantic acceptance", before["not_proven"])
+        self.assertIsNotNone(before["project_scope"])
+
+        (project / "state" / "handoff-state.yaml").write_text(handoff_state_text(), encoding="utf-8")
+        with_handoff = prd_operator.impact_payload(changed, project=project)
+        self.assertEqual(with_handoff["recommended_checks"], ["prd", "handoff"])
+        self.assertNotIn("voice", with_handoff["recommended_checks"])
+
+        (project / "state" / "voice-state.yaml").write_text("status: pending_extraction\n", encoding="utf-8")
+        with_voice = prd_operator.impact_payload(changed, project=project)
+        self.assertEqual(with_voice["recommended_checks"], ["prd", "handoff", "voice"])
+
+    def test_impact_cli_project_is_read_only_and_additive(self) -> None:
+        project = self.make_project()
+        result = run_operator("impact", "work/asset-requirements.md", "--project", project, "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIn("stale_if_present", payload)
+        self.assertIn("project_scope", payload)
+        self.assertNotIn("voice", payload["recommended_checks"])
+
+    def test_impact_recognizes_repository_policy_and_shared_dependencies(self) -> None:
+        policy = prd_operator.impact_payload(["planning/development.md", "workspace/README.md"])
+        self.assertEqual(policy["recommended_checks"], ["repository"])
+        self.assertNotIn("unknown", policy["owners"])
+
+        dependencies = prd_operator.impact_payload(["requirements.lock.txt"])
+        self.assertEqual(dependencies["recommended_checks"], ["repository", "prd", "voice"])
+        self.assertIn("shared_toolchain", dependencies["owners"])
+
+    def test_impact_marks_html_production_paths_for_browser_review(self) -> None:
+        for path in (
+            "kits/prd-creator/renderer/render.py",
+            "kits/prd-creator/renderer/delivery.py",
+            "kits/prd-creator/renderer/production_assets.py",
+            "kits/prd-creator/renderer/production_assets_compositor.py",
+        ):
+            with self.subTest(path=path):
+                result = prd_operator.impact_payload([path])
+                self.assertTrue(result["browser_required"])
+                self.assertIn("browser", result["recommended_checks"])
+
+    def test_impact_project_paths_are_scoped_by_exact_project(self) -> None:
+        project = self.make_project()
+        changed = str(project / "state" / "requirement-register.yaml")
+        payload = prd_operator.impact_payload([changed], project=project)
+        self.assertEqual(payload["changed"], ["state/requirement-register.yaml"])
+        self.assertEqual(payload["recommended_checks"], ["prd"])
+
+        (project / "work" / "voice-requirements.md").write_text("# Voice\n", encoding="utf-8")
+        downstream = prd_operator.impact_payload([changed], project=project)
+        self.assertEqual(downstream["recommended_checks"], ["prd", "handoff", "voice"])
+
+    def test_impact_rejects_missing_explicit_project(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            missing = Path(temp_dir) / "missing-project"
+            with self.assertRaisesRegex(ValueError, "existing directory"):
+                prd_operator.impact_payload(["work/content.md"], project=missing)
+
+    def test_validate_command_preserves_canonical_validator_exit(self) -> None:
+        project = self.make_project()
+        self.assertEqual(run_operator("build", project).returncode, 0)
+        validated = run_operator("validate", project)
+        self.assertEqual(validated.returncode, 0, validated.stderr or validated.stdout)
+        payload = json.loads(validated.stdout)
+        self.assertEqual(payload["status"], "pass")
+
+    def test_browser_refuses_visual_proof_until_current_prd_validates(self) -> None:
+        project = self.make_project()
+        browser = run_operator("browser", project)
+        self.assertEqual(browser.returncode, 1, browser.stderr or browser.stdout)
+        payload = json.loads(browser.stdout)
+        self.assertEqual(payload["status"], "fail")
+        self.assertEqual(payload["issues"][0]["code"], "PRD_HTML_MISSING")
+        self.assertEqual(payload["issues"][0]["owner"], "flow3.renderer")
+
+
+if __name__ == "__main__":
+    unittest.main()

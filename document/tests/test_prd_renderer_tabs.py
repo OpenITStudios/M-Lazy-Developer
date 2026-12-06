@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from prd_fixture import write_base_project
+
+ROOT = Path(__file__).resolve().parents[1]
+RENDERER = ROOT / "kits" / "prd-creator" / "renderer" / "render.py"
+
+
+def run_cli(*args: Path | str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, *(str(arg) for arg in args)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+class PackageTabNavigationContracts(unittest.TestCase):
+    def test_gameplay_overview_marks_current_package_tab(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            write_base_project(project)
+            output = project / "output" / "v1.0.0" / "prd.html"
+            rendered = run_cli(RENDERER, project / "work" / "render-data.json", output)
+            self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
+            html = output.read_text(encoding="utf-8")
+            self.assertIn(
+                'class="section-tab section-tab-link is-active" '
+                'data-section-target="dev-core-requirement" '
+                'href="#dev-core-requirement" aria-current="page"',
+                html,
+            )
+
+    def test_renderer_projects_golden_sidebar_groups_and_package_roles(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            write_base_project(project)
+            output = project / "output" / "v1.0.0" / "prd.html"
+            rendered = run_cli(RENDERER, project / "work" / "render-data.json", output)
+            self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
+            html = output.read_text(encoding="utf-8")
+            nav = html.split('<nav class="sidebar-nav">', 1)[1].split("</nav>", 1)[0]
+            self.assertIn('class="nav-group"', nav)
+            self.assertIn('class="nav-group professional-nav"', nav)
+            self.assertNotIn('class="nav-group is-open', nav)
+            self.assertEqual(nav.count('aria-expanded="false" class="nav-group-toggle"'), 2)
+            self.assertIn('class="nav-submenu phase-navigation"', nav)
+            self.assertIn('data-phase-nav="dev-core"', nav)
+            for target in (
+                "summary", "flow-start", "flow-core",
+                "development-overview", "shared-systems", "shared-data-reset",
+                "phase-development", "dev-core-requirement", "dev-core-level",
+                "dev-core-developer",
+            ):
+                self.assertIn(f'data-target="{target}"', nav)
+            # Role links target pages; QA links target a subsection within Developer.
+            destinations = set(re.findall(r'\bid="([^"]+)"', html))
+            self.assertIn('href="#dev-core-acceptance"', nav)
+            self.assertIn('id="dev-core-acceptance"', html)
+            for target in re.findall(r'href="#([^"]+)"', nav):
+                self.assertIn(target, destinations)
+
+if __name__ == "__main__":
+    unittest.main()

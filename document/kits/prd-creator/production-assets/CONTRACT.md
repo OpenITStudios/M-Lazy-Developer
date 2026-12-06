@@ -1,0 +1,328 @@
+# Production Assets Contract
+
+This owner defines **Production Assets**: concrete project resources somebody must prepare. It is a bounded capability, not a numbered workflow stage. Voice keeps its own Voice Requirements / Voice Production / Voice Delivery owners and joins the same Production Assets presentation through stable identity.
+
+## Purpose and authority
+
+Production Assets come from the same approved project model as the PRD:
+
+```text
+approved project model
+├─ canonical PRD meaning
+└─ required concrete Production Assets
+```
+
+Do not discover Production Assets by rereading finished HTML and brainstorming decoration. Keep a resource only when it is explicit authority, a necessary production implication, or an approved material choice.
+
+The generated project document displays this capability simply as **Production Assets**. It does not use `04` or another workflow-number alias. Core PRD section ordinals remain a separate Golden document-layout concern.
+
+## Resource boundary
+
+Supported visible types:
+
+```text
+MODEL
+ITEM
+UI / TEXT
+AUDIO
+PARTICLE
+```
+
+Do not turn gameplay logic, reset behavior, thresholds, route switching, checkpoint state, sequencing, or implementation-only transition behavior into fake assets.
+
+## Stable identity hierarchy
+
+```text
+Owner ID
+→ Moment ID
+→ Asset ID / Voice ID
+```
+
+Display titles are presentation only.
+
+### Owner ID
+
+```text
+Owner ID: shared
+Owner ID: journey:<non-package gameplay-flow id>
+Owner ID: package:<package id>
+```
+
+A package and its matching Gameplay meaning use only `package:<id>`. Ownership is never inferred from a display title.
+
+### Moment ID
+
+Every resource carries:
+
+```text
+Moment ID: MOM-<STABLE-ID>
+Moment: <reader-facing moment title>
+```
+
+`Moment ID` is machine identity; `Moment` is presentation. Moment order is the first canonical occurrence inside that owner. Do not use human-readable numbered headings as machine ordering keys.
+
+### Resource ID
+
+Every non-Voice asset has one globally unique:
+
+```text
+ID: AST-<STABLE-ID>
+```
+
+Voice uses its canonical `VO-...` ID. Renaming display titles must not change stable IDs.
+
+## Reader-first organization
+
+Production Assets follows project journey ownership and natural gameplay moments:
+
+```text
+Production Assets
+  Shared Assets       # only when real shared resources exist
+  Introduction
+  Objective / Package 1
+  Objective / Package 2
+  ...
+```
+
+Within a page, visible moment numbering is derived from Moment ID order and is not identity.
+
+## Non-Voice source
+
+When non-Voice assets exist, canonical source is:
+
+```text
+work/asset-requirements.md
+```
+
+The parser contract is implemented by `shared/assets.py`.
+
+Internal authoring categories remain exactly:
+
+```text
+3D Models
+UI & Information
+Audio
+Visual Effects & Presentation
+```
+
+They group source authoring only; visible navigation remains owner-based.
+
+### MODEL / ITEM / PARTICLE
+
+```text
+TYPE
+Resource Name
+
+Function
+<what it does>
+
+Visual Brief
+<what must be made>
+
+Size
+<optional approved value>
+```
+
+### UI / TEXT
+
+Canonical source uses the existing asset entry grammar, not the rendered
+card labels. Within the owning Moment/category, for example:
+
+````markdown
+#### Gate Locked
+ID: AST-GATE-LOCKED
+Moment ID: MOM-GATE-INTERACTION
+Moment: Gate Interaction
+Type: UI / TEXT
+Function: Communicate that the gate is locked.
+Content:
+```text
+Gate locked.
+```
+````
+
+This is synthetic sample wording, not a project requirement. `Content` is
+mandatory and renders as **Player Text**; do not author a `Player Text:`
+field. Preserve approved literal text and any explicitly required dynamic
+value or variant; the runtime condition and recipient belong to Developer.
+
+### AUDIO — non-dialogue
+
+```text
+AUDIO
+Resource Name
+
+Function
+<what event/information it supports>
+
+Audio Brief
+<what sound must be produced>
+```
+
+`Audio Brief` owns required sound meaning. `SOUND-EFFECTS.md` may derive ElevenLabs generation prompt/settings without creating another canonical asset source.
+
+### AUDIO — Voice
+
+Voice scope and wording remain owned by Voice Requirements / Voice Production. Production Assets presents canonical Voice data only:
+
+```text
+AUDIO
+<Character> — <Line Title>
+Function
+Voice / target profile
+Generation model: <current canonical model or Not selected>
+Duration (estimated, not measured)
+Final Voice Script
+```
+
+The [Voice Production owner](../voice/PERFORMANCE-WRITING.md) determines
+model selection and actual script meaning. The presentation does not select a
+model or invent a cast. Text to Dialogue grouping is generation context;
+canonical identity remains the ordered `VO-...` resources under their
+approved Moment.
+
+## Role-specific asset authoring
+
+For actual required non-Voice resources, derive the brief from the same approved moment, state and player outcome. No separate asset workflow or fields.
+
+1. **Necessity and reuse:** Preserve approved functional/decorative resources. Check accessible approved same-project resources and world/UI affordances; reuse only with compatible function, identity, approved constraints and usage rights. Unknown availability is not confirmed reuse. Omit filler; a cue or medium change that materially alters approved player-facing behavior is a Proposal.
+2. **Specify:** Apply only the relevant brief guidance below and [actionable resource handoff](#actionable-resource-handoff) for unique deliverables, variants, placement, trigger and role ownership. Do not duplicate gameplay logic in the brief.
+3. **Review:** Can the creator and receiving roles act without guessing material function, constraints or gameplay? Repair missing representation locally; return material choices to Project Requirements. Use existing Handoff, not a separate asset review gate. A specification does not prove actual asset or in-game quality.
+
+### Brief quality by resource type
+
+Use the current Function and applicable brief/Content fields; the questions
+below are conditional authoring guidance, not mandatory new metadata.
+
+See [Asset / Visual](../../../.agents/skills/prd-map-design-specification/references/asset/visual.md#brief-quality-by-resource-type) for MODEL/ITEM, UI/TEXT and PARTICLE. For non-dialogue AUDIO:
+
+| Existing type | Actionable production brief |
+|---|---|
+| AUDIO (non-dialogue) | State the event/source, audible purpose, distinguishing character, and required onset, duration or loop behavior where approved. Do not invent a sound for every interaction. For actual SFX prompt preparation/generation, use [Sound Effects](SOUND-EFFECTS.md) only when requested and preserve its authorization, cost and heard-evidence boundaries. |
+
+Spoken lines remain in the existing Voice owners. A UI text or a non-dialogue
+cue does not automatically justify a Voice resource. Technical target
+requirements are checked through the existing edition/version feasibility
+procedure only where material; do not claim model, texture, particle, UI
+or audio compatibility from a brief alone.
+
+## Actionable resource handoff
+
+For each actual required resource, use its existing Owner ID, Moment ID and
+Asset ID to connect the approved gameplay moment to the asset creator's work.
+The Function explains the triggering moment and player-facing purpose; the
+applicable brief or exact Content specifies what to produce. Preserve
+approved dimensions, counts, variants, orientation, visual/audio constraints
+and required text where relevant. Keep runtime event/guard, target ownership,
+visibility/activation, cleanup and reuse rules with Developer; keep the
+required in-world location or affordance with Level Design. Link the same
+named resource/AST identity when roles must coordinate. Do not specify a
+file format, engine API, palette, resolution or additional asset unless
+the approved requirement or target constraint actually requires it.
+
+For a resource with approved states, variants or repeated placements, first
+distinguish the number of **unique things to produce** from the number of
+runtime instances or placements. Keep one existing resource identity for a
+reused deliverable; specify distinct approved outputs or variants in the
+existing brief/Content and separate resource IDs only when the outputs
+really need separate production or exact text identity. Name each required
+distinction and its intended moment/state, including which cue/text belongs
+to which outcome. A shared model does not imply a shared live state. Keep
+instance counts/placement with Builder and event, scope and selection of the
+appropriate variant with Developer. Do not invent IDs for every copy,
+unapproved art variants, state transitions or a new asset manifest.
+
+When a brief says only "make an indicator" or "play a sound", preserve the
+source-backed distinction the recipient must recognize (such as locked
+versus unlocked) and the required visible/audible outcome, not an arbitrary
+palette, timing or file format. If that distinction changes approved
+gameplay and is undecided, return only the material choice to Project
+Requirements; otherwise leave artistic/implementation freedom intact.
+
+Use exactly one applicable brief field per resource when a brief is needed:
+Visual Brief for visual resources, Audio Brief for non-dialogue AUDIO, or
+the existing generic Asset Brief spelling. Do not supply multiple brief
+fields or use an incompatible brief type. UI / TEXT requires a nonblank
+fenced Content block. Preserve its exact logical text, including intentional
+spaces and blank lines; the fence delimiters are not content. A duplicate
+Content block is invalid even if the first is empty. Approved Size remains
+visible independently of whether an optional brief is present.
+
+## Canonical authoring example
+
+````markdown
+# Production Asset Requirements
+
+## Core Trial
+Owner ID: package:core
+
+### 3D Models
+
+#### Trial Console
+ID: AST-CORE-CONSOLE
+Moment ID: MOM-TRIAL-ACTIVATION
+Moment: Trial Activation
+Type: MODEL
+Function: Gives the player the required trial interaction point.
+Visual Brief: Build the approved console form with the readable interaction surface.
+````
+
+Unknown, duplicate or competing brief fields fail instead of being silently ignored. Generated non-Voice resource cards expose the existing AST identity for handoff; no new resource field is required.
+
+## Category/type rules
+
+```text
+3D Models                     → MODEL | ITEM
+UI & Information              → UI / TEXT
+Audio                         → AUDIO
+Visual Effects & Presentation → PARTICLE
+```
+
+`UI / TEXT` requires exact Content. MODEL/ITEM/PARTICLE/non-dialogue AUDIO require a production brief. Optional Size is used only when an approved value exists.
+
+## HTML presentation
+
+```text
+strict asset parser
++ strict Voice parser when present
++ accepted PRD Owner topology
+→ merge by Owner ID + Moment ID
+→ deterministic resource ordering
+→ Production Assets pages in the same project HTML
+```
+
+Derived HTML embeds exact source bindings when present:
+
+```text
+asset-requirements-sha256
+voice-requirements-sha256
+voice-production-sha256
+```
+
+## Acceptance boundary
+
+When `work/asset-requirements.md` exists, **PRD Handoff** binds its exact bytes:
+
+```text
+Accepted Asset Requirements SHA256: <sha256>
+```
+
+When absent:
+
+```text
+Accepted Asset Requirements SHA256: none
+```
+
+Changing Production Assets after acceptance makes PRD Handoff stale even when the PRD semantic version is unchanged.
+
+## Stop rules
+
+- no asset-category dashboard;
+- no title-based joins;
+- no compatibility field aliases;
+- no behavior disguised as assets;
+- no duplicated canonical Voice wording in `asset-requirements.md`;
+- no generation-settings database or SFX manifest by default;
+- no filler resource for visual symmetry;
+- no Production Assets change that silently rewrites accepted PRD meaning;
+- stop when every real resource has stable Owner/Moment/Resource identity and an actionable source-supported brief.
