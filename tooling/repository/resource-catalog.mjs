@@ -54,6 +54,32 @@ function catalogDocuments(resources, seen) {
   }
 }
 
+// The imported package uses the same six-field metadata contract.
+// Keep archived donor evidence out of the active catalog; its original
+// package history reader remains available for explicit historical review.
+function catalogDocumentPackage(resources, seen) {
+  const root = "document/docs";
+  const legacyHistory = new Set([
+    "document/docs/knowledge/decisions/buildit-parity-reassessment.md",
+    "document/docs/knowledge/decisions/operating-parity-gates.md",
+    "document/docs/knowledge/reviews/astra-routing-pilot.md",
+  ]);
+  function visit(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name).replaceAll("\\", "/");
+      if (path === root + "/knowledge/reviews/history" || legacyHistory.has(path)) continue;
+      if (entry.isDirectory()) {
+        visit(path);
+      } else if (entry.isFile() && entry.name.endsWith(".md")) {
+        const metadata = readDocumentMetadata(readFileSync(path, "utf8"), path);
+        if (metadata.authority === "HISTORICAL" || metadata.lifecycle !== "ACTIVE") continue;
+        addResource(resources, seen, { ...metadata, path });
+      }
+    }
+  }
+  visit(root);
+}
+
 function modulesFromOwnership(path, field) {
   const data = readJson(path);
   const result = [];
@@ -384,6 +410,7 @@ export function buildResourceCatalog(knowledgeCache) {
   const seen = new Set();
 
   catalogDocuments(resources, seen);
+  catalogDocumentPackage(resources, seen);
   catalogExamples(resources, seen);
   catalogSourceModules(resources, seen);
   catalogStandaloneSources(resources, seen);

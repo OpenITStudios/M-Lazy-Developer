@@ -3,9 +3,11 @@ id: document.knowledge.decisions.recording-policy
 class: DOCUMENT
 domain: knowledge
 role: CONTRACT
-authority: CANONICAL
+authority: HISTORICAL
 lifecycle: ACTIVE
 ---
+
+> Historical donor decision. Retained for rationale only; current merged project policy and root workspace/continuity contracts supersede operational instructions below.
 
 # Decision Recording Policy
 

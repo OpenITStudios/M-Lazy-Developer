@@ -107,7 +107,7 @@ reliability history  → historical evidence only
 planning/workspace   → current work/execution state, never docs
 ```
 
-A document that is not routed by its domain README is invalid. Broad-scanning a domain is a fallback for diagnosis of the documentation system itself, not normal product work.
+The active catalog includes the Document package's `document/docs/` metadata and root-relative paths. Its `document.docs.game-design-router` is reached from this root router; use `foundation` or `knowledge` domains for scoped Game Design contracts and package references. Historical donor governance and review evidence remain outside active retrieval and are available through the retained package history reader. A document that is not routed by its domain README is invalid. Broad-scanning a domain is a fallback for diagnosis of the documentation system itself, not normal product work.
 
 ## Section-level retrieval
 

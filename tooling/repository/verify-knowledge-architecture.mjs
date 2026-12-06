@@ -302,10 +302,12 @@ try {
     }
 
     if (resource.class === "DOCUMENT") {
+      const packageDocument = resource.path.startsWith("document/docs/");
+      const docPath = packageDocument ? resource.path.slice("document/".length) : resource.path;
       const expectedDomain =
-        resource.path === "docs/README.md"
+        docPath === "docs/README.md"
           ? "docs"
-          : resource.path.split("/")[1];
+          : docPath.split("/")[1];
 
       if (resource.domain !== expectedDomain) {
         failures.push(
@@ -353,7 +355,8 @@ try {
             ? "REFERENCE"
             : "CANONICAL";
       if (resource.authority !== expectedAuthority &&
-          !(resource.role === "DOMAIN" && resource.authority === "REFERENCE")) {
+          !(resource.role === "DOMAIN" && resource.authority === "REFERENCE") &&
+          !(packageDocument && resource.role === "GUIDE" && resource.authority === "REFERENCE")) {
         failures.push(
           "DOCUMENT authority/domain mismatch: " +
             resource.id +
@@ -364,6 +367,31 @@ try {
     }
 
     byId.set(resource.id, resource);
+  }
+
+  // Independent integration contrasts: root and package identities must not
+  // alias, the actual production contract must be retrievable, and old donor
+  // governance must not be promoted into current retrieval.
+  for (const [id, path] of [
+    ["document.docs.router", "docs/README.md"],
+    ["document.docs.game-design-router", "document/docs/README.md"],
+    ["document.foundation.prd-production", "document/docs/foundation/03-prd-generation.md"],
+    ["document.foundation.voice-production", "document/docs/foundation/06-elevenlabs-script-production.md"],
+    ["document.knowledge.agent-rules", "document/docs/knowledge/agent-rules.md"],
+  ]) {
+    if (byId.get(id)?.path !== path) failures.push("Merged document retrieval missing or misbound: " + id);
+  }
+  for (const id of [
+    "document.knowledge.decisions.clean-local-squash-history",
+    "document.knowledge.decisions.project-data-boundary",
+    "document.knowledge.decisions.recording-policy",
+    "document.knowledge.reviews.current-validation",
+  ]) {
+    if (byId.has(id)) failures.push("Historical donor governance/evidence entered active retrieval: " + id);
+  }
+  if (!graph.edges.some(edge => edge.from === "document.docs.router" &&
+      edge.to === "document.docs.game-design-router" && edge.type === "ROUTES_TO")) {
+    failures.push("Root Router lacks authored route to Document package");
   }
 
   const sectionIds = new Set();

@@ -1,5 +1,5 @@
 ---
-id: document.docs.router
+id: document.docs.game-design-router
 class: DOCUMENT
 domain: docs
 role: ROUTER

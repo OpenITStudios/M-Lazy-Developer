@@ -33,7 +33,7 @@ class RepositoryKnowledgeContracts(unittest.TestCase):
         root = Path(directory)
         files = {
             "docs/README.md": doc(
-                "document.docs.router",
+                "document.docs.game-design-router",
                 "docs",
                 "ROUTER",
                 "# Docs\n[Foundation](foundation/README.md)\n",
@@ -120,7 +120,7 @@ class RepositoryKnowledgeContracts(unittest.TestCase):
             )
             issues = validate_repository_docs(root)
             self.assertTrue(any("unreachable canonical document" in issue for issue in issues))
-            trace = trace_documents(load_catalog(root), "document.docs.router", "document.foundation.unused", root)
+            trace = trace_documents(load_catalog(root), "document.docs.game-design-router", "document.foundation.unused", root)
             self.assertEqual(trace["status"], "NO_PATH")
             self.assertIn("NO_PATH", trace_mermaid(trace))
 
@@ -148,7 +148,7 @@ class RepositoryKnowledgeContracts(unittest.TestCase):
             )
             self.assertEqual(validate_repository_docs(root), [])
             catalog = load_catalog(root)
-            trace = trace_documents(catalog, "document.docs.router", "document.knowledge.guide", root)
+            trace = trace_documents(catalog, "document.docs.game-design-router", "document.knowledge.guide", root)
             self.assertEqual(trace["status"], "FOUND")
             self.assertEqual(trace["witnesses"][-1]["syntax"], "OBSIDIAN_WIKILINK")
             self.assertEqual(trace["witnesses"][-1]["target"], "docs/knowledge/guide.md")
@@ -157,7 +157,7 @@ class RepositoryKnowledgeContracts(unittest.TestCase):
             impact = dependent_documents(catalog, "document.foundation.router", root)
             self.assertEqual(impact["scope"], "AUTHORED_DOC_LINKS_ONLY")
             self.assertIn(
-                "document.docs.router",
+                "document.docs.game-design-router",
                 [item["id"] for item in impact["potential_document_dependents"]],
             )
 

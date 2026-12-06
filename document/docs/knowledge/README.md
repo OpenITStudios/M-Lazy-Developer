@@ -39,9 +39,9 @@ Use the same boundary names in routing, ownership, continuation, and operator co
 | Source/state authority | [source-authority.md](./source-authority.md) |
 | Development lifecycle overview | [work-modes/development.md](./work-modes/development.md) |
 | Agent Rules method references (conditional; root owns policy) | [agent-rules.md](./agent-rules.md) |
-| Source-witnessed documentation trace and potential dependents | [Repository knowledge tool](../../tools/repository_knowledge.py) (read-only document graph) |
+| Source-witnessed documentation trace | [Merged repository retrieval](../../../docs/README.md#optional-local-retrieval) (root catalog and graph) |
 | Python import dependency/impact trace | [Source impact tool](../../tools/source_impact.py) (read-only AST potential impact) |
-| Maintenance workflow | [work-modes/maintenance.md](./work-modes/maintenance.md) |
+| Maintenance workflow | [work-modes/maintenance.md](./work-modes/maintenance.md) and [optional note template](./work-modes/maintenance-note-template.md) |
 | Skill inventory | [skills/README.md](./skills/README.md) |
 | Ambiguous specialist selection | [skills/activation-matrix.md](./skills/activation-matrix.md) |
 | Durable decision index | [decisions/README.md](./decisions/README.md) |
@@ -71,7 +71,7 @@ reachability proof is needed, use its existing owner with a permitted
 revision-matched executor. Without that executor, report the limitation;
 connector inspection alone is not an AST graph or repository gate result.
 
-The existing document catalog derives routes from explicit authored links, not semantic similarity. Use `python tools/repository_knowledge.py --trace document.docs.router document.knowledge.agent-rules` to inspect a source-witnessed document path, or add `--format mermaid` for a diagram suitable for Markdown/Obsidian. Use `--dependents document.knowledge.agent-rules` to find documents that link to an owner. These are documentation relationships only; a found path is not a Python dependency, verified AI routing or an executed test.
+The merged repository catalog derives routes from explicit authored links, not semantic similarity. From the merged root use `npm run retrieve:repository -- --trace document.docs.router document.knowledge.agent-rules` or `npm run retrieve:repository -- --id document.knowledge.agent-rules` to inspect the route or incoming/outgoing relationships. The retained `document/tools/repository_knowledge.py` is package-scoped verification and historical/compatibility navigation, not the normal merged retrieval route; its package router ID is `document.docs.game-design-router`. These relationships are not Python dependencies, verified AI routing or executed tests.
 
 When the static Python import relationships are actually needed, the independent read-only tool is: `python tools/source_impact.py --impact kits/prd-creator/shared/voice.py`, `python tools/source_impact.py --trace tools/prd.py kits/prd-creator/shared/voice.py`, or `python tools/source_impact.py --summary`. `--trace` also supports `--format mermaid`. It parses AST imports under `tools/`, `tests/` and `kits/prd-creator/` only; a result identifies **potential** import dependents, never dynamic loading, function calls, actual execution or required edits. Inspect its actual file/line witnesses before changing a canonical owner.
 

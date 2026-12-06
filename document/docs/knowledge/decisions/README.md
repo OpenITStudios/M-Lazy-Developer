@@ -17,19 +17,21 @@ This directory stores durable repository/product decisions whose reasons must su
 
 | Decision | Current status / owner |
 |---|---|
-| Repository development uses `develop` for working commits, `Local` as clean squash-milestone history with exactly one commit per approved update, and `main` as explicit merge-commit release history | [clean-local-squash-history.md](clean-local-squash-history.md) |
-| The public PRD-Creator repository stores the system; live project packages remain ignored/local or external/private | [project-data-boundary.md](project-data-boundary.md) |
+| Current branch and release authority | [Merged project policy](../../../../.agent-standard/project-policy.md) |
+| Private project data and shared project identity | [Root workspace](../../../../workspace/README.md) |
 | PRD-Creator uses one categorized implementation package under `kits/prd-creator/` while Project/PRD and Voice semantics remain separate | Current architecture; see [Product Boundaries](../../foundation/00-product-boundaries.md), [Ownership](../ownership.md), and [kit routing](../../../kits/prd-creator/AGENTS.md) |
 | Golden reference remains the binding PRD-core visual/runtime prototype while semantic child cardinality follows project meaning | [golden-reference-fidelity.md](golden-reference-fidelity.md), refined by [adaptive-semantic-composition.md](adaptive-semantic-composition.md) |
 | Package 2.0 uses one canonical validation API, exact acceptance SHA binding, real YAML parsing, stable Production Asset/Voice identity, shared parsers, and domain-specific engine modules | [source-code-hardening-2.0.md](source-code-hardening-2.0.md) |
 | Root skills remain semantic/product-contract owners; pure renderer/validator mechanics stay with exact implementation owners | [technical-ownership-boundary.md](technical-ownership-boundary.md) |
 | Do not add frameworks, compatibility layers, extra skills, schemas, artifacts, or proof machinery without a demonstrated need | [anti-overdevelopment-simplification.md](anti-overdevelopment-simplification.md) |
-| Formal durable change records require a real cross-owner/migration/compatibility threshold | [recording-policy.md](recording-policy.md) |
+| Durable work decisions and recovery | [Root development intent](../../../../planning/development.md) and [commit continuity](../../../../.agent-standard/core/commit-continuity-and-recovery.md) |
 | Repository verification remains small, deterministic, and limited to repeatable repository invariants | [operating-parity-gates.md](operating-parity-gates.md), now historical/refined by current repository structure |
 
 | Source-grounded competitive Voice must screen each event for listener need before writing objective-focused dialogue; CTF counts and presentation preferences are not product defaults | [listener-first-voice-announcements.md](listener-first-voice-announcements.md), with Voice Requirements and Voice Production ownership |
 
 ## Historical / Superseded Context
+
+- [Donor branch history](clean-local-squash-history.md), [old workspace boundary](project-data-boundary.md), and [old recording policy](recording-policy.md) retain original rationale, not merged execution authority.
 
 - [buildit-parity-reassessment.md](buildit-parity-reassessment.md) records a former parity-remediation phase. It is not active work unless the current user instruction or a verified current plan explicitly reopens it.
 - [operating-parity-gates.md](operating-parity-gates.md) contains captured Phase 1–3 terminology and paths. Current routing/verification owners override stale captured paths.
@@ -61,4 +63,4 @@ A historical decision may be true for the boundary it proved while still contain
 
 Create or materially update a decision only when the reason must survive sessions and cannot be represented cleanly by current state/owner documentation alone. Ordinary fixes, bounded revisions, temporary implementation notes, and active task status do not become durable decisions.
 
-See [recording-policy.md](recording-policy.md) for the threshold.
+Use the [root continuity contract](../../../../.agent-standard/core/commit-continuity-and-recovery.md) for current recording and recovery.
