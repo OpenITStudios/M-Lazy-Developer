@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { buildResourceCatalog } from "./resource-catalog.mjs";
+import { buildResourceCatalog, isDocumentSource } from "./resource-catalog.mjs";
 import { authoredLinks, buildGraph, documentGraphRootId } from "./graph.mjs";
 import { buildDocumentSectionIndex } from "./document-sections.mjs";
 import {
@@ -256,7 +256,7 @@ try {
   const knowledgeCache = new Map();
   const catalog = buildResourceCatalog(knowledgeCache);
   const graph = buildGraph(catalog);
-  const sectionIndex = buildDocumentSectionIndex();
+  const sectionIndex = buildDocumentSectionIndex(catalog);
   if (JSON.stringify(graph) !== JSON.stringify(buildGraph())) {
     failures.push("Shared Catalog changes Resource Graph output.");
   }
@@ -394,6 +394,37 @@ try {
     failures.push("Root Router lacks authored route to Document package");
   }
 
+  // The original kit contracts and provider references are searchable as
+  // source documents, not typed Minecraft facts or executable modules.
+  for (const [id, path, authority, query] of [
+    ["source.prd-design.kit.document.content-contract", "document/kits/prd-creator/document/CONTENT-CONTRACT.md", "CANONICAL", "strict projection"],
+    ["source.prd-design.kit.intake.source-intake", "document/kits/prd-creator/intake/SOURCE-INTAKE.md", "CANONICAL", "proposal"],
+    ["source.prd-voice.kit.voice.performance-writing", "document/kits/prd-creator/voice/PERFORMANCE-WRITING.md", "CANONICAL", "actor baseline"],
+    ["source.prd-voice.kit.voice.references.elevenlabs.v4-production-reference", "document/kits/prd-creator/voice/references/elevenlabs/v4-production-reference.md", "REFERENCE", "Eleven"],
+    ["source.prd-sfx.kit.production-assets.sound-effects", "document/kits/prd-creator/production-assets/SOUND-EFFECTS.md", "CANONICAL", "budget"],
+    ["source.prd-sfx.kit.production-assets.sfx.references.execution-and-cost-control", "document/kits/prd-creator/production-assets/sfx/references/execution-and-cost-control.md", "REFERENCE", "budget"],
+  ]) {
+    const resource = byId.get(id);
+    if (!resource || resource.path !== path || resource.authority !== authority ||
+        !isDocumentSource(resource)) {
+      failures.push("Production source missing or misclassified: " + id);
+      continue;
+    }
+    if (!(scoreResourcesLexically([resource], query)[id] > 0)) {
+      failures.push("Production source is not lexically searchable: " + id);
+    }
+    const selected = buildDocumentSectionIndex({ ...catalog, resources: [resource] });
+    if (!selected.sections.length || selected.sections.some(section => section.documentId !== id)) {
+      failures.push("Production section selection escaped its source: " + id);
+    }
+  }
+  if (buildDocumentSectionIndex({ ...catalog, resources: [] }).sections.length !== 0) {
+    failures.push("Empty source selection must not index unrelated sections.");
+  }
+  if (byId.get("source.prd-voice.kit.voice.references.aftershock.readme")?.authority !== "HISTORICAL") {
+    failures.push("Aftershock historical example must not become current production authority.");
+  }
+
   const sectionIds = new Set();
   for (const section of sectionIndex.sections) {
     if (sectionIds.has(section.id)) {
@@ -402,9 +433,9 @@ try {
     sectionIds.add(section.id);
 
     const parent = byId.get(section.documentId);
-    if (parent?.class !== "DOCUMENT") {
+    if (!parent || (parent.class !== "DOCUMENT" && !isDocumentSource(parent))) {
       failures.push(
-        "Document Section parent is not a registered DOCUMENT: " +
+        "Document Section parent is not a registered document or production source: " +
           section.id,
       );
     }

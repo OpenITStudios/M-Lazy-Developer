@@ -153,6 +153,8 @@ npm run retrieve:repository -- --id document.analysis.player-lifecycle
 
 This is the repository-native equivalent of backlinks: it operates on typed Graph edges rather than untyped note references.
 
+For production contracts use the bounded source domains `prd-design`, `prd-voice`, and `prd-sfx`; for example `npm run retrieve:repository -- "sound budget" --domain prd-sfx`. The catalog indexes the original kit and Skill Markdown as SOURCE resources, retaining contract/reference/history distinctions. They are not typed platform facts or code dependencies. Section retrieval is limited to selected source/document owners; an empty selection returns no sections. Voice/SFX references remain optional and model-specific; an indexed file is not approval or evidence of generation.
+
 Broad cross-domain discovery must be explicit:
 
 ```text

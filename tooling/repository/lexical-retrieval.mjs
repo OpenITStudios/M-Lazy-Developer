@@ -1,5 +1,6 @@
 import { scoreTextDocuments } from "../../engine/packages/analysis-planner/src/retrieval.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { isDocumentSource } from "./resource-catalog.mjs";
 
 const TEXT_CLASSES = new Set([
   "DOCUMENT",
@@ -140,7 +141,7 @@ export function readKnowledgeResourceContext(resource, jsonCache = new Map()) {
 
 export function scoreResourcesLexically(resources, query, jsonCache = new Map()) {
   const documents = resources
-    .filter((resource) => TEXT_CLASSES.has(resource.class))
+    .filter((resource) => TEXT_CLASSES.has(resource.class) || isDocumentSource(resource))
     .filter((resource) => resource.lifecycle === "ACTIVE")
     .flatMap((resource) => {
       const text = resourceText(resource, jsonCache);

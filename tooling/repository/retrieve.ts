@@ -18,7 +18,7 @@ import {
   compileResourceContext,
   type RetrievedKnowledgeContext,
 } from "../../engine/packages/orchestrator/src/workflow/resource-context.js";
-import { buildResourceCatalog } from "./resource-catalog.mjs";
+import { buildResourceCatalog, isDocumentSource } from "./resource-catalog.mjs";
 
 interface RetrievalCliOptions {
   query: string;
@@ -512,7 +512,7 @@ function main(): void {
   }
 
   if (options.summary) {
-    const sectionIndex = buildDocumentSectionIndex();
+    const sectionIndex = buildDocumentSectionIndex(catalog);
 
     process.stdout.write(
       JSON.stringify(
@@ -581,11 +581,8 @@ function main(): void {
       );
 
     const sections =
-      resource.class === "DOCUMENT"
-        ? buildDocumentSectionIndex().sections.filter(
-            (section) =>
-              section.documentId === resource.id,
-          )
+      (resource.class === "DOCUMENT" || isDocumentSource(resource))
+        ? buildDocumentSectionIndex({ ...catalog, resources: [resource] }).sections
         : [];
 
     const knowledge = resource.class === "KNOWLEDGE"
@@ -630,8 +627,14 @@ function main(): void {
     return;
   }
 
+  // The CLI has no graph seeds for a text query. Score only the same
+  // domain/authority candidates that retrieval can select.
+  const domainScope = new Set(options.domains);
+  const lexicalCandidates = catalog.resources.filter(resource =>
+    (domainScope.size === 0 || domainScope.has(resource.domain)) &&
+    (options.includeHistorical || resource.authority !== "HISTORICAL"));
   const lexicalScores = scoreResourcesLexically(
-    catalog.resources,
+    lexicalCandidates,
     options.query,
     knowledgeCache,
   );
@@ -667,11 +670,14 @@ function main(): void {
     knowledgeByResourceId,
   );
 
-  const selectedDocumentIds = resources
-    .filter((result) => result.resource.class === "DOCUMENT")
-    .map((result) => result.resource.id);
+  const selectedDocuments = resources
+    .map((result) => result.resource)
+    .filter(resource => resource.class === "DOCUMENT" || isDocumentSource(resource));
+  const selectedDocumentIds = selectedDocuments.map(resource => resource.id);
 
-  const sectionIndex = buildDocumentSectionIndex();
+  // An empty selected-document set means no section work, not a broad
+  // fallback. Index only selected owners and reuse the existing catalog.
+  const sectionIndex = buildDocumentSectionIndex({ ...catalog, resources: selectedDocuments });
   const sectionLexicalScores = scoreSectionsLexically(
     sectionIndex.sections,
     options.query,
@@ -681,9 +687,7 @@ function main(): void {
     sectionIndex.sections,
     {
       text: options.query,
-      ...(selectedDocumentIds.length === 0
-        ? {}
-        : { documentIds: selectedDocumentIds }),
+      documentIds: selectedDocumentIds,
       lexicalScores: sectionLexicalScores,
       limit: options.sectionLimit,
     },

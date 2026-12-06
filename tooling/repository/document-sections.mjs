@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { buildResourceCatalog } from "./resource-catalog.mjs";
+import { buildResourceCatalog, isDocumentSource } from "./resource-catalog.mjs";
 
 const HEADING = /^(#{2,3})\s+(.+?)\s*$/;
 
@@ -29,7 +29,7 @@ function contentStartLine(lines) {
 }
 
 export function indexDocumentSections(resource) {
-  if (resource.class !== "DOCUMENT") return [];
+  if (resource.class !== "DOCUMENT" && !isDocumentSource(resource)) return [];
 
   const text = readFileSync(resource.path, "utf8");
   const lines = text.replaceAll("\r\n", "\n").split("\n");
@@ -72,12 +72,11 @@ export function indexDocumentSections(resource) {
   });
 }
 
-export function buildDocumentSectionIndex() {
-  const catalog = buildResourceCatalog();
+export function buildDocumentSectionIndex(catalog = buildResourceCatalog()) {
   const sections = catalog.resources
     .filter(
       (resource) =>
-        resource.class === "DOCUMENT" &&
+        (resource.class === "DOCUMENT" || isDocumentSource(resource)) &&
         resource.lifecycle === "ACTIVE",
     )
     .flatMap(indexDocumentSections)

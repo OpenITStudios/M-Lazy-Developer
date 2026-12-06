@@ -80,6 +80,48 @@ function catalogDocumentPackage(resources, seen) {
   visit(root);
 }
 
+// Production Markdown has its own established content contracts and Skill
+// frontmatter. Derive SOURCE addresses from the bounded package layout.
+export function isDocumentSource(resource) {
+  return resource.class === "SOURCE" &&
+    resource.id.startsWith("source.prd-") &&
+    resource.path.startsWith("document/") && resource.path.endsWith(".md");
+}
+
+function catalogProductionSources(resources, seen) {
+  const kit = "document/kits/prd-creator";
+  const skills = "document/.agents/skills";
+  function visit(directory, relativeRoot) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name).replaceAll("\\", "/");
+      if (entry.isDirectory()) {
+        visit(path, relativeRoot);
+      } else if (entry.isFile() && entry.name.endsWith(".md")) {
+        const rel = path.slice(relativeRoot.length + 1);
+        const skill = relativeRoot === skills;
+        const domain = skill ? "prd-design" :
+          rel.startsWith("voice/") ? "prd-voice" :
+          rel.startsWith("production-assets/sfx/") || rel === "production-assets/SOUND-EFFECTS.md"
+            ? "prd-sfx" : "prd-design";
+        const historical = rel === "voice/references/aftershock/README.md";
+        const reference = historical || rel.includes("/references/") ||
+          (skill && rel.startsWith("prd-toolkit-development/"));
+        addResource(resources, seen, {
+          id: "source." + domain + "." + (skill ? "skill." : "kit.") +
+            rel.split("/").map(slug).join("."),
+          class: "SOURCE",
+          domain,
+          authority: historical ? "HISTORICAL" : reference ? "REFERENCE" : "CANONICAL",
+          lifecycle: "ACTIVE",
+          path,
+        });
+      }
+    }
+  }
+  visit(kit, kit);
+  visit(skills, skills);
+}
+
 function modulesFromOwnership(path, field) {
   const data = readJson(path);
   const result = [];
@@ -411,6 +453,7 @@ export function buildResourceCatalog(knowledgeCache) {
 
   catalogDocuments(resources, seen);
   catalogDocumentPackage(resources, seen);
+  catalogProductionSources(resources, seen);
   catalogExamples(resources, seen);
   catalogSourceModules(resources, seen);
   catalogStandaloneSources(resources, seen);
