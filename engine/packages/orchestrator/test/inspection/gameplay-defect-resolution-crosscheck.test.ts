@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { assessGameplayDefectResolutionGate, automaticCounterProofSearch, blockingCounterProofFor, requiredCounterProofDimensions } from "../../src/inspection/gameplay-defect-resolution.js";
 import type { GameplayScenarioGraph } from "../../src/inspection/gameplay-scenario-model.js";
+import type { GameplayIntentModel } from "../../../gameplay-intent/src/index.js";
 import { assessGameplayDiscoveryClosure } from "../../src/inspection/gameplay-discovery-closure.js";
 import { assessGameplayScenarioClosure } from "../../src/inspection/gameplay-scenario-closure.js";
 import { prepareGameplayCausalLinkScope, uniqueGameplayCausalLinkScope } from "../../src/inspection/gameplay-scenario-model.js";
@@ -864,6 +865,45 @@ describe("gameplay defect resolution crosscheck depth", () => {
     expect(assessGameplayDefectResolutionGate(witnessed, [gap]).detectionGapIds)
       .toEqual([gap.causalLinkId]);
     const confirmed = result.resolutions[0]!;
+
+    const qaIntent: GameplayIntentModel = {
+      schemaVersion: 1, id: "intent:qa-capacity", artifactId: "selected",
+      evidence: [{
+        id: "world:arena-count", scope: "selected-artifact",
+        origin: "source-code", locator: "scripts/arena.ts:1", summary: "Arena capacity.",
+      }],
+      nodes: [{
+        id: "policy:arena-capacity", kind: "state", status: "authored",
+        label: "Arena capacity", evidenceIds: ["world:arena-count"],
+      }],
+      edges: [], unknowns: [],
+      invariants: [{
+        id: "qa:P01", statement: "Visible capacity must be available.",
+        strength: "must", status: "authored",
+        subjectIds: ["policy:arena-capacity"], evidenceIds: ["world:arena-count"],
+      }],
+    };
+    const qaResolution = { ...confirmed, qaInvariantId: "qa:P01", evidenceIds: ["world:arena-count"] };
+    const validQa = assessGameplayDefectResolutionGate(witnessed, [qaResolution], qaIntent);
+    expect(validQa.issues).toEqual([]);
+    expect(validQa.resolutions[0]?.qaInvariantId).toBe("qa:P01");
+    const evidence = qaIntent.evidence[0]!;
+    const node = qaIntent.nodes[0]!;
+    const foreign = { ...evidence, scope: "external-reference" as const };
+    const hypothesis = { ...node, status: "hypothesis" as const };
+    for (const ambiguousIntent of [
+      { ...qaIntent, evidence: [evidence, foreign] },
+      { ...qaIntent, evidence: [foreign, evidence] },
+      { ...qaIntent, nodes: [node, hypothesis] },
+      { ...qaIntent, nodes: [hypothesis, node] },
+    ]) {
+      const rejectedQa = assessGameplayDefectResolutionGate(witnessed, [qaResolution], ambiguousIntent);
+      expect(rejectedQa.issues.join(" ")).toContain("QA binding lacks");
+      expect(rejectedQa.resolutions[0]?.qaInvariantId).toBeUndefined();
+      // Invalid QA binding must not erase the independently grounded finding.
+      expect(rejectedQa.confirmedDefectReadyIds).toEqual(result.confirmedDefectReadyIds);
+    }
+
     for (const supplied of [[gap, confirmed], [confirmed, gap], [gap, gap]]) {
       const duplicate = assessGameplayDefectResolutionGate(witnessed, supplied);
       expect(duplicate.status).toBe("BLOCKED");

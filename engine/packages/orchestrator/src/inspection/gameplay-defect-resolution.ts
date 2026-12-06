@@ -13,7 +13,11 @@ import {
   classifyGameplayIssue,
   type GameplayIssueFailureDomain,
 } from "../../../diagnostic-reasoning/src/index.js";
-import type { GameplayIntentModel } from "../../../gameplay-intent/src/index.js";
+import {
+  uniqueGameplayIntentEvidenceById,
+  uniqueGameplayIntentNodesById,
+  type GameplayIntentModel,
+} from "../../../gameplay-intent/src/index.js";
 import type { GameplayDiscoveryClosure } from "./gameplay-discovery-closure.js";
 import type { GameplayScenarioClosure } from "./gameplay-scenario-model.js";
 
@@ -629,28 +633,32 @@ function validateResolution(
       issues.push(link.id +
         ": QA invariant binding requires the current selected-artifact Gameplay Intent.");
     } else {
-      const selected = new Set(intent.evidence
-        .filter(item => item.scope === "selected-artifact")
-        .map(item => item.id));
+      // Resolve identities across the whole current Intent before filtering
+      // source scope or status. A foreign duplicate cannot authorize QA proof.
+      const evidenceById = uniqueGameplayIntentEvidenceById(intent);
+      const nodesById = uniqueGameplayIntentNodesById(intent);
+      const selected = (id: string) => evidenceById.get(id)?.scope === "selected-artifact";
       const matches = intent.invariants.filter(item => item.id === qaId);
       const rule = matches.length === 1 ? matches[0] : undefined;
       const subjectIds = [...new Set(rule?.subjectIds ?? [])];
       const commonEvidence = (rule?.evidenceIds ?? []).filter(id =>
-        selected.has(id) && link.evidenceIds.includes(id) &&
+        selected(id) && link.evidenceIds.includes(id) &&
         (resolution.evidenceIds ?? []).includes(id));
       const groundedSubjects = subjectIds.length > 0 &&
-        subjectIds.every(id => link.subjectIds.includes(id) &&
-          intent.nodes.filter(node => node.id === id &&
-            node.status !== "hypothesis" &&
-            node.evidenceIds.some(eid => selected.has(eid))).length === 1);
+        subjectIds.every(id => {
+          const node = nodesById.get(id);
+          return link.subjectIds.includes(id) && node !== undefined &&
+            node.status !== "hypothesis" && node.evidenceIds.some(selected);
+        });
       const gameScoped = !qaId.startsWith("qa:mode:") ||
-        subjectIds.some(id => intent.nodes.some(node =>
-          node.id === id && node.kind === "game" &&
-          node.status === "authored"));
+        subjectIds.some(id => {
+          const node = nodesById.get(id);
+          return node?.kind === "game" && node.status === "authored";
+        });
       if (rule === undefined || rule.status !== "authored" ||
           (rule.strength !== "must" && rule.strength !== "must-not") ||
           rule.evidenceIds.length === 0 ||
-          !rule.evidenceIds.every(id => selected.has(id)) ||
+          !rule.evidenceIds.every(selected) ||
           !groundedSubjects || !gameScoped || commonEvidence.length === 0) {
         issues.push(link.id +
           ": QA binding lacks one authored must/must-not rule, uniquely scoped subjects and common source evidence.");

@@ -724,6 +724,10 @@ function projectSelectedMapQaCoverage(
           proof: "MODE_HINT_SOURCE_CORRELATION_NOT_GAMEPLAY_PROOF" as const,
         };
       });
+  const invariantsById = new Map<string, number>();
+  for (const invariant of intent.invariants) {
+    invariantsById.set(invariant.id, (invariantsById.get(invariant.id) ?? 0) + 1);
+  }
   const selectedInvariantFor = (id: string, modeId?: string) =>
     intent.invariants.filter(invariant =>
       invariant.status === "authored" &&
@@ -757,7 +761,7 @@ function projectSelectedMapQaCoverage(
     if (matches.length === 0) {
       return empty("NO_EXACT_SELECTED_SOURCE_RULE", []);
     }
-    if (matches.length !== 1) {
+    if (matches.length !== 1 || invariantsById.get(matches[0]!.id) !== 1) {
       return empty("AMBIGUOUS_EXACT_SOURCE_RULE",
         matches.map(item => item.id).sort());
     }

@@ -321,6 +321,21 @@ describe("Map Audit Output V2 projection", () => {
     expect(qaReport([qaLink, unrelated, { ...unrelated }]).qaCoverage?.checks[0]?.status)
       .toBe("QA_VIOLATION_PROVEN");
 
+    const qaModel = qaInspection.gameplayIntent.model;
+    const qaRule = qaModel.invariants[0]!;
+    const hypothesisRule = { ...qaRule, status: "hypothesis" };
+    for (const invariants of [[qaRule, hypothesisRule], [hypothesisRule, qaRule]]) {
+      const ambiguousRule = projectMapAuditOutputV2({
+        ...projectionInput,
+        inspection: { ...qaInspection, gameplayIntent: { model: { ...qaModel, invariants } } },
+        issueLanes: { BUG: [{ ...proven, scenarioId: qaScenarioId }], DESIGN_MISMATCH: [] },
+      });
+      expect(ambiguousRule.qaCoverage?.checks[0]?.exactSourceQaRule?.status)
+        .toBe("AMBIGUOUS_EXACT_SOURCE_RULE");
+      expect(ambiguousRule.qaCoverage?.checks[0]?.qaViolation).toBeUndefined();
+      expect(ambiguousRule.bugs.map(finding => finding.id)).toEqual([qaLink.id]);
+    }
+
     const mismatchReport = projectMapAuditOutputV2({
       ...projectionInput,
       issueLanes: {
