@@ -570,8 +570,12 @@ export function retrieveResources(
     })
     .filter(
       (result) =>
-        result.score.total > AUTHORITY_SCORE[result.resource.authority] ||
-        queryTokens.length === 0,
+        // Domain and authority constrain/rank results; neither is a text match.
+        query.text.trim().length === 0 ||
+        result.score.graph > 0 ||
+        result.score.structural > 0 ||
+        result.score.lexical > 0 ||
+        result.score.semantic > 0,
     )
     .sort(
       (left, right) =>

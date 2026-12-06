@@ -155,6 +155,8 @@ This is the repository-native equivalent of backlinks: it operates on typed Grap
 
 For production contracts use the bounded source domains `prd-design`, `prd-voice`, and `prd-sfx`; for example `npm run retrieve:repository -- "sound budget" --domain prd-sfx`. The catalog indexes the original kit and Skill Markdown as SOURCE resources, retaining contract/reference/history distinctions. They are not typed platform facts or code dependencies. Section retrieval is limited to selected source/document owners; an empty selection returns no sections. Voice/SFX references remain optional and model-specific; an indexed file is not approval or evidence of generation.
 
+For a non-empty text query, a domain route and authority are not relevance by themselves. Results require a structural, lexical, semantic or explicit graph-seed match; an unmatched query may return no results. Section ranking uses the section heading/anchor or text/semantic match, not the shared parent ID. An explicit empty document selection returns no sections. Empty-text browsing and explicit graph navigation remain available.
+
 Broad cross-domain discovery must be explicit:
 
 ```text

@@ -59,7 +59,6 @@ function headingScore(
       [
         section.heading,
         section.anchor,
-        section.documentId,
       ].join(" "),
     ),
   );
@@ -89,7 +88,7 @@ export function retrieveDocumentSections(
   const limit = clamp(query.limit ?? 8, 1, 32);
 
   const candidates =
-    documentIds.size === 0
+    query.documentIds === undefined
       ? sections
       : sections.filter((section) =>
           documentIds.has(section.documentId)
@@ -138,7 +137,7 @@ export function retrieveDocumentSections(
     })
     .filter(
       (result) =>
-        queryTokens.length === 0 ||
+        query.text.trim().length === 0 ||
         result.score.heading > 0 ||
         result.score.lexical > 0 ||
         result.score.semantic > 0,

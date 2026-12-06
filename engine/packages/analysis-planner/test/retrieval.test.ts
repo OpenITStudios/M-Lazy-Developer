@@ -350,6 +350,41 @@ describe("retrieveResources", () => {
     expect(results[0]?.reasons).toContain("authority:CANONICAL");
   });
 
+  it("does not treat domain or authority alone as text relevance", () => {
+    expect(retrieveResources(resources, edges, {
+      text: "unmatched-concept",
+      domains: ["analysis"],
+    })).toEqual([]);
+    expect(retrieveResources(resources, edges, {
+      text: "inventory",
+      domains: ["analysis"],
+    }).map(item => item.resource.id)).toEqual([
+      "document.analysis.inventory-runtime",
+    ]);
+    expect(retrieveResources(resources, edges, {
+      text: "unmatched-concept",
+      domains: ["analysis"],
+      lexicalScores: { "document.analysis.player-lifecycle": 1 },
+    }).map(item => item.resource.id)).toEqual([
+      "document.analysis.player-lifecycle",
+    ]);
+    expect(retrieveResources(resources, edges, {
+      text: "",
+      domains: ["analysis"],
+    })).toHaveLength(2);
+    expect(retrieveResources(resources, edges, {
+      text: "unmatched-concept",
+      seedIds: ["document.analysis.player-lifecycle"],
+    }).map(item => item.resource.id)).toEqual([
+      "document.analysis.player-lifecycle",
+      "document.analysis.inventory-runtime",
+    ]);
+    expect(retrieveResources(resources, edges, {
+      text: "???",
+      domains: ["analysis"],
+    })).toEqual([]);
+  });
+
   it("uses graph seeds to expand bounded candidates", () => {
     const results = retrieveResources(resources, edges, {
       text: "",
@@ -535,6 +570,33 @@ describe("retrieveDocumentSections", () => {
       "prove",
     ]);
     expect(results[0]?.reasons).toContain("document-scope");
+  });
+
+  it("distinguishes absent section scope from an explicit empty selection", () => {
+    expect(retrieveDocumentSections(sections, {
+      text: "prove",
+      documentIds: [],
+    })).toEqual([]);
+    expect(retrieveDocumentSections(sections, {
+      text: "prove",
+    }).map(item => item.section.anchor)).toEqual(["prove"]);
+  });
+
+  it("does not match every section through a shared parent ID", () => {
+    const documentIds = ["document.analysis.mandatory-audit-procedure"];
+    expect(retrieveDocumentSections(sections, {
+      text: "mandatory audit procedure", documentIds,
+    })).toEqual([]);
+    expect(retrieveDocumentSections(sections, {
+      text: "mandatory audit procedure", documentIds,
+      lexicalScores: { "document.analysis.mandatory-audit-procedure#prove": 1 },
+    }).map(item => item.section.anchor)).toEqual(["prove"]);
+    expect(retrieveDocumentSections(sections, {
+      text: "", documentIds,
+    })).toHaveLength(2);
+    expect(retrieveDocumentSections(sections, {
+      text: "???", documentIds,
+    })).toEqual([]);
   });
 
   it("can use optional semantic ranking without making it authority", () => {
