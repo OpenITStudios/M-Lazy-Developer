@@ -354,18 +354,20 @@ async function main(): Promise<void> {
     // A successful analysis emission is not audit closure or document acceptance.
     return;
   }
-  // Curated developer methodology is available by default, but remains
-  // advisory and selected-source-scoped. Never execute the upstream ZIP.
-  // The previous --developer-practice flag remains a compatible no-op.
-  const developerPractice = JSON.parse(await readFile(
-    resolve("experiments/developer-practice-signals.json"), "utf8",
-  )) as NonNullable<SelectedMapAuditInput["developerPractice"]>;
   // Reports do not consume advisory task references. A direct handoff needs
   // only the requested page; snapshots, responses and comparable timing /
   // benchmark receipts continue to use the complete task context.
   const modelTaskReferenceRange = handoffSavePath !== undefined ||
     responsesPath !== undefined || timings || probeFiles !== undefined
     ? undefined : { offset: handoff ? handoffOffset : 0, limit: handoff ? 12 : 0 };
+  // Do not read or parse optional reference metadata for a zero-reference
+  // consumer. Canonical platform Knowledge and source provenance are unchanged.
+  // The previous --developer-practice flag remains a compatible no-op.
+  const developerPractice = modelTaskReferenceRange?.limit === 0
+    ? undefined
+    : JSON.parse(await readFile(
+        resolve("experiments/developer-practice-signals.json"), "utf8",
+      )) as NonNullable<SelectedMapAuditInput["developerPractice"]>;
   const approvedDesign = approvedDesignPath === undefined ? undefined :
     JSON.parse(await readFile(resolve(approvedDesignPath), "utf8")) as
       NonNullable<SelectedMapAuditInput["approvedDesign"]>;
@@ -378,7 +380,7 @@ async function main(): Promise<void> {
     ...(approvedDesign === undefined ? {} : { approvedDesign }),
     target: selectMapAuditRuntimeTarget(target),
     knowledgeCatalog: knowledge,
-    developerPractice,
+    ...(developerPractice === undefined ? {} : { developerPractice }),
     ...(modelTaskReferenceRange === undefined ? {} : { modelTaskReferenceRange }),
     telemetry: [],
   });
@@ -395,7 +397,7 @@ async function main(): Promise<void> {
         // Reuse the same explicit source snapshot loaded for this invocation,
         // not reference excerpts copied from an earlier model packet.
         knowledgeCatalog: knowledge,
-        developerPractice,
+        ...(developerPractice === undefined ? {} : { developerPractice }),
       });
   // Measurement comes only from this fresh CLI invocation, never a stale
   // model response or prior report. Task bytes are generated payload volume,

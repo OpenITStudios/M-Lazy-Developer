@@ -1354,6 +1354,21 @@ describe("PROVE model evidence handoff", () => {
     expect(page.filter((_, index) => index !== offset).every(task =>
       task.developerPractice === undefined)).toBe(true);
 
+    // A report-only consumer need not load developer metadata at all.
+    // With a zero reference range, the exact same canonical packets remain.
+    const referenceRange = { offset: 0, limit: 0 };
+    const reportWithReferencesAvailable = deriveAuditModelTaskPackets({
+      ...input, developerPractice, semanticIr, referenceRange,
+    });
+    const reportWithoutReferences = deriveAuditModelTaskPackets({
+      ...input, referenceRange,
+    });
+    expect(reportWithoutReferences).toEqual(reportWithReferencesAvailable);
+    const withoutAdvisoryReferences = ({
+      knowledgeLookup, retrievedKnowledge, developerPractice: advisory, ...task
+    }: AuditModelTaskPacket) => task;
+    expect(reportWithoutReferences).toEqual(complete.map(withoutAdvisoryReferences));
+
     // Some exact selected-source causal tasks have no classified Gameplay
     // Intent node yet. They may receive a REFERENCE from their own evidence
     // while the independent Knowledge lookup stays ungrounded/absent.

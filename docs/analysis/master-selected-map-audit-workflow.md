@@ -204,9 +204,10 @@ projection does not alter the full world model, receipt status, evidence
 IDs or proof admission. Full platform claims remain in the canonical
 world model.
 
-If the operator explicitly enables the reviewed ZIP context with
-`--developer-practice`, the same `modelTaskPackets` may include bounded
-`developerPractice` hints and externally attributed test reports. Always
+When advisory references are requested, the production CLI supplies the
+reviewed developer metadata by default; the legacy `--developer-practice`
+flag does not change this behavior. The same `modelTaskPackets` may include
+bounded `developerPractice` hints and externally attributed test reports. Always
 show their actual selected-map matching source IDs, questions,
 `negativeControl`, version declaration-only status, and prohibited
 inference. No generic developer skill, test fixture, manifest version,
@@ -460,7 +461,7 @@ Only one selected artifact/version is authoritative for current implementation. 
 
 Model exchange is a projection of the existing `runSelectedMapAudit()` output, not a new audit, state owner, proof gate, or report schema.
 
-`--handoff` emits the exact `artifactId`, `artifactFingerprint`, `auditRevision`, current-artifact game-understanding evidence and `modelTaskPackets` with `resolutionEligible` flags; `--handoff-offset N` pages this view. Direct CLI handoff retrieves advisory Knowledge/Skills references only for the requested 12 task rows. Ordinary JSON, `--brief` and HTML views skip this advisory retrieval because they use canonical findings/obligations instead. Task IDs, ordering, evidence, proof gates and navigation remain complete. Full snapshot export, response application and timing/benchmark receipts retain the complete reference context; omitted off-page references are not a no-match verdict.
+`--handoff` emits the exact `artifactId`, `artifactFingerprint`, `auditRevision`, current-artifact game-understanding evidence and `modelTaskPackets` with `resolutionEligible` flags; `--handoff-offset N` pages this view. Direct CLI handoff retrieves advisory Knowledge/Skills references only for the requested 12 task rows. Ordinary JSON, `--brief` and HTML views skip this advisory retrieval and its optional developer metadata loading because they use canonical findings/obligations instead. Exact-source verification and canonical platform Knowledge loading are unchanged. Task IDs, ordering, evidence, proof gates and navigation remain complete. Full snapshot export, response application and timing/benchmark receipts retain the complete reference context; omitted off-page references are not a no-match verdict.
 
 ### Read-only handoff snapshot for multi-page investigations
 
