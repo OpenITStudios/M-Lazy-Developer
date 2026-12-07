@@ -28,14 +28,30 @@ function catalogForResource(resource, jsonCache) {
   return data;
 }
 
-function knowledgeRecord(resource, jsonCache) {
+function knowledgeRecord(resource, jsonCache, lookupsByPath) {
   const data = catalogForResource(resource, jsonCache);
-  const fact = (data.facts ?? []).find(
-    (item) => item?.id === resource.locator,
-  );
-  const relation = (data.relations ?? []).find(
-    (item) => item?.id === resource.locator,
-  );
+  // Index only within a lexical ranking call. Exact-ID hydration remains a
+  // direct lookup; no persisted index or stale cross-request state.
+  let fact, relation;
+  if (lookupsByPath !== undefined) {
+    let lookup = lookupsByPath.get(resource.path);
+    if (lookup === undefined) {
+      const firstById = (items) => {
+        const byId = new Map();
+        for (const item of items ?? []) {
+          if (item != null && !byId.has(item.id)) byId.set(item.id, item);
+        }
+        return byId;
+      };
+      lookup = { facts: firstById(data.facts), relations: firstById(data.relations) };
+      lookupsByPath.set(resource.path, lookup);
+    }
+    fact = lookup.facts.get(resource.locator);
+    relation = lookup.relations.get(resource.locator);
+  } else {
+    fact = (data.facts ?? []).find((item) => item?.id === resource.locator);
+    relation = (data.relations ?? []).find((item) => item?.id === resource.locator);
+  }
   if (fact !== undefined && relation !== undefined) {
     throw new Error("Ambiguous Knowledge locator: " + resource.locator);
   }
@@ -46,7 +62,7 @@ function knowledgeRecord(resource, jsonCache) {
   };
 }
 
-function resourceText(resource, jsonCache) {
+function resourceText(resource, jsonCache, lookupsByPath) {
   if (!readableFile(resource.path)) return undefined;
 
   if (
@@ -54,7 +70,7 @@ function resourceText(resource, jsonCache) {
     resource.locator !== undefined &&
     resource.path.endsWith(".json")
   ) {
-    const { entry } = knowledgeRecord(resource, jsonCache);
+    const { entry } = knowledgeRecord(resource, jsonCache, lookupsByPath);
     if (entry === undefined) return undefined;
 
     return [
@@ -140,16 +156,18 @@ export function readKnowledgeResourceContext(resource, jsonCache = new Map()) {
 }
 
 export function scoreResourcesLexically(resources, query, jsonCache = new Map()) {
+  const lookupsByPath = new Map();
   const documents = resources
     .filter((resource) => TEXT_CLASSES.has(resource.class) || isDocumentSource(resource))
     .filter((resource) => resource.lifecycle === "ACTIVE")
     .flatMap((resource) => {
-      const text = resourceText(resource, jsonCache);
+      const text = resourceText(resource, jsonCache, lookupsByPath);
       return text === undefined
         ? []
         : [{ id: resource.id, text }];
     });
 
+  lookupsByPath.clear();
   return scoreTextDocuments(documents, query);
 }
 

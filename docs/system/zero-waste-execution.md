@@ -161,6 +161,13 @@ When the requested outcome has matching evidence, affected validation is closed,
 
 ## Context efficiency
 
+Repository lexical ranking resolves located Knowledge facts and relations through
+one temporary per-catalog lookup within each query. It preserves original
+first-match and cross-kind ambiguity behavior, candidate order, BM25 weights
+and the caller-owned parsed catalog cache. Exact-ID hydration stays direct;
+there is no persistent index or new Knowledge authority. End-to-end cost
+and operator token savings remain unmeasured.
+
 Minimum-sufficient execution also applies to context loading.
 
 Default read budget after routing is known:

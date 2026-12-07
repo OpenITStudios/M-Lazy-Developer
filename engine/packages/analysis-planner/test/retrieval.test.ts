@@ -1,6 +1,10 @@
 // Coherent Development test family, source-only consolidation.
 // Original cases and assertions remain; executable equivalence not yet proven.
 import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readKnowledgeResourceContext, scoreResourcesLexically } from "../../../../tooling/repository/lexical-retrieval.mjs";
 import { BUILTIN_ANALYSIS_CAPABILITIES, createAnalysisCapabilityRegistry, planMinimumSufficientAnalysis, assertEngineeringTaskPreconditions, routeEngineeringTask } from "../src/index.js";
 import { retrieveResources, explainResourcePath, explainSourceImpact, scoreTextDocuments, prepareTextDocumentScorer, type CatalogResource, type GraphEdge } from "../src/retrieval.js";
 import { retrieveDocumentSections, type DocumentSection } from "../src/section-retrieval.js";
@@ -270,6 +274,48 @@ describe("retrieveResources", () => {
     expect(retrieveResources([item], [], { text: "legacy special filename" })).toEqual([]);
     expect(retrieveResources([moved], [], { text: "catalog" })).toEqual([]);
     expect(retrieveResources([resources[0]!], [], { text: "docs" })).toHaveLength(1);
+  });
+
+  it("preserves located catalog ranking and ambiguity with a per-query lookup", () => {
+    const directory = mkdtempSync(join(tmpdir(), "knowledge-retrieval-"));
+    try {
+      const path = join(directory, "facts.json");
+      const catalog = {
+        facts: [
+          { id: "fact", domain: "inventory", subject: "slot", statement: "Reset player equipment",
+            sourceIds: ["source"], applicability: {}, capabilityTags: ["cleanup"] },
+          { id: "fact", domain: "inventory", subject: "ignored", statement: "Duplicate later row" },
+          { id: "hidden", domain: "inventory", subject: "hidden", statement: "Unselected resource" },
+        ],
+        relations: [{ id: "relation", domain: "inventory", subject: "arena",
+          kind: "requires", object: "cleanup", diagnosticHint: "Reset player state", sourceIds: ["source"] }],
+        sources: [{ id: "source", title: "Source fixture" }],
+      };
+      writeFileSync(path, JSON.stringify(catalog));
+      const resource = (locator: string): CatalogResource => ({
+        id: "knowledge." + locator, class: "KNOWLEDGE", domain: "inventory",
+        authority: "REFERENCE", lifecycle: "ACTIVE", path, locator,
+      });
+      const selected = [resource("relation"), resource("fact"), resource("missing")];
+      const expectedDocuments = [
+        { id: "knowledge.relation", text: "relation\ninventory\narena\nrequires\ncleanup\nReset player state" },
+        { id: "knowledge.fact", text: "fact\ninventory\nslot\nReset player equipment\ncleanup" },
+      ];
+      const cache = new Map<string, unknown>();
+      for (const query of ["reset player cleanup", "duplicate", "unselected", "slot", ""]) {
+        expect(scoreResourcesLexically(selected, query, cache)).toEqual(scoreTextDocuments(expectedDocuments, query));
+      }
+      expect(readKnowledgeResourceContext(selected[1]!, cache)?.summary).toBe("Reset player equipment");
+      const conflicting = { ...catalog, relations: [...catalog.relations, { ...catalog.relations[0]!, id: "fact" }] };
+      writeFileSync(path, JSON.stringify(conflicting));
+      expect(() => scoreResourcesLexically(selected, "reset")).toThrow("Ambiguous Knowledge locator: fact");
+      expect(() => readKnowledgeResourceContext(selected[1]!)).toThrow("Ambiguous Knowledge locator: fact");
+      // The caller-owned original parsed cache remains unchanged, but a
+      // fresh ranking call without it must see the changed catalog.
+      expect(scoreResourcesLexically(selected, "slot", cache)).toEqual(scoreTextDocuments(expectedDocuments, "slot"));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("scores in-memory text with the same scorer used by repository and map audit context", () => {
