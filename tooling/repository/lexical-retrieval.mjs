@@ -33,19 +33,23 @@ function knowledgeRecord(resource, jsonCache, lookupsByPath) {
   // Index only within a lexical ranking call. Exact-ID hydration remains a
   // direct lookup; no persisted index or stale cross-request state.
   let fact, relation;
-  if (lookupsByPath !== undefined) {
-    let lookup = lookupsByPath.get(resource.path);
-    if (lookup === undefined) {
-      const firstById = (items) => {
-        const byId = new Map();
-        for (const item of items ?? []) {
-          if (item != null && !byId.has(item.id)) byId.set(item.id, item);
-        }
-        return byId;
-      };
-      lookup = { facts: firstById(data.facts), relations: firstById(data.relations) };
-      lookupsByPath.set(resource.path, lookup);
-    }
+  let lookup = lookupsByPath?.get(resource.path);
+  if (lookupsByPath !== undefined && lookup === null) {
+    const firstById = (items) => {
+      const byId = new Map();
+      for (const item of items ?? []) {
+        if (item != null && !byId.has(item.id)) byId.set(item.id, item);
+      }
+      return byId;
+    };
+    lookup = { facts: firstById(data.facts), relations: firstById(data.relations) };
+    lookupsByPath.set(resource.path, lookup);
+  } else if (lookupsByPath !== undefined && lookup === undefined) {
+    // A single located resource needs no full-catalog index. Promote only
+    // on a second lookup of the same catalog within this ranking call.
+    lookupsByPath.set(resource.path, null);
+  }
+  if (lookup) {
     fact = lookup.facts.get(resource.locator);
     relation = lookup.relations.get(resource.locator);
   } else {

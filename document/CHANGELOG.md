@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Retain the exact Map Details input digests, supplied engine revision and output readback digest in the existing private CLI response. Reader HTML stays free of internal provenance; semantic and runtime proof are unchanged. Regression coverage authored, not executed.
+
 - Integrate explicit hash-bound Map Details text/table presentation into the existing Technical Report delivery owner. Preserve the default source projection, Golden PRD, Bug Report and private output boundary. Reader text is authored and reviewed against selected evidence, not inferred by the renderer; browser/media/semantic acceptance and executable tests remain unexecuted.
 
 - Preserve explicit release observations in shared Map Analysis and Technical Report, including conflicting labels and original source locators. Keep external labels, selected-artifact identity, pack/API metadata and actual distribution or edition equivalence distinct. No new analysis pass or QA authority; acceptance contrasts authored, not executed.

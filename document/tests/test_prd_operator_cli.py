@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import subprocess
 import sys
@@ -281,6 +282,25 @@ class PrdOperatorCliContracts(unittest.TestCase):
                 self.assertIn(text, reader_html)
             for text in ("private:fixture", "chapter-admin", "Evidence register", fingerprint, sha, "Reader <script>"):
                 self.assertNotIn(text, reader_html)
+            # The private CLI receipt binds the selected inputs and output
+            # readback without adding hashes or source references to the reader.
+            argv = ["prd.py", "--production", "technical-report", str(scope),
+                    "--analysis", str(source), "--expected-analysis-sha256", fingerprint,
+                    "--expected-map-sha256", sha, "--source-commit", "b" * 40,
+                    "--reader-content", str(reader), "--expected-reader-sha256", reader_sha]
+            binding = {"artifact": {"artifactId": "map:demo", "artifactFingerprint": sha}}
+            with patch.object(prd_operator, "resolve_production_scope", return_value=(scope, binding)), \
+                    patch.object(sys, "argv", argv), patch("sys.stdout", new_callable=io.StringIO) as stdout:
+                self.assertEqual(prd_operator.main(), 0)
+            receipt = json.loads(stdout.getvalue())
+            self.assertEqual(receipt["map_sha256"], sha)
+            self.assertEqual(receipt["analysis_sha256"], fingerprint)
+            self.assertEqual(receipt["reader_sha256"], reader_sha)
+            self.assertEqual(receipt["source_commit"], "b" * 40)
+            self.assertEqual(receipt["output_readback_sha256"], hashlib.sha256(target.read_bytes()).hexdigest())
+            self.assertTrue(receipt["semantic_review_required"])
+            self.assertFalse(receipt["runtime_verified"])
+            self.assertFalse(receipt["audit_approved"])
             reader_content["sections"]["overview"][0]["sourceRefs"] = []
             reader.write_text(json.dumps(reader_content), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "private source references"):

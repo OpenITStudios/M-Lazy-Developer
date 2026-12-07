@@ -305,10 +305,13 @@ describe("retrieveResources", () => {
       for (const query of ["reset player cleanup", "duplicate", "unselected", "slot", ""]) {
         expect(scoreResourcesLexically(selected, query, cache)).toEqual(scoreTextDocuments(expectedDocuments, query));
       }
+      expect(scoreResourcesLexically([selected[1]!], "slot", cache))
+        .toEqual(scoreTextDocuments([expectedDocuments[1]!], "slot"));
       expect(readKnowledgeResourceContext(selected[1]!, cache)?.summary).toBe("Reset player equipment");
       const conflicting = { ...catalog, relations: [...catalog.relations, { ...catalog.relations[0]!, id: "fact" }] };
       writeFileSync(path, JSON.stringify(conflicting));
       expect(() => scoreResourcesLexically(selected, "reset")).toThrow("Ambiguous Knowledge locator: fact");
+      expect(() => scoreResourcesLexically([selected[1]!], "reset")).toThrow("Ambiguous Knowledge locator: fact");
       expect(() => readKnowledgeResourceContext(selected[1]!)).toThrow("Ambiguous Knowledge locator: fact");
       // The caller-owned original parsed cache remains unchanged, but a
       // fresh ranking call without it must see the changed catalog.

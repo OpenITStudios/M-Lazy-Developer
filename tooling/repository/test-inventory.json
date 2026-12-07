@@ -1933,7 +1933,7 @@
         "owner": "engine/packages/analysis-planner",
         "riskHint": "medium",
         "action": "verify-merged-test-file-isolation-and-affected-selection",
-        "sourceBlobSha": "3289261cdeac4a17904518eb1a3f5fc793c30c89"
+        "sourceBlobSha": "0a09e5383eb99a0f887bd1697c44bf312a9b91de"
       },
       "recommendation": "keep",
       "rationale": "Consolidated 4 same-owner, same-feature Development source files into one suite; all original tests and 25 it()/test() plus 54 expect() call sites retained statically. Exact execution, test-file isolation and affected-selection cost unverified.",

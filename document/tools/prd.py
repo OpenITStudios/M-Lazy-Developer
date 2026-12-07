@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -1010,7 +1011,7 @@ def main() -> int:
         if args.command == "technical-report":
             if not args.production:
                 raise ValueError("Technical Report requires --production and a selected private map scope")
-            from renderer.technical_report import deliver_report
+            from renderer.technical_report import deliver_report, digest
 
             scope, selected = resolve_production_scope(
                 args.project, ROOT.parent / "workspace" / "projects", report=True
@@ -1028,7 +1029,14 @@ def main() -> int:
             )
             _print_json({
                 "status": "source_report_generated",
-                **({"presentation": "map-details"} if args.reader_content is not None else {}),
+                **({
+                    "presentation": "map-details",
+                    "map_sha256": digest(args.expected_map_sha256),
+                    "analysis_sha256": digest(args.expected_analysis_sha256),
+                    "reader_sha256": digest(args.expected_reader_sha256),
+                    "source_commit": args.source_commit,
+                    "output_readback_sha256": hashlib.sha256(result.read_bytes()).hexdigest(),
+                } if args.reader_content is not None else {}),
                 "path": str(result),
                 "proof_scope": "hash_bound_reader_composition_only" if args.reader_content is not None else "hash_bound_source_projection_only",
                 "semantic_review_required": True,
