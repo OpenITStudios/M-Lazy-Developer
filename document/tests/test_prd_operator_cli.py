@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from prd_fixture import acceptance_text, handoff_state_text, write_base_project
@@ -259,6 +260,40 @@ class PrdOperatorCliContracts(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "fingerprint does not match"):
                 deliver_report(scope, source, **{**options, "expected_map_sha": "0" * 64})
             self.assertEqual(target.read_bytes(), before)
+            self.assertEqual(deliver_report(scope, source, **options).read_bytes(), before)
+
+            reader = scope / "reader.json"
+            reader_content: dict[str, Any] = {"analysisSha256": fingerprint, "sections": {
+                "overview": [{"title": "Objective", "paragraphs": ["Reader <script> text."], "sourceRefs": ["private:fixture"]}],
+                "gameplay": [{"title": "Play", "paragraphs": ["Synthetic rule."], "sourceRefs": ["e1"],
+                              "tables": [{"title": "Values", "columns": ["Rule", "Value"], "rows": [["Time", "10 s"]]}]}],
+                "admin": [],
+            }}
+            reader.write_text(json.dumps(reader_content), encoding="utf-8")
+            reader_sha = hashlib.sha256(reader.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "reader content SHA-256 mismatch"):
+                deliver_report(scope, source, **options, reader_path=reader, expected_reader_sha="0" * 64)
+            self.assertEqual(target.read_bytes(), before)
+            reader_html = deliver_report(scope, source, **options, reader_path=reader,
+                                         expected_reader_sha=reader_sha).read_text(encoding="utf-8")
+            for text in ("Map Details", "chapter-overview", "chapter-gameplay", "Unconfirmed",
+                         "Reader &lt;script&gt; text.", "10 s", 'class="lookup"', "<details open>"):
+                self.assertIn(text, reader_html)
+            for text in ("private:fixture", "chapter-admin", "Evidence register", fingerprint, sha, "Reader <script>"):
+                self.assertNotIn(text, reader_html)
+            reader_content["sections"]["overview"][0]["sourceRefs"] = []
+            reader.write_text(json.dumps(reader_content), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "private source references"):
+                deliver_report(scope, source, **options, reader_path=reader,
+                               expected_reader_sha=hashlib.sha256(reader.read_bytes()).hexdigest())
+            self.assertEqual(target.read_text(encoding="utf-8"), reader_html)
+            reader_content["sections"]["overview"][0]["sourceRefs"] = ["private:fixture"]
+            reader_content["analysisSha256"] = "0" * 64
+            reader.write_text(json.dumps(reader_content), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "bind the exact analysis"):
+                deliver_report(scope, source, **options, reader_path=reader,
+                               expected_reader_sha=hashlib.sha256(reader.read_bytes()).hexdigest())
+            self.assertEqual(target.read_text(encoding="utf-8"), reader_html)
             self.assertEqual(deliver_report(scope, source, **options).read_bytes(), before)
 
     def test_design_context_reads_approved_source_before_prd(self) -> None:

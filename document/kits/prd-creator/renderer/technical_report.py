@@ -90,8 +90,8 @@ def optional_records(analysis: dict[str, Any], key: str) -> list[dict[str, Any]]
     return None if analysis[key] is None else records(analysis[key], key)
 
 
-def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, source_commit: str) -> str:
-    analysis_sha, map_sha = digest(analysis_sha), digest(map_sha)
+def report_identity(analysis: dict[str, Any], map_sha: str, source_commit: str) -> dict[str, Any]:
+    map_sha = digest(map_sha)
     if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
         raise ValueError("Expected exact source commit")
     if analysis.get("policy") != "selected-map-source-analysis" or analysis.get("proofBoundary") != PROOF_BOUNDARY:
@@ -101,15 +101,22 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
         raise ValueError("Analysis map fingerprint does not match selected artifact")
     if not isinstance(identity.get("artifactId"), str) or not identity["artifactId"].strip():
         raise ValueError("Missing analysis artifact identity")
+    for key in ("gameplay", "intent"):
+        model = record(analysis.get(key), key)
+        if model.get("artifactId") is not None and model["artifactId"] != identity["artifactId"]:
+            raise ValueError("Nested analysis artifact identity mismatch")
+    return identity
+
+
+def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, source_commit: str) -> str:
+    analysis_sha, map_sha = digest(analysis_sha), digest(map_sha)
+    identity = report_identity(analysis, map_sha, source_commit)
     coverage = record(analysis.get("coverage"), "coverage")
     demand = record(analysis.get("demand"), "demand")
     gameplay = record(analysis.get("gameplay"), "gameplay")
     intent = record(analysis.get("intent"), "intent")
     config = record(analysis.get("configuration"), "configuration")
     world = record(analysis.get("world"), "world")
-    for model in (gameplay, intent):
-        if model.get("artifactId") is not None and model["artifactId"] != identity["artifactId"]:
-            raise ValueError("Nested analysis artifact identity mismatch")
     evidence = records(intent.get("evidence"), "intent.evidence")
     nodes = records(intent.get("nodes"), "intent.nodes")
     edges = records(intent.get("edges"), "intent.edges")
@@ -331,19 +338,172 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     return adapter.source
 
 
+
+# Explicit reader presentation, not a second analysis or semantic model.
+# The semantic author selects and reviews facts against the bound analysis
+# and original artifact; the renderer only composes escaped text and tables.
+MAP_DETAILS_STYLE = """
+:root{--navy:#173c56;--blue:#35789a;--ink:#26343d;--muted:#6c7880;--line:#d8dee1;--soft:#f4f6f6}
+*{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#e9e7e2;color:var(--ink);font:15px/1.6 system-ui,sans-serif;overflow-wrap:break-word}
+a{color:var(--navy);text-decoration:none}a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#f7f8f8;border-right:1px solid var(--line);overflow:auto;padding:24px 16px}
+.sidebar strong{display:block;color:var(--navy);font-size:16px}.sidebar small{color:var(--muted)}.mobile-toggle{display:none}
+.nav-group{border-top:1px solid var(--line);padding:8px 0}.nav-group a{display:block;padding:5px 8px;margin-left:14px;font-size:13px}
+.nav-group a[aria-current="location"]{background:#e0ebf1;font-weight:700}
+main{margin-left:252px;padding:24px 24px 48px;min-width:0}.mast,.chapter{max-width:1060px;margin:0 auto 20px;background:white;padding:32px 44px;box-shadow:0 5px 20px #26343d10}
+.mast{border-top:4px solid var(--blue)}.eyebrow{color:var(--blue);font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
+h1,h2,h3,h4{color:var(--navy);line-height:1.3}h1{margin:4px 0 12px;font-size:clamp(1.9rem,3.7vw,3rem)}h2{font-size:26px;margin:0 0 16px;border-bottom:2px solid var(--navy);padding-bottom:12px}h3{font-size:20px;margin:0}h4{font-size:16px;margin:0}p{margin:0 0 12px;max-width:85ch}
+.topic{border-bottom:1px solid var(--line);padding:12px 0;min-width:0}.topic-body{padding:12px 0 4px}
+summary{cursor:pointer;list-style:none;color:var(--navy);display:flex;align-items:center;gap:8px;font-weight:700}
+summary::-webkit-details-marker{display:none}.chevron{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+details[open]>summary>.chevron{transform:rotate(90deg)}.category-icon{width:22px;height:22px;vertical-align:-3px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:1.6}
+.lookup{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:12px 0}.lookup[open]>summary{margin-bottom:10px}
+.production-table-wrap{max-width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left;overflow-wrap:anywhere}
+caption{text-align:left;font-weight:700;color:var(--navy);padding:4px 0 8px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}thead th{background:#e9f0f5;color:var(--navy)}tbody tr:nth-child(even){background:#f7f9fa}
+footer{padding-top:16px;color:var(--muted);font-size:13px}.meta{color:var(--muted)}
+@media(max-width:900px){main{padding:16px}.mast,.chapter{padding:24px}}
+@media(max-width:680px){.sidebar{position:static;width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:16px}main{margin:0;padding:12px 8px 24px}.mast,.chapter{padding:16px}.nav-group a{display:inline-block}h2{font-size:22px}
+html.enhanced{scroll-padding-top:64px}.enhanced .mobile-toggle{display:block;position:sticky;top:0;z-index:10;width:100%;border:0;padding:12px 16px;text-align:left;background:var(--navy);color:white;font:inherit;cursor:pointer}
+.enhanced .sidebar{display:none;position:fixed;inset:49px auto 0 0;width:min(290px,88vw);z-index:9;box-shadow:0 8px 24px #26343d40}.enhanced .sidebar.is-open{display:block}}
+@media print{.sidebar,.mobile-toggle{display:none!important}main{margin:0;padding:0}.mast,.chapter{box-shadow:none;margin:0;padding:12px}h2,h3,summary{break-after:avoid}tr{break-inside:avoid}}
+"""
+MAP_DETAILS_SCRIPT = """
+(()=>{const links=[...document.querySelectorAll('nav a')],targets=[...document.querySelectorAll('.chapter,.topic')];
+const sidebar=document.querySelector('.sidebar'),toggle=document.querySelector('.mobile-toggle');
+document.documentElement.classList.add('enhanced');
+function menu(open){sidebar.classList.toggle('is-open',open);toggle.setAttribute('aria-expanded',String(open))}
+toggle.addEventListener('click',()=>menu(!sidebar.classList.contains('is-open')));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sidebar.classList.contains('is-open')){menu(false);toggle.focus()}});
+const byId=new Map(links.map(a=>[a.hash.slice(1),a]));let current='',queued=false;
+function update(){queued=false;let active=targets[0];for(const t of targets){if(t.getBoundingClientRect().top<=80)active=t;else break}if(!active||active.id===current)return;current=active.id;links.forEach(a=>a.removeAttribute('aria-current'));const a=byId.get(current);if(a){a.setAttribute('aria-current','location');const group=a.closest('.nav-group');if(group)group.open=true}}
+function queue(){if(!queued){queued=true;requestAnimationFrame(update)}}
+links.forEach(a=>a.addEventListener('click',()=>{const t=document.getElementById(a.hash.slice(1));const d=t?.querySelector(':scope > details');if(d)d.open=true;menu(false)}));
+window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue);document.addEventListener('toggle',queue,true);
+const details=[...document.querySelectorAll('main details')];let printState=null;
+window.addEventListener('beforeprint',()=>{if(printState!==null)return;printState=details.map(d=>d.open);details.forEach(d=>d.open=true)});
+window.addEventListener('afterprint',()=>{if(printState!==null){details.forEach((d,i)=>d.open=printState[i]);printState=null}});
+function sizeTables(){document.querySelectorAll('.production-table-wrap').forEach(w=>{if(w.clientWidth>0&&w.scrollWidth>w.clientWidth+1){w.setAttribute('tabindex','0');w.setAttribute('role','region');w.setAttribute('aria-label',w.querySelector('caption')?.textContent||'Technical table')}else{w.removeAttribute('tabindex');w.removeAttribute('role');w.removeAttribute('aria-label')}})}
+window.addEventListener('resize',sizeTables);document.addEventListener('toggle',sizeTables,true);sizeTables();queue()})();
+"""
+CHEVRON = '<svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>'
+MAP_DETAILS_SECTIONS = (
+    ("overview", "Overview", '<path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/>'),
+    ("gameplay", "Gameplay", '<path d="M3 7h18v10H3zM7 10v4M5 12h4M16 11h1M19 13h1"/>'),
+    ("admin", "Admin", '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM9 12l2 2 4-4"/>'),
+    ("mapDesign", "Map Design", '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>'),
+)
+
+
+def reader_text(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} requires nonempty plain text")
+    return value.strip()
+
+
+def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
+                       analysis_sha: str, map_sha: str, source_commit: str) -> str:
+    """Explicit reader-authored composition, not automatic semantic certification."""
+    analysis_sha = digest(analysis_sha)
+    identity = report_identity(analysis, map_sha, source_commit)
+    if (set(content) - {"analysisSha256", "sections", "mapName"} or
+            digest(content.get("analysisSha256")) != analysis_sha):
+        raise ValueError("Map Details content must bind the exact analysis SHA-256")
+    sections = record(content.get("sections"), "Map Details sections")
+    if set(sections) - {key for key, _, _ in MAP_DETAILS_SECTIONS}:
+        raise ValueError("Unknown Map Details section")
+    groups = [(key, label, icon, records(sections[key], key))
+              for key, label, icon in MAP_DETAILS_SECTIONS if key in sections]
+    groups = [(key, label, icon, topics) for key, label, icon, topics in groups if topics]
+    if not {"overview", "gameplay"}.issubset({key for key, _, _, _ in groups}):
+        raise ValueError("Map Details requires Overview and Gameplay content")
+    # Never expose an internal artifact ID as a reader-facing name.
+    title = reader_text(content.get("mapName", identity.get("levelName")), "map name")
+    version = (reader_text(identity["releaseVersion"], "map version")
+               if identity.get("releaseIdentityStatus") == "consistent" and identity.get("releaseVersion")
+               else "Unconfirmed")
+    target = record(analysis.get("targetCompatibility"), "targetCompatibility")
+    edition = target.get("edition")
+    metadata = f'<p class="meta">Map version: <b>{esc(version)}</b>'
+    if isinstance(edition, str) and edition != "unknown" and edition.strip():
+        metadata += f' &middot; Target edition: {esc(edition)}'
+    metadata += '</p>'
+    nav: list[str] = []
+    chapters: list[str] = []
+    for index, (key, label, icon, topics) in enumerate(groups, 1):
+        chapter_id = "chapter-" + key
+        links = [f'<a href="#{chapter_id}">{esc(label)} overview</a>']
+        bodies: list[str] = []
+        for number, topic in enumerate(topics, 1):
+            if set(topic) - {"title", "paragraphs", "sourceRefs", "tables"}:
+                raise ValueError("Unknown Map Details topic field")
+            name = reader_text(topic.get("title"), "topic title")
+            paragraphs = topic.get("paragraphs", [])
+            refs = topic.get("sourceRefs")
+            if not isinstance(refs, list) or not refs:
+                raise ValueError("Map Details topic requires private source references")
+            for ref in refs:
+                reader_text(ref, "source reference")
+            if not isinstance(paragraphs, list):
+                raise ValueError("Map Details paragraphs must be an array")
+            body = "".join(f"<p>{esc(reader_text(text, 'paragraph'))}</p>" for text in paragraphs)
+            for lookup in records(topic.get("tables", []), "topic tables"):
+                if set(lookup) != {"title", "columns", "rows"}:
+                    raise ValueError("Map Details table requires title, columns and rows")
+                caption = reader_text(lookup["title"], "table title")
+                cols, rows = lookup["columns"], lookup["rows"]
+                if not isinstance(cols, list) or not cols or not isinstance(rows, list) or not rows:
+                    raise ValueError("Map Details table requires nonempty columns and rows")
+                columns = [reader_text(cell, "column") for cell in cols]
+                if any(not isinstance(row, list) or len(row) != len(columns) for row in rows):
+                    raise ValueError("Map Details table row width mismatch")
+                cells = [[reader_text(cell, "cell") for cell in row] for row in rows]
+                body += (f'<details class="lookup"><summary>{CHEVRON}<h4>{esc(caption)}</h4></summary>'
+                         + technical_table(caption, columns, cells) + '</details>')
+            if not body:
+                raise ValueError("Empty Map Details topic")
+            topic_id = f"{chapter_id}-{number}"
+            links.append(f'<a href="#{topic_id}">{esc(name)}</a>')
+            bodies.append(f'<section class="topic" id="{topic_id}"><details open><summary>{CHEVRON}'
+                          f'<h3>{esc(name)}</h3></summary><div class="topic-body">{body}</div></details></section>')
+        nav.append(f'<details class="nav-group" open><summary>{CHEVRON}{esc(label)}</summary>'
+                   + "".join(links) + "</details>")
+        chapters.append(f'<section class="chapter" id="{chapter_id}"><h2>'
+                        f'<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>'
+                        f'{index:02d} — {esc(label)}</h2>' + "".join(bodies)
+                        + f'<footer>{esc(title)} · {esc(version)} · {index:02d} / {len(groups):02d} — {esc(label)}</footer></section>')
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{esc(title)} — Map Details</title><style>{MAP_DETAILS_STYLE}</style></head><body>'
+            '<button class="mobile-toggle" type="button" aria-expanded="false" aria-controls="map-details-sidebar">Contents</button>'
+            f'<aside class="sidebar" id="map-details-sidebar"><small>Map Details</small><strong>{esc(title)}</strong>{metadata}'
+            f'<nav aria-label="Map details">{"".join(nav)}</nav></aside><main>'
+            f'<header class="mast"><div class="eyebrow">Map Details</div><h1>{esc(title)}</h1>{metadata}</header>'
+            + "".join(chapters) + f'</main><script>{MAP_DETAILS_SCRIPT}</script></body></html>')
+
+
 def deliver_report(scope: Path, analysis_path: Path, *, expected_analysis_sha: str,
-                   expected_map_sha: str, source_commit: str) -> Path:
+                   expected_map_sha: str, source_commit: str, reader_path: Path | None = None,
+                   expected_reader_sha: str | None = None) -> Path:
     """One exact-input projection; no requirement approval or QA publication."""
     data = analysis_path.read_bytes()
     analysis_sha = digest(expected_analysis_sha)
     if hashlib.sha256(data).hexdigest() != analysis_sha:
         raise ValueError("Analysis SHA-256 mismatch")
     analysis = record(json.loads(data), "analysis")
-    html = render_report(analysis, analysis_sha, expected_map_sha, source_commit)
     directory = scope / "output"
     target = directory / "technical-report.html"
-    if analysis_path.resolve() == target.resolve():
-        raise ValueError("Technical Report output cannot overwrite its analysis input")
+    if analysis_path.resolve() == target.resolve() or (reader_path is not None and reader_path.resolve() == target.resolve()):
+        raise ValueError("Technical Report output cannot overwrite its input")
+    if (reader_path is None) != (expected_reader_sha is None):
+        raise ValueError("Map Details requires both reader content and its exact SHA-256")
+    if reader_path is None:
+        html = render_report(analysis, analysis_sha, expected_map_sha, source_commit)
+    else:
+        reader_data = reader_path.read_bytes()
+        if hashlib.sha256(reader_data).hexdigest() != digest(expected_reader_sha):
+            raise ValueError("Map Details reader content SHA-256 mismatch")
+        html = render_map_details(analysis, record(json.loads(reader_data), "reader content"),
+                                  analysis_sha, expected_map_sha, source_commit)
     if directory.is_symlink() or target.is_symlink() or (target.exists() and not target.is_file()):
         raise ValueError("Technical Report output must be a regular private file")
     directory.mkdir(exist_ok=True)

@@ -851,6 +851,8 @@ def main() -> int:
     report_parser.add_argument("--expected-analysis-sha256", required=True)
     report_parser.add_argument("--expected-map-sha256", required=True)
     report_parser.add_argument("--source-commit", required=True, help="independently selected engine source revision")
+    report_parser.add_argument("--reader-content", type=Path, help="explicit private Map Details authoring input")
+    report_parser.add_argument("--expected-reader-sha256", help="exact independently selected reader content digest")
 
     impact_parser = subparsers.add_parser(
         "impact",
@@ -1021,11 +1023,14 @@ def main() -> int:
                 expected_analysis_sha=args.expected_analysis_sha256,
                 expected_map_sha=args.expected_map_sha256,
                 source_commit=args.source_commit,
+                reader_path=args.reader_content,
+                expected_reader_sha=args.expected_reader_sha256,
             )
             _print_json({
                 "status": "source_report_generated",
+                **({"presentation": "map-details"} if args.reader_content is not None else {}),
                 "path": str(result),
-                "proof_scope": "hash_bound_source_projection_only",
+                "proof_scope": "hash_bound_reader_composition_only" if args.reader_content is not None else "hash_bound_source_projection_only",
                 "semantic_review_required": True,
                 "runtime_verified": False,
                 "audit_approved": False,

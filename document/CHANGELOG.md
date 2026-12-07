@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Integrate explicit hash-bound Map Details text/table presentation into the existing Technical Report delivery owner. Preserve the default source projection, Golden PRD, Bug Report and private output boundary. Reader text is authored and reviewed against selected evidence, not inferred by the renderer; browser/media/semantic acceptance and executable tests remain unexecuted.
+
 - Preserve explicit release observations in shared Map Analysis and Technical Report, including conflicting labels and original source locators. Keep external labels, selected-artifact identity, pack/API metadata and actual distribution or edition equivalence distinct. No new analysis pass or QA authority; acceptance contrasts authored, not executed.
 
 - Preserve exact mechanic flow/step/guard links, disconnected source references, omitted context counts and journey interpretation in the Technical Report projection. Direct guard matching now uses the same selected-artifact boundary as contextual matching. Existing QA gates and Golden shell are unchanged; regression contrasts authored, not executed.

@@ -19,7 +19,7 @@ Choose the requested result once; do not create another agent, registry or manda
 | Document / Report | Existing-map technical documentation or publication of supported findings | [Shared Map Analysis](../analysis/README.md#shared-map-analysis) → [Technical Report](../../workspace/README.md#technical-report); [Bug Report](../../workspace/README.md#bug-report) for approved findings (existing admission contract) |
 | Map Testing | Inspect one map, test mechanics, identify defects | Existing TEST MAP skill and audit gates below |
 
-For reader-facing existing-map documentation, apply the [approved Map Details authoring and presentation standard](../../document/README.md#map-details--approved-reader-facing-documentation-standard). It does not replace the hash-bound Technical Report projection or grant a separate workflow or production authority.
+For reader-facing existing-map documentation, apply the [approved Map Details authoring and presentation standard](../../document/README.md#map-details--approved-reader-facing-documentation-standard). Its explicit text/table presentation shares the existing hash-bound Technical Report delivery owner and private derived output; it does not replace the default source projection or grant a separate workflow or production authority.
 
 Game Design does not require a built world; technical documentation is about observed implementation, not an approved design. Map Testing supplies findings, provenance and limitations to Report; its current machine report and defect admission remain unchanged. Do not require full QA for a technical report. A request to change either subsystem's source uses IMPROVE SYSTEM, with the PRD toolkit procedure only as a scoped reference.
 
