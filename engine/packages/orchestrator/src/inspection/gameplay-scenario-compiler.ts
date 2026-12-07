@@ -2577,15 +2577,18 @@ function reconstructClassifiedMechanics(
   const intentNodeById = new Map(intent.nodes
     .filter(node => nodeCounts.get(node.id) === 1)
     .map(node => [node.id, node] as const));
+  // Apply the same artifact boundary to direct and contextual matches.
+  // A reused write ID from another artifact is not a mechanic witness.
+  const currentGuardedTransitions = guardedTransitions.filter(candidate =>
+    intent.artifactId === undefined ||
+    candidate.guardComparisonSource.artifactId === intent.artifactId);
   const guardedIndicesByWriteId = new Map<string, number[]>();
-  guardedTransitions.forEach((candidate, index) => {
+  currentGuardedTransitions.forEach((candidate, index) => {
     const list = guardedIndicesByWriteId.get(candidate.writeOperationId) ?? [];
     list.push(index);
     guardedIndicesByWriteId.set(candidate.writeOperationId, list);
   });
-  const guardedFlowContexts = guardedTransitions
-    .filter(candidate => intent.artifactId === undefined ||
-      candidate.guardComparisonSource.artifactId === intent.artifactId)
+  const guardedFlowContexts = currentGuardedTransitions
     .map(candidate => ({
       candidate,
       // A broad graph trace can include unrelated functions and opposite
@@ -2680,7 +2683,7 @@ function reconstructClassifiedMechanics(
       }
       const sourceGuardedTransitionCandidateIds = [...matchedGuardIndices]
         .sort((a, b) => a - b)
-        .map(index => guardedTransitions[index]!)
+        .map(index => currentGuardedTransitions[index]!)
         .map(candidate => candidate.readOperationId + ":" +
           candidate.writeOperationId).sort();
       // A source-flow spans multiple execution regions and may include both

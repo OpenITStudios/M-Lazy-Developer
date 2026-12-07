@@ -162,10 +162,13 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     mechanics_body = table("Gameplay subjects", ["Kind", "Subject / ID", "Meaning", "Source description", "Evidence"],
         [[n.get("kind"), f"{display(n.get('label'))} / {display(n.get('id'))}",
           n.get("status"), n.get("description"), refs(n.get("evidenceIds"))] for n in nodes])
-    mechanics_body += table("Mechanic reconstruction candidates", ["Mechanic / ID", "Meaning", "Rooted source flows",
+    mechanics_body += table("Mechanic reconstruction candidates", ["Mechanic / ID", "Meaning", "Source links (not execution)",
         "Activation candidates", "Source relationships", "Unresolved dimensions", "Evidence"],
         [[f"{display(m.get('name'))} / {display(m.get('featureId'))}", m.get("meaningStatus"),
-          m.get("exactSourceFlowIds"), m.get("sourceActivationCandidates"), m.get("relations"),
+          {key: m.get(key) for key in ("exactSourceFlowIds", "disconnectedSourceFlowIds", "exactSourceStepIds",
+              "authoredBehaviorRelationIds", "sourceGuardedTransitionCandidateIds",
+              "sourceGuardedTransitionContexts", "sourceGuardedTransitionContextOmitted")},
+          m.get("sourceActivationCandidates"), m.get("relations"),
           m.get("unresolvedDimensions"), refs(m.get("declaredEvidenceIds"))] for m in mechanics or []])
     if mechanics is None:
         mechanics_body += "<p>Mechanic reconstruction surface not available.</p>"
@@ -190,9 +193,9 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
         "Unresolved edges", "Omitted handoffs"],
         [[f"{display(f.get('id'))} / {display(f.get('entryRegionId'))}", f.get("sourceTraceStatus"),
           f.get("branchPoints"), f.get("unresolvedExecutionEdgeIds"), f.get("omittedSourceHandoffs")] for f in flows or []])
-    flow_body += table("Source steps (per execution region)", ["Flow", "Region", "Operation / target", "Authored value",
+    flow_body += table("Source steps (per execution region)", ["Flow / step ID", "Region", "Operation / target", "Authored value",
         "Authored timing seconds", "Source"],
-        [[f.get("id"), s.get("executionRegionId"), f"{display(s.get('kind'))}: {display(s.get('operation'))} {display(s.get('targetLabel'))}",
+        [[f"{display(f.get('id'))} / {display(s.get('id'))}", s.get("executionRegionId"), f"{display(s.get('kind'))}: {display(s.get('operation'))} {display(s.get('targetLabel'))}",
           s.get("authoredWriteValueSyntax"), s.get("authoredTimingSeconds"), locator(s.get("source"))]
          for f in flows or [] for s in records(f.get("sourceSteps"), "sourceSteps")])
     # Source handoffs describe candidate edges, not observed execution.
@@ -215,8 +218,10 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     missing_handoffs = sum(1 for flow in flows or [] if "sourceHandoffs" not in flow)
     if missing_handoffs:
         flow_body += f"<p>{i18n(f'{missing_handoffs} flow(s) did not supply a handoff surface; consult the bound analysis.')}</p>"
-    flow_body += table("Journey candidates", ["Subjects", "Meaning", "Boundary", "Evidence"],
-        [[j.get("subjectIds"), j.get("meaningStatus"), j.get("boundary"), refs(j.get("evidenceIds"))] for j in journeys or []])
+    flow_body += table("Journey candidates", ["Subjects", "Meaning", "Boundary / interpretation (not play order)", "Evidence"],
+        [[j.get("subjectIds"), j.get("meaningStatus"),
+          {key: j.get(key) for key in ("boundary", "relationIds", "exactSourceFlowIds", "interpretation")},
+          refs(j.get("evidenceIds"))] for j in journeys or []])
     flow_body += table("Guarded source transition candidates", ["Candidate (source only)"], [[g] for g in guards or []])
     for key, value in (("Source flows", flows), ("Journeys", journeys), ("Guarded transitions", guards)):
         if value is None:

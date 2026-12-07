@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Preserve exact mechanic flow/step/guard links, disconnected source references, omitted context counts and journey interpretation in the Technical Report projection. Direct guard matching now uses the same selected-artifact boundary as contextual matching. Existing QA gates and Golden shell are unchanged; regression contrasts authored, not executed.
+
 - Reuse the existing Gameplay World structural state assessment in shared Map Analysis and Technical Report. Keep source route coverage separate from win/loss grounding; older snapshots explicitly report an unavailable assessment. No new model, analysis pass, or QA authority. Acceptance cases authored, not executed.
 
 - Preserve source-derived invariants, exact source range/JSON-pointer and artifact identity, source handoff guards/proof, pack identity/version/module evidence and structure placement options in the existing Technical Report projection. Preserve the Golden shell, row-bound disclosures and source-only proof boundary. Regression coverage authored; not executed.

@@ -179,6 +179,36 @@ describe("arena identity evidence propagation", () => {
     const unresolved = observed("UNRESOLVED", "edge:missing");
     expect(unresolved.sourceFlowCandidates?.some(flow =>
       flow.unresolvedExecutionEdgeIds.includes("edge:missing"))).toBe(true);
+
+    // World-only refresh: a foreign guard with the same write ID must not
+    // attach to the current mechanic. Preserve a matching source candidate.
+    const guard: import("../../../behavior-model/src/index.js").SourceGuardedStateTransitionCandidate = {
+      readOperationId: "read:current", writeOperationId: "state:write",
+      executionRegionId: "callback:join", surfaceId: "state:round", receiverHint: "world",
+      fromValue: "idle", toValue: "active", scalarKind: "string", guardComparisonSource: source,
+      interveningWriteOperationIds: [], coLocatedDeclarationIds: [],
+      continuation: { sourceOrderedWorldEffectIds: [], sourceOrderedResourceReleaseIds: [],
+        sourceOrderedReturnOutcomeIds: [], sourceOrderedReleaseReturnPairs: [],
+        directSynchronousCallees: [], unsupportedBoundaryEdgeIds: [], truncated: false },
+      status: "GUARDED_SOURCE_CANDIDATE",
+      provenance: { kind: "source-inference", evidenceCeiling: "inferred", evidenceIds: ["state:write"] },
+    };
+    const featureIntent: typeof intent = { ...intent, artifactId: source.artifactId,
+      evidence: [{ id: "state:write", scope: "selected-artifact", origin: "source-code",
+        locator: source.relativePath + ":1:1", summary: "Authored state write" }],
+      nodes: [{ id: "mechanic:join", kind: "mechanic", label: "Join", status: "authored",
+        evidenceIds: ["state:write"] }],
+    };
+    const foreign = { ...guard, readOperationId: "read:foreign",
+      guardComparisonSource: { ...source, artifactId: "map:foreign" } };
+    const reconstructed = (candidates: readonly typeof guard[]) => compileGameplayScenarioGraph({
+      intent: featureIntent, world, preset: { scenarios: [] } as unknown as
+        import("../../../diagnostic-reasoning/src/index.js").GameplayAuditScenarioPreset,
+      existingGuardedSourceTransitions: candidates,
+    }).mechanicReconstructions?.find(item => item.featureId === "mechanic:join");
+    expect(reconstructed([guard])?.sourceGuardedTransitionCandidateIds).toEqual(["read:current:state:write"]);
+    expect(reconstructed([foreign, guard])?.sourceGuardedTransitionCandidateIds).toEqual(["read:current:state:write"]);
+    expect(reconstructed([foreign])?.sourceGuardedTransitionCandidateIds).toEqual([]);
   });
 
   it("reconstructs source-observed event to anonymous callback and state paths without guessing gameplay", () => {

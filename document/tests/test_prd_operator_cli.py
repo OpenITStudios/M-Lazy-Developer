@@ -167,7 +167,14 @@ class PrdOperatorCliContracts(unittest.TestCase):
                     "options": {"rotation": "90_degrees"}, "functionId": "load", "line": 7,
                 }],
             },
-            "mechanicReconstructions": None,
+            "mechanicReconstructions": [{
+                "featureId": "m1", "name": "Capture", "meaningStatus": "INFERRED",
+                "exactSourceFlowIds": ["flow1"], "disconnectedSourceFlowIds": ["orphan-flow"],
+                "exactSourceStepIds": ["step1"], "authoredBehaviorRelationIds": ["behavior:exact"],
+                "sourceGuardedTransitionCandidateIds": ["read:write"],
+                "sourceGuardedTransitionContexts": [{"candidateStatus": "UNRESOLVED"}],
+                "sourceGuardedTransitionContextOmitted": 2, "runtimeStatus": "NOT_OBSERVED",
+            }],
             "sourceFlowCandidates": [{
                 "id": "flow1", "entryRegionId": "entry", "sourceTraceStatus": "SOURCE_ROOT_TRACE",
                 "sourceSteps": [{
@@ -186,7 +193,11 @@ class PrdOperatorCliContracts(unittest.TestCase):
             }, {
                 "id": "legacy-flow", "entryRegionId": "legacy", "sourceSteps": [],
             }],
-            "gameplayJourneyCandidates": None, "gameplayJourneyTruncated": True,
+            "gameplayJourneyCandidates": [{"subjectIds": ["m1"], "meaningStatus": "SOURCE_INFERRED",
+                "boundary": "SOURCE_JOIN_UNPROVEN", "relationIds": ["relation:gap"],
+                "exactSourceFlowIds": ["flow1"], "interpretation": {
+                    "missingUnderstanding": ["CROSS_SOURCE_JOIN_UNPROVEN"],
+                }}], "gameplayJourneyTruncated": True,
             "guardedSourceTransitions": None, "authoredWaveStages": [],
             "authoredGameplayCatalog": [], "authoredContentCollections": [],
         }
@@ -206,7 +217,8 @@ class PrdOperatorCliContracts(unittest.TestCase):
                          "columnStart=5", "columnEnd=19", "edge1", "runTimeout", "UNRESOLVED",
                          "RESOLVED_SOURCE_EDGE_NOT_RUNTIME_EXECUTION", "1 flow(s) did not supply a handoff surface",
                          "pack-identity-example", "2.1.0", "@minecraft/server", "manifest.json#",
-                         "90_degrees"):
+                         "90_degrees", "orphan-flow", "flow1 / step1", "behavior:exact", "read:write",
+                         "sourceGuardedTransitionContextOmitted", "CROSS_SOURCE_JOIN_UNPROVEN", "relation:gap"):
                 self.assertIn(text, html)
             self.assertIn("Structural state assessment: source surface not available", html)
             # A source route can reach a sink without establishing a win/loss rule.
