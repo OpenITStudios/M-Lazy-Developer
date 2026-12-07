@@ -800,6 +800,9 @@ export async function analyzeSelectedMap(input: SelectedMapAnalysisInput) {
     demand: reconciliation,
     // Preserve source ownership and gaps; no inferred genre defaults.
     gameplay: inspection.gameplaySemantic,
+    // Reuse the canonical structural assessment; a source sink is not a
+    // proven win/loss outcome or an observed player journey.
+    stateClosure: inspection.gameplayWorld.stateClosure,
     intent: inspection.gameplayIntent.model,
     sourceFlowCandidates: graph.sourceFlowCandidates ?? null,
     mechanicReconstructions: graph.mechanicReconstructions ?? null,

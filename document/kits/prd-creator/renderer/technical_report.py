@@ -256,6 +256,21 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     gaps_body = table("Discovery coverage", ["Field", "Value"], [[k, v] for k, v in coverage.items()])
     gaps_body += table("Knowledge demand", ["Field", "Value"], [[k, demand.get(k)] for k in ("stable", "requiredDomains", "analyzedDomains", "missingDomains", "passCount")])
     gaps_body += table("Gameplay closure", ["Field", "Value"], [[k, v] for k, v in record(gameplay.get("gameplayClosure"), "gameplayClosure").items()])
+    # Older exact analysis snapshots may not carry the structural state
+    # assessment. Never infer terminal authority from the summary flag.
+    state_closure = analysis.get("stateClosure")
+    if state_closure is None:
+        gaps_body += "<p>Structural state assessment: source surface not available; entry and outcome grounding are unknown.</p>"
+    else:
+        state_closure = record(state_closure, "stateClosure")
+        gaps_body += table("Structural state assessment (source only)", ["Field", "Value"],
+            [[key, state_closure.get(key)] for key in ("sourceRouteCoverageComplete",
+                "structuralEntryStateIds", "sourceSinkStateIds", "authoredTerminalOutcomeIds",
+                "terminalOutcomeGrounded", "complete", "openSubjectIds", "partialSubjectIds")])
+        gaps_body += table("State understanding (not runtime reachability)",
+            ["Subject", "Kind", "Entry", "Exit", "Unknown", "Status", "Reasons"],
+            [[row.get(key) for key in ("subjectId", "kind", "hasEntry", "hasExit", "unknown", "status", "reasons")]
+             for row in records(state_closure.get("records"), "stateClosure.records")])
     gaps_body += table("Unresolved questions", ["ID", "Question", "Affected subjects", "Evidence"],
         [[u.get("id"), u.get("question"), u.get("blockedSubjectIds"), refs(u.get("evidenceIds"))] for u in unknowns])
     gaps_body += table("Evidence register (source labels preserved)", ["ID", "Origin / scope", "Locator", "Summary"],

@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Reuse the existing Gameplay World structural state assessment in shared Map Analysis and Technical Report. Keep source route coverage separate from win/loss grounding; older snapshots explicitly report an unavailable assessment. No new model, analysis pass, or QA authority. Acceptance cases authored, not executed.
+
 - Preserve source-derived invariants, exact source range/JSON-pointer and artifact identity, source handoff guards/proof, pack identity/version/module evidence and structure placement options in the existing Technical Report projection. Preserve the Golden shell, row-bound disclosures and source-only proof boundary. Regression coverage authored; not executed.
 
 ### Repository maintenance — unversioned

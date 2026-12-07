@@ -418,6 +418,7 @@ describe("Game Reconstruction selected-map production acceptance (synthetic)", (
       expect(analysis.identity).toEqual(audit.identity);
       expect(analysis.coverage).toEqual(audit.inspection.gameplayDiscoveryClosure);
       expect(analysis.intent).toEqual(audit.inspection.gameplayIntent.model);
+      expect(analysis.stateClosure).toEqual(audit.inspection.gameplayWorld.stateClosure);
       expect(analysis.mechanicReconstructions).toEqual(
         audit.inspection.hiddenGameplayDefects.scenarioAudit.graph.mechanicReconstructions ?? null);
       expect(analysis.proofBoundary).toBe("SOURCE_ANALYSIS_NOT_GAMEPLAY_OR_AUDIT_PROOF");

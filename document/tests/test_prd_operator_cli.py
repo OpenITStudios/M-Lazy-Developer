@@ -129,7 +129,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
                 )
 
     def test_technical_report_uses_golden_and_preserves_source_limits(self) -> None:
-        from renderer.technical_report import deliver_report
+        from renderer.technical_report import deliver_report, render_report
 
         sha = "a" * 64
         analysis = {
@@ -208,6 +208,25 @@ class PrdOperatorCliContracts(unittest.TestCase):
                          "pack-identity-example", "2.1.0", "@minecraft/server", "manifest.json#",
                          "90_degrees"):
                 self.assertIn(text, html)
+            self.assertIn("Structural state assessment: source surface not available", html)
+            # A source route can reach a sink without establishing a win/loss rule.
+            current = {**analysis, "stateClosure": {
+                "sourceRouteCoverageComplete": True, "structuralEntryStateIds": ["entry-state"],
+                "sourceSinkStateIds": ["sink-state"], "authoredTerminalOutcomeIds": [],
+                "terminalOutcomeGrounded": False, "complete": False, "openSubjectIds": [],
+                "partialSubjectIds": ["sink-state"], "records": [{
+                    "subjectId": "sink-state", "kind": "state", "hasEntry": True,
+                    "hasExit": False, "unknown": False, "status": "partial",
+                    "reasons": ["No explicit win/loss exit is proved."],
+                }],
+            }}
+            current_fingerprint = hashlib.sha256(json.dumps(current).encode("utf-8")).hexdigest()
+            current_html = render_report(current, current_fingerprint, sha, "b" * 40)
+            for text in ("Structural state assessment (source only)", "sourceRouteCoverageComplete",
+                         "terminalOutcomeGrounded", "entry-state", "sink-state",
+                         "No explicit win/loss exit is proved.", "not runtime reachability"):
+                self.assertIn(text, current_html)
+            self.assertNotIn("Structural state assessment: source surface not available", current_html)
             self.assertNotIn("<script>alert(1)</script>", html)
             self.assertNotIn("__PRD_STORAGE_PREFIX__", html)
             before = target.read_bytes()
