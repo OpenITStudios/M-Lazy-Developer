@@ -1,3 +1,46 @@
+## Human Bug Report — reader-first design checkpoint (2026-12-08)
+
+**Work:** human-bug-report-reader-design. ACTIVE; DESIGN_APPROVED / IMPLEMENTATION_NOT_AUTHORIZED. Selected source: Merge `3439e7abd7189fc327f359049956c1b2277c556b`. Maintainer approved the report content structure and most recent single-map visual preview in ChatGPT. Explicit authorization covers saving this planning checkpoint only. This is not a new schema, canonical QA contract, renderer implementation, release or permission grant. It does not unlock Report System Next or supersede existing publisher/admission contracts by itself.
+
+**Goal:** make a human playtest handoff immediately understandable to the developer who must fix it, without misinterpretation or regressions. This is a report of observed events, not a tester form or an AI investigation log. Retain human attribution and source/evidence provenance; no generic Needs Validation badge, Possible Cause speculation, raw diagnostics, procedural retest controls, upload, checkbox or Passed/Failed in the proposed human-facing report. Never hide a material uncertainty in the requirement or promote human observation into proof of technical root cause. Distinguish bugs from requested design changes; do not change existing admission, evidence, approval or canonical lifecycle gates.
+
+### Approved content and reading order
+
+One document per map; map name, exact build/version and test date when known, relevant test scope, concise severity overview and Map Information-style sidebar navigation to individual bugs. No combined-map dashboard. Bug title identifies the mechanic and concrete failure; stable QA ID, severity and category remain identifiable. Severity: Blocker / Major / Minor; assign only from supported impact. Display categories: Code (logic, entity behavior, systems) / Visual & Audio (UI/UX, HUD, models, textures, animation, particles, sound). Confirm mapping to existing canonical taxonomy before implementation; no schema change assumed.
+
+| Group | Reader-facing information |
+| --- | --- |
+| Problem Details | Issue (required), then Location, Trigger, Frequency, Cause, Impact and Evidence when useful and supported. Trigger means observed condition/action leading to failure, not a retest instruction. Location and frequency must be specific only when recorded. Cause means established explanation, not speculation. Omit redundant rows and absent optional content. |
+| Expected Behavior | Required intended behavior, conditions, exceptions and boundaries; use short paragraphs or phase/condition rows as appropriate. Distinguish approved requirements from requests. Do not prescribe an unsupported implementation. |
+| Must Preserve | Only relevant established repair invariants; avoid generic boilerplate. |
+| Evidence | Inside Problem Details, associated with exact QA ID. See viewer behavior below. |
+
+Keep STD and existing COPY.md wording discipline (specific actor/object, condition, failure, impact; precise terminology, concise sentences; no filler or ambiguous “correctly”). Avoid duplication among Issue, Trigger, Location, Impact, evidence captions and expected. Do not invent severity, condition, cause, frequency, evidence or repair advice. Do not substitute raw path/line references for useful explanation; if an established technical finding adds value, explain what it means and why the reference matters. Preserve canonical reproduction and technical fields internally; do not force generic in-game steps into the human report. If a gap would materially alter the repair, resolve it or state the specific limitation without undermining recorded human observations.
+
+### Approved visual baseline
+
+Reuse CTF 2.0 Map Information/Map Details visual language; reference previously recovered as Attack_Challenge_CTF_2.0_v1.0.0_Map_Details_Admin.html (private example, not committed). Use one reader-facing document with clear hierarchy; no new dashboard or visual system. The accepted preview uses two separate closely spaced aligned tables (Problem Details and Expected Behavior) and a compact Must Preserve note. Earlier unified-table experiments and subsequent rejected alignment redesign must not override the chosen baseline. Keep body wording unchanged during visual-only iterations.
+
+| Element | Last accepted preview reference (CSS values, not browser acceptance) |
+| --- | --- |
+| Canvas / page / text | Map Information neutral canvas; white page; system UI sans-serif; ink #26343d; heading #173c56; topic #286480; metadata #596873. Text solid, including bold; no opacity/transparent text or arbitrary colored prose. |
+| Heading hierarchy | Map title 28px/1.3; chapter 19px with navy 2px rule; bug title 19px/1.4; metadata 12px; body/table 14px/1.55–1.6 in the compact preview. Preserve actual Map Information shell and responsive behavior. |
+| Tables | Native collapsed table borders, 1px #d8dee1; aligned label columns ~112px, remaining width description; neutral label #f4f6f7; white body; 10px vertical / 13px horizontal cell padding; 16px between tables. Full-width group headers; no detached rows or artificial blank gutters. |
+| Problem Details | Muted red 3px left accent #a13a3a and pale header #f7eded. |
+| Expected Behavior | Blue 3px left accent #35789a and pale header #e9f0f5. |
+| Must Preserve | Compact amber left accent #875818, background #faf5eb, 12px/14px padding. |
+| Spacing / color | Consistent edges, close label-to-value grouping, distinct space between groups and larger between bugs. Semantic color on group accents/header surfaces, not colored descriptive text. No extra cards, badges or oversized blank areas. |
+
+**Evidence interaction:** place a readable thumbnail next to evidence name (specific to the issue/image) and short description, with View Full Image below the description. Evidence is open/visible by default; allow collapse where useful without hiding primary information. Clicking image or button opens full viewer showing the same QA ID, Category, evidence title, original-aspect image, description below image, and Close. Use one evidence record for both views. Multiple images retain their own names/descriptions; no unrelated imagery. Omit entire Evidence row when none exists; no placeholder in delivered reports. Preserve image bytes/quality per STD lossless media contract and original evidence identity; no crop. At narrow widths stack media and text if needed, wrap long labels/descriptions without clipping, avoid offside or horizontal page overflow. The most recent preview used a 190px thumbnail and flexible text area; adjust only within approved layout if necessary for fit, not a new theme. Modal, responsive fit, actual evidence fidelity and accessible keyboard behavior need real output verification.
+
+### Continuation and acceptance
+
+- Review actual current publisher/projection owners (engine/packages/bug-report/COPY.md, DOCUMENT.md, PREVIEW.md, source quality/readiness, tooling/bug-report-documents and its consumers, Map Details renderer) before choosing the smallest compatible implementation. The isolated Report System Next remains held/design-locked; no automatic replacement or migration.
+- Reuse the existing STD and Map Documentation components; improve content and presentation only, no competing report schema, engine, workflow or duplicate canonical state. Existing human/AI evidence distinctions, project permissions, privacy, stable IDs, approval and repair authority remain intact.
+- Acceptance: use one representative private map preview only, with simple/complex cases and real evidence if authorized. Reader can quickly identify what failed, where/when, observed trigger/cause/impact when known, intended behavior and repair invariants. Verify no duplicate text, irrelevant fields, misleading proof status, or absent evidence placeholders. Check actual desktop and narrow-width layout, solid contrast, wrapping, table alignment, evidence expansion/viewer identity, keyboard/print behavior and media fidelity when validation is authorized. Do not claim visual parity or reader comprehension from mock markup alone.
+- **Proof:** design discussion and user acceptance of the latest preview only; browser, repo tests, CI, gameplay and implementation NOT_EXECUTED. No private map, actual issue data, screenshots or customer identifiers saved here.
+- **Next:** resume the approved human report design, discuss remaining material decisions or review affected source/consumer contracts; implement only after separate explicit authorization. Keep previous Map Details workstream closed at its recorded proof level.
+
 ## PRD-Creator consolidation (2026-12-06)
 
 **Work:** prd-creator-consolidation. ACTIVE; SOURCE_INTEGRATION. Destination: M-Lazy-Developer `Merge`, branched from Local `4abc7ee081f47ae0b724f98414f28517992eb009`. Donor: [M-PRD-Creator develop at 0107e47](https://github.com/OpenITStudios/M-PRD-Creator/tree/0107e47854a49c65a12ba733c898bf3a6b2f3479). User approved two product functions: **Document** (Game Design: planning, PRD, production assets/Voice; Report: Bug Report, Technical Report including existing-map documentation) and **Map Testing** (map understanding, gameplay/system testing and evidence-backed findings). IMPROVE SYSTEM is maintenance, not a third product function.
