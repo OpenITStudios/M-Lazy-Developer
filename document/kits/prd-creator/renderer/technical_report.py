@@ -159,6 +159,18 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
             ("Gameplay journey truncated", display(analysis.get("gameplayJourneyTruncated"))),
         ])
     )
+    # Keep release labels separate from pack, engine and API versions.
+    # Even consistent labels do not establish raw/released build equivalence.
+    overview += "<p>Release identity applies only to the selected artifact. Agreement of release labels does not prove distribution status, raw/released build equivalence, or edition equivalence.</p>"
+    release_observations = analysis.get("releaseObservations")
+    if release_observations is None:
+        overview += "<p>Release observation surface not available; consult the selected artifact.</p>"
+    else:
+        overview += table("Explicit release observations (not distribution proof)",
+            ["Component / basis", "Release label", "Source"],
+            [[row.get("component"), row.get("releaseVersion"),
+              locator(row["source"]) if row.get("source") is not None else "External label / no artifact source locator"]
+             for row in records(release_observations, "releaseObservations")])
     mechanics_body = table("Gameplay subjects", ["Kind", "Subject / ID", "Meaning", "Source description", "Evidence"],
         [[n.get("kind"), f"{display(n.get('label'))} / {display(n.get('id'))}",
           n.get("status"), n.get("description"), refs(n.get("evidenceIds"))] for n in nodes])

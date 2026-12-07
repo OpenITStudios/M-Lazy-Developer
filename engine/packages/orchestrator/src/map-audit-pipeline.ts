@@ -795,6 +795,9 @@ export async function analyzeSelectedMap(input: SelectedMapAnalysisInput) {
     policy: "selected-map-source-analysis" as const,
     proofBoundary: "SOURCE_ANALYSIS_NOT_GAMEPLAY_OR_AUDIT_PROOF" as const,
     identity: deriveSelectedMapAuditIdentity(inspection),
+    // Preserve release observations, not diagnostic findings or a new
+    // authority decision. A filename/target label is not release proof.
+    releaseObservations: inspection.releaseIdentity.explicitReleaseObservations,
     targetCompatibility: inspection.targetCompatibility,
     coverage: inspection.gameplayDiscoveryClosure,
     demand: reconciliation,

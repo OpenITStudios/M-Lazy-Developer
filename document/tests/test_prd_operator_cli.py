@@ -221,6 +221,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
                          "sourceGuardedTransitionContextOmitted", "CROSS_SOURCE_JOIN_UNPROVEN", "relation:gap"):
                 self.assertIn(text, html)
             self.assertIn("Structural state assessment: source surface not available", html)
+            self.assertIn("Release observation surface not available", html)
             # A source route can reach a sink without establishing a win/loss rule.
             current = {**analysis, "stateClosure": {
                 "sourceRouteCoverageComplete": True, "structuralEntryStateIds": ["entry-state"],
@@ -232,6 +233,12 @@ class PrdOperatorCliContracts(unittest.TestCase):
                     "reasons": ["No explicit win/loss exit is proved."],
                 }],
             }}
+            current["identity"] = {**analysis["identity"], "releaseIdentityStatus": "conflict"}
+            current["releaseObservations"] = [
+                {"component": "artifact-filename", "releaseVersion": "1.0.1"},
+                {"component": "levelname.txt", "releaseVersion": "1.0.2",
+                 "source": {"artifactId": "map:demo", "relativePath": "levelname.txt"}},
+            ]
             current_fingerprint = hashlib.sha256(json.dumps(current).encode("utf-8")).hexdigest()
             current_html = render_report(current, current_fingerprint, sha, "b" * 40)
             for text in ("Structural state assessment (source only)", "sourceRouteCoverageComplete",
@@ -239,6 +246,11 @@ class PrdOperatorCliContracts(unittest.TestCase):
                          "No explicit win/loss exit is proved.", "not runtime reachability"):
                 self.assertIn(text, current_html)
             self.assertNotIn("Structural state assessment: source surface not available", current_html)
+            for text in ("Explicit release observations (not distribution proof)", "artifact-filename",
+                         "1.0.1", "1.0.2", "levelname.txt", "conflict",
+                         "External label / no artifact source locator", "raw/released build equivalence"):
+                self.assertIn(text, current_html)
+            self.assertNotIn("Release observation surface not available", current_html)
             self.assertNotIn("<script>alert(1)</script>", html)
             self.assertNotIn("__PRD_STORAGE_PREFIX__", html)
             before = target.read_bytes()

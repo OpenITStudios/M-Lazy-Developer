@@ -416,6 +416,7 @@ describe("Game Reconstruction selected-map production acceptance (synthetic)", (
       const analysis = await analyzeSelectedMap({ artifactPath: fixture.archive, expectedArtifactFingerprint: sha });
       const audit = await runSelectedMapAudit({ artifactPath: fixture.archive, expectedArtifactFingerprint: sha });
       expect(analysis.identity).toEqual(audit.identity);
+      expect(analysis.releaseObservations).toEqual(audit.inspection.releaseIdentity.explicitReleaseObservations);
       expect(analysis.coverage).toEqual(audit.inspection.gameplayDiscoveryClosure);
       expect(analysis.intent).toEqual(audit.inspection.gameplayIntent.model);
       expect(analysis.stateClosure).toEqual(audit.inspection.gameplayWorld.stateClosure);

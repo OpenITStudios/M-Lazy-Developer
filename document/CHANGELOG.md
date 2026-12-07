@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Preserve explicit release observations in shared Map Analysis and Technical Report, including conflicting labels and original source locators. Keep external labels, selected-artifact identity, pack/API metadata and actual distribution or edition equivalence distinct. No new analysis pass or QA authority; acceptance contrasts authored, not executed.
+
 - Preserve exact mechanic flow/step/guard links, disconnected source references, omitted context counts and journey interpretation in the Technical Report projection. Direct guard matching now uses the same selected-artifact boundary as contextual matching. Existing QA gates and Golden shell are unchanged; regression contrasts authored, not executed.
 
 - Reuse the existing Gameplay World structural state assessment in shared Map Analysis and Technical Report. Keep source route coverage separate from win/loss grounding; older snapshots explicitly report an unavailable assessment. No new model, analysis pass, or QA authority. Acceptance cases authored, not executed.
