@@ -1196,3 +1196,48 @@ describe("bug report v2", () => {
 });
 }
 }
+
+// Retained source locators are optional and never imply executed gameplay.
+describe("V2 precise source reference persistence", () => {
+  const report: BugReportV2 = {
+    schema: BUG_REPORT_V2_SCHEMA,
+    map: { name: "Example", mapVersion: "1.0.0", drive: "https://drive.google.com/file/d/map/view", baseVersion: "1", testedVersion: "1" },
+    repairBy: "developer",
+    bugs: [{ id: "BUG-EXAMPLE", fixed: false, severity: "major", category: "game-flow",
+      foundBy: "tester", title: "Match cannot restart", problem: "The arena remains unavailable.",
+      expected: "The arena becomes available after cleanup.", observed: "The arena remains occupied.",
+      relevantCode: [{ file: "scripts/arena.ts", reason: "Owns session cleanup.",
+        source: { artifactId: "map:example", relativePath: "scripts/arena.ts", range: { lineStart: 8, lineEnd: 11 } } }] }],
+  };
+  it("preserves precise references through serialization and parsing", () => {
+    const serialized = serializeBugReportV2(report);
+    expect(serialized.ok).toBe(true);
+    if (!serialized.ok || !serialized.json) return;
+    const parsed = parseBugReportV2Json(serialized.json);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.report.bugs[0]?.relevantCode).toEqual(report.bugs[0]?.relevantCode);
+  });
+  it("still accepts a legacy file/reason reference without inventing precision", () => {
+    const input = { ...report, bugs: [{ ...report.bugs[0]!, relevantCode: [{ file: "scripts/arena.ts", reason: "Owns cleanup." }] }] };
+    const parsed = parseBugReportV2Json(JSON.stringify(input));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.report.bugs[0]?.relevantCode?.[0]?.source).toBeUndefined();
+  });
+  it.each([
+    { artifactId: "map:example", relativePath: "scripts/other.ts" },
+    { artifactId: "map:example", relativePath: "scripts/arena.ts", range: { lineStart: 11, lineEnd: 8 } },
+    { artifactId: "map:example", relativePath: "scripts/arena.ts", range: { lineStart: "8" } },
+    { artifactId: "map:example", relativePath: "scripts/arena.ts", jsonPointer: "not-a-pointer" },
+    { artifactId: "map:example", relativePath: "scripts/arena.ts", extra: true },
+  ])("rejects malformed or conflicting locators: %j", (source) => {
+    const input = { ...report, bugs: [{ ...report.bugs[0]!, relevantCode: [{ file: "scripts/arena.ts", reason: "Owns cleanup.", source }] }] };
+    expect(parseBugReportV2Json(JSON.stringify(input)).ok).toBe(false);
+  });
+  it("retains a JSON pointer without inventing a line number", () => {
+    const source = { artifactId: "map:example", relativePath: "entities/example.json", jsonPointer: "/minecraft:entity/components" };
+    const input = { ...report, bugs: [{ ...report.bugs[0]!, relevantCode: [{ file: source.relativePath, reason: "Owns entity configuration.", source }] }] };
+    const parsed = parseBugReportV2Json(JSON.stringify(input));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.report.bugs[0]?.relevantCode?.[0]?.source).toEqual(source);
+  });
+});

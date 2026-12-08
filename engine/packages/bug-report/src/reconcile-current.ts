@@ -12,7 +12,8 @@ export type CanonicalReportReconcileIssueCode =
   | "source-artifact-mismatch"
   | "base-version-mismatch"
   | "test-scope-mismatch"
-  | "bug-id-semantic-conflict";
+  | "bug-id-semantic-conflict"
+  | "source-reference-conflict";
 
 export interface CanonicalReportReconcileIssue {
   readonly code: CanonicalReportReconcileIssueCode;
@@ -124,6 +125,30 @@ export function reconcileCanonicalBugReport(
     }
   }
 
+  // An incoming narrative must not silently discard an already retained source
+  // locator. A changed locator needs an explicit evidence reconciliation.
+  for (const bug of incoming.bugs) {
+    const previous = existingById.get(bug.id);
+    for (const prior of previous?.relevantCode ?? []) {
+      if (prior.source === undefined) continue;
+      const source = prior.source;
+      const retained = bug.relevantCode?.some(next => next.file === prior.file &&
+        next.source?.artifactId === source.artifactId &&
+        next.source.relativePath === source.relativePath &&
+        next.source.jsonPointer === source.jsonPointer &&
+        next.source.range?.lineStart === source.range?.lineStart &&
+        next.source.range?.lineEnd === source.range?.lineEnd &&
+        next.source.range?.columnStart === source.range?.columnStart &&
+        next.source.range?.columnEnd === source.range?.columnEnd);
+      if (!retained) {
+        issues.push({
+          code: "source-reference-conflict",
+          bugId: bug.id,
+          message: "Previously recorded source locator is absent or changed; review the evidence before refreshing the report.",
+        });
+      }
+    }
+  }
   if (issues.length > 0) {
     return { ok: false, issues };
   }

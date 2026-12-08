@@ -128,6 +128,7 @@ export function projectConfirmedDefects(
           relevantCode: defect.sourceEvidence.map((item) => ({
             file: item.source.relativePath,
             reason: item.reason,
+            source: item.source,
           })),
         }),
     ...(defect.suggestedFix === undefined

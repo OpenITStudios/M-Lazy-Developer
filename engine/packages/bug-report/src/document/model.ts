@@ -5,6 +5,8 @@ import type {
   BugReportV2IssueType,
 } from "../v2.js";
 
+import type { BugReportV2RelevantCode } from "../v2.js";
+
 export const BUG_REPORT_CLIENT_DOCUMENT_SCHEMA =
   "m-bedrock-bug-report-client-document/v1" as const;
 
@@ -50,10 +52,7 @@ export interface BugReportClientIssue {
   readonly expected: string;
   readonly recommendedResolution?: string;
   readonly technicalAnalysis?: string;
-  readonly relevantCode?: readonly {
-    readonly file: string;
-    readonly reason: string;
-  }[];
+  readonly relevantCode?: readonly BugReportV2RelevantCode[];
   readonly mustPreserve?: readonly string[];
 }
 

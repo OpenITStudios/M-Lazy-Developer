@@ -1803,3 +1803,30 @@ describe("proposed bug chat approval", () => {
   });
 });
 }
+
+// Source-only reconciliation does not silently remove previously retained locators.
+describe("precise source reference reconciliation", () => {
+  const source = { artifactId: "map:example", relativePath: "scripts/arena.ts", range: { lineStart: 8, lineEnd: 11 } };
+  const report: BugReportV2 = {
+    schema: BUG_REPORT_V2_SCHEMA,
+    map: { name: "Example", mapVersion: "1.0.0", drive: "https://drive.google.com/file/d/map/view", baseVersion: "1", testedVersion: "1" },
+    repairBy: "developer",
+    bugs: [{ id: "BUG-EXAMPLE", fixed: false, severity: "major", category: "game-flow",
+      foundBy: "tester", title: "Arena cannot restart", problem: "Players cannot restart the arena after match end.",
+      expected: "The arena becomes available after cleanup.", observed: "The arena remains occupied.",
+      reproduction: ["Join an arena and finish a match.", "Attempt to join the same arena again.", "Confirm the arena remains unavailable."],
+      relevantCode: [{ file: source.relativePath, reason: "Owns session cleanup.", source }] }],
+  };
+  it("rejects a refresh that downgrades the recorded locator", () => {
+    const incoming = { ...report, bugs: [{ ...report.bugs[0]!, relevantCode: [{ file: source.relativePath, reason: "Owns session cleanup." }] }] };
+    const result = reconcileCanonicalBugReport(report, incoming);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.issues.map(issue => issue.code)).toContain("source-reference-conflict");
+  });
+  it("accepts unchanged locator values independent of object key order", () => {
+    const incoming = { ...report, bugs: [{ ...report.bugs[0]!, relevantCode: [{ file: source.relativePath, reason: "Owns session cleanup.",
+      source: { relativePath: source.relativePath, artifactId: source.artifactId, range: { lineEnd: 11, lineStart: 8 } } }] }] };
+    const result = reconcileCanonicalBugReport(report, incoming);
+    expect(result.ok).toBe(true);
+  });
+});

@@ -6,6 +6,7 @@ import {
 } from "./vocabulary.js";
 import type { BugReportParseIssue } from "./parse.js";
 import type { BugTriggerGameplayBasis, BugTriggerStepEvidence } from "./bug-trigger.js";
+import { validateSourceRef, type SourceRef, type SourceRange } from "../../project-model/src/project/source-ref.js";
 
 export const BUG_REPORT_V2_SCHEMA = "m-bedrock-bug-report/v2" as const;
 
@@ -92,6 +93,8 @@ export function buildBugReportFileName(
 export interface BugReportV2RelevantCode {
   readonly file: string;
   readonly reason: string;
+  /** Retained source locator, not independently verified bytes or runtime proof. */
+  readonly source?: SourceRef;
 }
 
 /** Optional source-bound authoring provenance; NEVER a gameplay test result. */
@@ -271,6 +274,58 @@ function parseMap(
     : undefined;
 }
 
+function parseRelevantCodeSource(
+  value: unknown,
+  file: string | undefined,
+  path: string,
+  issues: BugReportParseIssue[],
+): SourceRef | undefined {
+  if (value === undefined) return undefined;
+  const before = issues.length;
+  if (!object(value)) {
+    issues.push({ code: "invalid-type", path, message: "Expected a source reference object." });
+    return undefined;
+  }
+  rejectUnknown(value, ["artifactId", "relativePath", "range", "jsonPointer"], path, issues);
+  const artifactId = requiredText(value, "artifactId", path, issues);
+  const relativePath = requiredText(value, "relativePath", path, issues);
+  if (relativePath !== undefined && relativePath !== file) {
+    issues.push({ code: "semantic-error", path: path + ".relativePath",
+      message: "Source reference must identify the same file as Relevant Code." });
+  }
+  let range: SourceRange | undefined;
+  if (value.range !== undefined) {
+    if (!object(value.range)) {
+      issues.push({ code: "invalid-type", path: path + ".range", message: "Expected a source range object." });
+    } else {
+      const keys = ["lineStart", "lineEnd", "columnStart", "columnEnd"] as const;
+      rejectUnknown(value.range, keys, path + ".range", issues);
+      range = {};
+      for (const key of keys) {
+        const position = value.range[key];
+        if (position === undefined) continue;
+        if (typeof position !== "number" || !Number.isSafeInteger(position) || position < 1) {
+          issues.push({ code: "invalid-value", path: path + ".range." + key,
+            message: "Expected a positive safe integer." });
+        } else range[key] = position;
+      }
+    }
+  }
+  if (value.jsonPointer !== undefined && typeof value.jsonPointer !== "string") {
+    issues.push({ code: "invalid-type", path: path + ".jsonPointer", message: "Expected a JSON pointer string." });
+  }
+  if (!artifactId || !relativePath || issues.length !== before) return undefined;
+  const source: SourceRef = {
+    artifactId, relativePath,
+    ...(range === undefined ? {} : { range }),
+    ...(typeof value.jsonPointer === "string" ? { jsonPointer: value.jsonPointer } : {}),
+  };
+  for (const message of validateSourceRef(source)) {
+    issues.push({ code: "semantic-error", path, message });
+  }
+  return issues.length === before ? source : undefined;
+}
+
 function parseRelevantCode(
   value: unknown,
   path: string,
@@ -297,10 +352,11 @@ function parseRelevantCode(
       });
       return;
     }
-    rejectUnknown(entry, ["file", "reason"], itemPath, issues);
+    rejectUnknown(entry, ["file", "reason", "source"], itemPath, issues);
     const file = requiredText(entry, "file", itemPath, issues);
     const reason = requiredText(entry, "reason", itemPath, issues);
-    if (file && reason) parsed.push({ file, reason });
+    const source = parseRelevantCodeSource(entry.source, file, itemPath + ".source", issues);
+    if (file && reason) parsed.push({ file, reason, ...(source === undefined ? {} : { source }) });
   });
 
   return parsed.length === value.length ? parsed : undefined;
