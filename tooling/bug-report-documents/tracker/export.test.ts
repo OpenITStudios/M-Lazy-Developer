@@ -1,11 +1,11 @@
 // Source-preserving tracker feature suite; original cases in isolated blocks.
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BugTrackerDocument, TrackerIssue } from "./model.js";
-import { exportBugTracker, verifyPublishedBugTracker, verifyDeveloperReaderContract, prepareApprovedDeveloperPublication } from "./export.js";
+import { exportBugTracker, verifyPublishedBugTracker, verifyDeveloperReaderContract, prepareApprovedDeveloperPublication, publishApprovedDeveloperReport } from "./export.js";
 import { serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
 import { artifactIdFromFingerprint } from "../../../engine/packages/artifact/src/fingerprint.js";
 import { renderBugTrackerHtml } from "./render-html.js";
@@ -1450,6 +1450,49 @@ describe("developer reader projection handoff", () => {
     expect(()=>prepareApprovedDeveloperPublication({...input,approvedLedgerBytes:changed,expectedLedgerSha256:createHash("sha256").update(changed).digest("hex")})).toThrow(/Source handoff approved ledger SHA-256/);
     const wrongDrive=Buffer.from(JSON.stringify({...ledger,map:{...ledger.map,drive:"https://drive.google.com/file/d/other/view"}}));
     expect(()=>prepareApprovedDeveloperPublication({...input,approvedLedgerBytes:wrongDrive,expectedLedgerSha256:createHash("sha256").update(wrongDrive).digest("hex")})).toThrow(/Map Drive/);
+  });
+  it("publishes and checks only the explicitly selected canonical project or level", async () => {
+    const temporary=await mkdtemp(join(tmpdir(),"developer-publication-"));
+    const root=await realpath(temporary);
+    try {
+      for (const independentLevel of [false,true]) {
+        const projectId=independentLevel?"multi":"demo";
+        const projectRoot=join(root,"workspace","projects",projectId);
+        const scopeRoot=independentLevel?join(projectRoot,"levels","level-2"):projectRoot;
+        const ledgerPath=join(scopeRoot,"report","bug-report.json");
+        const outDir=join(scopeRoot,"output");
+        await mkdir(join(scopeRoot,"report"),{recursive:true});
+        const binding=registry.projects[0]!;
+        const project=independentLevel?{schemaVersion:1,projectId,projectName:"Multi",levels:[
+          {level:1,levelName:"Unselected",artifact:{...binding.artifact,version:"9.0.0"}},
+          {level:2,levelName:binding.projectName,artifact:binding.artifact,drive:binding.publication?.drive},
+        ]}:{schemaVersion:1,...binding};
+        await writeFile(join(projectRoot,"project.json"),JSON.stringify(project));
+        const approvedLedgerBytes=Buffer.from(JSON.stringify(report));
+        await writeFile(ledgerPath,approvedLedgerBytes);
+        const input={repositoryRoot:root,ledgerPath,outDir,expectedLedgerSha256:createHash("sha256").update(approvedLedgerBytes).digest("hex"),
+          expectedMapSha256:fingerprint,media:[]};
+        await expect(publishApprovedDeveloperReport({...input,check:true})).rejects.toThrow(/publication is incomplete/);
+        expect(await readdir(scopeRoot)).not.toContain("output");
+        await expect(publishApprovedDeveloperReport({...input,outDir:join(projectRoot,"other-output")})).rejects.toThrow(/selected scope/);
+        await expect(publishApprovedDeveloperReport({...input,expectedLedgerSha256:"b".repeat(64)})).rejects.toThrow(/Approved Bug Report SHA-256/);
+        expect(await readdir(scopeRoot)).not.toContain("output");
+        await publishApprovedDeveloperReport(input);
+        expect((await readdir(outDir)).sort()).toEqual(["bug-tracker.html","bug-tracker.json"]);
+        const original=await readFile(join(outDir,"bug-tracker.html"),"utf8");
+        expect(original).toContain('class="developer-reader"');
+        const saved=JSON.parse(await readFile(join(outDir,"bug-tracker.json"),"utf8")) as BugTrackerDocument;
+        expect(saved.games[0]?.levels[0]?.source.projectId).toBe(independentLevel?"multi-level-2":"demo");
+        await publishApprovedDeveloperReport({...input,check:true});
+        await writeFile(join(outDir,"bug-tracker.html"),"stale");
+        await expect(publishApprovedDeveloperReport({...input,check:true})).rejects.toThrow(/stale or inconsistent/);
+        expect(await readFile(join(outDir,"bug-tracker.html"),"utf8")).toBe("stale");
+        await publishApprovedDeveloperReport(input);
+        expect(await readFile(join(outDir,"bug-tracker.html"),"utf8")).toBe(original);
+        expect(await readFile(ledgerPath)).toEqual(approvedLedgerBytes);
+        if (independentLevel) expect(await readdir(projectRoot)).not.toContain("output");
+      }
+    } finally { await rm(root,{recursive:true,force:true}); }
   });
   it("rejects a developer document bound to another artifact", () => {
     const client = projectBugReportClientDocument({ ...report, map: { ...report.map, artifact: { artifactId: "drive:other", fingerprint } } }, { purpose: "developer" });

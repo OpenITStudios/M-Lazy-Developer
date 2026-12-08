@@ -7,6 +7,11 @@
       "testMap": "read"
     },
     {
+      "path": "workspace/README.md",
+      "improveSystem": "read-approval",
+      "testMap": "read"
+    },
+    {
       "path": "workspace/projects/**/source/**",
       "improveSystem": "read",
       "testMap": "read"

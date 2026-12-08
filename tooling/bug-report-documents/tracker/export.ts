@@ -3,10 +3,10 @@ import { TextDecoder } from "node:util";
 import { parseBugReportV2Json, serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
 import { projectBugReportClientDocument } from "../../../engine/packages/bug-report/src/document/project.js";
 import type { ApprovedReportSourceHandoff } from "../../../engine/packages/orchestrator/src/map-audit-pipeline.js";
-import { assertDocumentReportFingerprint, assertDocumentReportDrive, projectClientDocumentToTracker, type ProjectRegistry, type VerifiedDocumentMedia } from "./project.js";
+import { assertDocumentReportFingerprint, assertDocumentReportDrive, projectClientDocumentToTracker, resolveDocumentReportScope, type ProjectRegistry, type VerifiedDocumentMedia } from "./project.js";
 import { renderBugTrackerHtml } from "./render-html.js";
-import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import type { BugTrackerDocument } from "./model.js";
 import { trackerIssueIds, validateBugTrackerDocument } from "./validate.js";
 
@@ -205,7 +205,10 @@ export async function exportBugTracker(
   outDir: string,
   renderHtml: TrackerRenderer,
 ): Promise<void> {
-  const { json, html } = prepareBugTrackerPublication(document, renderHtml);
+  await writePublicationPair(prepareBugTrackerPublication(document, renderHtml), outDir);
+}
+
+async function writePublicationPair({json,html}: {readonly json:string;readonly html:string}, outDir:string): Promise<void> {
   // Stage BOTH complete render artifacts before touching current published files.
   // Each rename replaces one file, not the pair as a single transaction. A
   // failure between renames is still caught by verifyPublishedBugTracker().
@@ -232,7 +235,10 @@ export async function verifyPublishedBugTracker(
   outDir: string,
   renderHtml: TrackerRenderer,
 ): Promise<void> {
-  const expected = prepareBugTrackerPublication(document, renderHtml);
+  await verifyPublicationPair(prepareBugTrackerPublication(document, renderHtml), outDir);
+}
+
+async function verifyPublicationPair(expected: {readonly json:string;readonly html:string}, outDir:string): Promise<void> {
   let actualJson: string;
   let actualHtml: string;
   try {
@@ -253,4 +259,86 @@ export async function verifyPublishedBugTracker(
         stale.join(", ") + ". Regenerate using the canonical publisher.",
     );
   }
+}
+
+
+/** Operator-facing integration of the already approved private reader.
+ * This function is not an authorization service. The caller must verify
+ * user intent, selected project/level, actual private storage and permission
+ * for the precise read/write operations (including replacement of output).
+ * Never acquire source or media here; use the authorized in-memory handoff.
+ */
+export async function publishApprovedDeveloperReport(input: {
+  readonly repositoryRoot: string;
+  readonly ledgerPath: string;
+  readonly outDir: string;
+  readonly expectedLedgerSha256: string;
+  readonly expectedMapSha256: string;
+  readonly media: readonly VerifiedDocumentMedia[];
+  readonly sourceHandoff?: ApprovedReportSourceHandoff;
+  readonly check?: boolean;
+}): Promise<void> {
+  const root = resolve(input.repositoryRoot);
+  const projectsRoot = resolve(root,"workspace","projects");
+  for (const directory of [root,resolve(root,"workspace"),projectsRoot]) {
+    const info=await lstat(directory);
+    if (!info.isDirectory() || info.isSymbolicLink() || await realpath(directory)!==directory) {
+      throw new Error("Developer publication requires a real private workspace directory.");
+    }
+  }
+  const ledgerPath=resolve(input.ledgerPath);
+  const outDir=resolve(input.outDir);
+  const scope=await resolveDocumentReportScope(projectsRoot,ledgerPath,outDir);
+  const projectPath=join(projectsRoot,scope.projectId,"project.json");
+  const projectBytes=await readFile(projectPath);
+  const approvedLedgerBytes=await readFile(ledgerPath);
+  const project=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(projectBytes)) as
+    ProjectRegistry["projects"][number] & {
+      readonly schemaVersion?: number;
+      readonly levels?: readonly {
+        readonly level:number;
+        readonly levelName:string;
+        readonly artifact:ProjectRegistry["projects"][number]["artifact"];
+        readonly drive?:NonNullable<ProjectRegistry["projects"][number]["publication"]>["drive"];
+      }[];
+    };
+  if (project.schemaVersion!==1 || project.projectId!==scope.projectId) {
+    throw new Error("Selected project.json identity mismatch.");
+  }
+  let selected:ProjectRegistry["projects"][number];
+  if (scope.level===undefined) {
+    if (project.levels!==undefined || !project.artifact) throw new Error("Select the exact map level or a bound single-level project.");
+    selected=project;
+  } else {
+    const levels=Array.isArray(project.levels)?project.levels.filter(item=>item.level===scope.level):[];
+    if (levels.length!==1) throw new Error("Document requires exactly one recorded map level.");
+    const level=levels[0]!;
+    selected={projectId:scope.projectId+"-level-"+scope.level,projectName:level.levelName,artifact:level.artifact,
+      ...(level.drive===undefined?{}:{publication:{drive:level.drive}})};
+  }
+  if (selected.knowledge?.bugReportPath && resolve(selected.knowledge.bugReportPath)!==ledgerPath) {
+    throw new Error("Current project Bug Report reference differs from the selected ledger.");
+  }
+  const pair=prepareApprovedDeveloperPublication({
+    approvedLedgerBytes,expectedLedgerSha256:input.expectedLedgerSha256,expectedMapSha256:input.expectedMapSha256,
+    sourceProjectId:selected.projectId,registry:{projects:[selected]},media:input.media,
+    ...(input.sourceHandoff===undefined?{}:{sourceHandoff:input.sourceHandoff}),
+  });
+  // Recheck canonical inputs and scope before writing. A concurrent edit
+  // remains an operator-level exclusion requirement, not a pair transaction.
+  async function assertCurrent():Promise<void> {
+    await resolveDocumentReportScope(projectsRoot,ledgerPath,outDir);
+    if (!(await readFile(projectPath)).equals(projectBytes) ||
+        !(await readFile(ledgerPath)).equals(approvedLedgerBytes)) {
+      throw new Error("Selected project or approved ledger changed during publication.");
+    }
+  }
+  await assertCurrent();
+  if (!input.check) {
+    await mkdir(outDir,{recursive:true});
+    await assertCurrent();
+    await writePublicationPair(pair,outDir);
+  }
+  await assertCurrent();
+  await verifyPublicationPair(pair,outDir);
 }
