@@ -95,6 +95,19 @@ function prepareBugTrackerPublication(
   if (JSON.stringify(htmlDocument) !== JSON.stringify(document)) {
     throw new Error("HTML/JSON document parity failed: embedded report differs from the canonical document.");
   }
+  // Developer HTML exposes the same inert payload before CSS and embedded
+  // media, so a raw-file reader can stop after the structured data block.
+  if (purpose === "developer") {
+    const start = embedded[0]!.index!;
+    const end = start + embedded[0]![0].length;
+    const headStart = html.indexOf("<head>");
+    const headEnd = html.indexOf("</head>");
+    const styleStart = html.indexOf("<style>");
+    if (headStart < 0 || start < headStart + "<head>".length ||
+        headEnd < end || styleStart < end || styleStart >= headEnd) {
+      throw new Error("Developer reader data access contract failed: report-data must precede styles in head.");
+    }
+  }
   const ids = trackerIssueIds(document);
   const renderedIds = [...html.matchAll(/data-issue-id="([^"]+)"/g)].map((match) =>
     match[1]!

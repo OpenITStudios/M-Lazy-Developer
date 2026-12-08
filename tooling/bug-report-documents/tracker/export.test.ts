@@ -1354,6 +1354,10 @@ describe("developer reader projection handoff", () => {
     expect(html).not.toContain("AI Technical Analysis");
     expect(html).not.toContain('id="retestPassed"');
     expect(html.match(/data-issue-id="BUG-A"/g)).toHaveLength(1);
+    const dataStart = html.indexOf('<script id="report-data" type="application/json">');
+    expect(dataStart).toBeGreaterThan(html.indexOf("<head>"));
+    expect(html.indexOf("</script>", dataStart)).toBeLessThan(html.indexOf("<style>"));
+    expect(html.indexOf("<style>")).toBeLessThan(html.indexOf("</head>"));
     expect(JSON.parse(html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)![1]!)).toEqual(tracker);
     const level=tracker.games[0]!.levels[0]!;
     expect(()=>renderBugTrackerHtml({...tracker,games:[{...tracker.games[0]!,levels:[{...level,developer:{...level.developer!,categories:{code:1,visualAudio:0,unclassified:0}}}]}]})).toThrow(/category totals/);
@@ -1396,6 +1400,13 @@ describe("developer reader projection handoff", () => {
   it("checks the developer reader pair in memory without unlocking the writer", async () => {
     const tracker = projectClientDocumentToTracker(projectBugReportClientDocument(report,{purpose:"developer"}),registry,notes);
     expect(()=>verifyDeveloperReaderContract(tracker,renderBugTrackerHtml)).not.toThrow();
+    // Preserve every payload byte and visible issue, but move the payload
+    // after the visible document: parity alone must not accept this regression.
+    expect(()=>verifyDeveloperReaderContract(tracker,doc=>{
+      const html=renderBugTrackerHtml(doc);
+      const payload=html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)![0];
+      return html.replace(payload, "").replace("</body>", ()=>payload+"</body>");
+    })).toThrow(/data access contract/);
     expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc).replace('id="viewer-next"','id="missing-viewer-next"'))).toThrow(/functional contract/);
     expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc).replace('data-issue-id="BUG-A"','data-issue-id="OTHER"'))).toThrow(/issue-ID parity/);
     const level=tracker.games[0]!.levels[0]!;
