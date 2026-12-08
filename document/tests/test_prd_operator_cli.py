@@ -276,6 +276,13 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertEqual(target.read_bytes(), before)
             self.assertEqual(deliver_report(scope, source, **options).read_bytes(), before)
 
+            # A mismatched publication must not report successful composition.
+            target.write_text("stale", encoding="utf-8")
+            with patch("renderer.technical_report.os.replace", return_value=None):
+                with self.assertRaisesRegex(ValueError, "output readback differs"):
+                    deliver_report(scope, source, **options)
+            self.assertEqual(deliver_report(scope, source, **options).read_bytes(), before)
+
             reader = scope / "reader.json"
             reader_content: dict[str, Any] = {"analysisSha256": fingerprint, "sections": {
                 "overview": [{"title": "Objective", "paragraphs": ["Reader <script> text."], "sourceRefs": ["private:fixture"]}],

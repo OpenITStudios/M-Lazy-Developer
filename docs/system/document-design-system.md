@@ -135,6 +135,24 @@ Use plain static CSS and, only if beneficial, static SVG definitions. Put shared
 
 The shared reader asset is [reader-base.css](../../document/kits/prd-creator/renderer/static/reader-base.css), in the existing authorized renderer static directory. The developer Bug Report and Map Details embed its common reader foundation at generation time, before their own styles. The base owns six shared palette values (including paper), default typography, body/reset rules, 252px desktop sidebar width and the 8/12/16/24px spacing values used in both readers' main layout. Bug Report uses the base font (Aptos/Segoe UI/Arial, 14px/1.55); Map Details explicitly retains system-ui/sans-serif, 15px/1.6. The Bug Report 220px compact sidebar override, Map Details mobile menu and differing local canvas, muted colors, layout dimensions and spacing stay unchanged. Do not add unused spacing tokens or replace local values solely to match the reference scale. Their local CSS, markup, navigation, scripts and icons retain their own owners. The file is resolved from the renderer module location, not the working directory; it is part of the tracked source snapshot. The protected PRD Golden and standard Golden technical-report route retain their existing inline CSS and exact bytes. Legacy tester output does not load the new asset. No new permission, dependency, theme, or CSS generator is introduced.
 
+## Shared document validation
+
+Use the existing validation owner for the selected document. The shared validation boundary specifies what must be established, not an extra validation command, new readiness state or mandatory second pass. Do not repeat checks already performed by the current delivery gate.
+
+| Concern | PRD | Bug Report | Map Documentation |
+| --- | --- | --- | --- |
+| Identity and input binding | Current approved requirements, canonical content and projection | Exact selected map, approved ledger and attributed evidence | Exact selected map, analysis and optional reader input |
+| Mechanical validity | Existing PRD schema, trace, composition and asset checks | Existing ledger/projection validators and reader contract | Existing source-analysis policy, identity, content shape and reference-presence checks |
+| Semantic review | Approved rules, conservation, cross-role readiness | Existing QA admission, recorded expected/observed facts and preservation | Material mechanics, applicability, original source locators and unknowns |
+| Derived output | Existing exact PRD projection and Handoff gates | Existing HTML/JSON parity and publication readback | Deterministic rendering and exact staged HTML readback |
+| Visual and media acceptance | Approved Golden and applicable asset review | Approved reader and verified original evidence | Approved reader; text/table renderer only |
+
+Keep these checks distinct: identity and matching bytes establish binding, not semantic correctness; structural checks establish the checked contract, not browser or Minecraft runtime behavior. Actual approval and permission remain independent. For Map Details, a nonempty sourceRefs list does not authenticate the cited source. For Bug Report, approved issue coverage is not a full native test. Preserve the existing PRD acceptance statuses and QA proof requirements. For an ordinary document-reading question, do not initiate production validation merely for reassurance.
+
+Technical Report and Map Details now compare the published file bytes against their own staged output before returning success, in addition to the existing exact input checks. A mismatch fails the operation; this is readback verification, not rollback, concurrent-writer exclusion or a semantic/visual certification. Existing PRD and Bug Report verification owners are retained unchanged. Do not create a universal HTML validator or embed private evidence in rendered output for validation convenience.
+
+Use the [adopted technical-document standard](../../.agent-standard/core/technical-documentation.md) for actual output review where authorized. Preserve the current test/CI holds and report actual proof, including NOT_EXECUTED for held checks.
+
 ## Change and acceptance
 
 1. Pin selected source and exact approved references; compare actual matching definitions and all relevant consumers, including packaging and source-snapshot delivery.

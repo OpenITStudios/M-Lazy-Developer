@@ -511,6 +511,11 @@ def deliver_report(scope: Path, analysis_path: Path, *, expected_analysis_sha: s
     with tempfile.TemporaryDirectory(prefix=".technical-report-", dir=directory) as temp:
         staged = Path(temp) / target.name
         staged.write_text(html, encoding="utf-8")
-        if not target.exists() or target.read_bytes() != staged.read_bytes():
+        expected = staged.read_bytes()
+        if not expected:
+            raise ValueError("Technical Report staged HTML is empty")
+        if not target.exists() or target.read_bytes() != expected:
             os.replace(staged, target)
+        if target.read_bytes() != expected:
+            raise ValueError("Technical Report output readback differs from the staged HTML")
     return target

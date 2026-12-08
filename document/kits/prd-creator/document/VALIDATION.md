@@ -1,6 +1,6 @@
 # PRD Handoff
 
-`CONTENT-CONTRACT.md` owns semantic completeness. `DESIGN-CONTRACT.md` owns approved page/component grammar. This file owns the proof required to accept one current PRD revision and hand it downstream.
+`CONTENT-CONTRACT.md` owns semantic completeness. `DESIGN-CONTRACT.md` owns approved page/component grammar. This file owns the proof required to accept one current PRD revision and hand it downstream. Apply the [shared document validation boundary](../../../../docs/system/document-design-system.md#shared-document-validation) without replacing these PRD-specific gates.
 
 Mechanical implementation routing:
 

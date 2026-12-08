@@ -217,6 +217,10 @@ Do not add aliases such as `problem` beside `issue`, `steps` beside `reproductio
 
 
 
+## Shared document validation
+
+Use the [shared document validation boundary](../../../docs/system/document-design-system.md#shared-document-validation). The existing ledger, reader, HTML/JSON parity and publication readback checks remain authoritative; shared guidance adds no second validator or QA approval.
+
 ## Media integrity and embedding
 
 Follow the [shared media and asset handling contract](../../../docs/system/document-design-system.md#media-and-asset-handling) while preserving the original-byte QA evidence gate. The existing `project.ts` classifies supported declared media prefixes and owns the shared 32 MiB inline-item cap; the developer renderer uses that same classification for data URI MIME and the same cap. Signature checks do not establish full decoding or gameplay proof. Original-byte equality, attribution, text decoding and scoped file checks remain mandatory; the default tester attachment contract is unchanged.
