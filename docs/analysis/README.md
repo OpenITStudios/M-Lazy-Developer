@@ -31,6 +31,23 @@ Release observations belong to the exact selected artifact analysis. A filename 
 
 For Technical Report, describe implemented source behavior with its conditions and evidence, separate from design intent. Do not treat source recognition, a successful analysis exit or an empty finding set as gameplay verification. The [Technical Report source-projection gate](../../workspace/README.md#technical-report) binds the supplied analysis bytes and current map identity before composing a private Golden HTML output. The selected project/level must also have a nonempty current artifact identity; a recorded current Drive world must agree with its SHA-256 and, where declared, file ID and version. Local artifact reports do not require a Drive binding. It does not authenticate the engine revision or semantic/runtime correctness; the operator must establish actual provenance and review material mechanics. For Map Testing, the full audit entrypoint and existing ordered admission remain mandatory.
 
+### Cross-document evidence reuse
+
+Select the relevant evidence owner before retrieving or recomputing anything. Reuse a verified current source within the authorized scope; do not duplicate the underlying analysis for each document.
+
+| Evidence | Existing owner | Reuse boundary |
+| --- | --- | --- |
+| Minecraft platform capability | [Minecraft Knowledge](../../engine/knowledge/README.md), owning fact/relation catalog | Same applicable edition/version/profile and provenance; not project intent or gameplay proof |
+| Approved project intent | [PRD / approved design binding](../system/authority-model.md#shared-workspace-prd-handoff) | Exact approved revision and rule scope; rebind applicability to the selected map for testing |
+| Implemented behavior | Exact selected artifact and existing source-only Map Analysis | Same artifact SHA-256, engine revision, applicable target and knowledge inputs; keep coverage, unresolved demand and original locators |
+| QA findings and observation | Current selected-map audit, approved Bug Report V2 and attributed evidence | Same artifact and applicable audit/evidence revision; preserve admission, observation origin and limitations |
+
+For PRD revision or Map Details, first reuse an already available authorized source-only analysis when the exact inputs above match and provenance is established. Read only the relevant mechanic and its conditions, values, evidence and unknowns; check material claims against the original artifact. If the needed source or applicability is missing, stale or contradictory, inspect the affected source or use the existing analysis entrypoint as appropriate. Never infer provenance from matching titles, hashes without independent binding, or a claimed approval.
+
+Map Testing may reuse relevant source evidence as input to investigation, but the complete current-version audit and its checkpoint/admission requirements remain unchanged. A resolved audit can contain additional intent, resolutions, telemetry or runtime context; do not relabel its inspection or report as the source-only analysis projection. Bug Report publication consumes the already approved ledger and its existing exact source/media handoff; it does not require a fresh Map Analysis merely to render. Source-only analysis never admits a bug or approves a requirement. A changed artifact requires the existing full new-version audit for QA.
+
+For direct ChatGPT review without an executed engine, reuse already inspected source and applicable Knowledge records within the same pinned scope and label the engine NOT_EXECUTED. Retrieve by stable fact ID or source/evidence locator before expanding related files; retain provenance and distinguish source, inference, approved intent and actual observation. No mandatory persisted cache, second knowledge catalog, extra evidence registry, new execution mode or publication permission is introduced.
+
 ## Selected-map audit — one door
 
 For the **source-declared programmatic audit**, there is one canonical semantic procedure and one TypeScript entrypoint. This is not a requirement for ChatGPT to run code before reviewing the map:
