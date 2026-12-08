@@ -261,20 +261,42 @@ export async function exportBugTracker(
 }
 
 async function writePublicationPair({json,html}: {readonly json:string;readonly html:string}, outDir:string): Promise<void> {
-  // Stage BOTH complete render artifacts before touching current published files.
-  // Each rename replaces one file, not the pair as a single transaction. A
-  // failure between renames is still caught by verifyPublishedBugTracker().
+  const members = [
+    { name: "bug-tracker.json", content: json },
+    { name: "bug-tracker.html", content: html },
+  ] as const;
+  const pending: (typeof members)[number][] = [];
+  // Reconcile both outputs before touching either. An unreadable or nonregular
+  // existing target is not a missing file and must not trigger replacement.
+  for (const member of members) {
+    const target = join(outDir, member.name);
+    try {
+      const info = await lstat(target);
+      if (info.isSymbolicLink() || !info.isFile()) {
+        throw new Error("Bug Tracker publication target must be a regular file: " + member.name);
+      }
+      if ((await readFile(target)).equals(Buffer.from(member.content, "utf8"))) continue;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    pending.push(member);
+  }
+  if (pending.length === 0) return;
+  // Finish every required staging write before replacing any output. Sequential
+  // writes avoid cleaning the staging directory while a sibling write is active.
   const staged = await mkdtemp(join(outDir, ".bug-tracker-stage-"));
   try {
-    await Promise.all([
-      writeFile(join(staged, "bug-tracker.json"), json, "utf8"),
-      writeFile(join(staged, "bug-tracker.html"), html, "utf8"),
-    ]);
-    await rename(join(staged, "bug-tracker.json"), join(outDir, "bug-tracker.json"));
-    await rename(join(staged, "bug-tracker.html"), join(outDir, "bug-tracker.html"));
+    for (const member of pending) {
+      await writeFile(join(staged, member.name), member.content, "utf8");
+    }
+    for (const member of pending) {
+      await rename(join(staged, member.name), join(outDir, member.name));
+    }
   } finally {
     await rm(staged, { recursive: true, force: true });
   }
+  // Each rename is individual; caller verifies the complete pair. No rollback,
+  // concurrent-writer protection or automatic retry is implied.
 }
 
 /**

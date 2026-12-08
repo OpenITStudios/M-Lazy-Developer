@@ -219,7 +219,7 @@ Do not add aliases such as `problem` beside `issue`, `steps` beside `reproductio
 
 ## Shared document delivery and versioning
 
-Use the [existing publication lifecycle contract](../../../docs/system/project-lifecycle.md#shared-document-delivery-and-versioning). Both HTML and JSON are staged before replacement and verified against exact expected UTF-8 bytes. The two replacements are not one atomic transaction; an interrupted publication is not current until the existing pair check succeeds. Preserve the selected scope, version binding and separate approval/Drive gates.
+Use the [existing publication lifecycle contract](../../../docs/system/project-lifecycle.md#shared-document-delivery-and-versioning). Both HTML and JSON are reconciled against the expected bytes before replacement. Only missing or stale regular-file members are staged, every staging write finishes before replacement, and the complete pair is verified against exact expected UTF-8 bytes. A matching member is retained; an unreadable or nonregular target blocks the affected operation. The two replacements are not one atomic transaction; an interrupted publication is not current until the existing pair check succeeds. Preserve the selected scope, version binding and separate approval/Drive gates.
 
 ## Shared document validation
 

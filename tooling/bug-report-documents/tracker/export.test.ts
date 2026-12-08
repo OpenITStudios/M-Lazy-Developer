@@ -1,5 +1,5 @@
 // Source-preserving tracker feature suite; original cases in isolated blocks.
-import { mkdtemp, mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -102,6 +102,45 @@ describe("Bug Tracker export boundary", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("recovers a missing or stale member without replacing a matching sibling", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bug-tracker-recover-"));
+    try {
+      await exportBugTracker(fixture, dir, renderBugTrackerHtml);
+      const jsonPath = join(dir, "bug-tracker.json");
+      const htmlPath = join(dir, "bug-tracker.html");
+      const originalJson = await readFile(jsonPath);
+      const marker = new Date("2000-01-01T00:00:00Z");
+      await utimes(jsonPath, marker, marker);
+      const before = (await stat(jsonPath)).mtimeMs;
+      await rm(htmlPath);
+      await exportBugTracker(fixture, dir, renderBugTrackerHtml);
+      expect((await stat(jsonPath)).mtimeMs).toBe(before);
+      expect(await readFile(jsonPath)).toEqual(originalJson);
+      await writeFile(htmlPath, "stale", "utf8");
+      await exportBugTracker(fixture, dir, renderBugTrackerHtml);
+      expect((await stat(jsonPath)).mtimeMs).toBe(before);
+      await utimes(htmlPath, marker, marker);
+      const htmlBefore = (await stat(htmlPath)).mtimeMs;
+      await exportBugTracker(fixture, dir, renderBugTrackerHtml);
+      expect((await stat(jsonPath)).mtimeMs).toBe(before);
+      expect((await stat(htmlPath)).mtimeMs).toBe(htmlBefore);
+      await expect(verifyPublishedBugTracker(fixture, dir, renderBugTrackerHtml)).resolves.toBeUndefined();
+      expect((await readdir(dir)).sort()).toEqual(["bug-tracker.html", "bug-tracker.json"]);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  });
+
+  it("rejects a nonregular sibling before replacing any output", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bug-tracker-invalid-target-"));
+    try {
+      await writeFile(join(dir, "bug-tracker.json"), "previous json", "utf8");
+      await mkdir(join(dir, "bug-tracker.html"));
+      await expect(exportBugTracker(fixture, dir, renderBugTrackerHtml))
+        .rejects.toThrow(/regular file/);
+      expect(await readFile(join(dir, "bug-tracker.json"), "utf8")).toBe("previous json");
+      expect((await readdir(dir)).sort()).toEqual(["bug-tracker.html", "bug-tracker.json"]);
+    } finally { await rm(dir, { recursive: true, force: true }); }
   });
 
   it("rejects invalid nested JSON shapes before changing published files", async () => {

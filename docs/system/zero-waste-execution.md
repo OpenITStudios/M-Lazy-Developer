@@ -159,6 +159,20 @@ verified provenance remain necessary before claiming end-to-end speedup.
 The freeze/compare receipts establish internal byte/provenance coherence,
 not independent execution attestation or Minecraft gameplay proof.
 
+## Error and recovery
+
+Use the existing [AgentSkill evidence/recovery](../../.agent-standard/core/evidence-and-recovery.md) and [tool failure recovery](../../.agent-standard/core/tool-contracts-and-reliability.md) contracts; no new recovery state or automatic retry.
+
+| Failure | Resume at existing owner |
+| --- | --- |
+| Stale or missing context | Recover the pinned source and affected decision only; verify current ref and authorization. |
+| Unresolved design / PRD projection / Handoff | Reopen the [first wrong production owner](../../document/docs/foundation/01-production-flow.md#first-wrong-owner); retain current valid upstream meaning and refresh invalidated downstream acceptance. |
+| Current map audit obligation | Use the current audit revision and existing continuation/proof owner; a new artifact still requires the full new-version audit. |
+| Stale/missing report output | Reconcile the [existing publication lifecycle](project-lifecycle.md#shared-document-delivery-and-versioning); regenerate only authorized affected derived output from current inputs. Never treat a mixed pair as current. |
+| Permission denied, held proof, unknown write outcome | Stop the affected action; do not bypass holds. Inspect actual persisted state before a safe retry, or report the unresolved outcome. |
+
+Continue independent permitted work. Retry only when new deciding evidence or corrected inputs justify it; report the actual blocker and next deciding check. Preserve source, identity, approval and proof boundaries.
+
 ## STOP
 
 When the requested outcome has matching evidence, affected validation is closed, stale proof obligations are resolved, and no blocker remains, stop. Do not continue into unrelated cleanup or architecture expansion.
