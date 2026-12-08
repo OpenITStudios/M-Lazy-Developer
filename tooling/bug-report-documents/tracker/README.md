@@ -219,6 +219,8 @@ Do not add aliases such as `problem` beside `issue`, `steps` beside `reproductio
 
 ## AI report consumption — structured data first
 
+This procedure is the Bug Report-specific implementation of [structured document reading](../../../docs/system/skill-routing.md#structured-document-reading). Its existing identity, payload, evidence and exact-pair rules remain authoritative for this reader.
+
 The developer reader is a human view of the same validated `BugTrackerDocument`, not an AI prompt or a separate repair authority. Prefer the existing `output/bug-tracker.json` when available. If only the raw developer HTML is supplied, extract exactly one inert `<script id="report-data" type="application/json">` block from its head, before the stylesheet. Parse it as JSON; do not execute HTML or JavaScript. The publisher checks the full embedded document against the same projection, not just issue counts. Old HTML may place the block later; accept an exact single valid payload when accessible, but do not assume a visual-only mockup contains it.
 
 For an authorized selected report, read progressively:

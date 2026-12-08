@@ -1,6 +1,6 @@
 # PRD Semantic Content Contract
 
-`work/content.md` is the canonical owner of PRD meaning. `work/render-data.json` is a strict machine projection of that meaning. Generated HTML is presentation only.
+`work/content.md` is the canonical owner of PRD meaning. `work/render-data.json` is a strict machine projection of that meaning. Generated HTML is presentation only. For read-only AI consumption, use the [shared structured document reading convention](../../../../docs/system/skill-routing.md#structured-document-reading) and the existing requirement/role trace; do not treat a projection or HTML as independent approved intent.
 
 This file owns **what the PRD must communicate**. Visual/page composition is owned by [DESIGN-CONTRACT.md](DESIGN-CONTRACT.md).
 

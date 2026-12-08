@@ -132,6 +132,8 @@ For existing maps, use [Shared Map Analysis](../docs/analysis/README.md#shared-m
 
 ### Map Details — approved reader-facing documentation standard
 
+For read-only AI consumption, use [structured document reading](../docs/system/skill-routing.md#structured-document-reading): prefer the authorized exact analysis and matching private reader content, and expand only relevant topics and source references. HTML-only reading remains a limited presentation view.
+
 For shared reader presentation maintenance, use the [Document Design System](../docs/system/document-design-system.md). The approved Map Details design remains authoritative; the shared base does not authorize a change to its layout or interaction.
 
 Map Details is the human-readable existing-map documentation presentation within **Document / Report**, not a new product function, Skill, PRD, bug ledger, analysis schema or independent gameplay authority. Use the approved private Map Details example as the visual reference; do not commit customer map content or assets to source. This standard records the approved authoring and presentation method. The existing Technical Report source projection remains the default. An explicitly selected text/table Map Details presentation now reuses the same hash-bound delivery owner. Semantic authoring and review, optional verified media, and browser acceptance remain separate; source integration is not execution or full format acceptance.
