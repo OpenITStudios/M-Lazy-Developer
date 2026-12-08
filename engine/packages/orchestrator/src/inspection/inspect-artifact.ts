@@ -17,7 +17,7 @@ import {
   type WorldDbNativeSummary,
 } from "./world-db-analysis.js";
 import { worldDbRuntimeEvidence } from "./world-db-runtime-evidence.js";
-import { correlateEmbeddedCommandsWithNativeChunks } from "./embedded-native-correlation.js";
+import { correlateStructureRuntimeWithNativeChunks } from "./embedded-native-correlation.js";
 import type { TelemetryBatch, TelemetryEvent } from "../../../project-model/src/index.js";
 import { isTelemetryBatch, resolveTelemetryEventsForArtifact } from "../diagnosis/telemetry-load.js";
 import type { RuntimeProbeTranscript } from "../../../project-model/src/index.js";
@@ -972,27 +972,12 @@ async function inspectPreparedArtifact(
       );
     }
 
-    const embeddedCommandNativeCorrelations =
-      correlateEmbeddedCommandsWithNativeChunks(
+    const { embeddedCommandNativeCorrelations, nativeChunkCorrelations } =
+      correlateStructureRuntimeWithNativeChunks(
         result.structureRuntime.placedEmbeddedCommands,
+        result.structureRuntime.absoluteLoadDestinations,
         nativeWorldDb.chunkSignals,
       );
-    const nativeChunkCorrelations = result.structureRuntime.absoluteLoadDestinations.map(
-      (destination) => ({
-        target: destination.target,
-        chunkX: destination.chunkX,
-        chunkZ: destination.chunkZ,
-        matches: nativeWorldDb.chunkSignals
-          .filter((chunk) =>
-            chunk.chunkX === destination.chunkX &&
-            chunk.chunkZ === destination.chunkZ
-          )
-          .map((chunk) => ({
-            dimensionId: chunk.dimensionId,
-            kinds: chunk.kinds,
-          })),
-      }),
-    );
     const finalArenaAnalysis = {
       ...result.arenaAnalysis,
       autoDetected:

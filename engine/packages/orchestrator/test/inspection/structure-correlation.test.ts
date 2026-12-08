@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { parseMcFunction } from "../../../../analyzers/functions/src/index.js";
 import { analyzeStructureAndChunkRuntime } from "../../src/inspection/structure-runtime-analysis.js";
+import { correlateEmbeddedCommandsWithNativeChunks, correlateStructureRuntimeWithNativeChunks } from "../../src/inspection/embedded-native-correlation.js";
 import type { ParsedStructureSummary } from "../../src/inspection/structure-runtime-analysis.js";
 import type { McStructureSemantics } from "../../../../adapters/mcstructure/src/index.js";
 
@@ -212,3 +213,52 @@ describe("structure and chunk runtime analysis", () => {
   });
 });
 }
+
+describe("shared native chunk correlation", () => {
+  it("preserves legacy matching, dimensions, duplicates, ordering and missing coordinates", () => {
+    const chunks = [
+      {chunkX: -2, chunkZ: 7, dimensionId: 2, kinds: ["PendingTicks", "BlockEntity"]},
+      {chunkX: 8, chunkZ: 7, dimensionId: 0, kinds: ["BlockEntity"]},
+      {chunkX: -2, chunkZ: 7, dimensionId: 0, kinds: ["RandomTicks"]},
+      {chunkX: -2, chunkZ: 7, dimensionId: 2, kinds: ["BlockEntity"]},
+      {chunkX: 0, chunkZ: 0, dimensionId: 0, kinds: ["PendingTicks"]},
+      {chunkX: Number.NaN, chunkZ: 7, dimensionId: 0, kinds: ["RandomTicks"]},
+    ];
+    const positions = [
+      {target: "demo:arena", chunkX: -2, chunkZ: 7},
+      {target: "demo:other", chunkX: 8, chunkZ: 7},
+      {target: "demo:missing", chunkX: 99, chunkZ: 7},
+      {target: "demo:duplicate", chunkX: -2, chunkZ: 7},
+      {target: "demo:zero", chunkX: -0, chunkZ: 0},
+      {target: "demo:invalid", chunkX: Number.NaN, chunkZ: 7},
+    ];
+    const placements = positions.map((position, flatIndex) => ({
+      ...position, flatIndex, worldX: 0, worldY: 64, worldZ: 0,
+      command: "say fixture", confidence: "inferred-transform" as const,
+    }));
+    const legacyMatches = (position: {chunkX: number; chunkZ: number}) =>
+      chunks.filter(chunk => chunk.chunkX === position.chunkX && chunk.chunkZ === position.chunkZ);
+    const expectedLoads = positions.map(position => ({
+      ...position, matches: legacyMatches(position).map(chunk => ({
+        dimensionId: chunk.dimensionId, kinds: chunk.kinds,
+      })),
+    }));
+    const expectedCommands = placements.map(placement => ({
+      ...placement, matches: legacyMatches(placement).map(chunk => ({
+        dimensionId: chunk.dimensionId,
+        kinds: [...chunk.kinds].sort(),
+        hasBlockEntityEvidence: chunk.kinds.includes("BlockEntity"),
+        hasPendingTickEvidence: chunk.kinds.includes("PendingTicks"),
+        hasRandomTickEvidence: chunk.kinds.includes("RandomTicks"),
+      })).sort((a,b) => a.dimensionId - b.dimensionId),
+    }));
+    const result = correlateStructureRuntimeWithNativeChunks(placements, positions, chunks);
+    expect(result.nativeChunkCorrelations).toEqual(expectedLoads);
+    expect(result.embeddedCommandNativeCorrelations).toEqual(expectedCommands);
+    expect(correlateEmbeddedCommandsWithNativeChunks(placements, chunks)).toEqual(expectedCommands);
+    expect(correlateStructureRuntimeWithNativeChunks([], [], chunks)).toEqual({
+      embeddedCommandNativeCorrelations: [], nativeChunkCorrelations: [],
+    });
+    expect(chunks[0]?.kinds).toEqual(["PendingTicks", "BlockEntity"]);
+  });
+});
