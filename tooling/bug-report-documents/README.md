@@ -23,6 +23,8 @@ Approved Bug Report V2 JSON
 
 HTML is presentation only. It must not invent, promote, hide, or backfill audit facts.
 
+For the existing production publisher, optional V2 artifact/evidence references are checked against the selected project or level before publication or `--check`. Visible issue media must be a regular file below the selected `report/evidence/` directory, match the recorded SHA-256, and match an allowed format by extension and basic signature (PNG, JPEG, GIF, WebP, MP4; UTF-8 text/log/JSON/JSONL for log evidence). Missing or mismatched media fails closed. This is a byte-integrity preflight, not a media decoder, gameplay proof, trusted evidence import, or assurance against concurrent filesystem changes. Legacy unbound reports without media remain valid. Media embedding and Code Viewer remain separate reader work; verification here does not mean those assets are present in the current HTML.
+
 ## Default behavior
 
 For **Map Audit Output V2**, all material findings are shown. NEED_VALIDATION findings are labeled **NEED VALIDATION / UNPROVEN**, include the exact missing proof and validation test, and never receive a final severity.

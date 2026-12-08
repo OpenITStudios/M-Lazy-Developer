@@ -19,6 +19,7 @@ import {
   resolveDocumentReportScope,
   assertDocumentReportFingerprint,
   assertDocumentReportDrive,
+  verifyDocumentReportEvidence,
   type ProjectRegistry,
   type DeveloperNoteRegistry,
 } from "./tracker/project.js";
@@ -1001,6 +1002,7 @@ async function main(): Promise<void> {
       throw new Error("Approved Bug Report projection lost the selected source binding.");
     }
     assertDocumentReportDrive(parsed.report.map.drive, source);
+    await verifyDocumentReportEvidence(parsed.report, source, selected.reportRoot, document.issues.map(issue => issue.id));
   }
   if (args.check) {
     await verifyPublishedBugTracker(tracker, args.outDir, renderBugTrackerHtml);

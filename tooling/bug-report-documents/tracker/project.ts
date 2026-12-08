@@ -1,5 +1,9 @@
-import { lstat } from "node:fs/promises";
-import { relative, resolve, sep } from "node:path";
+import { createHash } from "node:crypto";
+import { constants } from "node:fs";
+import { lstat, open, realpath } from "node:fs/promises";
+import { extname, relative, resolve, sep } from "node:path";
+import { TextDecoder } from "node:util";
+import { isBugReportEvidencePath, type BugReportV2, type BugReportV2Media } from "../../../engine/packages/bug-report/src/v2.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
 import type { BugTrackerDocument, TrackerDeveloperNote, TrackerGame, TrackerIssue, TrackerSourceBinding } from "./model.js";
 
@@ -60,6 +64,121 @@ export function assertDocumentReportFingerprint(actual: unknown, expected: unkno
   const wanted = normalize(expected);
   if (!/^[a-f0-9]{64}$/.test(wanted) || normalize(actual) !== wanted) {
     throw new Error(label + " SHA-256 does not match the independently selected value.");
+  }
+}
+
+/**
+ * Check the actual bytes of approved media references, not their gameplay
+ * meaning. The caller supplies the selected report scope and independently
+ * pinned artifact binding. Nothing is imported, copied or embedded here.
+ */
+export async function verifyDocumentReportEvidence(
+  report: BugReportV2,
+  source: TrackerSourceBinding,
+  reportRoot: string,
+  visibleIssueIds: readonly string[],
+): Promise<void> {
+  const visible = new Set(visibleIssueIds);
+  if (report.map.artifact) {
+    if (report.map.artifact.artifactId !== source.artifactId) {
+      throw new Error("Report evidence artifact identity differs from the selected source.");
+    }
+    assertDocumentReportFingerprint(report.map.artifact.fingerprint, source.artifactFingerprint, "Report evidence artifact");
+  }
+  for (const bug of report.bugs) {
+    if (!visible.has(bug.id)) continue;
+    if (bug.relevantCode?.some(code => code.source && code.source.artifactId !== source.artifactId)) {
+      throw new Error("Relevant Code locator belongs to a different selected artifact: " + bug.id);
+    }
+    if (!bug.media?.length) continue;
+    if (!report.map.artifact) throw new Error("Report media requires selected artifact identity.");
+    for (const media of bug.media) {
+      if (!bug.findingEvidence?.some(item => item.evidenceIds.includes(media.evidenceId))) {
+        throw new Error("Media reference is not attributed to its bug: " + bug.id);
+      }
+      await verifyMediaBytes(reportRoot, media);
+    }
+  }
+}
+
+function mediaSignatureMatches(media: BugReportV2Media, prefix: Buffer): boolean {
+  const extension = extname(media.path).toLowerCase();
+  const ascii = (start: number, end: number) => prefix.subarray(start, end).toString("ascii");
+  if (media.kind === "image") {
+    if (extension === ".png") return prefix.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    if (extension === ".jpg" || extension === ".jpeg") return prefix.subarray(0, 3).equals(Buffer.from([255, 216, 255]));
+    if (extension === ".gif") return ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a";
+    if (extension === ".webp") return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+    return false;
+  }
+  if (media.kind === "video") return extension === ".mp4" && ascii(4, 8) === "ftyp";
+  return [".log", ".txt", ".json", ".jsonl"].includes(extension);
+}
+
+async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media): Promise<void> {
+  if (!isBugReportEvidencePath(media.path) || !/^[a-f0-9]{64}$/.test(media.sha256)) {
+    throw new Error("Invalid evidence path or SHA-256 reference.");
+  }
+  const root = resolve(reportRoot);
+  const rootInfo = await lstat(root);
+  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) {
+    throw new Error("Evidence requires a regular selected report directory.");
+  }
+  const realRoot = await realpath(root);
+  const parts = media.path.split("/");
+  let current = root;
+  for (let i = 0; i < parts.length; i++) {
+    current = resolve(current, parts[i]!);
+    const info = await lstat(current);
+    if (info.isSymbolicLink() || !(i === parts.length - 1 ? info.isFile() : info.isDirectory())) {
+      throw new Error("Evidence must be a regular file within the selected scope, without symbolic links: " + media.path);
+    }
+  }
+  const file = current;
+  const expectedReal = resolve(realRoot, ...parts);
+  if (await realpath(file) !== expectedReal) {
+    throw new Error("Evidence path resolves outside its selected location: " + media.path);
+  }
+  const before = await lstat(file);
+  const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const initial = await handle.stat();
+    if (!initial.isFile() || initial.dev !== before.dev || initial.ino !== before.ino || initial.size === 0) {
+      throw new Error("Evidence file is empty or changed during selection: " + media.path);
+    }
+    const hash = createHash("sha256");
+    const buffer = Buffer.alloc(64 * 1024);
+    let prefix = Buffer.alloc(0);
+    let bytes = 0;
+    const decoder = media.kind === "log" ? new TextDecoder("utf-8", { fatal: true }) : undefined;
+    const checkText = (value: string): void => {
+      if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) {
+        throw new Error("Evidence log contains binary control characters: " + media.path);
+      }
+    };
+    while (bytes < initial.size) {
+      const { bytesRead } = await handle.read(buffer, 0, Math.min(buffer.length, initial.size - bytes), bytes);
+      if (bytesRead === 0) break;
+      const chunk = buffer.subarray(0, bytesRead);
+      if (bytes === 0) prefix = Buffer.from(chunk.subarray(0, 16));
+      hash.update(chunk);
+      if (decoder) checkText(decoder.decode(chunk, { stream: true }));
+      bytes += bytesRead;
+    }
+    if (decoder) checkText(decoder.decode());
+    const after = await handle.stat();
+    const named = await lstat(file);
+    if (bytes !== initial.size || after.size !== initial.size ||
+        after.mtimeMs !== initial.mtimeMs || after.ctimeMs !== initial.ctimeMs ||
+        named.isSymbolicLink() || named.dev !== initial.dev || named.ino !== initial.ino ||
+        named.size !== after.size || named.mtimeMs !== after.mtimeMs || named.ctimeMs !== after.ctimeMs ||
+        await realpath(file) !== expectedReal) {
+      throw new Error("Evidence changed while being checked: " + media.path);
+    }
+    if (hash.digest("hex") !== media.sha256) throw new Error("Evidence SHA-256 mismatch: " + media.path);
+    if (!mediaSignatureMatches(media, prefix)) throw new Error("Unsupported or mismatched evidence media type: " + media.path);
+  } finally {
+    await handle.close();
   }
 }
 

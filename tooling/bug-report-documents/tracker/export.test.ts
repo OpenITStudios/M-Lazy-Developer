@@ -1,5 +1,6 @@
 // Source-preserving tracker feature suite; original cases in isolated blocks.
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,7 +8,7 @@ import type { BugTrackerDocument, TrackerIssue } from "./model.js";
 import { exportBugTracker, verifyPublishedBugTracker } from "./export.js";
 import { renderBugTrackerHtml } from "./render-html.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
-import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint, assertDocumentReportDrive } from "./project.js";
+import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint, assertDocumentReportDrive, verifyDocumentReportEvidence } from "./project.js";
 import type { DeveloperNoteRegistry, ProjectRegistry } from "./project.js";
 import { trackerIssueIds, validateBugTrackerDocument } from "./validate.js";
 import { auditBugTrackerInformation } from "./quality.js";
@@ -1249,5 +1250,57 @@ describe("Document approved Bug Report production boundary", () => {
     expect(() => assertDocumentReportFingerprint("sha256:" + sha, sha, "Report")).not.toThrow();
     expect(() => assertDocumentReportFingerprint("sha256:fixture", "sha256:fixture", "Report")).toThrow(/SHA-256/);
     expect(() => assertDocumentReportFingerprint(sha, "b".repeat(64), "Map")).toThrow(/SHA-256/);
+  });
+});
+
+describe("selected report evidence byte verification", () => {
+  const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=", "base64");
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const fingerprint = "sha256:" + "a".repeat(64);
+  const source = { projectId: "example", artifactId: "drive:map", artifactFingerprint: fingerprint, version: "1.0.0",
+    driveFolder: "https://drive.google.com/drive/folders/folder", worldFile: "https://drive.google.com/file/d/map/view", worldFilename: "Example.mcworld" };
+  const media = { evidenceId: "E1", path: "evidence/entry.png", sha256, kind: "image" as const, title: "Entry", caption: "Entry remains blocked." };
+  const report: import("../../../engine/packages/bug-report/src/v2.js").BugReportV2 = {
+    schema: "m-bedrock-bug-report/v2", map: { name: "Example", mapVersion: "1.0.0", drive: source.worldFile, baseVersion: "1", testedVersion: "1",
+      artifact: { artifactId: source.artifactId, fingerprint } }, repairBy: "developer",
+    bugs: [{ id: "BUG-A", fixed: false, severity: "major", category: "game-flow", foundBy: "tester", title: "Entry blocked",
+      problem: "Players cannot enter.", expected: "Players can enter.", observed: "Entry remains blocked.",
+      findingEvidence: [{ origin: "tester", basis: "tester-reproduction", statement: "Entry remains blocked.", evidenceIds: ["E1"] }], media: [media] }],
+  };
+  it("checks matching original bytes and rejects changed bytes and mismatched type", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "report-evidence-"));
+    try {
+      await mkdir(join(dir, "evidence"));
+      const file = join(dir, media.path);
+      await writeFile(file, bytes);
+      await expect(verifyDocumentReportEvidence(report, source, dir, ["BUG-A"])).resolves.toBeUndefined();
+      await expect(verifyDocumentReportEvidence(report, { ...source, artifactFingerprint: "b".repeat(64) }, dir, ["BUG-A"])).rejects.toThrow(/SHA-256/);
+      const text = Buffer.from("Not an image.");
+      await writeFile(file, text);
+      await expect(verifyDocumentReportEvidence(report, source, dir, ["BUG-A"])).rejects.toThrow(/SHA-256/);
+      const wrongType = { ...report, bugs: [{ ...report.bugs[0]!, media: [{ ...media, sha256: createHash("sha256").update(text).digest("hex") }] }] };
+      await expect(verifyDocumentReportEvidence(wrongType, source, dir, ["BUG-A"])).rejects.toThrow(/media type/);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  });
+  it("does not read hidden issue media and rejects traversal and missing visible media", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "report-evidence-scope-"));
+    try {
+      await expect(verifyDocumentReportEvidence(report, source, dir, [])).resolves.toBeUndefined();
+      await expect(verifyDocumentReportEvidence(report, source, dir, ["BUG-A"])).rejects.toThrow();
+      const traversal = { ...report, bugs: [{ ...report.bugs[0]!, media: [{ ...media, path: "evidence/../entry.png" }] }] };
+      await expect(verifyDocumentReportEvidence(traversal, source, dir, ["BUG-A"])).rejects.toThrow(/path/);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  });
+  it("rejects a symbolic-link evidence directory, including a Windows junction", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "report-evidence-link-"));
+    try {
+      const outside = join(dir, "outside");
+      const root = join(dir, "report");
+      await mkdir(outside);
+      await mkdir(root);
+      await writeFile(join(outside, "entry.png"), bytes);
+      await symlink(outside, join(root, "evidence"), process.platform === "win32" ? "junction" : "dir");
+      await expect(verifyDocumentReportEvidence(report, source, root, ["BUG-A"])).rejects.toThrow(/symbolic links/);
+    } finally { await rm(dir, { recursive: true, force: true }); }
   });
 });

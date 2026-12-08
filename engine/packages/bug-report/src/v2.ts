@@ -616,6 +616,14 @@ function parseFindingEvidence(value: unknown, path: string, issues: BugReportPar
   return result;
 }
 
+/** Portable relative path within the selected report's evidence directory. */
+export function isBugReportEvidencePath(path: string): boolean {
+  return path.startsWith("evidence/") && path.split("/").every(part =>
+    part.length > 0 && part !== "." && part !== ".." &&
+    !/[\\:%<>"|?*\x00-\x1f\x7f]/.test(part) && !/[. ]$/.test(part) &&
+    !/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part));
+}
+
 function parseMedia(value: unknown, path: string, issues: BugReportParseIssue[]): readonly BugReportV2Media[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value) || value.length === 0) {
@@ -635,8 +643,7 @@ function parseMedia(value: unknown, path: string, issues: BugReportParseIssue[])
     const title = requiredText(raw, "title", p, issues);
     const caption = requiredText(raw, "caption", p, issues);
     const kind = raw.kind;
-    if (file && (!file.startsWith("evidence/") || file.split("/").some(part => !part || part === "." || part === ".." ||
-      /[\\:%\x00-\x1f\x7f]/.test(part) || /[. ]$/.test(part)))) {
+    if (file && !isBugReportEvidencePath(file)) {
       issues.push({ code: "invalid-value", path: p + ".path", message: "Expected safe report-relative evidence path." });
     }
     if (sha256 && !/^[a-f0-9]{64}$/.test(sha256)) issues.push({ code: "invalid-value", path: p + ".sha256", message: "Expected SHA-256 digest." });
