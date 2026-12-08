@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   normalizeProjectRecord,
+  normalizeProjectIdentity,
+  isCanonicalProjectId,
   normalizeProjectRegistry,
   projectLifecycleStatus,
 } from "../src/project/project-lifecycle.js";
@@ -24,6 +26,16 @@ function record(): any {
 }
 
 describe("project lifecycle contracts", () => {
+  it("uses the canonical project ID and identity-only contract", () => {
+    for (const value of ["demo", "defense-v2", "multi-level-2"]) {
+      expect(isCanonicalProjectId(value)).toBe(true);
+      expect(normalizeProjectIdentity({schemaVersion:1,projectId:value,projectName:" Demo "}).projectName).toBe("Demo");
+    }
+    for (const value of ["../demo", "Demo", "demo--map", "demo-", " demo", "demo\n", "", null]) {
+      expect(isCanonicalProjectId(value)).toBe(false);
+      expect(() => normalizeProjectIdentity({schemaVersion:1,projectId:value,projectName:"Demo"})).toThrow(/Project identity/);
+    }
+  });
   it("rejects legacy persisted lifecycle status", () => {
     expect(() =>
       normalizeProjectRecord({

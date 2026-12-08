@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { normalizeProjectIdentity } from "../../../engine/packages/project-model/src/project/project-lifecycle.js";
 import { TextDecoder } from "node:util";
 import { bugReportV2IssueType, parseBugReportV2Json, serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
 import { projectBugReportClientDocument } from "../../../engine/packages/bug-report/src/document/project.js";
@@ -353,7 +354,7 @@ export async function publishApprovedDeveloperReport(input: {
         readonly drive?:NonNullable<ProjectRegistry["projects"][number]["publication"]>["drive"];
       }[];
     };
-  if (project.schemaVersion!==1 || project.projectId!==scope.projectId) {
+  if (normalizeProjectIdentity(project).projectId!==scope.projectId) {
     throw new Error("Selected project.json identity mismatch.");
   }
   let selected:ProjectRegistry["projects"][number];
@@ -372,7 +373,11 @@ export async function publishApprovedDeveloperReport(input: {
   }
   // Validate exact approved inputs before any optional scoped media read.
   assertDocumentReportFingerprint(createHash("sha256").update(approvedLedgerBytes).digest("hex"),input.expectedLedgerSha256,"Approved Bug Report");
-  assertDocumentReportFingerprint(selected.artifact.artifactFingerprint,input.expectedMapSha256,"Selected map");
+  assertDocumentReportFingerprint(selected.artifact?.artifactFingerprint,input.expectedMapSha256,"Selected map");
+  const currentWorld=selected.publication?.drive?.currentWorld;
+  if (currentWorld?.artifactFingerprint!==undefined) {
+    assertDocumentReportFingerprint(currentWorld.artifactFingerprint,input.expectedMapSha256,"Current Drive world");
+  }
   const parsed=parseBugReportV2Json(new TextDecoder("utf-8",{fatal:true}).decode(approvedLedgerBytes));
   if (!parsed.ok) throw new Error("Approved Bug Report is invalid: "+parsed.issues.map(i=>i.path+": "+i.message).join("; "));
   const ledger=parsed.report;

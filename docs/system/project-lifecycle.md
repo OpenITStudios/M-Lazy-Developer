@@ -34,6 +34,12 @@ A single independently versioned map uses the shallow project `report/`, `output
 
 `project.json` is the current identity/Drive binding. It does not become a duplicate Bug Report, audit finding store, or activity log. Current reports are not authoritative for older map versions. Replacing the selected artifact requires a new full audit and version-bound reconciliation.
 
+## Shared document identity boundary
+
+The existing [project-model lifecycle owner](../../engine/packages/project-model/src/project/project-lifecycle.ts) defines canonical project ID and identity validation. The record store and scoped developer Bug Report publisher reuse it; the Python PRD/Technical Report CLI enforces the corresponding project ID, nonempty project name, schema version and selected path locally without a cross-language runtime call. The [artifact owner](../../engine/packages/artifact/src/fingerprint.ts) normalizes exact SHA-256 for developer publication comparisons: optional case-insensitive `sha256:` prefix, exactly 64 hex characters, lowercase comparison, no whitespace or placeholder. The existing Python Technical Report digest uses the same comparison grammar. Compare the selected map against independently pinned SHA-256; compare recorded current-world digest when supplied. Do not normalize unrelated legacy proof identifiers, rewrite persisted records or equate artifact IDs solely by a display name. Existing source-specific version, file ID, Drive and authorization checks remain in force.
+
+An identity-only design is not a map-bound record. Map-bound reads select the existing project/level and validate the operation-specific artifact. Existing developer report level projection aliases remain a compatibility boundary, not new canonical projects; migration of those aliases or the legacy single-level publication API is a separate affected-consumer decision. Preserve separate design revision, map version and tested version. No schema bump, new registry, permission or production execution follows from this integration.
+
 ## Audit, approval, and publication
 
 ```text

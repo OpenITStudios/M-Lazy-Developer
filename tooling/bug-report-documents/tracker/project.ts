@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { artifactIdFromFingerprint } from "../../../engine/packages/artifact/src/fingerprint.js";
+import { artifactIdFromFingerprint, normalizeArtifactSha256 } from "../../../engine/packages/artifact/src/fingerprint.js";
+import { isCanonicalProjectId } from "../../../engine/packages/project-model/src/project/project-lifecycle.js";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
@@ -26,7 +27,7 @@ export async function resolveDocumentReportScope(projectsRoot: string, input: st
   const projectId = parts[0] ?? "";
   const level = parts.length === 5 && parts[1] === "levels"
     ? /^level-([1-9]\d*)$/.exec(parts[2] ?? "") : null;
-  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(projectId) ||
+  if (!isCanonicalProjectId(projectId) ||
       (parts.length !== 3 && !level) ||
       parts.slice(-2).join("/") !== "report/bug-report.json") {
     throw new Error("Document requires the canonical project or level report/bug-report.json.");
@@ -61,10 +62,13 @@ export async function resolveDocumentReportScope(projectsRoot: string, input: st
 }
 
 export function assertDocumentReportFingerprint(actual: unknown, expected: unknown, label: string): void {
-  const normalize = (value: unknown) => typeof value === "string"
-    ? value.replace(/^sha256:/i, "").toLowerCase() : "";
-  const wanted = normalize(expected);
-  if (!/^[a-f0-9]{64}$/.test(wanted) || normalize(actual) !== wanted) {
+  let matches = false;
+  try {
+    matches = normalizeArtifactSha256(actual) === normalizeArtifactSha256(expected);
+  } catch {
+    // Preserve the document-specific failure message for invalid digests.
+  }
+  if (!matches) {
     throw new Error(label + " SHA-256 does not match the independently selected value.");
   }
 }
@@ -76,7 +80,7 @@ export function assertDocumentReportFingerprint(actual: unknown, expected: unkno
 export function assertDeveloperArtifactBinding(artifact: BugReportV2Artifact | undefined, source: TrackerSourceBinding): void {
   if (!artifact) throw new Error("Developer document artifact identity mismatch.");
   assertDocumentReportFingerprint(artifact.fingerprint, source.artifactFingerprint, "Developer document artifact");
-  const digest = artifact.fingerprint.replace(/^sha256:/i, "").toLowerCase();
+  const digest = normalizeArtifactSha256(artifact.fingerprint);
   if (artifact.artifactId !== source.artifactId &&
       artifact.artifactId !== artifactIdFromFingerprint(digest)) {
     throw new Error("Developer document artifact identity mismatch.");
@@ -300,7 +304,10 @@ export function resolveSourceBinding(registry: ProjectRegistry, mapName: string,
     throw new Error("Project Registry artifact binding mismatch for " + mapName + ".");
   }
   if (drive.currentWorld.artifactFingerprint && drive.currentWorld.artifactFingerprint !== p.artifact.artifactFingerprint) {
-    throw new Error("Project Registry fingerprint binding mismatch for " + mapName + ".");
+    // Only exact SHA-256 values may be equivalent despite representation differences.
+    // Older non-SHA identifiers still require the original exact equality.
+    assertDocumentReportFingerprint(drive.currentWorld.artifactFingerprint, p.artifact.artifactFingerprint,
+      "Project Registry fingerprint binding mismatch for " + mapName);
   }
   return {
     projectId: p.projectId,

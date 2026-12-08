@@ -13,6 +13,7 @@ import {
 import {
   normalizeProjectRecord,
   normalizeProjectIdentity,
+  isCanonicalProjectId,
   isIdentityOnlyProject,
   type ProjectIdentity,
   projectLifecycleStatus,
@@ -27,7 +28,7 @@ import {
  * Historical global ProjectRegistry is not a persisted publication authority.
  */
 function projectRecordPath(repositoryRoot: string, projectId: string): string {
-  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(projectId)) {
+  if (!isCanonicalProjectId(projectId)) {
     throw new Error("Unsafe canonical projectId: " + projectId);
   }
   return join(repositoryRoot, "workspace", "projects", projectId, "project.json");

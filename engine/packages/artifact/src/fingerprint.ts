@@ -12,6 +12,16 @@ export async function sha256File(path: string): Promise<string> {
   });
 }
 
+/** Normalize an independently supplied exact SHA-256, without changing stored identity. */
+export function normalizeArtifactSha256(value: unknown): string {
+  if (typeof value !== "string") throw new Error("Expected exact SHA-256.");
+  const digest = value.replace(/^sha256:/i, "").toLowerCase();
+  if (digest.length !== 64 || !/^[a-f0-9]{64}$/.test(digest)) {
+    throw new Error("Expected exact SHA-256.");
+  }
+  return digest;
+}
+
 export function artifactIdFromFingerprint(fingerprint: string): string {
   if (!/^[a-f0-9]{64}$/i.test(fingerprint)) {
     throw new Error("Artifact fingerprint must be a SHA-256 hex digest.");

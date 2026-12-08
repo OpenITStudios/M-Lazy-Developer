@@ -100,6 +100,10 @@ class PrdOperatorCliContracts(unittest.TestCase):
         world = {"fileId": "current", "artifactFingerprint": "sha256:" + sha, "version": "1.0.0"}
         valid = {"artifact": artifact, "publication": {"drive": {"currentWorld": world}}}
         prd_operator.assert_technical_report_binding(valid, sha, level_scope=False)
+        prd_operator.assert_technical_report_binding(valid, "SHA256:" + sha.upper(), level_scope=False)
+        for invalid_sha in (sha + "\n", " " + sha, "sha256:sha256:" + sha):
+            with self.subTest(invalid_sha=invalid_sha), self.assertRaises(ValueError):
+                prd_operator.assert_technical_report_binding(valid, invalid_sha, level_scope=False)
         prd_operator.assert_technical_report_binding(
             {"artifact": {**artifact, "artifactId": "local:archive"}}, sha, level_scope=False
         )

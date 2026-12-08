@@ -152,6 +152,10 @@ function hasOnlyKeys(
 }
 
 /** Read identity only; this never validates artifact or publication proof. */
+export function isCanonicalProjectId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value);
+}
+
 export function normalizeProjectIdentity(input: unknown): ProjectIdentity {
   if (input === null || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("Project identity must be an object.");
@@ -159,8 +163,7 @@ export function normalizeProjectIdentity(input: unknown): ProjectIdentity {
   const record = input as Record<string, unknown>;
   if (
     record.schemaVersion !== 1 ||
-    typeof record.projectId !== "string" ||
-    !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(record.projectId) ||
+    !isCanonicalProjectId(record.projectId) ||
     typeof record.projectName !== "string" ||
     !record.projectName.trim()
   ) {

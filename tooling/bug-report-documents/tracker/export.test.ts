@@ -1252,6 +1252,10 @@ describe("Document approved Bug Report production boundary", () => {
   it("requires independently pinned SHA-256, not a placeholder or stale value", () => {
     const sha = "a".repeat(64);
     expect(() => assertDocumentReportFingerprint("sha256:" + sha, sha, "Report")).not.toThrow();
+    expect(() => assertDocumentReportFingerprint("SHA256:" + sha.toUpperCase(), sha, "Report")).not.toThrow();
+    for (const invalid of [sha + "\n", " " + sha, "sha256:sha256:" + sha, null]) {
+      expect(() => assertDocumentReportFingerprint(invalid, sha, "Report")).toThrow(/SHA-256/);
+    }
     expect(() => assertDocumentReportFingerprint("sha256:fixture", "sha256:fixture", "Report")).toThrow(/SHA-256/);
     expect(() => assertDocumentReportFingerprint(sha, "b".repeat(64), "Map")).toThrow(/SHA-256/);
   });
@@ -1647,6 +1651,10 @@ describe("developer reader projection handoff", () => {
         await writeFile(ledgerPath,approvedLedgerBytes);
         const input={repositoryRoot:root,ledgerPath,outDir,expectedLedgerSha256:createHash("sha256").update(approvedLedgerBytes).digest("hex"),
           expectedMapSha256:fingerprint,media:[]};
+        await writeFile(join(projectRoot,"project.json"),JSON.stringify({...project,projectName:" "}));
+        await expect(publishApprovedDeveloperReport(input)).rejects.toThrow(/Project identity/);
+        expect(await readdir(scopeRoot)).not.toContain("output");
+        await writeFile(join(projectRoot,"project.json"),JSON.stringify(project));
         await expect(publishApprovedDeveloperReport({...input,check:true})).rejects.toThrow(/publication is incomplete/);
         expect(await readdir(scopeRoot)).not.toContain("output");
         await expect(publishApprovedDeveloperReport({...input,outDir:join(projectRoot,"other-output")})).rejects.toThrow(/selected scope/);
