@@ -1331,6 +1331,41 @@ describe("developer reader projection handoff", () => {
       await expect(readdir(dir)).resolves.toEqual([]);
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
+  it("renders the explicit reader population without legacy retest controls", () => {
+    const tracker = projectClientDocumentToTracker(projectBugReportClientDocument(report,{purpose:"developer"}),registry,notes);
+    const html=renderBugTrackerHtml(tracker);
+    expect(html).toContain('class="developer-reader"');
+    expect(html).toContain("Map Version:");
+    expect(html).toContain("01. Overview");
+    expect(html).toContain("03. Gameplay Systems");
+    expect(html).toContain("QA-05");
+    expect(html).toContain("Human Playtest Report");
+    expect(html).not.toContain("AI Technical Analysis");
+    expect(html).not.toContain('id="retestPassed"');
+    expect(html.match(/data-issue-id="BUG-A"/g)).toHaveLength(1);
+    expect(JSON.parse(html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)![1]!)).toEqual(tracker);
+    const level=tracker.games[0]!.levels[0]!;
+    expect(()=>renderBugTrackerHtml({...tracker,games:[{...tracker.games[0]!,levels:[{...level,developer:{...level.developer!,categories:{code:1,visualAudio:0,unclassified:0}}}]}]})).toThrow(/category totals/);
+  });
+  it("requires verified original evidence bytes and preserves image identity", async () => {
+    const dir=await mkdtemp(join(tmpdir(),"developer-reader-media-"));
+    try {
+      const bytes=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=","base64");
+      const m={evidenceId:"E1",path:"evidence/entry.png",sha256:createHash("sha256").update(bytes).digest("hex"),kind:"image" as const,title:"<Entry>",caption:"Recorded screenshot."};
+      const withMedia={...report,bugs:[{...report.bugs[0]!,media:[m]}]};
+      const tracker=projectClientDocumentToTracker(projectBugReportClientDocument(withMedia,{purpose:"developer"}),registry,notes);
+      expect(()=>renderBugTrackerHtml(tracker)).toThrow(/evidence byte set/);
+      await mkdir(join(dir,"evidence"));
+      await writeFile(join(dir,m.path),bytes);
+      const captured: import("./project.js").VerifiedDocumentMedia[]=[];
+      await verifyDocumentReportEvidence(withMedia,tracker.games[0]!.levels[0]!.source,dir,["BUG-A"],m=>captured.push(m));
+      const html=renderBugTrackerHtml(tracker,captured);
+      expect(html).toContain("data:image/png;base64,"+bytes.toString("base64"));
+      expect(html).toContain("&lt;Entry&gt;");
+      expect(html).toContain("View Full Image");
+      expect(()=>renderBugTrackerHtml(tracker,[{...captured[0]!,bytes:Buffer.from("changed")}])).toThrow(/Verified original evidence/);
+    } finally { await rm(dir,{recursive:true,force:true}); }
+  });
   it("rejects a developer document bound to another artifact", () => {
     const client = projectBugReportClientDocument({ ...report, map: { ...report.map, artifact: { artifactId: "drive:other", fingerprint } } }, { purpose: "developer" });
     expect(() => projectClientDocumentToTracker(client, registry, notes)).toThrow(/artifact identity mismatch/);

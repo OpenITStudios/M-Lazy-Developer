@@ -73,11 +73,19 @@ export function assertDocumentReportFingerprint(actual: unknown, expected: unkno
  * meaning. The caller supplies the selected report scope and independently
  * pinned artifact binding. Nothing is imported, copied or embedded here.
  */
+/** Original bytes captured during the same scoped integrity read, never from a second path lookup. */
+export interface VerifiedDocumentMedia {
+  readonly issueId: string;
+  readonly reference: BugReportV2Media;
+  readonly bytes: Buffer;
+}
+
 export async function verifyDocumentReportEvidence(
   report: BugReportV2,
   source: TrackerSourceBinding,
   reportRoot: string,
   visibleIssueIds: readonly string[],
+  capture?: (media: VerifiedDocumentMedia) => void,
 ): Promise<void> {
   const visible = new Set(visibleIssueIds);
   if (report.map.artifact) {
@@ -97,12 +105,13 @@ export async function verifyDocumentReportEvidence(
       if (!bug.findingEvidence?.some(item => item.evidenceIds.includes(media.evidenceId))) {
         throw new Error("Media reference is not attributed to its bug: " + bug.id);
       }
-      await verifyMediaBytes(reportRoot, media);
+      const bytes = await verifyMediaBytes(reportRoot, media, capture !== undefined);
+      if (capture && bytes) capture({ issueId: bug.id, reference: media, bytes });
     }
   }
 }
 
-function mediaSignatureMatches(media: BugReportV2Media, prefix: Buffer): boolean {
+export function mediaSignatureMatches(media: BugReportV2Media, prefix: Buffer): boolean {
   const extension = extname(media.path).toLowerCase();
   const ascii = (start: number, end: number) => prefix.subarray(start, end).toString("ascii");
   if (media.kind === "image") {
@@ -116,7 +125,7 @@ function mediaSignatureMatches(media: BugReportV2Media, prefix: Buffer): boolean
   return [".log", ".txt", ".json", ".jsonl"].includes(extension);
 }
 
-async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media): Promise<void> {
+async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media, capture: boolean): Promise<Buffer | undefined> {
   if (!isBugReportEvidencePath(media.path) || !/^[a-f0-9]{64}$/.test(media.sha256)) {
     throw new Error("Invalid evidence path or SHA-256 reference.");
   }
@@ -147,6 +156,12 @@ async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media): Pr
     if (!initial.isFile() || initial.dev !== before.dev || initial.ino !== before.ino || initial.size === 0) {
       throw new Error("Evidence file is empty or changed during selection: " + media.path);
     }
+    // The legacy preflight remains streaming. Capture only on explicit reader demand.
+    // Refuse oversized inline payloads instead of truncating or silently dropping evidence.
+    if (capture && initial.size > 32 * 1024 * 1024) {
+      throw new Error("Evidence is too large for the inline report: " + media.path);
+    }
+    const captured = capture ? Buffer.alloc(initial.size) : undefined;
     const hash = createHash("sha256");
     const buffer = Buffer.alloc(64 * 1024);
     let prefix = Buffer.alloc(0);
@@ -163,6 +178,7 @@ async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media): Pr
       const chunk = buffer.subarray(0, bytesRead);
       if (bytes === 0) prefix = Buffer.from(chunk.subarray(0, 16));
       hash.update(chunk);
+      if (captured) chunk.copy(captured, bytes);
       if (decoder) checkText(decoder.decode(chunk, { stream: true }));
       bytes += bytesRead;
     }
@@ -178,6 +194,7 @@ async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media): Pr
     }
     if (hash.digest("hex") !== media.sha256) throw new Error("Evidence SHA-256 mismatch: " + media.path);
     if (!mediaSignatureMatches(media, prefix)) throw new Error("Unsupported or mismatched evidence media type: " + media.path);
+    return captured;
   } finally {
     await handle.close();
   }

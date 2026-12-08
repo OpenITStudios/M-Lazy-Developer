@@ -1,5 +1,8 @@
 import type { BugTrackerDocument, TrackerDeveloperNote, TrackerIssue, TrackerLevel } from "./model.js";
 import { trackerGuidedRetestReadiness, validateBugTrackerDocument } from "./validate.js";
+import { createHash } from "node:crypto";
+import { extname } from "node:path";
+import { assertDocumentReportFingerprint, mediaSignatureMatches, type VerifiedDocumentMedia } from "./project.js";
 
 const e=(v:string)=>v.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const plural=(n:number,a:string,b=a+"s")=>n+" "+(n===1?a:b);
@@ -514,8 +517,10 @@ document.getElementById("resetData").onclick = () => {
 `;
 
 
-export function renderBugTrackerHtml(document:BugTrackerDocument):string {
+export function renderBugTrackerHtml(document:BugTrackerDocument, media: readonly VerifiedDocumentMedia[] = []):string {
  validateBugTrackerDocument(document);
+ if (document.games.some(g=>g.levels.some(l=>l.developer || l.issues.some(i=>i.developer)))) return renderDeveloperReader(document, media);
+ if (media.length) throw new Error("Reader media requires an explicit developer report.");
  const all=document.games.flatMap(g=>g.levels.flatMap(l=>l.issues));
  const notes=document.games.flatMap(g=>g.levels.flatMap(l=>l.devNotes));
  const bugs=all.filter(i=>i.type==="BUG").length,dm=all.length-bugs;
@@ -551,3 +556,252 @@ export function renderBugTrackerHtml(document:BugTrackerDocument):string {
  }
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bug Tracker Report</title><style>'+CSS+'</style></head><body><main class="report"><header class="hero"><h1>Bug Tracker Report</h1></header>'+toolbar+body+'</main><script id="workspace-snapshot" type="application/json">{}</script><script id="report-data" type="application/json">'+payload+'</script><div class="toast" id="toast"></div><div class="lightbox" id="lightbox"><button type="button">Close</button><img alt="Evidence preview"></div><script>'+JS+'</script></body></html>';
 }
+
+
+// Developer reader presentation is a branch of the existing renderer, not a
+// second report or retest workflow. Publication remains held in export.ts.
+const READER_ICONS = {
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+  gamepad: '<path d="M6 12h4m-2-2v4m7-2h.01M18 15h.01M6 6h12a4 4 0 0 1 3.9 3.2l1 5a3.5 3.5 0 0 1-6 3l-2.9-3H10l-2.9 3a3.5 3.5 0 0 1-6-3l1-5A4 4 0 0 1 6 6Z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.5 2 .9 2.3-1.2 2.8 2.8-1.2 2.3.9 2 2.5.7v4l-2.5.6-.9 2 1.2 2.3-2.8 2.8-2.3-1.2-2 .9L14 22h-4l-.6-2.5-2-.9-2.3 1.2-2.8-2.8 1.2-2.3-.9-2L0 12v-2l2.5-.6.9-2L2.2 5.1 5 2.3l2.3 1.2 2-.9Z" transform="translate(1 1) scale(.92)"/>',
+  bot: '<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M2 12v4m20-4v4M9 12h.01M15 12h.01M9 16h6"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  blocker: '<path d="m7 2 10 0 5 5v10l-5 5H7l-5-5V7Z"/><path d="M12 8v5m0 3h.01"/>',
+  major: '<path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/>',
+  minor: '<circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-8h.01"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 11h6m-6 4h6"/>',
+  code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  expand: '<path d="M15 3h6v6m0-6-7 7M9 21H3v-6m0 6 7-7"/>',
+} as const;
+
+function readerIcon(name: keyof typeof READER_ICONS, cls = "section-icon"): string {
+  return '<svg class="'+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+READER_ICONS[name]+'</svg>';
+}
+const readerAnchor = (id: string) => "qa-"+Buffer.from(id, "utf8").toString("hex");
+const readerGroupAnchor = (section: string, key: string) => "group-"+Buffer.from(section+":"+key, "utf8").toString("hex");
+const readerSeverity = { BLOCKER: "Blocker", MAJOR: "Major", MINOR: "Minor" } as const;
+const readerSeverityIcon = { BLOCKER: "blocker", MAJOR: "major", MINOR: "minor" } as const;
+const readerAlias = (i: TrackerIssue) => i.developer?.qaNumber === undefined ? i.id : "QA-"+String(i.developer.qaNumber).padStart(2,"0");
+const readerCategory = (i: TrackerIssue) => i.developer?.displayCategory === "code" ? "Code" : "Visual & Audio";
+const readerText = (v: string) => e(v);
+const readerList = (items: readonly string[]) => '<ul>'+items.map(x=>'<li>'+e(x)+'</li>').join("")+'</ul>';
+const readerRow = (label: string, value: string) => value ? '<tr><th scope="row">'+e(label)+'</th><td>'+value+'</td></tr>' : "";
+function readerTable(title: string, tone: string, rows: string): string {
+  return rows ? '<section class="reader-table '+tone+'"><h5>'+e(title)+'</h5><table><tbody>'+rows+'</tbody></table></section>' : "";
+}
+function readerMeta(i: TrackerIssue): string {
+  return '<span class="reader-meta"><span class="severity '+i.severity.toLowerCase()+'">'+readerIcon(readerSeverityIcon[i.severity])+' '+readerSeverity[i.severity]+'</span><span>'+e(readerAlias(i))+'</span><span>'+e(readerCategory(i))+'</span></span>';
+}
+function readerEvidence(i: TrackerIssue, entries: readonly VerifiedDocumentMedia[], origin: "tester"|"ai"): string {
+  const d = i.developer!;
+  const owned = d.findingEvidence?.filter(x=>x.origin===origin) ?? [];
+  // Shared evidence appears only in the Human pane; it retains both origins.
+  const selected = (d.media ?? []).filter(m=>owned.some(x=>x.evidenceIds.includes(m.evidenceId)) &&
+    (origin==="tester" || !d.findingEvidence?.some(x=>x.origin==="tester" && x.evidenceIds.includes(m.evidenceId))));
+  const html = selected.map(m=>{
+    const asset = entries.find(x=>x.issueId===i.id && x.reference.evidenceId===m.evidenceId);
+    if (!asset || asset.reference.path!==m.path || asset.reference.sha256!==m.sha256 || asset.reference.kind!==m.kind || asset.reference.title!==m.title || asset.reference.caption!==m.caption ||
+      createHash("sha256").update(asset.bytes).digest("hex")!==m.sha256 || !mediaSignatureMatches(m, asset.bytes.subarray(0,16))) {
+      throw new Error("Verified original evidence bytes are required: "+i.id+" / "+m.evidenceId);
+    }
+    const attribution = d.findingEvidence!.filter(x=>x.evidenceIds.includes(m.evidenceId)).map(x=>x.origin==="tester"?"Human Playtest":"AI Map Checker");
+    const title = e(m.title);
+    const caption = e(m.caption);
+    const description = '<strong class="media-title">'+title+'</strong><p class="media-caption">'+caption+'</p><small>'+e([...new Set(attribution)].join(" / "))+'</small>';
+    if (m.kind==="image") {
+      const ext = extname(m.path).toLowerCase();
+      const mime = ext===".png"?"image/png":ext===".gif"?"image/gif":ext===".webp"?"image/webp":"image/jpeg";
+      return '<div class="media-entry image-entry"><button type="button" class="media-thumb" aria-label="View full image: '+title+'"><img src="data:'+mime+';base64,'+asset.bytes.toString("base64")+'" alt="'+title+'"></button><div>'+description+'<button type="button" class="view-image">'+readerIcon("expand")+' View Full Image</button></div></div>';
+    }
+    if (m.kind==="video") return '<div class="media-entry">'+description+'<video controls preload="metadata" src="data:video/mp4;base64,'+asset.bytes.toString("base64")+'"></video></div>';
+    return '<div class="media-entry">'+description+'<details><summary>View Log</summary><pre>'+e(asset.bytes.toString("utf8"))+'</pre></details></div>';
+  }).join("");
+  return html ? '<div class="media-set">'+html+'</div>' : "";
+}
+function readerFindings(i: TrackerIssue, origin: "tester"|"ai"): string {
+  const facts = i.developer!.findingEvidence?.filter(x=>x.origin===origin) ?? [];
+  return facts.map(x=>{
+    const basis = x.basis==="tester-reproduction" ? "Human-reported playtest" :
+      x.basis==="runtime-observation" ? "Recorded runtime observation" : "Authored contract violation (source inspection)";
+    return '<p>'+e(x.statement)+' <small class="quiet">('+basis+')</small></p>';
+  }).join("");
+}
+function readerImplementation(i: TrackerIssue): string {
+  const refs = i.relevantCode ?? [];
+  return refs.map(x=>{
+    const s = x.source;
+    const location = s ? s.relativePath+
+      (s.range?.lineStart===undefined?"":":"+s.range.lineStart+(s.range.lineEnd===undefined?"":"–"+s.range.lineEnd))+
+      (s.jsonPointer===undefined?"":" · "+s.jsonPointer) : x.file;
+    return '<p><code>'+e(location)+'</code><br>'+e(x.reason)+'</p>';
+  }).join("")+(refs.length?'<p class="quiet">Source excerpt not retrieved. Only recorded source references are shown.</p>':"");
+}
+function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[]): string {
+  const d = i.developer!;
+  const human = d.foundBy==="tester" || !!d.findingEvidence?.some(x=>x.origin==="tester");
+  const ai = d.foundBy==="ai" || !!d.findingEvidence?.some(x=>x.origin==="ai");
+  const text = (v: string|undefined) => v?.trim() ? readerText(v) : "";
+  const common = readerRow("Issue",text(i.issue))+readerRow("Impact",text(i.impact));
+  const expected = readerTable("Expected Behavior","expected",readerRow("Required Behavior",text(i.expected)));
+  const preserve = readerTable("Must Preserve","preserve",(i.mustPreserve ?? []).map(x=>'<tr><td>'+e(x)+'</td></tr>').join(""));
+  const technical = readerTable("Technical Findings","technical",
+    readerRow("Analysis",text(i.technicalAnalysis))+readerRow("Why This Is a Bug",text(i.whyThisIsBug))+
+    (ai?readerRow("Evidence Basis",readerFindings(i,"ai")):"")+
+    (human&&ai?readerRow("Evidence",readerEvidence(i,media,"ai")):""));
+  const implementation = readerTable("Relevant Implementation","implementation",readerRow("Source",readerImplementation(i)));
+  const fix = readerTable("Recommended Fix","fix",readerRow("Required Change",text(i.resolution)));
+  const humanBody = human ? readerTable("Problem Details","problem",common+
+    readerRow("Observed",human&&ai?readerFindings(i,"tester"):(readerFindings(i,"tester")||text(i.observed)))+
+    readerRow("Evidence",readerEvidence(i,media,"tester")))+expected+preserve+
+    (!ai?technical+implementation+fix:"") : "";
+  const aiBody = ai ? (!human?readerTable("Problem Details","problem",common+readerRow("Recorded Result",text(i.observed))+
+    readerRow("Evidence",readerEvidence(i,media,"ai")))+expected:"")+
+    technical+implementation+fix+(!human?preserve:"") : "";
+  const anchor = readerAnchor(i.id);
+  const pane = (origin: string, label: string, icon: keyof typeof READER_ICONS, body: string) =>
+    {const id=anchor+"-"+origin;return {head:'<button class="pane-toggle" type="button" aria-expanded="true" aria-controls="'+id+'">'+readerIcon("chevron","fold-icon")+readerIcon(icon)+e(label)+'</button>',body:'<div class="pane-body" id="'+id+'">'+body+'</div>'};};
+  const panes = [
+    ...(human?[pane("human","Human Playtest Report","gamepad",humanBody)]:[]),
+    ...(ai?[pane("ai",human?"AI Technical Analysis":"AI Map Checker Report","bot",aiBody)]:[]),
+  ];
+  return '<article class="reader-issue" id="'+anchor+'" data-issue-id="'+e(i.id)+'"><details open class="qa"><summary>'+readerIcon("chevron","fold-icon")+'<span><strong class="qa-title">'+e(i.title)+'</strong>'+readerMeta(i)+'</span></summary><div class="reader-panes '+(panes.length===2?"paired":"")+'">'+panes.map(x=>x.head).join("")+panes.map(x=>x.body).join("")+'</div></details></article>';
+}
+function renderDeveloperReader(document: BugTrackerDocument, media: readonly VerifiedDocumentMedia[]): string {
+  const game = document.games[0], level = game?.levels[0], d = level?.developer;
+  if (document.games.length!==1 || game?.levels.length!==1 || !level || !d || level.devNotes.length ||
+      !d.artifact || d.artifact.artifactId!==level.source.artifactId) {
+    throw new Error("Developer reader requires one selected map and one bound approved bug population.");
+  }
+  assertDocumentReportFingerprint(d.artifact.fingerprint,level.source.artifactFingerprint,"Developer reader artifact");
+  const byId = new Map(level.issues.map(i=>[i.id,i]));
+  const aliases = new Set<string>();
+  for (const i of level.issues) {
+    const x = i.developer;
+    if (i.type!=="BUG" || !x?.placement || (x.displayCategory!=="code"&&x.displayCategory!=="visual-audio") ||
+      (x.foundBy!=="tester"&&x.foundBy!=="ai") || aliases.has(readerAlias(i))) throw new Error("Incomplete or conflicting developer issue context: "+i.id);
+    aliases.add(readerAlias(i));
+    if (i.relevantCode?.some(c=>c.source && c.source.artifactId!==level.source.artifactId)) throw new Error("Developer source reference differs from selected artifact.");
+    if (x.findingEvidence?.some(f=>!((f.origin==="tester"&&f.basis==="tester-reproduction") ||
+        (f.origin==="ai"&&(f.basis==="authored-contract-violation"||f.basis==="runtime-observation"))))) throw new Error("Invalid developer evidence attribution.");
+    for (const m of x.media ?? []) if (!x.findingEvidence?.some(f=>f.evidenceIds.includes(m.evidenceId))) throw new Error("Unattributed developer media.");
+  }
+  const seen = new Set<string>();
+  const groupKeys = new Set<string>();
+  for (const g of d.groups) {
+    const groupKey=g.section+":"+g.key;
+    if ((g.section!=="flow"&&g.section!=="systems") || groupKeys.has(groupKey) || !g.issueIds.length) throw new Error("Invalid developer navigation group.");
+    groupKeys.add(groupKey);
+    for (const id of g.issueIds) {
+      const p=byId.get(id)?.developer?.placement;
+      if (seen.has(id) || !p || p.section!==g.section || p.key!==g.key || p.label!==g.label || p.order!==g.order) throw new Error("Developer navigation does not match the approved issue placement.");
+      seen.add(id);
+    }
+  }
+  const code=level.issues.filter(i=>i.developer?.displayCategory==="code").length;
+  if (seen.size!==byId.size || d.categories.code!==code || d.categories.visualAudio!==byId.size-code || d.categories.unclassified!==0) throw new Error("Developer navigation or category totals do not match the approved issues.");
+  const declaredMedia=level.issues.flatMap(i=>(i.developer?.media??[]).map(m=>({issueId:i.id,reference:m})));
+  if (media.length!==declaredMedia.length || declaredMedia.some(x=>media.filter(y=>y.issueId===x.issueId && y.reference.evidenceId===x.reference.evidenceId).length!==1)) {
+    throw new Error("Developer evidence byte set does not match the approved media references.");
+  }
+  const sectionInfo = [{key:"flow",label:"02. Gameplay Flow",icon:"gamepad"},{key:"systems",label:"03. Gameplay Systems",icon:"settings"}] as const;
+  const nav = sectionInfo.map(s=>{
+    const groups=d.groups.filter(g=>g.section===s.key);
+    return '<details class="nav-group" open><summary>'+readerIcon("chevron","fold-icon")+readerIcon(s.icon)+e(s.label)+'</summary><ul>'+groups.map(g=>'<li><details class="nav-sub" open><summary>'+readerIcon("chevron","fold-icon")+'<a href="#'+readerGroupAnchor(g.section,g.key)+'">'+e(g.label)+'</a><span class="num">'+g.issueIds.length+'</span></summary><ul>'+g.issueIds.map(id=>{const i=byId.get(id)!;return '<li><a href="#'+readerAnchor(id)+'">'+e(readerAlias(i))+' · '+e(i.title)+'</a></li>';}).join("")+'</ul></details></li>').join("")+'</ul></details>';
+  }).join("");
+  const heading = (id:string,label:string,icon:keyof typeof READER_ICONS) => '<h2 class="chapter-head" id="'+id+'">'+readerIcon(icon)+e(label)+'</h2>';
+  const t=d.testing;
+  const testingHuman=t?.human?readerRow("Test Date",t.human.date?e(t.human.date):"")+readerRow("Players",t.human.players===undefined?"":String(t.human.players))+readerRow("Scope",e(t.human.scope)):"";
+  const aiMethod=t?.ai?.method==="source-inspection"?"Source inspection":t?.ai?.method==="runtime-observation"?"Recorded runtime observation":"Source inspection and recorded runtime observation";
+  const testingAI=t?.ai?readerRow("Method",aiMethod)+readerRow("Scope",e(t.ai.scope))+readerRow("Limitation",t.ai.limitation?e(t.ai.limitation):""):"";
+  const summary='<div class="reader-summary"><div class="reader-total">'+readerIcon("clipboard")+'<strong>Total Issues</strong><b>'+byId.size+'</b></div><div class="reader-severities">'+(["BLOCKER","MAJOR","MINOR"] as const).map(s=>'<div class="'+s.toLowerCase()+'"><span>'+readerIcon(readerSeverityIcon[s])+readerSeverity[s]+'</span><b>'+level.issues.filter(i=>i.severity===s).length+'</b></div>').join("")+'</div><table><thead><tr><th>Issue Category</th><th>Total</th></tr></thead><tbody><tr><td>'+readerIcon("code")+' Code</td><td>'+d.categories.code+'</td></tr><tr><td>'+readerIcon("image")+' Visual &amp; Audio</td><td>'+d.categories.visualAudio+'</td></tr></tbody></table></div>';
+  const overview='<section class="sheet">'+heading("overview","01. Overview","file")+'<h3>Report Summary</h3>'+summary+(!byId.size?'<p class="quiet">No open approved bugs in this report. This does not establish that the map passed testing.</p>':"")+'<h3>Testing Information</h3><div class="testing-pair">'+
+    '<section><h4>'+readerIcon("gamepad")+' Human Playtest</h4>'+(testingHuman?'<table><tbody>'+testingHuman+'</tbody></table>':'<p class="quiet">Testing scope not recorded.</p>')+'</section>'+
+    '<section><h4>'+readerIcon("bot")+' AI Map Checker</h4>'+(testingAI?'<table><tbody>'+testingAI+'</tbody></table>':'<p class="quiet">Testing scope not recorded.</p>')+'</section></div></section>';
+  const sections=sectionInfo.map(s=>{
+    const groups=d.groups.filter(g=>g.section===s.key);
+    return '<section class="sheet">'+heading(s.key,s.label,s.icon)+(groups.length?groups.map(g=>'<section class="reader-group" id="'+readerGroupAnchor(g.section,g.key)+'"><h3>'+e(g.label)+' <small>'+plural(g.issueIds.length,"issue")+'</small></h3>'+g.issueIds.map(id=>readerIssue(byId.get(id)!,media)).join("")+'</section>').join(""):'<p class="quiet">No open approved issues in this section.</p>')+'</section>';
+  }).join("");
+  const payload=JSON.stringify(document).replaceAll("<","\\u003c");
+  const sidebar='<nav class="sidebar" aria-label="Bug Report navigation"><p class="sidebar-label">Bug Report</p><div class="sidebar-title">'+e(game.name)+'</div><div class="version"><span class="version-tag">Map Version: '+e(level.version)+'</span></div><div class="nav-group"><a class="nav-overview" href="#overview" aria-current="location">'+readerIcon("file")+' 01. Overview</a></div>'+nav+'</nav>';
+  const mast='<header class="mast"><p class="sidebar-label">Bug Report</p><h1>'+e(game.name)+'</h1><p><strong>Map Version:</strong> '+e(level.version)+'</p>'+(d.baseVersion&&d.baseVersion!==level.version?'<p><strong>Base Version:</strong> '+e(d.baseVersion)+'</p>':"")+(d.testedVersion&&d.testedVersion!==level.version?'<p><strong>Tested Version:</strong> '+e(d.testedVersion)+'</p>':"")+'</header>';
+  const dialog='<dialog id="reader-viewer" aria-labelledby="viewer-title"><div class="viewer-head"><div><h2 id="viewer-title"></h2><p id="viewer-meta"></p></div><button type="button" id="viewer-close">Close</button></div><img id="viewer-image" alt=""><p id="viewer-caption"></p><div id="viewer-nav" hidden><button type="button" id="viewer-prev">Previous</button><span id="viewer-position" aria-live="polite"></span><button type="button" id="viewer-next">Next</button></div></dialog>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(game.name)+' — Bug Report</title><style>'+READER_CSS+'</style></head><body class="developer-reader">'+sidebar+'<main class="main">'+mast+overview+sections+'</main>'+dialog+'<script id="report-data" type="application/json">'+payload+'</script><script>'+READER_JS+'</script></body></html>';
+}
+
+// Sidebar tokens and component patterns from the approved Map Details
+// reference; compact QA tables and reader-specific responsive overrides.
+const READER_CSS = `
+:root{--ink:#26343d;--muted:#596873;--navy:#173c56;--blue:#35789a;--line:#d8dee1;--soft:#f4f6f6;--paper:#fff;--canvas:#f3f5f7;--font:"Aptos","Segoe UI",Arial,sans-serif;--sidebar:252px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.55 var(--font)}a{color:var(--navy);text-underline-offset:3px}a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}button,summary{font:inherit;color:inherit;cursor:pointer}button{background:#fff;border:1px solid var(--line);border-radius:4px;padding:6px 9px}p{margin:0 0 8px}ul{padding-left:20px;margin:4px 0 8px}small,.quiet{color:var(--muted);font-size:12px}code,pre{font:12px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);overflow-y:auto;background:#f7f9fa;border-right:1px solid var(--line);padding:26px 14px 25px;z-index:5}.sidebar-label{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 8px 12px}.sidebar-title{font-size:20px;line-height:1.25;color:var(--navy);font-weight:750;margin:0 8px;letter-spacing:-.02em;overflow-wrap:anywhere}.version{margin:12px 8px 24px;display:flex;align-items:flex-start;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}.version-tag{background:#e4edf3;color:var(--navy);border-radius:4px;padding:3px 8px;font-weight:650;font-variant-numeric:tabular-nums}.nav-group{border-top:1px solid var(--line);padding:5px 0}.nav-group summary,.nav-overview{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;padding:8px;border-radius:5px;font-weight:700;font-size:14px;color:var(--navy);text-decoration:none}.nav-group summary::-webkit-details-marker,.qa>summary::-webkit-details-marker{display:none}.nav-group ul{list-style:none;padding:0;margin:2px 0 6px 26px}.nav-group li a{display:block;text-decoration:none;font-size:13px;line-height:1.4;padding:6px 8px;border-radius:4px;color:#52616a;overflow-wrap:anywhere}.nav-group a[aria-current="location"]{background:#e0ebf1;color:var(--navy);font-weight:750}.nav-group.current-group>summary{background:#e4edf3}.nav-group a:hover{background:#e9eef1}.nav-group summary:focus-visible{outline-offset:-2px}.nav-sub>summary{padding:3px 0;font-weight:600;gap:3px}.nav-sub>summary a{flex:1;min-width:0}.nav-sub>ul{margin-left:14px}.num{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.section-icon{width:18px;height:18px;flex:none;color:var(--blue);vertical-align:middle}.fold-icon{width:14px;height:14px;flex:0 0 14px;color:var(--blue)}details[open]>summary>.fold-icon,.pane-toggle[aria-expanded="true"]>.fold-icon{transform:rotate(90deg)}
+.main{margin-left:var(--sidebar);padding:24px 26px 55px;min-width:0}.sheet,.mast{max-width:1160px;margin:0 auto 16px;background:var(--paper);padding:24px 30px;border:1px solid var(--line);border-radius:5px;box-shadow:0 2px 10px #26343d0b}.mast{border-top:4px solid var(--navy)}.mast .sidebar-label{margin:0 0 5px}.mast h1{margin:0 0 4px;color:var(--navy);font-size:28px;line-height:1.3;overflow-wrap:anywhere}.mast p{margin:3px 0}.chapter-head{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--navy);padding-bottom:9px;margin:0 0 16px;color:var(--navy);font-size:21px}.chapter-head .section-icon{width:23px;height:23px;color:var(--navy)}h3{font-size:16px;color:#286480;margin:16px 0 9px}h4{color:var(--navy);font-size:15px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:auto;margin:0}th,td{padding:10px 11px;vertical-align:top;border:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}tbody th{width:112px;background:#f4f6f7;color:var(--ink);font-weight:600;text-align:left}thead th{background:#f4f6f7;font-weight:650}.reader-summary{border:1px solid var(--line)}.reader-summary th,.reader-summary td{border-left:0;border-right:0;border-bottom:0}.reader-summary th:last-child,.reader-summary td:last-child{text-align:right;width:100px}.reader-total{display:flex;align-items:center;gap:9px;background:#f4f6f7;border-left:3px solid var(--navy);padding:12px 15px}.reader-total b{margin-left:auto;font-size:25px}.reader-severities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.reader-severities>div{padding:12px 15px;border-top:3px solid currentColor}.reader-severities>div+div{border-left:1px solid var(--line)}.reader-severities span{display:flex;align-items:center;gap:6px;font-size:13px}.reader-severities b{display:block;font-size:24px;color:var(--ink)}.severity .section-icon,.reader-severities .section-icon{color:currentColor}.blocker{color:#a13a3a}.major{color:#875818}.minor{color:#596873}
+.testing-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.testing-pair>section+section{border-left:1px solid #b9c7d0;padding-left:14px}.testing-pair h4{border-bottom:1px solid #b9c7d0;padding-bottom:7px}.reader-group>h3{border-bottom:1px solid var(--line);padding-bottom:8px;margin:20px 0 4px}.reader-group>h3 small{float:right;font-weight:400}.reader-issue{border-bottom:1px solid var(--line);padding:15px 0}.reader-issue:last-child{border-bottom:0}.qa>summary{display:flex;align-items:flex-start;gap:8px;list-style:none}.qa>summary>.fold-icon{margin-top:4px}.qa-title{display:block;font-size:16px;line-height:1.4;font-weight:650;color:#286480}.reader-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.4}.reader-meta>span+span{border-left:1px solid var(--line);padding-left:8px}.reader-meta .section-icon{width:14px;height:14px}.reader-panes{display:grid;grid-template-columns:minmax(0,1fr);gap:10px 14px;margin:16px 0 0}.reader-panes.paired{grid-template-columns:repeat(2,minmax(0,1fr))}.pane-toggle{display:flex;align-items:center;gap:7px;text-align:left;font-weight:650;color:var(--navy);border:0;border-bottom:1px solid #b9c7d0;border-radius:0;padding:5px 0 8px;background:transparent}.pane-body{min-width:0}.paired .pane-body+.pane-body{border-left:1px solid #b9c7d0;padding-left:14px}.paired:has(.pane-body[hidden])>.pane-body:not([hidden]){grid-column:1/-1;border:0;padding:0}.reader-table{margin:0 0 14px;border-left:3px solid var(--tone)}.reader-table h5{font-size:14px;margin:0;padding:9px 11px;background:var(--tint);color:var(--ink);font-weight:650;border-top:1px solid var(--line);border-right:1px solid var(--line)}.reader-table th{width:112px}.paired .reader-table th{width:92px}.reader-table td>:last-child{margin-bottom:0}.problem{--tone:#a13a3a;--tint:#f7eded}.expected{--tone:#35789a;--tint:#e9f0f5}.technical{--tone:#75638c;--tint:#f0edf5}.implementation{--tone:#597486;--tint:#eaf0f3}.fix{--tone:#336f5d;--tint:#e9f2ed}.preserve{--tone:#875818;--tint:#faf5eb}.reader-table th,.reader-table td{border-left:0}
+.media-entry{padding:8px 0;overflow-wrap:anywhere}.media-entry+.media-entry{border-top:1px solid var(--line)}.image-entry{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px}.image-entry>div{flex:1 1 100px}.media-thumb{padding:0;border:0;max-width:190px;background:none}.media-thumb img{display:block;width:100%;max-width:190px;height:auto;object-fit:contain}.media-caption{margin:4px 0}.view-image{display:flex;align-items:center;gap:5px;margin-top:7px}.view-image .section-icon{width:15px;height:15px}.media-entry video{display:block;max-width:100%;height:auto}.media-entry pre{max-height:360px;overflow:auto}
+dialog{max-width:min(1000px,95vw);width:max-content;max-height:94vh;border:1px solid var(--line);border-radius:5px;padding:20px;color:var(--ink);background:var(--paper)}dialog::backdrop{background:#172b4d99}.viewer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.viewer-head h2{font-size:19px;color:var(--navy);margin:0 0 5px}#viewer-image{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:10px auto}#viewer-nav{display:flex;align-items:center;justify-content:center;gap:12px}[hidden]{display:none!important}
+@media(max-width:1100px){.reader-panes.paired{grid-template-columns:1fr}.paired>.pane-toggle:nth-child(2){grid-row:3}.paired .pane-body+.pane-body{border-left:0;padding-left:0}}
+@media(max-width:900px){:root{--sidebar:220px}.main{padding:16px}.sheet,.mast{padding:20px}.testing-pair{grid-template-columns:1fr}.testing-pair>section+section{border-left:0;padding-left:0}}
+@media(max-width:680px){.sidebar{position:relative;width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}.main{margin:0;padding:12px 8px 30px}.sheet,.mast{padding:18px 12px}.reader-severities>div{padding:10px 6px}.reader-severities span{font-size:12px}.reader-table th,.paired .reader-table th{width:85px}th,td{padding:8px 7px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{@page{size:A4;margin:14mm}body{background:white}.sidebar,dialog,.view-image{display:none!important}.main{margin:0;padding:0}.sheet,.mast{max-width:none;padding:0 0 14px;border:0;box-shadow:none;margin:0}.reader-panes.paired{grid-template-columns:1fr}.paired>.pane-toggle:nth-child(2){grid-row:3}.pane-body[hidden]{display:block!important}.paired .pane-body+.pane-body{border:0;padding:0}.qa:not([open])>.reader-panes{display:grid!important}summary,h2,h3,h4,h5{break-after:avoid}tr,.media-entry{break-inside:avoid}.fold-icon{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+`;
+const READER_JS = String.raw`
+(() => {
+  const nav = document.querySelector(".sidebar");
+  const links = [...nav.querySelectorAll("a[href^='#']")];
+  function selectLink(link) {
+    links.forEach(a => a.removeAttribute("aria-current"));
+    nav.querySelectorAll(".current-group").forEach(x=>x.classList.remove("current-group"));
+    link.setAttribute("aria-current","location");
+    link.closest(".nav-group")?.classList.add("current-group");
+  }
+  links.forEach(link=>link.addEventListener("click",()=>{
+    const target=document.getElementById(link.hash.slice(1));
+    const qa=target?.querySelector("details.qa");
+    if(qa){qa.open=true;qa.querySelector("summary")?.focus({preventScroll:true});}
+    selectLink(link);
+  }));
+  function openHash() {
+    const target=document.getElementById(location.hash.slice(1));
+    target?.querySelector("details.qa")?.setAttribute("open","");
+    const link=links.find(x=>x.hash===location.hash);
+    if(link){ for(let p=link.parentElement;p&&p!==nav;p=p.parentElement) if(p.tagName==="DETAILS") p.open=true;selectLink(link); }
+  }
+  window.addEventListener("hashchange",openHash);
+  openHash();
+  document.querySelectorAll(".pane-toggle").forEach(button=>button.addEventListener("click",()=>{
+    const body=document.getElementById(button.getAttribute("aria-controls"));
+    body.hidden=!body.hidden;
+    button.setAttribute("aria-expanded",String(!body.hidden));
+  }));
+  const dialog=document.getElementById("reader-viewer");
+  const image=document.getElementById("viewer-image");
+  const navBar=document.getElementById("viewer-nav");
+  const prev=document.getElementById("viewer-prev"),next=document.getElementById("viewer-next");
+  let entries=[],index=0,trigger=null;
+  function showImage(){
+    const entry=entries[index],source=entry.querySelector("img");
+    image.src=source.src;image.alt=source.alt;
+    document.getElementById("viewer-title").textContent=entry.querySelector(".media-title").textContent;
+    document.getElementById("viewer-caption").textContent=entry.querySelector(".media-caption").textContent;
+    document.getElementById("viewer-meta").textContent=[...entry.closest(".reader-issue").querySelectorAll(".reader-meta>span")].map(x=>x.textContent.trim()).join(" | ");
+    navBar.hidden=entries.length<2;
+    document.getElementById("viewer-position").textContent=(index+1)+" / "+entries.length;
+    prev.disabled=index===0;next.disabled=index===entries.length-1;
+  }
+  document.querySelectorAll(".media-thumb,.view-image").forEach(button=>button.addEventListener("click",()=>{
+    const entry=button.closest(".image-entry");
+    entries=[...entry.closest(".reader-issue").querySelectorAll(".image-entry")];index=entries.indexOf(entry);trigger=button;
+    showImage();dialog.showModal();
+  }));
+  prev.addEventListener("click",()=>{if(index>0){index--;showImage();}});
+  next.addEventListener("click",()=>{if(index+1<entries.length){index++;showImage();}});
+  document.getElementById("viewer-close").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("close",()=>{image.removeAttribute("src");trigger?.focus();});
+  let printClosed=[];
+  window.addEventListener("beforeprint",()=>{printClosed=[...document.querySelectorAll("main details:not([open])")];printClosed.forEach(x=>x.open=true);});
+  window.addEventListener("afterprint",()=>{printClosed.forEach(x=>x.open=false);printClosed=[];});
+})();
+`;
