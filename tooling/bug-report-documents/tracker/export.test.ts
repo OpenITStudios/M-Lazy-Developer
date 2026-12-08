@@ -1362,6 +1362,34 @@ describe("developer reader projection handoff", () => {
     const level=tracker.games[0]!.levels[0]!;
     expect(()=>renderBugTrackerHtml({...tracker,games:[{...tracker.games[0]!,levels:[{...level,developer:{...level.developer!,categories:{code:1,visualAudio:0,unclassified:0}}}]}]})).toThrow(/category totals/);
   });
+  it("conserves actionable canonical fields in developer report-data without synthesizing missing actions", () => {
+    const bug = {
+      ...report.bugs[0]!,
+      whyThisIsBug: "The score display contradicts the recorded score.",
+      impact: "Players cannot see the updated score.",
+      aiAnalysis: "The display update is missing in the recorded path.",
+      suggestedFix: "Refresh the display after the score changes.",
+      mustPreserve: ["Keep the score calculation unchanged."],
+      relevantCode: [{file:"behavior_packs/demo/scripts/main.js",reason:"Recorded display update locator"}],
+    };
+    const tracker = projectClientDocumentToTracker(projectBugReportClientDocument(
+      {...report,bugs:[bug]},{purpose:"developer"}),registry,notes);
+    const html = renderBugTrackerHtml(tracker);
+    const embedded = JSON.parse(html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)![1]!);
+    expect(embedded.games[0].levels[0].issues[0]).toMatchObject({
+      id:bug.id, title:bug.title, issue:bug.problem, whyThisIsBug:bug.whyThisIsBug,
+      impact:bug.impact, observed:bug.observed, expected:bug.expected, reproduction:bug.reproduction,
+      technicalAnalysis:bug.aiAnalysis, resolution:bug.suggestedFix,
+      mustPreserve:bug.mustPreserve, relevantCode:bug.relevantCode,
+      developer:{qaNumber:bug.qaNumber,foundBy:bug.foundBy,placement:bug.placement,
+        displayCategory:bug.displayCategory,findingEvidence:bug.findingEvidence},
+    });
+    const sparse = projectClientDocumentToTracker(projectBugReportClientDocument(report,{purpose:"developer"}),registry,notes);
+    const sparseIssue = sparse.games[0]!.levels[0]!.issues[0]!;
+    for (const field of ["resolution","technicalAnalysis","mustPreserve","relevantCode","impact"] as const) {
+      expect(sparseIssue).not.toHaveProperty(field);
+    }
+  });
   it("keeps mixed-origin trigger attribution and natural header/body reading order", () => {
     const mixed:typeof report={...report,bugs:[{...report.bugs[0]!,findingEvidence:[
       ...report.bugs[0]!.findingEvidence!,
@@ -1394,6 +1422,10 @@ describe("developer reader projection handoff", () => {
       expect(html).toContain("data:image/png;base64,"+bytes.toString("base64"));
       expect(html).toContain("&lt;Entry&gt;");
       expect(html).toContain("View Full Image");
+      expect(html).toContain('class="media-entry image-entry" data-evidence-id="E1"');
+      expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc,captured))).not.toThrow();
+      expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc,captured)
+        .replace('data-evidence-id="E1"','data-evidence-id="OTHER"'))).toThrow(/media identity parity/);
       expect(()=>renderBugTrackerHtml(tracker,[{...captured[0]!,bytes:Buffer.from("changed")}])).toThrow(/Verified original evidence/);
     } finally { await rm(dir,{recursive:true,force:true}); }
   });
@@ -1447,6 +1479,9 @@ describe("developer reader projection handoff", () => {
     expect(projectApprovedReportSourceExcerpts(locatorOnly,selected,new Map())).toEqual([]);
     const locatorTracker=projectClientDocumentToTracker(projectBugReportClientDocument(locatorOnly,{purpose:"developer"}),registry,notes);
     expect(renderBugTrackerHtml(locatorTracker)).toContain("Recorded locator only; no exact line range.");
+    expect(renderBugTrackerHtml(locatorTracker)).toContain('class="code-entry" data-source-ref-index="0"');
+    expect(()=>verifyDeveloperReaderContract(locatorTracker,doc=>renderBugTrackerHtml(doc)
+      .replace('data-source-ref-index="0"','data-source-ref-index="1"'))).toThrow(/source locator identity parity/);
     expect(()=>verifyDeveloperReaderContract(locatorTracker,renderBugTrackerHtml)).not.toThrow();
   });
   it("prepares the existing report pair from exact ledger bytes and the selected inspection handoff", () => {

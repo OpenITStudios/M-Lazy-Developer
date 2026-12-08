@@ -154,6 +154,21 @@ function assertDeveloperReaderContract(document: BugTrackerDocument, html: strin
     const expected = (issue.relevantCode ?? []).flatMap((ref, index) => ref.source?.range?.lineStart === undefined ? [] : [index]);
     const card = articles.get(issue.id);
     if (card === undefined) continue; // exact issue-ID parity remains checked below
+    // Match the existing JSON references within their owning issue, not
+    // captions or filenames (which are not unique evidence identities).
+    const expectedMedia = (issue.developer?.media ?? []).map(m => m.evidenceId).sort();
+    const actualMedia = [...card.matchAll(/<div class="media-entry(?: image-entry)?" data-evidence-id="([^"]+)">/g)]
+      .map(match => match[1]!.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")).sort();
+    if (actualMedia.length !== expectedMedia.length ||
+        new Set(actualMedia).size !== actualMedia.length ||
+        actualMedia.some((id, index) => id !== expectedMedia[index])) {
+      throw new Error("Developer reader media identity parity failed: " + issue.id);
+    }
+    const locators = [...card.matchAll(/<div class="code-entry" data-source-ref-index="(\d+)">/g)]
+      .map(match => Number(match[1]));
+    if (locators.length !== (issue.relevantCode ?? []).length || locators.some((index, i) => index !== i)) {
+      throw new Error("Developer reader source locator identity parity failed: " + issue.id);
+    }
     const actual = [...card.matchAll(/class="view-code" data-code-ref="(\d+)"/g)].map(match => Number(match[1]));
     if (actual.length !== expected.length || actual.some((index, i) => index !== expected[i])) {
       throw new Error("Developer reader code evidence is held until exact source excerpts are connected.");

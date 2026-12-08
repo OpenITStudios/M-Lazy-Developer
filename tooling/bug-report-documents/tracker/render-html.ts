@@ -612,15 +612,16 @@ function readerEvidence(i: TrackerIssue, entries: readonly VerifiedDocumentMedia
     const title = e(m.title);
     const caption = e(m.caption);
     const description = '<strong class="media-title">'+title+'</strong><p class="media-caption">'+caption+'</p><small>'+e([...new Set(attribution)].join(" / "))+'</small>';
+    const identity = ' data-evidence-id="'+e(m.evidenceId)+'"';
     if (m.kind==="image") {
       const ext = extname(m.path).toLowerCase();
       const mime = ext===".png"?"image/png":ext===".gif"?"image/gif":ext===".webp"?"image/webp":"image/jpeg";
-      return '<div class="media-entry image-entry"><button type="button" class="media-thumb" aria-label="View full image: '+title+'"><img src="data:'+mime+';base64,'+asset.bytes.toString("base64")+'" alt="'+title+'"></button><div>'+description+'<button type="button" class="view-image">'+readerIcon("expand")+' View Full Image</button></div></div>';
+      return '<div class="media-entry image-entry"'+identity+'><button type="button" class="media-thumb" aria-label="View full image: '+title+'"><img src="data:'+mime+';base64,'+asset.bytes.toString("base64")+'" alt="'+title+'"></button><div>'+description+'<button type="button" class="view-image">'+readerIcon("expand")+' View Full Image</button></div></div>';
     }
-    if (m.kind==="video") return '<div class="media-entry">'+description+'<video controls preload="metadata" src="data:video/mp4;base64,'+asset.bytes.toString("base64")+'"></video></div>';
+    if (m.kind==="video") return '<div class="media-entry"'+identity+'>'+description+'<video controls preload="metadata" src="data:video/mp4;base64,'+asset.bytes.toString("base64")+'"></video></div>';
     const log = new TextDecoder("utf-8", {fatal:true}).decode(asset.bytes);
     if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(log)) throw new Error("Evidence log is not plain text: "+i.id+" / "+m.evidenceId);
-    return '<div class="media-entry">'+description+'<details><summary>View Log</summary><pre>'+e(log)+'</pre></details></div>';
+    return '<div class="media-entry"'+identity+'>'+description+'<details><summary>View Log</summary><pre>'+e(log)+'</pre></details></div>';
   }).join("");
   return html ? '<div class="media-set">'+html+'</div>' : "";
 }
@@ -642,7 +643,7 @@ function readerImplementation(i: TrackerIssue, excerpts: ReadonlyMap<string, App
     const code = excerpt ? '<button type="button" class="view-code" data-code-ref="'+index+'">'+readerIcon("code")+' View Code</button>'+
       '<pre class="source-excerpt">'+excerpt.lines.map((line,n)=>'<span class="source-line"><span class="line-number">'+(excerpt.firstLine+n)+'</span><code>'+e(line)+'</code></span>').join("")+'</pre>' :
       '<small class="quiet">'+(s?.range?.lineStart!==undefined?"Source excerpt not retrieved.":"Recorded locator only; no exact line range.")+'</small>';
-    return '<div class="code-entry"><p><code class="code-location">'+e(location)+'</code><br><span class="code-reason">'+e(x.reason)+'</span></p>'+code+'</div>';
+    return '<div class="code-entry" data-source-ref-index="'+index+'"><p><code class="code-location">'+e(location)+'</code><br><span class="code-reason">'+e(x.reason)+'</span></p>'+code+'</div>';
   }).join("");
 }
 function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[], excerpts: ReadonlyMap<string, ApprovedReportSourceExcerpt>): string {
