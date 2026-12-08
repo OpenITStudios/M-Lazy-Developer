@@ -1,3 +1,10 @@
+import { createHash } from "node:crypto";
+import { TextDecoder } from "node:util";
+import { parseBugReportV2Json, serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
+import { projectBugReportClientDocument } from "../../../engine/packages/bug-report/src/document/project.js";
+import type { ApprovedReportSourceHandoff } from "../../../engine/packages/orchestrator/src/map-audit-pipeline.js";
+import { assertDocumentReportFingerprint, assertDocumentReportDrive, projectClientDocumentToTracker, type ProjectRegistry, type VerifiedDocumentMedia } from "./project.js";
+import { renderBugTrackerHtml } from "./render-html.js";
 import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { BugTrackerDocument } from "./model.js";
@@ -147,6 +154,50 @@ function assertDeveloperReaderContract(document: BugTrackerDocument, html: strin
  * or publication permissions; both readers use the same exact parity check. */
 export function verifyDeveloperReaderContract(document: BugTrackerDocument, renderHtml: TrackerRenderer): void {
   prepareBugTrackerPublication(document, renderHtml, "developer");
+}
+
+/** Caller-owned, already authorized inputs. No discovery or read/write
+ * permission follows from these fields or their hashes.
+ */
+export interface ApprovedDeveloperPublicationInput {
+  readonly approvedLedgerBytes: Uint8Array;
+  readonly expectedLedgerSha256: string;
+  readonly expectedMapSha256: string;
+  /** Exact selected project or existing project-level registry identity. */
+  readonly sourceProjectId: string;
+  readonly registry: ProjectRegistry;
+  readonly media: readonly VerifiedDocumentMedia[];
+  readonly sourceHandoff?: ApprovedReportSourceHandoff;
+}
+
+/** Assemble the existing derived pair from the exact selected approved ledger.
+ * The operator owns actual private acquisition, approval and delivery scope.
+ * No file reads, writes, automatic permissions or CLI activation.
+ */
+export function prepareApprovedDeveloperPublication(input: ApprovedDeveloperPublicationInput): {
+  readonly json: string; readonly html: string;
+} {
+  assertDocumentReportFingerprint(createHash("sha256").update(input.approvedLedgerBytes).digest("hex"),
+    input.expectedLedgerSha256, "Approved Bug Report");
+  const parsed = parseBugReportV2Json(new TextDecoder("utf-8", { fatal: true }).decode(input.approvedLedgerBytes));
+  if (!parsed.ok) throw new Error("Approved Bug Report is invalid: " + parsed.issues.map(i=>i.path+": "+i.message).join("; "));
+  const ledger = parsed.report;
+  const projects = input.registry.projects.filter(p=>p.projectId===input.sourceProjectId);
+  if (projects.length !== 1) throw new Error("Expected one exact selected project/level binding.");
+  assertDocumentReportFingerprint(projects[0]!.artifact.artifactFingerprint,input.expectedMapSha256,"Selected map");
+  assertDocumentReportFingerprint(ledger.map.artifact?.fingerprint,input.expectedMapSha256,"Selected report artifact");
+  const document = projectBugReportClientDocument(ledger,{purpose:"developer"});
+  const tracker = projectClientDocumentToTracker(document,{projects},{schema:"m-bedrock-dev-notes/v1",notes:[]});
+  const source = tracker.games[0]!.levels[0]!.source;
+  assertDocumentReportDrive(ledger.map.drive,source);
+  if (input.sourceHandoff !== undefined) {
+    const canonical = serializeBugReportV2(ledger);
+    if (!canonical.ok || canonical.json === undefined) throw new Error("Invalid canonical source handoff ledger.");
+    assertDocumentReportFingerprint(createHash("sha256").update(canonical.json,"utf8").digest("hex"),
+      input.sourceHandoff.canonicalReportSha256,"Source handoff approved ledger");
+  }
+  return prepareBugTrackerPublication(tracker,
+    doc=>renderBugTrackerHtml(doc,input.media,input.sourceHandoff?.excerpts ?? []),"developer");
 }
 
 export async function exportBugTracker(

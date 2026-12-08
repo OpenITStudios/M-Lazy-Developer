@@ -1,4 +1,6 @@
 import { performance } from "node:perf_hooks";
+import { createHash } from "node:crypto";
+import { serializeBugReportV2 } from "../../bug-report/src/v2.js";
 import { projectApprovedReportSourceExcerpts, type ApprovedReportSourceExcerpt } from "./reporting/report-source-owner.js";
 import { bindApprovedGameDesign, type ApprovedGameDesignInput, type BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
 import {
@@ -2270,11 +2272,20 @@ export function buildApprovedBugReportFromAudit(
  * the current audit inventory; no new source reads or audit execution.
  * The operator supplies only already authorized selected-map source bytes.
  */
+/** Canonical ledger digest binds excerpts to the report that produced them.
+ * This is not the digest of an arbitrary raw JSON serialization or an
+ * independent attestation of acquisition/approval.
+ */
+export interface ApprovedReportSourceHandoff {
+  readonly canonicalReportSha256: string;
+  readonly excerpts: readonly ApprovedReportSourceExcerpt[];
+}
+
 export function prepareApprovedReportSourceHandoff(
   audit: SelectedMapAuditRun,
   result: BuildApprovedBugReportFromAuditResult,
   sourceBytes: ReadonlyMap<string, Uint8Array>,
-): readonly ApprovedReportSourceExcerpt[] {
+): ApprovedReportSourceHandoff {
   if (!result.promotion.ok || selectedMapAuditReviewAuthorityIssues(audit).length) {
     throw new Error("Source handoff requires a successful approved report and current audit.");
   }
@@ -2284,5 +2295,10 @@ export function prepareApprovedReportSourceHandoff(
       audit.inspection.fingerprint !== audit.identity.artifactFingerprint) {
     throw new Error("Source handoff audit/report identity mismatch.");
   }
-  return projectApprovedReportSourceExcerpts(report, audit.inspection, sourceBytes);
+  const canonical = serializeBugReportV2(report);
+  if (!canonical.ok || canonical.json === undefined) throw new Error("Invalid approved ledger for source handoff.");
+  return {
+    canonicalReportSha256: createHash("sha256").update(canonical.json, "utf8").digest("hex"),
+    excerpts: projectApprovedReportSourceExcerpts(canonical.report, audit.inspection, sourceBytes),
+  };
 }

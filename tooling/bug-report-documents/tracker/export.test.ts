@@ -5,7 +5,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BugTrackerDocument, TrackerIssue } from "./model.js";
-import { exportBugTracker, verifyPublishedBugTracker, verifyDeveloperReaderContract } from "./export.js";
+import { exportBugTracker, verifyPublishedBugTracker, verifyDeveloperReaderContract, prepareApprovedDeveloperPublication } from "./export.js";
+import { serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
+import { artifactIdFromFingerprint } from "../../../engine/packages/artifact/src/fingerprint.js";
 import { renderBugTrackerHtml } from "./render-html.js";
 import { projectApprovedReportSourceExcerpts } from "../../../engine/packages/orchestrator/src/reporting/report-source-owner.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
@@ -1411,6 +1413,43 @@ describe("developer reader projection handoff", () => {
     const locatorTracker=projectClientDocumentToTracker(projectBugReportClientDocument(locatorOnly,{purpose:"developer"}),registry,notes);
     expect(renderBugTrackerHtml(locatorTracker)).toContain("Recorded locator only; no exact line range.");
     expect(()=>verifyDeveloperReaderContract(locatorTracker,renderBugTrackerHtml)).not.toThrow();
+  });
+  it("prepares the existing report pair from exact ledger bytes and the selected inspection handoff", () => {
+    const inspectedId=artifactIdFromFingerprint("a".repeat(64));
+    const path="behavior_packs/demo/scripts/main.js";
+    const bytes=Buffer.from("const before = 1;\nconst selected = 2;\n");
+    const image=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=","base64");
+    const media={evidenceId:"E1",path:"evidence/entry.png",sha256:createHash("sha256").update(image).digest("hex"),kind:"image" as const,title:"Entry",caption:"Recorded image."};
+    const source={artifactId:inspectedId,relativePath:path,range:{lineStart:2,lineEnd:2}};
+    const ledger={...report,map:{...report.map,artifact:{artifactId:inspectedId,fingerprint}},
+      bugs:[{...report.bugs[0]!,media:[media],relevantCode:[{file:path,reason:"Recorded source",source}]}]};
+    const canonical=serializeBugReportV2(ledger);
+    if (!canonical.ok || canonical.json===undefined) throw new Error("Invalid test ledger");
+    const approvedLedgerBytes=Buffer.from(JSON.stringify(ledger));
+    const sourceHandoff={canonicalReportSha256:createHash("sha256").update(canonical.json).digest("hex"),
+      excerpts:projectApprovedReportSourceExcerpts(canonical.report,{artifactId:inspectedId,fingerprint,fileInventory:[
+        {relativePath:path,size:bytes.length,contentHash:createHash("sha256").update(bytes).digest("hex")},
+      ]},new Map([[path,bytes]]))};
+    const input={approvedLedgerBytes,expectedLedgerSha256:createHash("sha256").update(approvedLedgerBytes).digest("hex"),
+      expectedMapSha256:fingerprint,sourceProjectId:"demo",registry,media:[{issueId:"BUG-A",reference:media,bytes:image}],sourceHandoff};
+    const pair=prepareApprovedDeveloperPublication(input);
+    const document=JSON.parse(pair.json) as BugTrackerDocument;
+    expect(document.games[0]?.levels[0]?.source.artifactId).toBe("drive:world");
+    expect(document.games[0]?.levels[0]?.developer?.artifact?.artifactId).toBe(inspectedId);
+    expect(document.games[0]?.levels[0]?.issues[0]?.relevantCode?.[0]?.source?.artifactId).toBe(inspectedId);
+    expect(pair.html).toContain("const selected = 2;");
+    expect(pair.html).not.toContain("const before = 1;");
+    expect(pair.html).toContain("data:image/png;base64,"+image.toString("base64"));
+    expect(()=>prepareApprovedDeveloperPublication({...input,expectedLedgerSha256:"b".repeat(64)})).toThrow(/Approved Bug Report SHA-256/);
+    expect(()=>prepareApprovedDeveloperPublication({...input,expectedMapSha256:"b".repeat(64)})).toThrow(/Selected map SHA-256/);
+    expect(()=>prepareApprovedDeveloperPublication({...input,sourceProjectId:"wrong"})).toThrow(/exact selected project/);
+    expect(()=>prepareApprovedDeveloperPublication({...input,media:[]})).toThrow(/evidence byte set/);
+    const {sourceHandoff: _sourceHandoff,...withoutHandoff}=input;
+    expect(()=>prepareApprovedDeveloperPublication(withoutHandoff)).toThrow(/code evidence is held/);
+    const changed=Buffer.from(JSON.stringify({...ledger,bugs:[{...ledger.bugs[0]!,title:"Changed approved title"}]}));
+    expect(()=>prepareApprovedDeveloperPublication({...input,approvedLedgerBytes:changed,expectedLedgerSha256:createHash("sha256").update(changed).digest("hex")})).toThrow(/Source handoff approved ledger SHA-256/);
+    const wrongDrive=Buffer.from(JSON.stringify({...ledger,map:{...ledger.map,drive:"https://drive.google.com/file/d/other/view"}}));
+    expect(()=>prepareApprovedDeveloperPublication({...input,approvedLedgerBytes:wrongDrive,expectedLedgerSha256:createHash("sha256").update(wrongDrive).digest("hex")})).toThrow(/Map Drive/);
   });
   it("rejects a developer document bound to another artifact", () => {
     const client = projectBugReportClientDocument({ ...report, map: { ...report.map, artifact: { artifactId: "drive:other", fingerprint } } }, { purpose: "developer" });

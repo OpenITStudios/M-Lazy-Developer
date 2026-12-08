@@ -3,7 +3,8 @@ import type { ApprovedReportSourceExcerpt } from "../../../engine/packages/orche
 import { trackerGuidedRetestReadiness, validateBugTrackerDocument } from "./validate.js";
 import { createHash } from "node:crypto";
 import { extname } from "node:path";
-import { assertDocumentReportFingerprint, mediaSignatureMatches, type VerifiedDocumentMedia } from "./project.js";
+import { TextDecoder } from "node:util";
+import { assertDeveloperArtifactBinding, assertDocumentReportFingerprint, mediaSignatureMatches, type VerifiedDocumentMedia } from "./project.js";
 
 const e=(v:string)=>v.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const plural=(n:number,a:string,b=a+"s")=>n+" "+(n===1?a:b);
@@ -603,6 +604,7 @@ function readerEvidence(i: TrackerIssue, entries: readonly VerifiedDocumentMedia
   const html = selected.map(m=>{
     const asset = entries.find(x=>x.issueId===i.id && x.reference.evidenceId===m.evidenceId);
     if (!asset || asset.reference.path!==m.path || asset.reference.sha256!==m.sha256 || asset.reference.kind!==m.kind || asset.reference.title!==m.title || asset.reference.caption!==m.caption ||
+      !asset.bytes.length || asset.bytes.length>32*1024*1024 ||
       createHash("sha256").update(asset.bytes).digest("hex")!==m.sha256 || !mediaSignatureMatches(m, asset.bytes.subarray(0,16))) {
       throw new Error("Verified original evidence bytes are required: "+i.id+" / "+m.evidenceId);
     }
@@ -616,7 +618,9 @@ function readerEvidence(i: TrackerIssue, entries: readonly VerifiedDocumentMedia
       return '<div class="media-entry image-entry"><button type="button" class="media-thumb" aria-label="View full image: '+title+'"><img src="data:'+mime+';base64,'+asset.bytes.toString("base64")+'" alt="'+title+'"></button><div>'+description+'<button type="button" class="view-image">'+readerIcon("expand")+' View Full Image</button></div></div>';
     }
     if (m.kind==="video") return '<div class="media-entry">'+description+'<video controls preload="metadata" src="data:video/mp4;base64,'+asset.bytes.toString("base64")+'"></video></div>';
-    return '<div class="media-entry">'+description+'<details><summary>View Log</summary><pre>'+e(asset.bytes.toString("utf8"))+'</pre></details></div>';
+    const log = new TextDecoder("utf-8", {fatal:true}).decode(asset.bytes);
+    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(log)) throw new Error("Evidence log is not plain text: "+i.id+" / "+m.evidenceId);
+    return '<div class="media-entry">'+description+'<details><summary>View Log</summary><pre>'+e(log)+'</pre></details></div>';
   }).join("");
   return html ? '<div class="media-set">'+html+'</div>' : "";
 }
@@ -674,10 +678,10 @@ function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[], e
 function renderDeveloperReader(document: BugTrackerDocument, media: readonly VerifiedDocumentMedia[], excerpts: readonly ApprovedReportSourceExcerpt[]): string {
   const game = document.games[0], level = game?.levels[0], d = level?.developer;
   if (document.games.length!==1 || game?.levels.length!==1 || !level || !d || level.devNotes.length ||
-      !d.artifact || d.artifact.artifactId!==level.source.artifactId) {
+      !d.artifact) {
     throw new Error("Developer reader requires one selected map and one bound approved bug population.");
   }
-  assertDocumentReportFingerprint(d.artifact.fingerprint,level.source.artifactFingerprint,"Developer reader artifact");
+  assertDeveloperArtifactBinding(d.artifact,level.source);
   const byId = new Map(level.issues.map(i=>[i.id,i]));
   const aliases = new Set<string>();
   for (const i of level.issues) {
@@ -685,7 +689,7 @@ function renderDeveloperReader(document: BugTrackerDocument, media: readonly Ver
     if (i.type!=="BUG" || !x?.placement || (x.displayCategory!=="code"&&x.displayCategory!=="visual-audio") ||
       (x.foundBy!=="tester"&&x.foundBy!=="ai") || aliases.has(readerAlias(i))) throw new Error("Incomplete or conflicting developer issue context: "+i.id);
     aliases.add(readerAlias(i));
-    if (i.relevantCode?.some(c=>c.source && c.source.artifactId!==level.source.artifactId)) throw new Error("Developer source reference differs from selected artifact.");
+    if (i.relevantCode?.some(c=>c.source && c.source.artifactId!==d.artifact!.artifactId)) throw new Error("Developer source reference differs from selected artifact.");
     if (x.findingEvidence?.some(f=>!((f.origin==="tester"&&f.basis==="tester-reproduction") ||
         (f.origin==="ai"&&(f.basis==="authored-contract-violation"||f.basis==="runtime-observation"))))) throw new Error("Invalid developer evidence attribution.");
     for (const m of x.media ?? []) if (!x.findingEvidence?.some(f=>f.evidenceIds.includes(m.evidenceId))) throw new Error("Unattributed developer media.");
@@ -715,7 +719,7 @@ function renderDeveloperReader(document: BugTrackerDocument, media: readonly Ver
     const source = byId.get(excerpt.issueId)?.relevantCode?.[excerpt.referenceIndex]?.source;
     const first = source?.range?.lineStart;
     const last = source?.range?.lineEnd ?? first;
-    if (codeByRef.has(key) || !source || source.artifactId !== level.source.artifactId ||
+    if (codeByRef.has(key) || !source || source.artifactId !== d.artifact.artifactId ||
         source.artifactId !== excerpt.source.artifactId || source.relativePath !== excerpt.source.relativePath ||
         source.jsonPointer !== excerpt.source.jsonPointer ||
         source.range?.lineStart !== excerpt.source.range?.lineStart ||

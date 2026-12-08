@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
+import { artifactIdFromFingerprint } from "../../../engine/packages/artifact/src/fingerprint.js";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
 import { TextDecoder } from "node:util";
-import { isBugReportEvidencePath, type BugReportV2, type BugReportV2Media } from "../../../engine/packages/bug-report/src/v2.js";
+import { isBugReportEvidencePath, type BugReportV2, type BugReportV2Media, type BugReportV2Artifact } from "../../../engine/packages/bug-report/src/v2.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
 import { reviewBugReportClientDocument } from "../../../engine/packages/bug-report/src/document/quality.js";
 import type { BugTrackerDocument, TrackerDeveloperNote, TrackerGame, TrackerIssue, TrackerSourceBinding } from "./model.js";
@@ -65,6 +66,20 @@ export function assertDocumentReportFingerprint(actual: unknown, expected: unkno
   const wanted = normalize(expected);
   if (!/^[a-f0-9]{64}$/.test(wanted) || normalize(actual) !== wanted) {
     throw new Error(label + " SHA-256 does not match the independently selected value.");
+  }
+}
+
+/** The inspection ID is derived from the full selected archive digest;
+ * the registry ID identifies the Drive file. Keep both identities intact.
+ * This is a binding check, not an independent acquisition receipt.
+ */
+export function assertDeveloperArtifactBinding(artifact: BugReportV2Artifact | undefined, source: TrackerSourceBinding): void {
+  if (!artifact) throw new Error("Developer document artifact identity mismatch.");
+  assertDocumentReportFingerprint(artifact.fingerprint, source.artifactFingerprint, "Developer document artifact");
+  const digest = artifact.fingerprint.replace(/^sha256:/i, "").toLowerCase();
+  if (artifact.artifactId !== source.artifactId &&
+      artifact.artifactId !== artifactIdFromFingerprint(digest)) {
+    throw new Error("Developer document artifact identity mismatch.");
   }
 }
 
@@ -356,8 +371,7 @@ export function projectClientDocumentToTracker(
   if (document.developer) {
     const issues = reviewBugReportClientDocument(document);
     if (issues.length > 0) throw new Error("Developer document is not render-ready: " + issues.map(issue => issue.message).join("; "));
-    if (document.developer.artifact?.artifactId !== source.artifactId) throw new Error("Developer document artifact identity mismatch.");
-    assertDocumentReportFingerprint(document.developer.artifact.fingerprint, source.artifactFingerprint, "Developer document artifact");
+    assertDeveloperArtifactBinding(document.developer.artifact, source);
   }
   const game: TrackerGame = {
     name: document.map.name,
