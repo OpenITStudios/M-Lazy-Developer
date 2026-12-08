@@ -58,14 +58,18 @@ function assertHtmlFunctionalContract(html: string): void {
 function prepareBugTrackerPublication(
   document: BugTrackerDocument,
   renderHtml: TrackerRenderer,
+  purpose: "tester" | "developer" = "tester",
 ): { readonly json: string; readonly html: string } {
   validateBugTrackerDocument(document);
-  if (document.games.some(game => game.levels.some(level => level.developer || level.issues.some(issue => issue.developer)))) {
-    throw new Error("Developer report export is held until its approved renderer and functional contract are integrated.");
+  const developer = document.games.some(game => game.levels.some(level => level.developer || level.issues.some(issue => issue.developer)));
+  if (developer && purpose !== "developer") {
+    throw new Error("Developer report export is held pending source evidence and scoped production authorization.");
   }
+  if (!developer && purpose === "developer") throw new Error("Explicit developer document required.");
   const json = JSON.stringify(document, null, 2) + "\n";
   const html = renderHtml(document);
-  assertHtmlFunctionalContract(html);
+  if (purpose === "developer") assertDeveloperReaderContract(document, html);
+  else assertHtmlFunctionalContract(html);
 
   // Exact IDs alone cannot protect a reader from stale titles, incorrect
   // source versions or rewritten evidence in the HTML's embedded JSON.
@@ -101,6 +105,34 @@ function prepareBugTrackerPublication(
     throw new Error("HTML/JSON issue-ID parity failed.");
   }
   return { json, html };
+}
+
+/** Structural preflight only; not browser acceptance or a permission grant. */
+function assertDeveloperReaderContract(document: BugTrackerDocument, html: string): void {
+  const level = document.games[0]?.levels[0];
+  if (document.games.length !== 1 || document.games[0]?.levels.length !== 1 ||
+      !level?.developer || level.devNotes.length || level.issues.some(i => !i.developer || i.type !== "BUG")) {
+    throw new Error("Developer reader requires one selected approved bug population.");
+  }
+  const required = ['class="developer-reader"', 'id="overview"', 'id="flow"', 'id="systems"',
+    'id="reader-viewer"', 'id="viewer-close"', 'id="viewer-prev"', 'id="viewer-next"'];
+  const forbidden = ['id="workspace-snapshot"', 'id="retestPassed"', 'id="saveButton"', 'id="importJson"'];
+  const images = level.issues.flatMap(i => i.developer?.media ?? []).filter(m => m.kind === "image").length;
+  if (required.some(token => !html.includes(token)) || forbidden.some(token => html.includes(token)) ||
+      [...html.matchAll(/class="view-image"/g)].length !== images) {
+    throw new Error("Developer reader functional contract failed; presentation or image coverage differs.");
+  }
+  // The approved Code Viewer is not connected to the selected source yet.
+  // Never treat a precise locator without its actual excerpt as publish-ready.
+  if (level.issues.some(i => i.relevantCode?.some(c => c.source?.range?.lineStart !== undefined))) {
+    throw new Error("Developer reader code evidence is held until exact source excerpts are connected.");
+  }
+}
+
+/** Check the existing derived HTML/JSON pair in memory. No writes, activation,
+ * or publication permissions; both readers use the same exact parity check. */
+export function verifyDeveloperReaderContract(document: BugTrackerDocument, renderHtml: TrackerRenderer): void {
+  prepareBugTrackerPublication(document, renderHtml, "developer");
 }
 
 export async function exportBugTracker(

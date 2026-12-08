@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BugTrackerDocument, TrackerIssue } from "./model.js";
-import { exportBugTracker, verifyPublishedBugTracker } from "./export.js";
+import { exportBugTracker, verifyPublishedBugTracker, verifyDeveloperReaderContract } from "./export.js";
 import { renderBugTrackerHtml } from "./render-html.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
 import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint, assertDocumentReportDrive, verifyDocumentReportEvidence } from "./project.js";
@@ -1364,6 +1364,20 @@ describe("developer reader projection handoff", () => {
       expect(html).toContain("&lt;Entry&gt;");
       expect(html).toContain("View Full Image");
       expect(()=>renderBugTrackerHtml(tracker,[{...captured[0]!,bytes:Buffer.from("changed")}])).toThrow(/Verified original evidence/);
+    } finally { await rm(dir,{recursive:true,force:true}); }
+  });
+  it("checks the developer reader pair in memory without unlocking the writer", async () => {
+    const tracker = projectClientDocumentToTracker(projectBugReportClientDocument(report,{purpose:"developer"}),registry,notes);
+    expect(()=>verifyDeveloperReaderContract(tracker,renderBugTrackerHtml)).not.toThrow();
+    expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc).replace('id="viewer-next"','id="missing-viewer-next"'))).toThrow(/functional contract/);
+    expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc).replace('data-issue-id="BUG-A"','data-issue-id="OTHER"'))).toThrow(/issue-ID parity/);
+    const level=tracker.games[0]!.levels[0]!;
+    const withCode: BugTrackerDocument={...tracker,games:[{...tracker.games[0]!,levels:[{...level,issues:[{...level.issues[0]!,relevantCode:[{file:"behavior_packs/demo/scripts/main.js",reason:"Recorded source",source:{artifactId,relativePath:"behavior_packs/demo/scripts/main.js",range:{lineStart:2}}}]}]}]}]};
+    expect(()=>verifyDeveloperReaderContract(withCode,renderBugTrackerHtml)).toThrow(/code evidence is held/);
+    const dir=await mkdtemp(join(tmpdir(),"developer-reader-preflight-"));
+    try {
+      await expect(exportBugTracker(tracker,dir,renderBugTrackerHtml)).rejects.toThrow(/Developer report export is held/);
+      expect(await readdir(dir)).toEqual([]);
     } finally { await rm(dir,{recursive:true,force:true}); }
   });
   it("rejects a developer document bound to another artifact", () => {
