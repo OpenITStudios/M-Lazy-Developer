@@ -19,6 +19,7 @@ import type {
 } from "../../project-model/src/index.js";
 import type {
   ApprovedBugSet,
+  BugReportV2,
   BugReportV2Map,
   BugReportV2RepairBy,
   ConfirmedDefectGroupResolution,
@@ -2045,6 +2046,7 @@ export interface BuildApprovedBugReportFromAuditInput
   extends PrepareSelectedMapAuditReviewInput {
   readonly approved: ApprovedBugSet;
   readonly repairBy: BugReportV2RepairBy;
+  readonly previousReport?: BugReportV2 | null;
 }
 
 export interface BuildApprovedBugReportFromAuditResult
@@ -2239,6 +2241,7 @@ export function buildApprovedBugReportFromAudit(
     auditAuthority,
     repairBy: input.repairBy,
     approved: input.approved,
+    ...(input.previousReport === undefined ? {} : { previousReport: input.previousReport }),
     files: inspection.fileInventory,
     candidates: input.candidates,
     engineeringAnalyses:

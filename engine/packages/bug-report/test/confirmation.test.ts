@@ -1622,6 +1622,36 @@ function defect(
 }
 
 describe("proposed bug chat approval", () => {
+  it("binds reviewed placement to a promoted defect and assigns aliases against the complete ledger", () => {
+    const a = defect("first");
+    const b = defect("later");
+    const boundMap = { ...map, artifact: { artifactId: "map", fingerprint: "sha256:" + "a".repeat(64) } };
+    const build = (item: ConfirmedDefect, previousReport: BugReportV2 | null | undefined, evidenceId = "static:path") => {
+      const proposed = projectProposedBugSet(boundMap, [item], { includeMinor: true });
+      const bugId = allocateBugIds(boundMap.name, [item]).get(item.semanticKey)!;
+      const reviewed = applyProposedBugReview(proposed,
+        [{ semanticKey: item.semanticKey, decision: "approve" }],
+        [{ bugId, placement: { section: "flow", key: "match-start", label: "Match Start", order: 1, evidenceIds: [evidenceId] },
+          displayCategory: "code" }]);
+      if (!reviewed.ok) throw new Error("Expected approved fixture");
+      return buildBugReportFromApprovedBugSet({ approved: reviewed.approved, repairBy: "developer", defects: [item],
+        ...(previousReport === undefined ? {} : { previousReport }) });
+    };
+    const first = build(a, null);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.report.bugs[0]).toMatchObject({ qaNumber: 1, displayCategory: "code", placement: { key: "match-start" } });
+    const prior = { ...first.report, bugs: first.report.bugs.map(bug => ({ ...bug, fixed: true })) };
+    const later = build(b, prior);
+    expect(later.ok).toBe(true);
+    if (!later.ok) return;
+    expect(later.report.bugs.find(bug => bug.id === prior.bugs[0]!.id)).toMatchObject({ qaNumber: 1, fixed: true });
+    expect(later.report.bugs.find(bug => bug.id !== prior.bugs[0]!.id)).toMatchObject({ qaNumber: 2, fixed: false });
+    expect(build(a, undefined).ok).toBe(false);
+    expect(build(a, null, "unrelated-evidence").ok).toBe(false);
+    expect(build(a, { ...prior, map: { ...prior.map, artifact: { artifactId: "map", fingerprint: "sha256:" + "b".repeat(64) } } }).ok).toBe(false);
+  });
+
   it("admits Minor only in the explicitly expanded confirmed-defect review scope", () => {
     const minor = defect("minor", "unaffected");
     const proposed = projectProposedBugSet(map, [minor], { includeMinor: true });

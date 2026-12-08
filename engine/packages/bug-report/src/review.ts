@@ -15,10 +15,15 @@ import type {
 import type {
   PromoteConfirmedBugsResult,
 } from "./promote-v2.js";
-import type {
-  BugReportV2Map,
-  BugReportV2RepairBy,
+import {
+  parseBugReportV2,
+  type BugReportV2,
+  type BugReportV2Bug,
+  type BugReportV2Map,
+  type BugReportV2Placement,
+  type BugReportV2RepairBy,
 } from "./v2.js";
+import { reconcileCanonicalBugReport } from "./reconcile-current.js";
 import type {
   BugSeverity,
 } from "./vocabulary.js";
@@ -50,8 +55,17 @@ export interface ProposedBugDecision {
   readonly reason?: string;
 }
 
+/** Reviewed placement for one final canonical defect ID, after group resolution. */
+export interface ApprovedQaPlacement {
+  readonly bugId: string;
+  readonly placement: BugReportV2Placement;
+  readonly displayCategory: NonNullable<BugReportV2Bug["displayCategory"]>;
+}
+
 export interface ApprovedBugSet {
   readonly map: BugReportV2Map;
+  /** Explicit reader metadata approved for the final promoted subset. */
+  readonly readerPlacement?: readonly ApprovedQaPlacement[];
   readonly includeMinor?: true;
   readonly approvedSemanticKeys: readonly string[];
   readonly rejectedSemanticKeys: readonly string[];
@@ -112,6 +126,7 @@ export function projectProposedBugSet(
 export function applyProposedBugReview(
   proposed: ProposedBugSet,
   decisions: readonly ProposedBugDecision[],
+  readerPlacement?: readonly ApprovedQaPlacement[],
 ): ApplyProposedBugReviewResult {
   const issues: string[] = [];
   const itemKeys = new Set(
@@ -196,6 +211,7 @@ export function applyProposedBugReview(
     ok: true,
     approved: {
       map: proposed.map,
+      ...(readerPlacement === undefined ? {} : { readerPlacement }),
       ...(proposed.includeMinor === true ? { includeMinor: true as const } : {}),
       approvedSemanticKeys,
       rejectedSemanticKeys,
@@ -308,9 +324,9 @@ export function validateApprovedBugSet(
  * Placement/category are supplied by the reviewed workflow, not inferred here.
  */
 export function assignApprovedQaNumbers(
-  report: import("./v2.js").BugReportV2,
+  report: BugReportV2,
   selectedIds: readonly string[],
-): import("./v2.js").BugReportV2 {
+): BugReportV2 {
   const selected = new Set(selectedIds);
   const known = new Set(report.bugs.map(bug => bug.id));
   if (selected.size !== selectedIds.length || selectedIds.some(id => !known.has(id))) {
@@ -345,11 +361,87 @@ export function assignApprovedQaNumbers(
   };
 }
 
+/**
+ * Finish the existing approved build with explicit reader placement and the
+ * complete current ledger. This operation never writes files. The authorized
+ * caller must establish whether a previous ledger exists and pass its exact
+ * current contents; null is only for an independently established first report.
+ */
+function finalizeApprovedReaderReport(
+  promoted: PromoteConfirmedBugsResult,
+  approved: ApprovedBugSet,
+  previousReport: BugReportV2 | null | undefined,
+): PromoteConfirmedBugsResult {
+  if (!promoted.ok) return promoted;
+  const invalid = (message: string): PromoteConfirmedBugsResult => ({
+    ok: false, issues: [{ code: "invalid-confirmed-defect", message }],
+  });
+  const placement = approved.readerPlacement;
+  if (placement === undefined) {
+    return previousReport === undefined ? promoted : invalid("Previous ledger requires explicit approved reader placement.");
+  }
+  if (previousReport === undefined || !promoted.report.map.artifact) {
+    return invalid("Reader report requires selected artifact identity and explicit previous-ledger context.");
+  }
+  if (!Array.isArray(placement)) return invalid("Expected reviewed reader placement records.");
+  const byId = new Map<string, ApprovedQaPlacement>();
+  const promotedIds = new Set(promoted.report.bugs.map(bug => bug.id));
+  for (const item of placement) {
+    if (!item || typeof item.bugId !== "string" || byId.has(item.bugId) || !promotedIds.has(item.bugId)) {
+      return invalid("Reader placement must identify each final promoted bug exactly once.");
+    }
+    if (!item.placement || (item.displayCategory !== "code" && item.displayCategory !== "visual-audio")) {
+      return invalid("Reader placement and display category must be explicitly supplied.");
+    }
+    byId.set(item.bugId, item);
+  }
+  if (byId.size !== promotedIds.size) return invalid("Every promoted bug requires reviewed reader placement.");
+  const placed = parseBugReportV2({
+    ...promoted.report,
+    bugs: promoted.report.bugs.map(bug => {
+      const item = byId.get(bug.id)!;
+      return { ...bug, placement: item.placement, displayCategory: item.displayCategory };
+    }),
+  });
+  if (!placed.ok) return invalid("Invalid reader placement: " + placed.issues.map(item => item.message).join("; "));
+  for (const bug of placed.report.bugs) {
+    const trace = bug.reproductionProvenance?.stepEvidence;
+    const known = new Set([
+      ...(bug.findingEvidence ?? []).flatMap(item => item.evidenceIds),
+      ...(trace ? [...trace.startingCondition, ...trace.actions.flat(), ...trace.observableFailure] : []),
+    ]);
+    if (!bug.placement || bug.placement.evidenceIds.some(id => !known.has(id))) {
+      return invalid("Reader placement cites evidence outside the promoted defect: " + bug.id);
+    }
+  }
+  let complete = placed.report;
+  if (previousReport !== null) {
+    const previous = parseBugReportV2(previousReport);
+    if (!previous.ok) return invalid("Previous ledger is not valid Bug Report V2.");
+    const reconciled = reconcileCanonicalBugReport(previous.report, complete);
+    if (!reconciled.ok) return invalid("Reader ledger reconciliation failed: " + reconciled.issues.map(item => item.message).join("; "));
+    complete = reconciled.report;
+  }
+  // Never allocate from the fresh subset: retained and fixed issues reserve their
+  // aliases. Sort only the new assignment requests, not existing aliases.
+  const selected = complete.bugs.filter(bug => promotedIds.has(bug.id) && !bug.fixed &&
+    (bug.issueType ?? "BUG") === "BUG").map(bug => bug.id).sort();
+  try {
+    const numbered = parseBugReportV2(assignApprovedQaNumbers(complete, selected));
+    return numbered.ok ? { ok: true, report: numbered.report, issues: [] } :
+      invalid("Numbered ledger failed V2 validation: " + numbered.issues.map(item => item.message).join("; "));
+  } catch (error) {
+    return invalid(error instanceof Error ? error.message : String(error));
+  }
+}
+
 export function buildBugReportFromApprovedBugSet(
   input: {
     readonly approved: ApprovedBugSet;
     readonly repairBy: BugReportV2RepairBy;
     readonly defects: readonly ConfirmedDefect[];
+    /** Explicit complete current ledger, or null for an established first report. */
+    readonly previousReport?: BugReportV2 | null;
     readonly groupResolutions?:
       readonly ConfirmedDefectGroupResolution[];
   },
@@ -437,12 +529,12 @@ export function buildBugReportFromApprovedBugSet(
     };
   }
 
-  return buildBugReportFromConfirmedDefects({
+  return finalizeApprovedReaderReport(buildBugReportFromConfirmedDefects({
     map: input.approved.map,
     repairBy: input.repairBy,
     defects,
     ...(input.groupResolutions === undefined
       ? {}
       : { groupResolutions: input.groupResolutions }),
-  });
+  }), input.approved, input.previousReport);
 }

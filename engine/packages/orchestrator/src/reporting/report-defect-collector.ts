@@ -10,6 +10,7 @@ import {
   type PromoteConfirmedBugsResult,
   type ProposedBugSet,
   type ApprovedBugSet,
+  type BugReportV2,
   type BugReportV2Map,
   type BugReportV2RepairBy,
   type BugTriggerDraft,
@@ -1151,6 +1152,7 @@ export interface BuildBugReportFromAuditInput {
   readonly includeMinor?: true;
   readonly repairBy: BugReportV2RepairBy;
   readonly approved: ApprovedBugSet;
+  readonly previousReport?: BugReportV2 | null;
   readonly files: readonly FileInventoryEntry[];
   readonly candidates: readonly AuditReportCandidate[];
   readonly engineeringAnalyses?:
@@ -1563,7 +1565,7 @@ function sourceEvidenceIssues(
 export function prepareBugReportReviewFromAuditCandidatesCompatibility(
   input: Omit<
     BuildBugReportFromAuditInput,
-    "repairBy" | "approved"
+    "repairBy" | "approved" | "previousReport"
   >,
 ): PrepareBugReportReviewFromAuditResult {
   const collection = collectConfirmedDefects(
@@ -1584,7 +1586,7 @@ export function prepareBugReportReviewFromAuditCandidatesCompatibility(
 export type PrepareBugReportReviewFromClosedAuditInput =
   Omit<
     BuildBugReportFromClosedAuditInput,
-    "repairBy" | "approved"
+    "repairBy" | "approved" | "previousReport"
   >;
 
 export type PrepareBugReportReviewFromClosedAuditResult =
@@ -1705,6 +1707,7 @@ export function buildBugReportFromAuditCandidatesCompatibility(
             approved: input.approved,
             repairBy: input.repairBy,
             defects: collection.confirmed,
+            ...(input.previousReport === undefined ? {} : { previousReport: input.previousReport }),
             ...(input.groupResolutions === undefined
               ? {}
               : {
