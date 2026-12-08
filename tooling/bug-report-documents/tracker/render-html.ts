@@ -584,7 +584,6 @@ function readerIcon(name: keyof typeof READER_ICONS, cls = "section-icon"): stri
 const readerAnchor = (id: string) => "qa-"+Buffer.from(id, "utf8").toString("hex");
 const readerGroupAnchor = (section: string, key: string) => "group-"+Buffer.from(section+":"+key, "utf8").toString("hex");
 const readerSeverity = { BLOCKER: "Blocker", MAJOR: "Major", MINOR: "Minor" } as const;
-const readerSeverityIcon = { BLOCKER: "blocker", MAJOR: "major", MINOR: "minor" } as const;
 const readerAlias = (i: TrackerIssue) => i.developer?.qaNumber === undefined ? i.id : "QA-"+String(i.developer.qaNumber).padStart(2,"0");
 const readerCategory = (i: TrackerIssue) => i.developer?.displayCategory === "code" ? "Code" : "Visual & Audio";
 const readerText = (v: string) => e(v);
@@ -809,10 +808,10 @@ const READER_CSS = `
 .sidebar .section-icon{width:16px;height:16px;stroke-width:1.7}.sidebar .fold-icon{width:12px;height:12px;flex:0 0 12px;stroke-width:1.7}
 .nav-branches{margin:4px 0 5px 8px}.nav-category+.nav-category{margin-top:12px}.nav-category>summary{min-height:34px;background:#e9eff3;font-size:13px}
 .nav-group ul{list-style:none;padding:0;margin:0}.nav-category>ul{margin:5px 0 0 13px}.nav-category>ul>li+li{margin-top:9px}
-.nav-group a{display:block;text-decoration:none;overflow-wrap:anywhere;cursor:pointer;transition:none}.nav-area>a{padding:5px 7px 4px;font-size:13px;font-weight:650;line-height:1.4;color:var(--navy)}
-.nav-sub>ul>li+li{margin-top:2px}.nav-sub>ul a.nav-issue-link{display:grid;grid-template-columns:16px minmax(0,1fr);gap:5px;padding:6px 7px;min-height:30px;font-size:13px;line-height:1.45;font-weight:400;color:#455660}
+.nav-group a{text-decoration:none;overflow-wrap:anywhere;cursor:pointer;transition:none}.nav-area>a{display:block;padding:5px 7px 4px;font-size:13px;font-weight:650;line-height:1.4;color:var(--navy)}
+.nav-sub>ul>li+li{margin-top:2px}.nav-sub>ul a.nav-issue-link{display:grid;grid-template-columns:minmax(16px,max-content) minmax(0,1fr);gap:5px;padding:6px 7px;min-height:30px;font-size:13px;line-height:1.45;font-weight:400;color:#455660}
 .nav-issue-number{font-variant-numeric:tabular-nums;color:#596873;font-weight:400}.nav-issue-title{min-width:0;overflow-wrap:anywhere}
-.sidebar a[aria-current="location"]{background:#e1edf6;color:var(--navy);border-radius:0;box-shadow:none}.nav-issue-link[aria-current="location"] .nav-issue-number{color:var(--navy)}
+.sidebar a[aria-current="location"],.nav-sub>ul a.nav-issue-link[aria-current="location"]{background:#e1edf6;color:var(--navy);border-radius:0;box-shadow:none}.nav-issue-link[aria-current="location"] .nav-issue-number{color:var(--navy)}
 .sidebar a:focus-visible,.sidebar summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .section-icon{width:18px;height:18px;flex:none;color:var(--blue);vertical-align:middle}.fold-icon{width:14px;height:14px;flex:0 0 14px;color:var(--blue)}details[open]>summary>.fold-icon{transform:rotate(90deg)}
 .main{margin-left:var(--sidebar);padding:24px 26px 55px;min-width:0}.sheet,.mast{max-width:1160px;margin:0 auto 16px;background:var(--paper);padding:24px 30px;border:1px solid var(--line);border-radius:5px;box-shadow:0 2px 10px #26343d0b}.mast{border-top:4px solid var(--navy)}.mast .sidebar-label{margin:0 0 5px}.mast h1{margin:0 0 4px;color:var(--navy);font-size:28px;line-height:1.3;overflow-wrap:anywhere}.mast p{margin:3px 0}.chapter-head{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--navy);padding-bottom:9px;margin:0 0 16px;color:var(--navy);font-size:21px}.chapter-head .section-icon{width:23px;height:23px;color:var(--navy)}h3{font-size:16px;color:#286480;margin:16px 0 9px}h4{color:var(--navy);font-size:15px;margin:0 0 8px}
