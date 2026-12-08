@@ -1,59 +1,33 @@
 # Lazy-Developer
 
-> **Merge development branch:** the authorized target is one Minecraft system with **Document** (Game Design including production assets/Voice; Report including Bug Report and Technical Report) and **Map Testing** (inspection, testing and findings). See [consolidation plan](planning/development.md#prd-creator-consolidation-2026-12-06). The [Document source](document/) is preserved from the pinned donor, with [shared routing](docs/system/skill-routing.md#merged-product-selection) and an agreed [project layout](workspace/README.md#document-package). Game Design has a scoped production route through the existing CLI; actual execution and delivery still require a selected authorized private workspace and matching runtime. [Shared Map Analysis](docs/analysis/README.md#shared-map-analysis) now has a read-only source route; [Technical Report](workspace/README.md#technical-report) has a conditional source-projection and private HTML delivery route using Golden components; [Bug Report](workspace/README.md#bug-report) uses the existing publisher with a scoped current-project/level input and hash checks; the original QA and publication gates are preserved. Existing capabilities and proof gates below remain active; functional integration is pending.
+**M-Lazy-Developer** is a Minecraft Bedrock/Education system operated through ChatGPT Chat, with two product functions:
 
-**M-Lazy-Developer is a Minecraft Bedrock/Education map-checking system operated through ChatGPT Chat.** The user provides a Google Drive link to a selected map archive (raw ZIP preferred; `.mcworld` fallback); ChatGPT reads that accessible map with available tools, analyzes game mechanics and possible bugs, and reports supported findings and precise unknowns. GitHub `Local` stores the canonical source, knowledge, policies and development history. Exact repository TypeScript execution is a separate proof tier and is never inferred from source files.
+- **Document:** Game Design (PRD, conditional Production Assets and Voice) and Report (Bug Report and Technical Report / Map Documentation).
+- **Map Testing:** selected-map understanding, evidence-backed testing and findings.
 
-The working goal is to inspect `.mcworld` evidence (scripts, functions, manifests, NBT/LevelDB, structures and spatial data when accessible), reconstruct authored game design, distinguish intended behavior from credible defects, and preserve precisely scoped proof limits. ChatGPT can perform supported analysis without running a repository program. Source commits do not prove TypeScript execution or live Minecraft gameplay.
+IMPROVE SYSTEM is internal source maintenance, not a third product function. The [consolidation plan](planning/development.md#prd-creator-consolidation-2026-12-06) records the Merge integration and remaining acceptance. Source-level integration does not establish production or runtime readiness.
 
-For direct ChatGPT source review, a separately supplied approved PRD may define Expected Behavior only when explicitly bound to the exact selected map and rule scope. See the [Authority Model](docs/system/authority-model.md#approved-design-binding-for-chatgpt-source-review). The canonical programmatic audit optionally accepts a separately bound typed design via `--approved-design <approval.json> --expected-sha256 <map>` and retains it in JSON/brief/handoff as `NOT_EVALUATED`; its findings, Gameplay Contract and control status remain selected-artifact-only. ChatGPT performs the separate scoped comparison. See the Authority Model for the exact input contract and limits.
+Use the [single task selection owner](docs/system/skill-routing.md#merged-product-selection), the [shared project layout](workspace/README.md#document-package), and the [semantic authority model](docs/system/authority-model.md). Game Design can start from a brief; an existing map or approved design is required only where the selected task actually needs it. Source, approved intent, executed checks and gameplay observation remain distinct.
 
 ## Branch authority
 
-```text
-Local → active development / working authority
-main  → stable / release authority
-```
+On this consolidation branch, `Merge` is the only authorized writable ref; `Local` is the unchanged development baseline and `main` remains the release branch. The actual [profile](.agent-standard/profile.json) and [project policy](.agent-standard/project-policy.md) govern branch selection, holds and permissions. Pin the selected ref/HEAD, never silently switch branches.
 
 ## Start here
 
-Primary repository workflow is remote GitHub work through the repository policies:
+Describe the requested outcome in ordinary language; no Skill name, mode or command is required. For an existing map, provide the authorized exact artifact or delegate selection of a same-version raw ZIP (otherwise `.mcworld`). For a new design, a brief suffices.
 
-```text
-AGENTS.md
-→ GITHUB_RULES.md
-→ canonical source/docs owner
-→ bounded GitHub read/write
-→ remote source verification
-→ STOP
-```
+For repository work, apply [AGENTS.md](AGENTS.md), the selected profile and project policy, then go directly to the responsible source/contract. [Skill Routing](docs/system/skill-routing.md#merged-product-selection) selects the product path; [Documentation](docs/README.md) is for discovery when the owner is unknown. [GITHUB_RULES.md](GITHUB_RULES.md) governs source writes and verification.
 
-A local checkout is **not required** for normal ChatGPT/GitHub repository work.
-
-`DEV.cmd` and npm scripts are optional local-developer conveniences only. They may provide stronger executable proof when a developer intentionally uses a local checkout, but they are not a completion prerequisite for remote repository work.
-
-Documentation starts at [docs/README.md](docs/README.md).
+A local checkout, dependency setup, CI or Minecraft launch is not a prerequisite for ChatGPT source review. Production delivery and any claimed execution require the actual authorized matching runtime and inputs.
 
 ## Choose one operator flow
 
-These are two **ChatGPT Chat task modes**. Both reuse the same canonical GitHub knowledge/source authority; neither mode implies that repository TypeScript code has executed.
-
-| User request | Mode | Route | Result |
-|---|---|---|---|
-| Improve system, detectors, knowledge, Skills/Probe, UI or repository | **IMPROVE SYSTEM** | `AGENTS.md` → `.agents/skills/m-bedrock-system-improvement/SKILL.md` → owning code/source | One bounded verified source change and Local commit |
-| Understand and test one supplied map | **TEST MAP** | `AGENTS.md` → `.agents/skills/m-bedrock-map-testing/SKILL.md` → selected-map evidence | LOAD → UNDERSTAND → TEST → REPORT with supported findings and explicit proof limits |
-
-TEST MAP never edits engine source. A capability gap requires an explicitly authorized IMPROVE SYSTEM task. Benchmark is a restricted validation operation within IMPROVE SYSTEM; working-copy repair is a separate approved TEST MAP suboperation, not a third lane. Material improvements with competing approaches use the [adaptive OITS Harness](docs/system/development-discipline.md#adaptive-recursive-improvement--lazydev-application) within IMPROVE SYSTEM; deterministic fixes remain direct.
-
-**For ChatGPT:** supply the `Local` repository URL and describe the intended outcome. Repository inspection alone is read-only. Normal repository development uses GitHub directly without `DEV.cmd`, a local checkout, or automatic CI.
+Use [Skill Routing](docs/system/skill-routing.md#merged-product-selection) for Game Design, document reading/production, map QA or authorized source maintenance. A full selected-map audit retains its Pre-Audit confirmation and LOAD → UNDERSTAND → TEST → REPORT. Repair, publication and release remain separately authorized.
 
 ### Consistent results when starting another ChatGPT chat
 
-Use the same entry: **`OpenITStudios/M-Lazy-Developer` branch `Local` → `AGENTS.md` → `GITHUB_RULES.md` → `TEST MAP` skill → [one master audit workflow](docs/analysis/master-selected-map-audit-workflow.md#reproducible-cross-chat-audit-identity-and-operator-result)**. Give the selected Drive raw ZIP or `.mcworld` link (or verified existing report) and request **pin map SHA-256 + exact `Local` SHA; report the actual execution tier and canonical control status**. A new chat must not reuse historical results as current without matching identities.
-
-Starting prompt: `Audit this map using OpenITStudios/M-Lazy-Developer branch Local. Read the canonical TEST MAP rules first; pin the actual map SHA and Local HEAD, reuse only comparable verified output, and report findings/unknowns using the stable operator format. Do not invent a PASS or run CI/Minecraft.`
-
-Repository policy can stabilize the workflow; it cannot guarantee identical free-form AI prose or fully verified gameplay without equivalent source and execution evidence.
+Supply the selected repository/ref and requested outcome. Rebind current source and project/artifact scope; recover the relevant prior work only when continuing. Use the existing [context and continuity contract](.agent-standard/core/context-and-session-continuity.md) and [audit re-entry contract](docs/analysis/master-selected-map-audit-workflow.md#reproducible-cross-chat-audit-identity-and-operator-result) when applicable. Do not treat old summaries or outputs as current proof. Report actual proof and stop at the requested scope.
 
 ## Root file ownership and navigation
 
@@ -78,26 +52,18 @@ The root is a small entry and tooling-contract boundary, **not** another locatio
 | `.gitattributes` | Git path/attribute behavior | No engine semantics |
 | `.gitignore` | Untracked-file exclusion rules | No artifact source authority |
 
-The root folders have distinct responsibilities: `apps/` stores optional CLI/report-interface source; `engine/` stores analysis/semantic implementation source; `docs/` durable descriptions; `planning/` future intent; `workspace/` active project artifacts; `tooling/` developer operations; `experiments/` bounded research; `.agents/` agent procedures; and `.github/` GitHub service configuration. None replaces ChatGPT Chat as the operator.
+The domain map below locates existing owners; none replaces ChatGPT Chat as the operator.
 
 ### Find work by flow, edit only its owner
 
-| Intended task | First route | Authoritative destination |
-|---|---|---|
-| Improve the system | `AGENTS.md` → development skill | `docs/system/implementation-map.md` → owning source |
-| Audit a selected map | `AGENTS.md` → TEST MAP skill | `runSelectedMapAudit()`; LOAD → UNDERSTAND → TEST → REPORT (internal checkpoint/proof owners retained) |
-| Repair an approved defect | Approved TEST MAP repair suboperation | Authorized repair owner and preservation contract |
-| Change a report or presentation | Report contract and projection owner | One current report authority; HTML/JSON are derived |
-| Learn a Minecraft behavior | Knowledge router and `engine/knowledge/ownership.json` | One canonical catalog claim or executable domain owner |
-| Resume an unfinished task | Relevant work commits and `planning/` | Current source plus explicitly verified unresolved work |
-
-**One source → one meaning → one authoritative output** means a workflow stage is a navigation address, not a new implementation folder. Existing API barrels do not own semantics; compatibility re-exports must not be used for new internal imports. Keep a required root file in place rather than moving it merely to make the tree look smaller.
+[Skill Routing](docs/system/skill-routing.md) selects the task; [Implementation Map](docs/system/implementation-map.md) locates code ownership. Use the [Minecraft Knowledge owner](engine/knowledge/README.md) for platform facts, and [existing work continuity](planning/README.md) for material unresolved work. One responsibility has one canonical owner; generated outputs and compatibility exports are not independent authority.
 
 ## Repository map
 
 ```text
 apps/          optional CLI/report-interface source; ChatGPT Chat remains the operator
 engine/        Bedrock analysis, reasoning, validation, repair, and machine knowledge source
+document/      Game Design and Technical Report source; Bug Report presentation remains in tooling/
 docs/          durable human-facing documentation
 planning/      development, operations, and project work intent
 workspace/     working artifacts, project continuity, current reports, and derived publication
@@ -109,6 +75,8 @@ tooling/       repository/developer/build/verification tooling
 The repository root is intentionally sparse. New top-level domains require a durable repository-wide responsibility.
 
 ## Product flow
+
+Document routes directly to the requested design or report; Map Testing uses the existing audit and proof gates. The following is the engine artifact lifecycle, not a mandatory sequence for Document or permission to repair.
 
 ```text
 Artifact
@@ -165,6 +133,8 @@ The existing LazyTester `probe_qa` may supply bounded probe/plan evidence, but a
 ```text
 planning/                    what should be worked on
 workspace/projects/          map-centric project continuity
+  <project>/project.json    canonical project / artifact identity
+  <project>/design/prd/     authorized design package when needed
   <project>/report/          canonical current Bug Report V2 / Developer Notes
   <project>/output/          derived current HTML + JSON tracker output
   <project>/archive/vX.Y.Z/  intentionally retained historical report/output

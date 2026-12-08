@@ -13,7 +13,7 @@ lifecycle: ACTIVE
 
 This is the operator-facing master sequence for one complete selected-map audit.
 
-**ChatGPT Chat is the operator for M-Lazy-Developer map checking.** Users can provide an accessible selected map archive through Google Drive (raw source ZIP preferred, `.mcworld` fallback); GitHub `Local` supplies the canonical code/knowledge and ChatGPT inspects the map with available tools. The evidence-first sequence below applies whether source evidence is reviewed directly or repository TypeScript genuinely executes. `runSelectedMapAudit()`, `SelectedMapAuditRun`, checkpoints and generated JSON receipts require actual execution before they may be claimed as observed. Neither source-only route is Minecraft live gameplay proof.
+**ChatGPT Chat is the operator for M-Lazy-Developer map checking.** Users can provide an accessible selected map archive through Google Drive (raw source ZIP preferred, `.mcworld` fallback); the pinned authorized repository ref supplies the canonical code/knowledge and ChatGPT inspects the map with available tools. The evidence-first sequence below applies whether source evidence is reviewed directly or repository TypeScript genuinely executes. `runSelectedMapAudit()`, `SelectedMapAuditRun`, checkpoints and generated JSON receipts require actual execution before they may be claimed as observed. Neither source-only route is Minecraft live gameplay proof.
 
 The following is the **canonical TypeScript implementation flow required for a full production audit** of the machine output. The [TEST MAP executable preflight](../../.agents/skills/m-bedrock-map-testing/SKILL.md#mandatory-chatgpt-executable-preflight-before-interpreting-the-map) makes direct ChatGPT source/artefact QA the normal operator path, with exact-revision executable checks only when already available and useful. No source package or manual setup is required. Follow the same evidence sequence without inventing machine receipts; distinguish completion of the requested source scope from NOT_EXECUTED/INCOMPLETE canonical execution:
 
@@ -222,7 +222,7 @@ source-only review, historical result, and executed current audit into
 interchangeable evidence. The same selected map must not silently acquire a
 different verdict merely because the chat changed.
 
-1. **Rebind before reuse.** Read current `Local` HEAD and this workflow/skill;
+1. **Rebind before reuse.** Pin the current authorized ref/HEAD and read the applicable workflow/skill;
    obtain the selected archive's actual SHA-256. Identify the exact engine
    source SHA, audit revision, edition/knowledge context when verified,
    execution actor and proof tier. An old filename, report title or chat
@@ -264,7 +264,7 @@ whether the evidence is executed, partial or historical (no additional
 persisted schema or second report):
 
 - **Audit Identity & Proof Tier:** selected map/location, map SHA-256,
-  `Local` source SHA, actual executable/provenance tier, revision/edition
+  selected repository ref/source SHA, actual executable/provenance tier, revision/edition
   if known, and whether the prior report is comparable.
 - **Game Understanding:** only selected-source-supported objectives,
   important player flows, and mechanics; unresolved design is labeled.

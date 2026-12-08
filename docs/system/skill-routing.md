@@ -11,13 +11,14 @@ lifecycle: ACTIVE
 
 ## Merged product selection
 
-Choose the requested result once; do not create another agent, registry or mandatory sequence.
+Choose the requested result from ordinary user language once; do not require a mode/Skill keyword, another agent, registry or mandatory sequence. The [selected profile](../../.agent-standard/profile.json) and [project policy](../../.agent-standard/project-policy.md) determine the permitted ref and holds (Merge during consolidation; never silently fall back to Local).
 
 | Product function | Requested result | Current source owner |
 |---|---|---|
 | Document / Game Design | New or revised map design, PRD, production assets or Voice | [PRD design procedure](../../document/.agents/skills/prd-map-design-specification/SKILL.md) and its smallest relevant contract |
 | Document / Report | Existing-map technical documentation or publication of supported findings | [Shared Map Analysis](../analysis/README.md#shared-map-analysis) → [Technical Report](../../workspace/README.md#technical-report); [Bug Report](../../workspace/README.md#bug-report) for approved findings (existing admission contract) |
 | Map Testing | Inspect one map, test mechanics, identify defects | Existing TEST MAP skill and audit gates below |
+| Internal maintenance | Improve repository source, engine, tooling or system contracts | Existing IMPROVE SYSTEM skill below; not a product function |
 
 For a request to read, explain, prioritize, or investigate issues from an explicitly selected existing Bug Tracker report, use the [structured report consumption procedure](../../tooling/bug-report-documents/tracker/README.md#ai-report-consumption--structured-data-first). A read-only report question belongs to the existing Document / Report responsibility and does not initiate a new selected-map audit, publication, or repair. If the user asks to verify a defect against a map or perform a separately authorized repair, use TEST MAP with its existing current-artifact and evidence gates; the report remains a reference, not authority. Fresh-map audits retain their independent baseline.
 
@@ -28,6 +29,8 @@ Game Design does not require a built world; technical documentation is about obs
 **Current integration boundary:** Game Design production has a scoped source route through the existing PRD CLI and [shared workspace permission](../../workspace/README.md#document-package). It may execute only with a selected private project, actual authorized scope and a matching runtime, preserving all Golden and Handoff checks. The `document` permission subject returns `ask` for valid private production paths; it is not another registered Skill or a write grant. Technical Report source projection uses the existing Document CLI, Golden shell, and private scoped output; its mechanical gate binds the analysis hash and selected map identity, not semantic correctness or runtime proof. Material mechanic claims still need source review. Bug Report delivery reuses its existing publisher with an exact selected project/level and independently bound map and ledger hashes. Its admission and canonical state remain with Map Testing and the existing bug-report engine; no Document write grant to that state. Do not claim execution or substitute ad hoc deliverables. Existing QA publication, registered lanes and frozen evaluation expectations remain intact.
 
 For cross-system work, Game Design uses [applicable shared Minecraft Knowledge](../../document/kits/prd-creator/intake/SOURCE-INTAKE.md#shared-minecraft-knowledge-for-design-decisions) as conditional reference within Project Requirements. Map Testing may use the [exact current private PRD handoff](authority-model.md#shared-workspace-prd-handoff) only after selected scope and actual read authority are established; the existing workspace path rules apply. Map-only QA remains valid. Apply [cross-document evidence reuse](../analysis/README.md#cross-document-evidence-reuse) before repeating source or Knowledge retrieval; preserve the existing proof and admission boundaries. No new operator lane, project store or approval is implied.
+
+For an ongoing acceptance unit, keep the settled task owner unless the requested result materially changes. Go directly to the known canonical owner; discovery routers are fallback navigation, not a chain of required reads. Use the [existing context contract](../../.agent-standard/core/context-and-session-continuity.md) and [Zero-Waste context efficiency](zero-waste-execution.md#context-efficiency). Routing never grants action authority; preserve required confirmations and read/write permissions.
 
 ## Structured document reading
 
@@ -51,8 +54,8 @@ Keep private source references, code evidence and analysis inputs in their exist
 
 ## Existing registered lanes (preserved during integration)
 
-Two **ChatGPT Chat** operator modes select one active internal
-`SKILL.md` and keep it until STOP or explicit user handoff:
+The two existing registered QA/maintenance lanes remain intact. Select their internal
+`SKILL.md` when the requested task belongs to that lane; Document continues through its existing conditional production procedure. Keep the selected owner until STOP or an authorized handoff:
 
 | Mode | Registered skill | Purpose and mutation boundary |
 |---|---|---|

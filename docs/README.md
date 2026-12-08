@@ -11,7 +11,7 @@ lifecycle: ACTIVE
 
 Single entry point for human and AI documentation discovery.
 
-**Product identity:** M-Lazy-Developer is operated through **ChatGPT Chat** to inspect Minecraft Bedrock/Education `.mcworld` maps provided by accessible Google Drive links. GitHub `Merge` is the authorized consolidation source; `Local` remains the unchanged baseline. Document shares project identity and analysis with Map Testing. Names such as `runSelectedMapAudit()`, CLI, UI, `engine` and `production` refer to repository contracts; none proves execution unless actually invoked. ChatGPT can independently examine source evidence read-only and report precise proof ceilings.
+**Product identity:** M-Lazy-Developer provides Document and Map Testing for Minecraft Bedrock/Education through ChatGPT Chat. See [stable context](../CONTEXT.md) and [Skill Routing](system/skill-routing.md#merged-product-selection). GitHub `Merge` is the authorized consolidation source; `Local` remains the unchanged baseline. Names such as `runSelectedMapAudit()`, CLI, UI, `engine` and `production` refer to repository contracts; none proves execution unless actually invoked. ChatGPT can independently examine source evidence read-only and report precise proof ceilings.
 
 > Repository work planning is intentionally separate from documentation. Use `../planning/` for development, operations, and project continuation intent. Use `workspace/` for working artifacts and execution data.
 
@@ -19,7 +19,7 @@ Single entry point for human and AI documentation discovery.
 
 ## Load rule
 
-Choose the requested responsibility, follow **one** domain router, and load the canonical document for that concern. These are real links, not placeholders or additional workflow owners.
+If the canonical owner is known, go directly to it after required startup. Otherwise choose the requested responsibility, follow **one** domain router, and load the canonical document for that concern. These are real links, not placeholders or additional workflow owners.
 
 | Concern | Domain router |
 |---|---|

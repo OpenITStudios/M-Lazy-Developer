@@ -9,7 +9,7 @@ lifecycle: ACTIVE
 
 # Product Flow
 
-**Current operator: ChatGPT Chat.** The user provides an accessible selected map archive (normally by Google Drive link; same-version raw ZIP preferred, `.mcworld` fallback), and ChatGPT examines source evidence using GitHub `Local` knowledge/policies. The workflow below defines an evidence-first analysis contract, not proof that repository TypeScript or Minecraft executed. Reserve `SelectedMapAuditRun` and engine-owned checkpoint/quality receipts for genuine programmatic execution.
+**Current operator: ChatGPT Chat.** The user provides an accessible selected map archive (normally by Google Drive link; same-version raw ZIP preferred, `.mcworld` fallback), and ChatGPT examines source evidence using knowledge/policies at the pinned authorized repository ref. This document describes Map Testing and its related report/repair paths, not a prerequisite for Game Design; [Skill Routing](../system/skill-routing.md#merged-product-selection) selects the requested product responsibility. The workflow below defines an evidence-first analysis contract, not proof that repository TypeScript or Minecraft executed. Reserve `SelectedMapAuditRun` and engine-owned checkpoint/quality receipts for genuine programmatic execution.
 
 ## Executable production map audits in ChatGPT Chat
 

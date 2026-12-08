@@ -11,7 +11,7 @@ lifecycle: ACTIVE
 
 Canonical product identity and human-facing workflow.
 
-**M-Lazy-Developer is a ChatGPT Chat-operated Minecraft Bedrock/Education map-checking system.** An accessible Google Drive `.mcworld` is the selected inspection input, and GitHub `Local` provides canonical source, knowledge and development history. Product stages define evidence/analysis contracts; repository-code results are claimed only when that code actually executes.
+**M-Lazy-Developer provides Document and Map Testing for Minecraft Bedrock/Education through ChatGPT Chat.** Use [Skill Routing](../system/skill-routing.md#merged-product-selection) for the requested result. Map Testing examines an authorized selected archive; the pinned authorized repository ref supplies canonical source and knowledge. Product stages define evidence/analysis contracts; repository-code results are claimed only when that code actually executes.
 
 ```text
 Understand

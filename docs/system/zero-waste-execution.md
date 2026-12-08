@@ -9,7 +9,7 @@ lifecycle: ACTIVE
 
 # Zero-Waste Execution
 
-M-Bedrock uses minimum sufficient execution rather than broad rescans.
+M-Lazy-Developer uses minimum sufficient execution rather than broad rescans.
 
 ## Canonical flow
 
@@ -171,14 +171,9 @@ and operator token savings remain unmeasured.
 
 Minimum-sufficient execution also applies to context loading.
 
-Default read budget after routing is known:
+Apply the [existing AgentSkill context and continuity owner](../../.agent-standard/core/context-and-session-continuity.md) after the required startup. Known semantic owner: read its relevant original source directly. If the owner is unknown, use the existing router/catalog/path discovery only until it is located.
 
-```text
-canonical owner/source  → 1–3 focused reads
-supporting docs         → only when decision-changing
-history/research        → zero reads by default
-broad repository scan  → zero by default
-```
+Reuse available exact content when repository/ref, blob/range, scope and relevant dependencies still match. After a HEAD change, refresh affected or missing content rather than all previously read files. If original content is no longer available, recover it; a hash, old summary or link is not a replacement. Preserve current permissions, holds, mandatory checks and complete material evidence. No fixed read quota, new context cache or mandatory history traversal. Consult history only for a continuity gap, using the existing recovery policy.
 
 Use stable handles instead of retransmitting large payloads when possible:
 - artifact fingerprint;

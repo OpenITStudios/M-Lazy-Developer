@@ -11,7 +11,7 @@ lifecycle: ACTIVE
 
 Canonical semantic-analysis policy. Analyzers are read-only evidence providers; they do not own production audit order.
 
-**Current operating workflow: ChatGPT Chat + selected `.mcworld` from an accessible Google Drive link + GitHub `Local`.** ChatGPT examines source evidence read-only using available tools and reports supported findings and uncertainty. The TypeScript audit flow below is a source contract; its `runSelectedMapAudit()`, checkpoint statuses and JSON receipts must be attributed to actual code execution only.
+**Current map-bound operating workflow: ChatGPT Chat + authorized selected archive + pinned authorized repository ref.** ChatGPT examines source evidence read-only using available tools and reports supported findings and uncertainty. The TypeScript audit flow below is a source contract; its `runSelectedMapAudit()`, checkpoint statuses and JSON receipts must be attributed to actual code execution only.
 
 ## Shared Map Analysis
 

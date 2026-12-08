@@ -1,6 +1,6 @@
 # Lazy-Developer Stable Context
 
-Last verified stable design facts: 2026-10-12
+Last reviewed stable product context: 2026-12-08
 
 This file contains only stable repository/product facts. It does not own current work, current proof state, implementation-path detail, or project execution state.
 
@@ -8,21 +8,7 @@ This file contains only stable repository/product facts. It does not own current
 
 On the authorized Merge consolidation branch, the product has two functions: **Document** (Game Design and Report) and **Map Testing** (shared map analysis and testing). IMPROVE SYSTEM is internal maintenance. The existing audit lifecycle below is specific to Map Testing and separately authorized map repair; it is not a prerequisite for new Game Design or Technical Report. See [Skill Routing](docs/system/skill-routing.md#merged-product-selection).
 
-**M-Lazy-Developer is a Minecraft Bedrock/Education map-checking system operated through ChatGPT Chat.** Users provide an accessible selected raw ZIP or `.mcworld` link from Google Drive (same-version raw source preferred when selection is delegated); ChatGPT retrieves and examines the selected artifact read-only with available tools, using GitHub `Local` for the canonical source, knowledge, policy and development continuity. Source modules and authored tests are not evidence of executed code or observed gameplay.
-
-Primary lifecycle:
-
-```text
-Inspect
-→ Understand
-→ Diagnose
-→ Repair / Modify
-→ Validate
-→ Package
-→ Report
-```
-
-The repository owns reusable parsers, semantic reasoning, canonical audit coordination, knowledge and report contracts. Executable-source capabilities are reported as executed only when actually invoked in ChatGPT; future interface speculation is not a product requirement.
+ChatGPT Chat is the operator for Minecraft Bedrock/Education design and source/artefact review. A design may start from a brief; a map-bound task uses the exact authorized selected source/archive. The selected repository ref supplies code, knowledge and policy; source modules and authored tests are not evidence of executed code or observed gameplay.
 
 ## Branch authority
 
@@ -67,7 +53,7 @@ Repository task planning is a separate control-plane concern. It may select affe
 
 ## Execution model
 
-**ChatGPT Chat is the checker interface; GitHub `Local` is the source/knowledge authority; Google Drive supplies accessible selected maps.** Neither user-PC actions nor repository toolchain installation, CI or a VM is a prerequisite for source-verifiable checking. Distinguish source examination, actual repository execution and live Minecraft evidence.
+**ChatGPT Chat is the product interface; the pinned authorized repository ref supplies source/knowledge; Google Drive may supply accessible selected inputs.** Neither user-PC actions nor repository toolchain installation, CI or a VM is a prerequisite for source-verifiable checking. Distinguish source examination, actual repository execution and live Minecraft evidence.
 
 ```text
 REMOTE_GITHUB
