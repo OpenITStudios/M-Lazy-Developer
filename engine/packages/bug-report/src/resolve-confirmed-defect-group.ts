@@ -9,6 +9,7 @@ import type {
 } from "./decision.js";
 import {
   deriveConfirmedDefectSemanticKey,
+  confirmedDefectFindingEvidence,
   type ConfirmedDefect,
   type ConfirmedDefectExpectedBasis,
   type ConfirmedDefectObservation,
@@ -358,10 +359,16 @@ export function resolveConfirmedDefectGroup(
   const reproductionProvenance = distinctProvenance.size === 1
     ? matching[0]!.reproductionProvenance : undefined;
 
+  const attributed = group.defects.flatMap(confirmedDefectFindingEvidence);
+  const findingEvidence = [...new Map(attributed.map(item => [
+    JSON.stringify([item.origin, item.basis, item.statement, [...item.evidenceIds].sort()]), item,
+  ])).values()];
+
   return {
     semanticKey,
     subjectIds,
     foundBy,
+    ...(findingEvidence.length === 0 ? {} : { findingEvidence }),
     confirmation: {
       basis: canonicalConfirmationBasis(group.defects),
       evidence: confirmationEvidence,

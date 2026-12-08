@@ -10,6 +10,7 @@ import type {
 } from "./promote-v2.js";
 import type {
   BugReportV2FoundBy,
+  BugReportV2FindingEvidence,
   BugReportV2ReproductionProvenance,
 } from "./v2.js";
 import type {
@@ -198,6 +199,8 @@ export interface ConfirmedDefect {
   readonly problem: string;
   readonly expected: ConfirmedDefectExpectedBasis;
   readonly observed: ConfirmedDefectObservation;
+  /** Original per-defect observations retained across explicit group resolution. */
+  readonly findingEvidence?: readonly BugReportV2FindingEvidence[];
   readonly reproduction?: readonly string[];
   readonly reproductionProvenance?: BugReportV2ReproductionProvenance;
   readonly aiAnalysis?: string;
@@ -209,6 +212,19 @@ export interface ConfirmedDefect {
   readonly repairUnitIds: readonly string[];
   readonly causalIncidentId?: string;
   readonly causalIncidentIds?: readonly string[];
+}
+
+/** Retain actual observation statements, not the merged narrative or a guessed origin. */
+export function confirmedDefectFindingEvidence(
+  defect: ConfirmedDefect,
+): readonly BugReportV2FindingEvidence[] {
+  if (defect.findingEvidence !== undefined) return defect.findingEvidence;
+  const origin = defect.foundBy;
+  const basis = defect.confirmation.basis;
+  if (!((origin === "tester" && basis === "tester-reproduction") ||
+        (origin === "ai" && (basis === "authored-contract-violation" || basis === "runtime-observation")))) return [];
+  return [{ origin, basis, statement: defect.observed.statement,
+    evidenceIds: [...new Set(defect.observed.evidenceIds)].sort() }];
 }
 
 export function validateConfirmedDefect(
@@ -247,6 +263,20 @@ export function validateConfirmedDefect(
   }
   if (defect.observed.evidenceIds.length === 0) {
     errors.push("observed.evidenceIds must contain defect evidence.");
+  }
+
+  if (defect.findingEvidence !== undefined) {
+    const known = new Set(defect.observed.evidenceIds);
+    if (defect.findingEvidence.length === 0) errors.push("findingEvidence must not be empty when supplied.");
+    for (const item of defect.findingEvidence) {
+      if (!((item.origin === "tester" && item.basis === "tester-reproduction") ||
+        (item.origin === "ai" && (item.basis === "authored-contract-violation" || item.basis === "runtime-observation"))) ||
+        !item.statement.trim() || item.evidenceIds.length === 0 ||
+        item.evidenceIds.some(id => !id.trim() || !known.has(id)) ||
+        new Set(item.evidenceIds).size !== item.evidenceIds.length) {
+        errors.push("findingEvidence must preserve a supported origin, statement and observation evidence IDs from this defect.");
+      }
+    }
   }
 
   // The source-bound Bug Trigger compiler owns per-step provenance.

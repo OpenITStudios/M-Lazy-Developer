@@ -122,9 +122,11 @@ export type ConfirmedDefectDraft = Omit<
   | "expected"
   | "observed"
   | "reproductionProvenance"
+  | "findingEvidence"
 > & {
   // Only the validated BugTrigger compiler may supply persisted provenance.
   readonly reproductionProvenance?: never;
+  readonly findingEvidence?: never;
   readonly expectedStatement?: string;
   readonly observedStatement: string;
   readonly classificationSignals:
@@ -953,8 +955,10 @@ function collectOne(
     ]),
   ].sort();
 
+  // Strip caller-supplied attribution even for untyped compatibility callers.
+  const { findingEvidence: _untrustedFindingEvidence, ...confirmedDraft } = defectDraft;
   const confirmed: ConfirmedDefect = {
-    ...defectDraft,
+    ...confirmedDraft,
     ...(scenarioCausalLinkIds.length === 0
       ? {}
       : {
@@ -1665,7 +1669,13 @@ export function buildBugReportFromAuditCandidatesCompatibility(
 
   if (
     input.approved.map.name !== input.map.name ||
-    input.approved.map.mapVersion !== input.map.mapVersion
+    input.approved.map.mapVersion !== input.map.mapVersion ||
+    input.approved.map.drive !== input.map.drive ||
+    input.approved.map.baseVersion !== input.map.baseVersion ||
+    input.approved.map.testedVersion !== input.map.testedVersion ||
+    input.approved.map.artifact?.artifactId !== input.map.artifact?.artifactId ||
+    input.approved.map.artifact?.fingerprint !== input.map.artifact?.fingerprint ||
+    JSON.stringify(input.approved.map.testing) !== JSON.stringify(input.map.testing)
   ) {
     return {
       collection,
@@ -1674,7 +1684,7 @@ export function buildBugReportFromAuditCandidatesCompatibility(
         issues: [{
           code: "invalid-confirmed-defect",
           message:
-            "Approved Bug Set does not match the audited map/version.",
+            "Approved Bug Set does not match the audited map, artifact or testing context.",
         }],
       },
     };

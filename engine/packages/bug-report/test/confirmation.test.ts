@@ -1042,6 +1042,39 @@ function defect(
 }
 
 describe("canonical defect group resolution", () => {
+  it("retains separate original Human and AI observations on one explicitly resolved artifact-bound bug", () => {
+    const human = defect("human");
+    const ai = defect("ai", {
+      foundBy: "ai",
+      confirmation: { basis: "authored-contract-violation", evidence: "Current source violates cleanup." },
+      observed: { statement: "Cleanup source retains state.", evidenceIds: ["obs:ai"] },
+      aiAnalysis: "Cleanup does not remove the owned state.",
+      sourceEvidence: [{ source: { artifactId: "map", relativePath: "scripts/cleanup.ts" }, reason: "Owns cleanup." }],
+    });
+    const group = groupConfirmedDefects([human, ai])[0]!;
+    const resolved = resolveConfirmedDefectGroup(group, {
+      title: "Cleanup retains state",
+      problem: "Players retain match state after cleanup.",
+      expected: { statement: "Cleanup resets state." },
+      observed: { statement: "Match-owned state remains." },
+      expectedAuthority: "explicit-requirement",
+      foundBy: "tester",
+      primaryFailure: "player-owned-state",
+      reproduction: human.reproduction!,
+      aiAnalysis: ai.aiAnalysis!,
+    });
+    expect(validateConfirmedDefect(resolved)).toEqual([]);
+    const map = { name: "Example", mapVersion: "1.0.0", drive: "https://drive.google.com/file/d/map/view", baseVersion: "1", testedVersion: "1" };
+    const [projected] = projectConfirmedDefects({ ...map, artifact: { artifactId: "map", fingerprint: "sha256:" + "a".repeat(64) } }, [resolved]);
+    expect(projected?.foundBy).toBe("tester");
+    expect(projected?.findingEvidence).toEqual(expect.arrayContaining([
+      { origin: "tester", basis: "tester-reproduction", statement: human.observed.statement, evidenceIds: ["obs:human"] },
+      { origin: "ai", basis: "authored-contract-violation", statement: ai.observed.statement, evidenceIds: ["obs:ai"] },
+    ]));
+    expect(projected?.findingEvidence).toHaveLength(2);
+    expect(projectConfirmedDefects(map, [resolved])[0]?.findingEvidence).toBeUndefined();
+  });
+
   it("rechecks source-bound AI Bug Trigger evidence at confirmed-defect admission", () => {
     const original = defect("quality", {
       foundBy: "ai",

@@ -11,6 +11,7 @@ import {
 } from "./resolve-confirmed-defect-group.js";
 import {
   validateConfirmedDefect,
+  confirmedDefectFindingEvidence,
   type ConfirmedDefect,
 } from "./confirmed-defect.js";
 import {
@@ -88,7 +89,10 @@ export function projectConfirmedDefects(
 ): readonly ConfirmedBugReportInput[] {
   const ids = allocateBugIds(map.name, defects);
 
-  return defects.map((defect) => ({
+  return defects.map((defect) => {
+    const findingEvidence = map.artifact ? confirmedDefectFindingEvidence(defect) : [];
+    return {
+    ...(findingEvidence.length === 0 ? {} : { findingEvidence }),
     status: "confirmed-defect",
     confirmation: defect.confirmation,
     id: ids.get(defect.semanticKey)!,
@@ -137,7 +141,8 @@ export function projectConfirmedDefects(
     ...(defect.mustPreserve === undefined
       ? {}
       : { mustPreserve: defect.mustPreserve }),
-  }));
+    };
+  });
 }
 
 export function buildBugReportFromConfirmedDefects(

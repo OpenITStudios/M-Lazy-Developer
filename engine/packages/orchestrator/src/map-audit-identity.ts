@@ -57,6 +57,15 @@ export function selectedMapReportIdentityIssues(
 ): readonly string[] {
   const issues: string[] = [];
 
+  if (map.artifact !== undefined) {
+    const normalize = (value: string): string => value.replace(/^sha256:/i, "").toLowerCase();
+    const digest = normalize(identity.artifactFingerprint);
+    if (map.artifact.artifactId !== identity.artifactId ||
+        !/^[a-f0-9]{64}$/.test(digest) || map.artifact.fingerprint !== "sha256:" + digest) {
+      issues.push("Report artifact reference does not match the selected audit artifact and fingerprint.");
+    }
+  }
+
   if (
     identity.levelName !== undefined &&
     map.name.trim() !== identity.levelName.trim()
