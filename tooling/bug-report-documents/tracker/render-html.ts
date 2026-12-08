@@ -655,6 +655,13 @@ function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[], e
   const ai = d.foundBy==="ai" || !!d.findingEvidence?.some(x=>x.origin==="ai");
   const text = (v: string|undefined) => v?.trim() ? readerText(v) : "";
   const common = readerRow("Issue",text(i.issue))+readerRow("Impact",text(i.impact));
+  // The report-level result is not interchangeable with attributed findings.
+  // If the same recorded text is already present, keep its attribution once.
+  const testerFindings = readerFindings(i,"tester");
+  const observedInTesterFindings = d.findingEvidence?.some(x=>x.origin==="tester" && x.statement===i.observed);
+  const humanObserved = testerFindings
+    ? (observedInTesterFindings ? "" : '<p>'+text(i.observed)+'</p>')+testerFindings
+    : text(i.observed);
   const basis = d.reproductionProvenance?.gameplayBasis;
   const basisLabel = basis==="tester-gameplay" ? "Tester-reported path" :
     basis==="authored-gameplay" ? "Source-derived path" :
@@ -669,14 +676,14 @@ function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[], e
   const expected = readerTable("Expected Behavior","expected",readerRow("Required Behavior",text(i.expected)));
   const preserve = readerTable("Must Preserve","preserve",(i.mustPreserve ?? []).map(x=>'<tr><td>'+e(x)+'</td></tr>').join(""));
   const technical = readerTable("Technical Findings","technical",
-    readerRow("Analysis",text(i.technicalAnalysis))+readerRow("Why This Is a Bug",text(i.whyThisIsBug))+
+    readerRow("Analysis",text(i.technicalAnalysis).replace(/\r\n|\r|\n/g,"<br>"))+readerRow("Why This Is a Bug",text(i.whyThisIsBug))+
     (human&&ai?aiTrigger:"")+
     (ai?readerRow("Evidence Basis",readerFindings(i,"ai")):"")+
     (human&&ai?readerRow("Evidence",readerEvidence(i,media,"ai")):""));
   const implementation = readerTable("Relevant Implementation","implementation",readerRow("Source",readerImplementation(i,excerpts)));
   const fix = readerTable("Recommended Fix","fix",readerRow("Required Change",text(i.resolution)));
   const humanBody = human ? readerTable("Problem Details","problem",common+humanTrigger+
-    readerRow("Observed",human&&ai?readerFindings(i,"tester"):(readerFindings(i,"tester")||text(i.observed)))+
+    readerRow(human&&ai?"Recorded Result":"Observed",humanObserved)+
     readerRow("Evidence",readerEvidence(i,media,"tester")))+expected+preserve+
     (!ai?technical+implementation+fix:"") : "";
   const aiBody = ai ? (!human?readerTable("Problem Details","problem",common+aiTrigger+readerRow("Recorded Result",text(i.observed))+

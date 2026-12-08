@@ -1414,6 +1414,37 @@ describe("developer reader projection handoff", () => {
       expect(sparseIssue).not.toHaveProperty(field);
     }
   });
+  it("retains the canonical observed result and distinct attributed findings in visible HTML", () => {
+    const first=report.bugs[0]!;
+    const observed="Canonical result: the score remains unchanged after the objective.";
+    const fact={origin:"tester" as const,basis:"tester-reproduction" as const,statement:"The HUD label did not update.",evidenceIds:["E1"]};
+    const aiFact={origin:"ai" as const,basis:"authored-contract-violation" as const,statement:"The recorded update path omits the display.",evidenceIds:["E2"]};
+    const renderArticle=(bug:typeof first)=>{
+      const tracker=projectClientDocumentToTracker(projectBugReportClientDocument({...report,bugs:[bug]},{purpose:"developer"}),registry,notes);
+      return renderBugTrackerHtml(tracker).match(/<article class="reader-issue"[\s\S]*?<\/article>/)![0];
+    };
+    for(const findings of [[fact],[fact,aiFact]]) {
+      const article=renderArticle({...first,observed,findingEvidence:findings});
+      expect(article).toContain(observed);
+      expect(article).toContain(fact.statement);
+      expect(article).toContain("Human-reported playtest");
+      if(findings.length===2) expect(article).toContain(aiFact.statement);
+    }
+    const identical=renderArticle({...first,observed,findingEvidence:[{...fact,statement:observed}]});
+    expect(identical.split(observed)).toHaveLength(2);
+    expect(identical).toContain("Human-reported playtest");
+    expect(renderArticle({...first,observed,findingEvidence:[]})).toContain(observed);
+  });
+  it("preserves multiline technical analysis as escaped visible text without changing JSON", () => {
+    const first=report.bugs[0]!;
+    const analysis="Root Cause: <display>\r\nConstraint: retain scoring\n\nVerification: compare the label.";
+    const tracker=projectClientDocumentToTracker(projectBugReportClientDocument({...report,bugs:[{...first,aiAnalysis:analysis}]},{purpose:"developer"}),registry,notes);
+    const html=renderBugTrackerHtml(tracker);
+    const article=html.match(/<article class="reader-issue"[\s\S]*?<\/article>/)![0];
+    expect(article).toContain("Root Cause: &lt;display&gt;<br>Constraint: retain scoring<br><br>Verification: compare the label.");
+    const embedded=JSON.parse(html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)![1]!);
+    expect(embedded.games[0].levels[0].issues[0].technicalAnalysis).toBe(analysis);
+  });
   it("keeps mixed-origin trigger attribution and natural header/body reading order", () => {
     const mixed:typeof report={...report,bugs:[{...report.bugs[0]!,findingEvidence:[
       ...report.bugs[0]!.findingEvidence!,

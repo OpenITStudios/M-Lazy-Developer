@@ -402,6 +402,15 @@ Selected issue reduction: 98.94% relative to raw HTML, 82.87% relative to extrac
 **Proof:** source review and authored regressions, NOT_EXECUTED. The prior synthetic data-size contrast is not production token/latency proof. No generated report pair, browser focus/keyboard/print/accessibility acceptance, actual host usage evaluation, CI, repository tests, native map proof or private report publication in this unit. Source-level checkpoint complete; no known remaining blocking source issue within the reviewed scope, not a claim of defect-free runtime. **Next:** STOP. Retain the existing validation holds and seek separate authorization only if matching production-pair/browser/host acceptance is requested.
 
 
+### Unified report — final content readability freeze (2026-12-08)
+
+**Work:** human-bug-report-reader-design. DONE (scoped source integration); ACCEPTANCE_HELD. Baseline Merge `f371925db90f4a9be7d72bfc63c936362cb3ee41`. Maintainer approved only the two final content corrections and closing the design/source scope. The approved UI/UX, layout, CSS, navigation, interactions, canonical model, embedded JSON, publisher, evidence checks, default tester path and filenames remain unchanged.
+
+**Content corrections:** developer human/mixed-origin cards retain the canonical observed result alongside distinct attributed findings. An identical tester statement is shown once with its attribution, rather than duplicating the same text. Mixed-origin cards label the report-level result as Recorded Result; this does not convert it to independent human/runtime proof. Technical Analysis preserves CRLF/CR/LF line separation as escaped HTML line breaks, retaining original text in structured JSON. Existing COPY.md remains the sole wording-quality owner. Regression specifications cover different/identical/absent tester findings, mixed origins and multiline escaped analysis with JSON parity. No new schema, component, CSS or workflow.
+
+**Proof / limits:** SOURCE_REVIEWED; TEST_AUTHORED_NOT_RUN. No generated production pair, browser or host acceptance, actual usage/token measurement, CI, repository tests, native execution or publication. Earlier synthetic context-size evidence remains limited to its recorded sample. **Next:** STOP; design and scoped source frozen at this checkpoint. Reopen only for separately authorized evidence-backed defects or validation, not speculative optimization.
+
+
 ## PRD-Creator consolidation (2026-12-06)
 
 **Work:** prd-creator-consolidation. ACTIVE; SOURCE_INTEGRATION. Destination: M-Lazy-Developer `Merge`, branched from Local `4abc7ee081f47ae0b724f98414f28517992eb009`. Donor: [M-PRD-Creator develop at 0107e47](https://github.com/OpenITStudios/M-PRD-Creator/tree/0107e47854a49c65a12ba733c898bf3a6b2f3479). User approved two product functions: **Document** (Game Design: planning, PRD, production assets/Voice; Report: Bug Report, Technical Report including existing-map documentation) and **Map Testing** (map understanding, gameplay/system testing and evidence-backed findings). IMPROVE SYSTEM is maintenance, not a third product function.
