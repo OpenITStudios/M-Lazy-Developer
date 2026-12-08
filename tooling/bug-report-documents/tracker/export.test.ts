@@ -1367,6 +1367,14 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("--muted:#596873");
     expect(baseCss).toContain('--font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55');
     expect(baseCss).toContain("--sidebar:252px");
+    expect(baseCss).toContain("a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}");
+    expect(baseCss).toContain("@media(max-width:900px){main,.main{padding:var(--space-16)}}");
+    expect(baseCss).toContain("@media print{.sidebar{display:none!important}main,.main{margin:0;padding:0}h2,h3,summary{break-after:avoid}tr{break-inside:avoid}}");
+    expect(html).toContain("button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}");
+    expect(html).toContain(".sidebar a:focus-visible,.sidebar summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}");
+    expect(html).toContain("@media print{@page{size:A4;margin:14mm}body{background:white}dialog,.view-image{display:none!important}");
+    expect(html).toContain('window.addEventListener("beforeprint"');
+    expect(html).toContain('window.addEventListener("afterprint"');
     expect(baseCss).toContain("a{color:var(--navy)}");
     expect(baseCss).toContain(".mast,.sheet,.chapter{background:var(--paper)}");
     expect(baseCss).toContain("footer{color:var(--muted)}");

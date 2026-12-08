@@ -345,7 +345,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
 MAP_DETAILS_STYLE = """
 :root{--muted:#6c7880;--font:system-ui,sans-serif;--body-size:15px;--body-line-height:1.6}
 html{scroll-padding-top:24px}body{background:#e9e7e2;overflow-wrap:break-word}
-a{text-decoration:none}a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+a{text-decoration:none}
 .sidebar{background:#f7f8f8;overflow:auto;padding:24px 16px}
 .sidebar strong{display:block;color:var(--navy);font-size:16px}.sidebar small{color:var(--muted)}.mobile-toggle{display:none}
 .nav-group{padding:8px 0}.nav-group a{display:block;padding:5px 8px;margin-left:14px;font-size:13px}
@@ -361,11 +361,11 @@ summary::-webkit-details-marker{display:none}.chevron{width:16px;height:16px;fle
 .production-table-wrap{max-width:100%;overflow-x:auto}table{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 caption{text-align:left;font-weight:700;color:var(--navy);padding:4px 0 8px}th,td{padding:9px 10px;border-bottom:1px solid var(--line)}thead th{background:#e9f0f5;color:var(--navy)}tbody tr:nth-child(even){background:#f7f9fa}
 footer{padding-top:16px;font-size:13px}.meta{color:var(--muted)}
-@media(max-width:900px){main{padding:var(--space-16)}.mast,.chapter{padding:24px}}
+@media(max-width:900px){.mast,.chapter{padding:24px}}
 @media(max-width:680px){.sidebar{position:static;padding:16px}main{margin:0;padding:var(--space-12) var(--space-8) 24px}.mast,.chapter{padding:16px}.nav-group a{display:inline-block}h2{font-size:22px}
 html.enhanced{scroll-padding-top:64px}.enhanced .mobile-toggle{display:block;position:sticky;top:0;z-index:10;width:100%;border:0;padding:12px 16px;text-align:left;background:var(--navy);color:white;font:inherit;cursor:pointer}
 .enhanced .sidebar{display:none;position:fixed;inset:49px auto 0 0;width:min(290px,88vw);z-index:9;box-shadow:0 8px 24px #26343d40}.enhanced .sidebar.is-open{display:block}}
-@media print{.sidebar,.mobile-toggle{display:none!important}main{margin:0;padding:0}.mast,.chapter{box-shadow:none;margin:0;padding:12px}h2,h3,summary{break-after:avoid}tr{break-inside:avoid}}
+@media print{.mobile-toggle{display:none!important}.mast,.chapter{box-shadow:none;margin:0;padding:12px}}
 """
 MAP_DETAILS_SCRIPT = """
 (()=>{const links=[...document.querySelectorAll('nav a')],targets=[...document.querySelectorAll('.chapter,.topic')];

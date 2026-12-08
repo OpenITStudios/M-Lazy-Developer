@@ -16,3 +16,6 @@ a{color:var(--navy)}
 .mast,.sheet,.chapter{background:var(--paper)}
 footer{color:var(--muted)}
 summary{cursor:pointer}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(max-width:900px){main,.main{padding:var(--space-16)}}
+@media print{.sidebar{display:none!important}main,.main{margin:0;padding:0}h2,h3,summary{break-after:avoid}tr{break-inside:avoid}}
