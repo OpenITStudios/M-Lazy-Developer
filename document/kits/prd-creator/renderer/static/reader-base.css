@@ -10,3 +10,5 @@ details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate
 .sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);border-right:1px solid var(--line)}
 .nav-group{border-top:1px solid var(--line)}
 @media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{vertical-align:top}

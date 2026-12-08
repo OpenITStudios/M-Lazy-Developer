@@ -1367,6 +1367,11 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("--muted:#596873");
     expect(baseCss).toContain('--font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55');
     expect(baseCss).toContain("--sidebar:252px");
+    expect(baseCss).toContain("table{width:100%;border-collapse:collapse;text-align:left}");
+    expect(baseCss).toContain("th,td{vertical-align:top}");
+    expect(html).toContain("table{table-layout:auto;margin:0}th,td{padding:10px 11px;border:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}");
+    expect(html).toContain(".summary-list{width:100%;table-layout:fixed;border-collapse:separate;");
+    expect(html).toContain(".reader-table th{width:112px}.paired .reader-table th{width:92px}");
     expect(baseCss).toContain(".sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);border-right:1px solid var(--line)}");
     expect(baseCss).toContain(".nav-group{border-top:1px solid var(--line)}");
     expect(baseCss).toContain("@media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}");
