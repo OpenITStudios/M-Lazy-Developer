@@ -859,6 +859,7 @@ const READER_JS = String.raw`
     return issues.length?[{element:group,hash:"#"+issues[0].id},...issues.slice(1).map(issue=>({element:issue,hash:"#"+issue.id}))]:[];
   })];
   let activeHash=null,readingHash="#overview",pointerHash=null,pendingFrame=0,pointerX=null,pointerY=null;
+  let selectedPosition=null;
   function applyNavigation(hash){
     if(hash===activeHash)return;
     activeHash=hash;
@@ -877,6 +878,10 @@ const READER_JS = String.raw`
   function readingPosition(){
     pendingFrame=0;
     if(document.querySelector("dialog[open]"))return;
+    if(selectedPosition!==null&&Math.abs(window.scrollY-selectedPosition)<1){
+      applyNavigation(pointerHash||readingHash);return;
+    }
+    selectedPosition=null;
     const line=Math.min(105,window.innerHeight*.2);
     let hash="#overview";
     for(const anchor of anchors){
@@ -891,7 +896,10 @@ const READER_JS = String.raw`
     readingHash=hash;applyNavigation(pointerHash||readingHash);
   }
   function queueReading(){if(!pendingFrame)pendingFrame=requestAnimationFrame(readingPosition);}
-  function followScroll(){pointerHash=null;queueReading();}
+  function followScroll(){
+    if(selectedPosition!==null&&Math.abs(window.scrollY-selectedPosition)>=1)selectedPosition=null;
+    pointerHash=null;queueReading();
+  }
   document.addEventListener("pointermove",event=>{
     if(document.querySelector("dialog[open]")||(event.pointerType!=="mouse"&&event.pointerType!=="pen"))return;
     if(event.clientX===pointerX&&event.clientY===pointerY)return;
@@ -913,6 +921,7 @@ const READER_JS = String.raw`
     readingHash=issue?"#"+issue.id:hash;
     applyNavigation(readingHash);
     if(move)target.scrollIntoView({block:"start",behavior:"auto"});
+    selectedPosition=window.scrollY;
     queueReading();
   }
   document.addEventListener("click",event=>{
@@ -926,7 +935,7 @@ const READER_JS = String.raw`
   });
   window.addEventListener("hashchange",()=>selectHash(location.hash||"#overview",true,false));
   window.addEventListener("scroll",followScroll,{passive:true});
-  window.addEventListener("resize",followScroll,{passive:true});
+  window.addEventListener("resize",()=>{selectedPosition=null;followScroll();},{passive:true});
   document.addEventListener("toggle",event=>{if(event.target.matches("details.qa"))followScroll();},true);
   window.addEventListener("load",queueReading);
   if(location.hash)selectHash(location.hash,true,false);else queueReading();

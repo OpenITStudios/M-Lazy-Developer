@@ -174,6 +174,24 @@ function assertDeveloperReaderContract(document: BugTrackerDocument, html: strin
       throw new Error("Developer reader code evidence is held until exact source excerpts are connected.");
     }
   }
+  // The same canonical issue must be reachable from both human navigation
+  // surfaces. Keep these links separate from the unique detail data-issue-id.
+  const issueAnchors = level.issues.map(issue => "qa-" + Buffer.from(issue.id, "utf8").toString("hex"));
+  const expectedAnchorSet = new Set(issueAnchors);
+  const detailAnchors = [...html.matchAll(/<article class="reader-issue" id="([^"]+)" data-issue-id="[^"]+">/g)].map(m=>m[1]!);
+  const summaryAnchors = [...html.matchAll(/<a class="summary-title" href="#([^"]+)"/g)].map(m=>m[1]!);
+  const sidebarEntries = [...html.matchAll(/<a class="nav-issue-link" href="#([^"]+)" aria-label="[^"]*"><span class="nav-issue-number" aria-hidden="true">(\d+)\.<\/span>/g)];
+  const sidebarAnchors = sidebarEntries.map(m=>m[1]!);
+  const coversExactly = (values: readonly string[]) => values.length === issueAnchors.length &&
+    new Set(values).size === values.length && values.every(value=>expectedAnchorSet.has(value));
+  const expectedSidebar = (["flow","systems"] as const).flatMap(section =>
+    level.developer!.groups.filter(group=>group.section===section).flatMap(group=>
+      group.issueIds.map((id,index)=>["qa-"+Buffer.from(id,"utf8").toString("hex"),String(index+1)])));
+  if (![detailAnchors,summaryAnchors,sidebarAnchors].every(coversExactly) ||
+      sidebarEntries.length!==expectedSidebar.length ||
+      sidebarEntries.some((m,index)=>m[1]!==expectedSidebar[index]?.[0] || m[2]!==expectedSidebar[index]?.[1])) {
+    throw new Error("Developer reader navigation parity failed.");
+  }
   const expectedCount = level.issues.flatMap(i => (i.relevantCode ?? []).filter(c => c.source?.range?.lineStart !== undefined)).length;
   if ([...html.matchAll(/class="view-code" data-code-ref="\d+"/g)].length !== expectedCount ||
       !html.includes('id="reader-code-viewer"') || !html.includes('id="code-viewer-close"')) {

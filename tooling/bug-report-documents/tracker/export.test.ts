@@ -1457,6 +1457,12 @@ describe("developer reader projection handoff", () => {
   it("checks the developer reader pair in memory without unlocking the writer", async () => {
     const tracker = projectClientDocumentToTracker(projectBugReportClientDocument(report,{purpose:"developer"}),registry,notes);
     expect(()=>verifyDeveloperReaderContract(tracker,renderBugTrackerHtml)).not.toThrow();
+    expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc)
+      .replace('class="summary-title" href="#qa-4255472d41"','class="summary-title" href="#missing"'))).toThrow(/navigation parity/);
+    expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc)
+      .replace('class="nav-issue-link" href="#qa-4255472d41"','class="nav-issue-link" href="#missing"'))).toThrow(/navigation parity/);
+    expect(()=>verifyDeveloperReaderContract(tracker,doc=>renderBugTrackerHtml(doc)
+      .replace('class="nav-issue-number" aria-hidden="true">1.','class="nav-issue-number" aria-hidden="true">2.'))).toThrow(/navigation parity/);
     // Preserve every payload byte and visible issue, but move the payload
     // after the visible document: parity alone must not accept this regression.
     expect(()=>verifyDeveloperReaderContract(tracker,doc=>{
