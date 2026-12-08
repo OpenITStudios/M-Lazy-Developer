@@ -370,6 +370,9 @@ describe("inspectArtifact", () => {
     // Cache-eligible fixture: the separate parse-failure case above keeps
     // the malformed structure, but this one must exercise source reuse.
     await createSyntheticWorldTree(world, false, true);
+    await mkdir(join(world, "resource_packs/demo/texts"), { recursive: true });
+    await writeFile(join(world, "resource_packs/demo/texts/en_US.lang"),
+      "# locale fixture\nmap.stage1.guide=Enter arena\n");
     await packageDirectoryDeterministically(world, archive);
     const fingerprint = await sha256File(archive);
     // Distinct RIG demand is the reason production can require pass two.

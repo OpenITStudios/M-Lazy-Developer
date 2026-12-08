@@ -122,6 +122,10 @@ function sourceIndexSnapshotWithinBudget(
   index: Omit<InspectionSourceIndex, "graph">,
 ): boolean {
   let bytes = 0;
+  for (const [path, source] of index.translationSources ?? []) {
+    bytes += (path.length + source.length) * 2;
+    if (bytes > SOURCE_INDEX_SNAPSHOT_BUDGET_BYTES) return false;
+  }
   for (const script of index.parsedScripts) {
     bytes += (script.text?.length ?? script.parsed.text?.length ?? 0) * 2;
     if (bytes > SOURCE_INDEX_SNAPSHOT_BUDGET_BYTES) return false;
@@ -240,6 +244,7 @@ export async function inspectDirectory(
         attachedResourcePackRoots,
         ...(sourceInventoryReuse?.rawSourceLayout ? { rawSourceLayout: true } : {}),
         unboundSourceRoots: unboundRoots,
+        translationSourceBudgetBytes: SOURCE_INDEX_SNAPSHOT_BUDGET_BYTES,
       },
     );
     if (sourceInventoryReuse !== undefined &&
@@ -416,6 +421,7 @@ export async function inspectDirectory(
     await deriveGameplayResourceTextSignals(
       root,
       gameplayFiles,
+      sourceIndex.translationSources,
     );
 
   enrichInspectionSemanticGraph({

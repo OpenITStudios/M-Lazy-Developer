@@ -104,6 +104,8 @@ the exact selected source, not source assertions alone.
 
 Within the same fingerprint-bound prepared audit, reuse successful source parsing, cross-file call edges and source-only Semantic IR when pack attachment and manifest-root scope are unchanged. Caller-supplied state authority contracts bypass IR reuse. Keep bounded, independent temporary snapshots; oversized/unsupported snapshots and failed parsing fall back to recomputation. Re-evaluate Knowledge demand, gameplay analysis, evidence admission and diagnostics; never reuse a previous proof result merely because source bytes match.
 
+The source index also retains successful locale-text reads within the existing source snapshot budget. Gameplay Intent consumes the same exact path/text, preserving locale order, source locators and player-facing-copy classification without rereading retained .lang files. Missing or over-budget entries use the original reader; a parse-failure pass remains ineligible for source-index snapshot reuse. The shared snapshot budget accounts for retained locale strings as well as script and structure data. No new persistent cache, proof reuse or changed-source shortcut. Actual cost savings require a measured run.
+
 Within each inspection, pass the already-derived objective authority and entity event evidence to their downstream consumers. Construct the gameplay world input once; native arena refinement updates that input's arena field, not a second hand-maintained list of gameplay inputs. Recompute world-dependent conclusions against the enriched evidence without dropping progression, capability exposure, objective authority or unsupported-surface signals.
 
 ## Dependency and API hygiene

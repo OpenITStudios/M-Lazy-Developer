@@ -198,6 +198,8 @@ export interface InspectionSourceIndex {
     readonly elapsedMs: number;
   };
   tickFunctionRegistrations: InspectionTickFunctionRegistration[];
+  /** Optional exact decoded locale text for the current inspection only. */
+  translationSources?: ReadonlyMap<string, string>;
   diagnostics: DiagnosticFinding[];
   coverage: InspectionSourceCoverage;
 }
@@ -329,6 +331,7 @@ export async function indexInspectionSources(
     readonly attachedResourcePackRoots?: readonly string[];
     readonly rawSourceLayout?: true;
     readonly unboundSourceRoots?: ReadonlySet<string>;
+    readonly translationSourceBudgetBytes?: number;
   } = {},
 ): Promise<InspectionSourceIndex> {
   const graph = new SemanticGraph();
@@ -355,6 +358,9 @@ export async function indexInspectionSources(
     attemptedFiles: 0, sourceBytes: 0, elapsedMs: 0,
   };
   const tickFunctionRegistrations: InspectionTickFunctionRegistration[] = [];
+  const translationSources = options.translationSourceBudgetBytes === undefined
+    ? undefined : new Map<string, string>();
+  let retainedTranslationBytes = 0;
 
   for (const file of files) {
     const rootSegment = file.relativePath.replaceAll("\\", "/").split("/")[0] ?? "";
@@ -617,10 +623,18 @@ export async function indexInspectionSources(
       relevantFiles += 1;
       relevantPaths.push(file.relativePath);
       try {
-        await readFile(
+        const source = await readFile(
           join(root, file.relativePath),
           "utf8",
         );
+        // Retain successful reads only within the caller's existing source
+        // snapshot budget. Oversized/missing entries use the original reader.
+        const bytes = (file.relativePath.length + source.length) * 2;
+        if (translationSources !== undefined &&
+            retainedTranslationBytes + bytes <= options.translationSourceBudgetBytes!) {
+          translationSources.set(file.relativePath, source);
+          retainedTranslationBytes += bytes;
+        }
         indexedFiles += 1;
       } catch (error) {
         parseFailures.push({
@@ -1098,6 +1112,7 @@ export async function indexInspectionSources(
     parsedStructures,
     ...(structureParseWork.attemptedFiles === 0 ? {} : { structureParseWork }),
     tickFunctionRegistrations,
+    ...(translationSources === undefined ? {} : { translationSources }),
     diagnostics,
     coverage: {
       physicalFiles: physicalPaths.length,

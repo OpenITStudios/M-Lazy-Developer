@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { buildFilesystemInventory } from "../../../project-model/src/index.js";
 import { indexInspectionSources } from "../../src/inspection/inspect-source-index.js";
+import { deriveGameplayResourceTextSignals } from "../../src/inspection/gameplay-intent-resource-text.js";
 import { enrichInspectionSemanticGraph } from "../../src/inspection/inspect-graph-enrichment.js";
 
 // Original engine/packages/orchestrator/test/inspect-source-content-identity.test.ts, source blob 5f89c1a7e675ff7407bdb89ad7b350eb276b3340
@@ -110,6 +111,39 @@ describe("inspection source content identity", () => {
 // Original engine/packages/orchestrator/test/inspect-source-index-coverage.test.ts, source blob 47ecec0831d87ffaa1d3d8920320b7233472a410
 {
 describe("inspection source index coverage", () => {
+  it("reuses exact indexed locale text and falls back for missing or over-budget entries", async () => {
+    const root = await mkdtemp(join(tmpdir(), "m-bedrock-locale-reuse-"));
+    try {
+      const path = "resource_packs/demo/texts/en_US.lang";
+      const other = "resource_packs/demo/texts/de_DE.lang";
+      const missing = "resource_packs/demo/texts/missing.lang";
+      await mkdir(join(root, "resource_packs/demo/texts"), { recursive: true });
+      await writeFile(join(root, path), "# comment\nmap.stage1.guide=Enter arena\n");
+      await writeFile(join(root, other), "map.stage1.guide=Another wording\n");
+      const files = [path, other, missing].map(relativePath => ({ relativePath, size: 0 }));
+      const cold = await deriveGameplayResourceTextSignals(root, files);
+      const indexed = await indexInspectionSources(root, "selected", files, {
+        translationSourceBudgetBytes: 4096,
+      });
+      expect(indexed.coverage.parseFailures.map(failure => failure.relativePath)).toEqual([missing]);
+      expect(indexed.translationSources?.has(missing)).toBe(false);
+      expect(indexed.translationSources?.has(path)).toBe(true);
+      const capped = await indexInspectionSources(root, "selected", files, {
+        translationSourceBudgetBytes: 0,
+      });
+      expect(capped.translationSources?.size).toBe(0);
+      expect(await deriveGameplayResourceTextSignals(root, files, capped.translationSources)).toEqual(cold);
+      // Remove the original fixture only to distinguish snapshot reuse from
+      // rereading; production callers keep the selected archive immutable.
+      await rm(join(root, path));
+      const reused = await deriveGameplayResourceTextSignals(root, files, indexed.translationSources);
+      expect(reused).toEqual(cold);
+      expect(reused.entries[0]).toMatchObject({ relativePath: path, line: 2, text: "Enter arena" });
+      expect(reused.signals.some(signal => signal.locator === path + "#L2")).toBe(true);
+      expect((await deriveGameplayResourceTextSignals(root, files)).entries.some(entry => entry.relativePath === path)).toBe(false);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
   it("does not present a failed structure parse as an indexed graph node", async () => {
     const root = await mkdtemp(join(tmpdir(), "m-bedrock-invalid-structure-"));
     try {

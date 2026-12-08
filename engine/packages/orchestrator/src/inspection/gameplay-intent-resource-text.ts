@@ -139,6 +139,7 @@ function isPlayerFacingCopy(entry: GameplayResourceTextEntry): boolean {
 export async function deriveGameplayResourceTextSignals(
   root: string,
   files: readonly FileInventoryEntry[],
+  indexedSources?: ReadonlyMap<string, string>,
 ): Promise<{
   readonly entries:
     readonly GameplayResourceTextEntry[];
@@ -162,7 +163,9 @@ export async function deriveGameplayResourceTextSignals(
 
     let source: string;
     try {
-      source = await readFile(
+      // The current source index has already read this exact path. An
+      // empty string is a valid read; only a missing entry triggers fallback.
+      source = indexedSources?.get(file.relativePath) ?? await readFile(
         join(root, file.relativePath),
         "utf8",
       );
