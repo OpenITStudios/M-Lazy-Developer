@@ -362,6 +362,28 @@ Include only mechanics with findings; order by the map's functional organization
 **Proof / limits:** source-reviewed; regression cases authored for end-to-end actionable field conservation, absent optional fields and mismatched evidence/locator identities, NOT_EXECUTED. No real report, host extraction, token/latency or browser/native execution; CI/repository tests held. Approved visual integration remains separate. **Next:** Stage 4 — bounded efficiency contrast using authorized synthetic inputs, compare complete decision coverage and actual retrieval cost where available, without treating bytes as billed token usage.
 
 
+
+### Unified report — AI reading efficiency, stage 4 (2026-12-08)
+
+**Work:** human-bug-report-reader-design. ACTIVE; AI_ACCESS_SOURCE_INTEGRATION / ACCEPTANCE_HELD. Baseline Merge `c66683fc58ea2a4ddc5fad534ae6898f696d57d0`. Completed a bounded, read-only document data-size contrast on the exact approved synthetic sidebar preview, `Developer_Bug_Report_Sidebar_Final_Preview.html`, 76,786 UTF-8 bytes, SHA-256 `5717953cee1c2343b97b352e06b528237aec1456fb162fc97078433dc923f405`. This is the existing design artifact, not a generated production report; it contains five synthetic QA entries and no embedded report-data. No private map/source or external model call.
+
+**Observed measurement:** ChatGPT tool-side Python/BeautifulSoup HTML parsing, no browser or repository code execution. Read the file once, extract recorded map/version, testing scope and limitations, issue metadata, problem/impact/expected, illustrative AI finding, locator text and synthetic media captions. Use compact UTF-8 JSON (ensure_ascii=false, separators comma/colon) only as an ephemeral measurement representation, not a new format or BugTrackerDocument. The body-text contrast uses whitespace-joined parser text, including hidden dialog text; no browser-rendered text claim.
+
+| Representation | UTF-8 bytes |
+| --- | ---: |
+| Raw HTML | 76786 |
+| Body text | 4746 |
+| All five issue text records (including media captions) | 2840 |
+| Overview (identity, scope, counts, QA IDs/severity/title) | 870 |
+| Selected QA-04 (identity/scope and recorded text; no media) | 813 |
+
+Selected issue reduction: 98.94% relative to raw HTML, 82.87% relative to extracted body text. All-issue text projection is 40.16% smaller than extracted body text. Overview independently reconciled five unique QA aliases, 1 Blocker / 3 Major / 1 Minor, 3 Code / 2 Visual & Audio. QA-04 retained the recorded issue (purchase leaves balance unchanged), impact (items without paying), expected deduction, location and explicit absence of actual AI source inspection; unrelated issue records and media bytes omitted. The synthetic preview has no recorded recommended fix or preservation constraints, no canonical artifact binding and no actual source evidence. Do not create or infer these facts. The raw HTML still had to be read in full by the parser; these are candidate model-input byte sizes, not reduced file-transfer bytes, billed tokens, latency or model decision accuracy. The complete text projection is scoped to selected fields and is not a lossless canonical ledger.
+
+**Decision:** retain existing structured-data-first, selective-reading and evidence-identity changes. The contrast establishes a plausible context-size benefit even compared with plain text, but does not justify another parser, index, cache, format, or prompt layer. Do not optimize further without a demonstrated decision-quality or retrieval gap. Preserve full canonical facts in the existing JSON and on-demand evidence; an overview is never full audit coverage.
+
+**Proof / limits:** SYNTHETIC_DOCUMENT_DATA_SIZE_OBSERVED; SOURCE_REVIEWED. Actual production renderer-generated pair comparison, model/host repeated behavioral evaluation, token/cost/latency, current-map proof, browser acceptance, CI and repository tests NOT_EXECUTED. The source-level AI stages are complete at their bounded scope; final acceptance remains held. **Next:** STOP for AI report-access expansion. The approved visual delta still requires integration into the existing production developer renderer and its affected checks under separately authorized scope. Subsequent efficiency verification should use the actual matching generated pair and real operator traces where permitted, with independently specified coverage/negative cases and comparable model-input/tool metrics. No new validation permission follows from this checkpoint.
+
+
 ## PRD-Creator consolidation (2026-12-06)
 
 **Work:** prd-creator-consolidation. ACTIVE; SOURCE_INTEGRATION. Destination: M-Lazy-Developer `Merge`, branched from Local `4abc7ee081f47ae0b724f98414f28517992eb009`. Donor: [M-PRD-Creator develop at 0107e47](https://github.com/OpenITStudios/M-PRD-Creator/tree/0107e47854a49c65a12ba733c898bf3a6b2f3479). User approved two product functions: **Document** (Game Design: planning, PRD, production assets/Voice; Report: Bug Report, Technical Report including existing-map documentation) and **Map Testing** (map understanding, gameplay/system testing and evidence-backed findings). IMPROVE SYSTEM is maintenance, not a third product function.
