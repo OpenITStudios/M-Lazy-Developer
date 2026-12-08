@@ -151,11 +151,11 @@ function hasOnlyKeys(
   );
 }
 
-/** Read identity only; this never validates artifact or publication proof. */
 export function isCanonicalProjectId(value: unknown): value is string {
   return typeof value === "string" && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value);
 }
 
+/** Read identity only; this never validates artifact or publication proof. */
 export function normalizeProjectIdentity(input: unknown): ProjectIdentity {
   if (input === null || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("Project identity must be an object.");
@@ -170,6 +170,28 @@ export function normalizeProjectIdentity(input: unknown): ProjectIdentity {
     throw new Error("Project identity requires schemaVersion 1, a canonical projectId and a projectName.");
   }
   return { schemaVersion: 1, projectId: record.projectId, projectName: record.projectName.trim() };
+}
+
+/** Match a canonical, positive, safely representable level directory name. */
+export function parseProjectLevelDirectory(value: string): number | undefined {
+  const match = /^level-([1-9][0-9]*)$/.exec(value);
+  if (!match || match[0] !== value) return undefined;
+  const level = Number(match[1]);
+  return Number.isSafeInteger(level) ? level : undefined;
+}
+
+/** Select a recorded level, never infer it from another level's name or artifact.
+ * This selects identity only; the caller still checks its artifact and permissions.
+ */
+export function selectRecordedProjectLevel(levels: unknown, level: number): Record<string, unknown> {
+  if (!Number.isSafeInteger(level) || level < 1 || !Array.isArray(levels)) {
+    throw new Error("Document requires exactly one recorded map level.");
+  }
+  const matches = levels.filter((item): item is Record<string, unknown> =>
+    item !== null && typeof item === "object" && !Array.isArray(item) &&
+    Number.isSafeInteger(item.level) && item.level === level);
+  if (matches.length !== 1) throw new Error("Document requires exactly one recorded map level.");
+  return matches[0]!;
 }
 
 /** Only the exact identity fields may represent an unbound design project. */

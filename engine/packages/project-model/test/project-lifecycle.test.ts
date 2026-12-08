@@ -3,6 +3,8 @@ import {
   normalizeProjectRecord,
   normalizeProjectIdentity,
   isCanonicalProjectId,
+  parseProjectLevelDirectory,
+  selectRecordedProjectLevel,
   normalizeProjectRegistry,
   projectLifecycleStatus,
 } from "../src/project/project-lifecycle.js";
@@ -36,6 +38,20 @@ describe("project lifecycle contracts", () => {
       expect(() => normalizeProjectIdentity({schemaVersion:1,projectId:value,projectName:"Demo"})).toThrow(/Project identity/);
     }
   });
+  it("selects only one exact safe recorded map level", () => {
+    const selected = {level: 2, levelName: "Second", artifact: {artifactId: "map:second"}};
+    expect(parseProjectLevelDirectory("level-2")).toBe(2);
+    expect(parseProjectLevelDirectory("level-9007199254740991")).toBe(Number.MAX_SAFE_INTEGER);
+    for (const invalid of ["level-0", "level-02", "level--2", "level-2.5", "level-9007199254740992", "level-2\n"]) {
+      expect(parseProjectLevelDirectory(invalid)).toBeUndefined();
+    }
+    expect(selectRecordedProjectLevel([null, {level: 1}, selected], 2)).toBe(selected);
+    for (const levels of [null, [], [{level:"2"}], [selected, selected]]) {
+      expect(() => selectRecordedProjectLevel(levels, 2)).toThrow(/exactly one recorded map level/);
+    }
+    expect(() => selectRecordedProjectLevel([selected], Number.MAX_SAFE_INTEGER + 1)).toThrow(/recorded map level/);
+  });
+
   it("rejects legacy persisted lifecycle status", () => {
     expect(() =>
       normalizeProjectRecord({

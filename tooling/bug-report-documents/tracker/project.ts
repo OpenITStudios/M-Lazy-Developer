@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { artifactIdFromFingerprint, normalizeArtifactSha256 } from "../../../engine/packages/artifact/src/fingerprint.js";
-import { isCanonicalProjectId } from "../../../engine/packages/project-model/src/project/project-lifecycle.js";
+import { isCanonicalProjectId, parseProjectLevelDirectory } from "../../../engine/packages/project-model/src/project/project-lifecycle.js";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
@@ -26,9 +26,9 @@ export async function resolveDocumentReportScope(projectsRoot: string, input: st
   const parts = relative(root, resolve(input)).split(sep);
   const projectId = parts[0] ?? "";
   const level = parts.length === 5 && parts[1] === "levels"
-    ? /^level-([1-9]\d*)$/.exec(parts[2] ?? "") : null;
+    ? parseProjectLevelDirectory(parts[2] ?? "") : undefined;
   if (!isCanonicalProjectId(projectId) ||
-      (parts.length !== 3 && !level) ||
+      (parts.length !== 3 && level === undefined) ||
       parts.slice(-2).join("/") !== "report/bug-report.json") {
     throw new Error("Document requires the canonical project or level report/bug-report.json.");
   }
@@ -58,7 +58,7 @@ export async function resolveDocumentReportScope(projectsRoot: string, input: st
   for (const name of ["bug-tracker.html", "bug-tracker.json"]) {
     await check(resolve(output, name), "file", true);
   }
-  return { projectId, level: level ? Number(level[1]) : undefined, reportRoot };
+  return { projectId, level, reportRoot };
 }
 
 export function assertDocumentReportFingerprint(actual: unknown, expected: unknown, label: string): void {

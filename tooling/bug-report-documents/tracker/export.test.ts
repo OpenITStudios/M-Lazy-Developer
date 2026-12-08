@@ -1207,6 +1207,8 @@ describe("Document approved Bug Report production boundary", () => {
       });
       await expect(resolveDocumentReportScope(root, report, join(project, "output"))).rejects.toThrow(/selected scope/);
       await expect(resolveDocumentReportScope(root, join(root, "copy.json"), output)).rejects.toThrow(/canonical project/);
+      const unsafeScope = join(project, "levels", "level-9007199254740992");
+      await expect(resolveDocumentReportScope(root, join(unsafeScope, "report", "bug-report.json"), join(unsafeScope, "output"))).rejects.toThrow(/canonical project/);
       await mkdir(output);
       await mkdir(join(output, "bug-tracker.html"));
       await expect(resolveDocumentReportScope(root, report, output)).rejects.toThrow(/regular file/);
@@ -1654,6 +1656,16 @@ describe("developer reader projection handoff", () => {
         await writeFile(join(projectRoot,"project.json"),JSON.stringify({...project,projectName:" "}));
         await expect(publishApprovedDeveloperReport(input)).rejects.toThrow(/Project identity/);
         expect(await readdir(scopeRoot)).not.toContain("output");
+        if (independentLevel && "levels" in project && project.levels) {
+          const selectedLevel=project.levels[1]!;
+          for (const invalidLevels of [[project.levels[0]], [...project.levels, selectedLevel]]) {
+            await writeFile(join(projectRoot,"project.json"),JSON.stringify({...project,levels:invalidLevels}));
+            await expect(publishApprovedDeveloperReport(input)).rejects.toThrow(/exactly one recorded map level/);
+          }
+          await writeFile(join(projectRoot,"project.json"),JSON.stringify({...project,levels:[project.levels[0],{...selectedLevel,levelName:" "}]}));
+          await expect(publishApprovedDeveloperReport(input)).rejects.toThrow(/nonempty levelName/);
+          expect(await readdir(scopeRoot)).not.toContain("output");
+        }
         await writeFile(join(projectRoot,"project.json"),JSON.stringify(project));
         await expect(publishApprovedDeveloperReport({...input,check:true})).rejects.toThrow(/publication is incomplete/);
         expect(await readdir(scopeRoot)).not.toContain("output");

@@ -768,6 +768,8 @@ def resolve_production_scope(project: Path, workspace: Path, *, report: bool = F
     if len(scope_parts) == 3:
         levels = identity.get("levels")
         number = int(scope_parts[2].removeprefix("level-"))
+        if number > 9_007_199_254_740_991:
+            raise ValueError("Production level must be a safely representable recorded level")
         matches = [level for level in levels if isinstance(level, dict) and
                    type(level.get("level")) is int and level["level"] == number] if isinstance(levels, list) else []
         if len(matches) != 1:

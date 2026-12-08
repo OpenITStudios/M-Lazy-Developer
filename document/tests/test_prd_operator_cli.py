@@ -93,6 +93,15 @@ class PrdOperatorCliContracts(unittest.TestCase):
             scope, selected = prd_operator.resolve_production_scope(level, workspace, report=True)
             self.assertEqual(scope, level)
             self.assertEqual(selected["artifact"], binding)
+            for invalid_levels in ([], [{"level": "1"}], [{"level": 1}, {"level": 1}]):
+                (project / "project.json").write_text(json.dumps({**identity, "levels": invalid_levels}), encoding="utf-8")
+                with self.subTest(levels=invalid_levels), self.assertRaisesRegex(ValueError, "exactly one recorded level"):
+                    prd_operator.resolve_production_scope(level, workspace, report=True)
+            unsafe = project / "levels" / "level-9007199254740992"
+            unsafe.mkdir()
+            (project / "project.json").write_text(json.dumps({**identity, "levels": [{"level": 9_007_199_254_740_992}]}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "safely representable"):
+                prd_operator.resolve_production_scope(unsafe, workspace, report=True)
 
     def test_technical_report_requires_consistent_current_artifact_binding(self) -> None:
         sha = "a" * 64

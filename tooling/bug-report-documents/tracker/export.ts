@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { normalizeProjectIdentity } from "../../../engine/packages/project-model/src/project/project-lifecycle.js";
+import { normalizeProjectIdentity, selectRecordedProjectLevel } from "../../../engine/packages/project-model/src/project/project-lifecycle.js";
 import { TextDecoder } from "node:util";
 import { bugReportV2IssueType, parseBugReportV2Json, serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
 import { projectBugReportClientDocument } from "../../../engine/packages/bug-report/src/document/project.js";
@@ -362,9 +362,11 @@ export async function publishApprovedDeveloperReport(input: {
     if (project.levels!==undefined || !project.artifact) throw new Error("Select the exact map level or a bound single-level project.");
     selected=project;
   } else {
-    const levels=Array.isArray(project.levels)?project.levels.filter(item=>item.level===scope.level):[];
-    if (levels.length!==1) throw new Error("Document requires exactly one recorded map level.");
-    const level=levels[0]!;
+    const level=selectRecordedProjectLevel(project.levels,scope.level) as unknown as NonNullable<typeof project.levels>[number];
+    if (typeof level.levelName!=="string" || !level.levelName.trim()) {
+      throw new Error("Selected map level requires a nonempty levelName.");
+    }
+    // Preserve the existing derived report alias. Canonical scope stays projectId + level.
     selected={projectId:scope.projectId+"-level-"+scope.level,projectName:level.levelName,artifact:level.artifact,
       ...(level.drive===undefined?{}:{publication:{drive:level.drive}})};
   }
