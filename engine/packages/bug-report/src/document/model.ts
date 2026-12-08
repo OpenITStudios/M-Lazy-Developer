@@ -2,10 +2,12 @@ import type {
   BugSeverity,
 } from "../vocabulary.js";
 import type {
+  BugReportV2Bug,
   BugReportV2IssueType,
+  BugReportV2Map,
+  BugReportV2Placement,
+  BugReportV2RelevantCode,
 } from "../v2.js";
-
-import type { BugReportV2RelevantCode } from "../v2.js";
 
 export const BUG_REPORT_CLIENT_DOCUMENT_SCHEMA =
   "m-bedrock-bug-report-client-document/v1" as const;
@@ -36,7 +38,29 @@ export interface BugReportClientSeverityLegendItem {
   readonly meaning: string;
 }
 
+/** Optional developer-facing facts, copied from the approved ledger only. */
+export type BugReportDeveloperIssueContext = Pick<BugReportV2Bug,
+  "foundBy" | "qaNumber" | "placement" | "displayCategory" |
+  "findingEvidence" | "media" | "reproductionProvenance">;
+
+export interface BugReportDeveloperGroup extends Pick<BugReportV2Placement, "section" | "key" | "label" | "order"> {
+  /** Navigation references, never a duplicate issue collection. */
+  readonly issueIds: readonly string[];
+}
+
+export interface BugReportDeveloperOrganization {
+  readonly groups: readonly BugReportDeveloperGroup[];
+  readonly categories: {
+    readonly code: number;
+    readonly visualAudio: number;
+    readonly unclassified: number;
+  };
+}
+
+export interface BugReportDeveloperContext extends BugReportDeveloperOrganization, Pick<BugReportV2Map, "baseVersion" | "artifact" | "testing"> {}
+
 export interface BugReportClientIssue {
+  readonly developer?: BugReportDeveloperIssueContext;
   readonly number: number;
   readonly id: string;
   readonly issueType: BugReportV2IssueType;
@@ -66,4 +90,5 @@ export interface BugReportClientDocument {
   readonly severityLegend:
     readonly BugReportClientSeverityLegendItem[];
   readonly issues: readonly BugReportClientIssue[];
+  readonly developer?: BugReportDeveloperContext;
 }

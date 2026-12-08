@@ -60,6 +60,9 @@ function prepareBugTrackerPublication(
   renderHtml: TrackerRenderer,
 ): { readonly json: string; readonly html: string } {
   validateBugTrackerDocument(document);
+  if (document.games.some(game => game.levels.some(level => level.developer || level.issues.some(issue => issue.developer)))) {
+    throw new Error("Developer report export is held until its approved renderer and functional contract are integrated.");
+  }
   const json = JSON.stringify(document, null, 2) + "\n";
   const html = renderHtml(document);
   assertHtmlFunctionalContract(html);

@@ -116,6 +116,12 @@ Each input report represents one map. One generated HTML therefore corresponds t
 - implementation details stay out of the primary Issue/Tester layer;
 - engineering details may appear in a separate collapsible/printable Technical Analysis layer when canonical data exists.
 
+## Explicit developer document projection
+
+The approved unified developer report uses the existing client-document projection with `purpose: "developer"`. This selects all approved open BUG records, including Minor; fixed bugs, DESIGN_MISMATCH and developer notes stay outside that population. It is not an admission change. The default tester projection remains unchanged. Overview counts and navigation are derived from one issue collection; group entries contain canonical issue IDs, never duplicate issue detail. Preserve approved QA number, placement, display category, attributed findings, media references and precise source locators. The legacy ordinal is not a stable QA alias; if no alias is recorded, use the canonical ID. Missing placement/category blocks publication rather than hiding a bug or guessing a group. The presence of an evidence reference or discovery origin does not establish native gameplay. Report-level testing context and artifact identity remain separate from map version.
+
+The developer projection is source-level only until the approved renderer and publication checks are integrated. Do not route it through the legacy tester HTML export or silently remove existing tester controls.
+
 ## Authority chain
 
 ```text

@@ -5,6 +5,7 @@ import { extname, relative, resolve, sep } from "node:path";
 import { TextDecoder } from "node:util";
 import { isBugReportEvidencePath, type BugReportV2, type BugReportV2Media } from "../../../engine/packages/bug-report/src/v2.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
+import { reviewBugReportClientDocument } from "../../../engine/packages/bug-report/src/document/quality.js";
 import type { BugTrackerDocument, TrackerDeveloperNote, TrackerGame, TrackerIssue, TrackerSourceBinding } from "./model.js";
 
 interface RegistryProject {
@@ -287,6 +288,7 @@ export function resolveSourceBinding(registry: ProjectRegistry, mapName: string,
 function issueFromClient(issue: BugReportClientDocument["issues"][number]): TrackerIssue {
   return {
     id: issue.id,
+    ...(issue.developer === undefined ? {} : { developer: issue.developer }),
     type: issue.issueType,
     severity: issue.severity.toUpperCase() as TrackerIssue["severity"],
     verification: "VERIFIED",
@@ -334,9 +336,19 @@ export function projectClientDocumentToTracker(
     throw new Error("Developer Note references unknown Project Registry project: " + orphanNote.id + " -> " + orphanNote.projectId + ".");
   }
   const source = resolveSourceBinding(registry, document.map.name, document.map.mapVersion);
+  if (document.developer) {
+    const issues = reviewBugReportClientDocument(document);
+    if (issues.length > 0) throw new Error("Developer document is not render-ready: " + issues.map(issue => issue.message).join("; "));
+    if (document.developer.artifact?.artifactId !== source.artifactId) throw new Error("Developer document artifact identity mismatch.");
+    assertDocumentReportFingerprint(document.developer.artifact.fingerprint, source.artifactFingerprint, "Developer document artifact");
+  }
   const game: TrackerGame = {
     name: document.map.name,
-    levels: [{ level: null, version: document.map.mapVersion, source, issues: document.issues.map(issueFromClient), devNotes: developerNotesForProject(developerNotes, source.projectId) }],
+    levels: [{
+      level: null, version: document.map.mapVersion, source, issues: document.issues.map(issueFromClient),
+      ...(document.developer === undefined ? {} : { developer: { ...document.developer, testedVersion: document.map.testedVersion } }),
+      devNotes: document.developer ? [] : developerNotesForProject(developerNotes, source.projectId),
+    }],
   };
   return { schema: "m-bedrock-bug-tracker/v1", title: "Bug Tracker Report", games: [game] };
 }

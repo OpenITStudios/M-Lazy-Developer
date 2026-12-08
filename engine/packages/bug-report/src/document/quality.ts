@@ -1,6 +1,7 @@
 import type {
   BugReportClientDocument,
 } from "./model.js";
+import { deriveBugReportDeveloperOrganization } from "./project.js";
 
 export type BugReportClientDocumentQualityIssueCode =
   | "summary-count-mismatch"
@@ -11,7 +12,13 @@ export type BugReportClientDocumentQualityIssueCode =
   | "missing-observed"
   | "missing-expected"
   | "duplicate-visible-number"
-  | "duplicate-visible-title";
+  | "duplicate-visible-title"
+  | "developer-context-mismatch"
+  | "developer-artifact-missing"
+  | "developer-placement-missing"
+  | "developer-category-missing"
+  | "developer-identity-conflict"
+  | "developer-organization-mismatch";
 
 export interface BugReportClientDocumentQualityIssue {
   readonly code:
@@ -143,6 +150,64 @@ export function reviewBugReportClientDocument(
       }
     },
   );
+
+  if (document.developer) {
+    const context = document.developer;
+    const add = (code: BugReportClientDocumentQualityIssueCode, path: string, message: string) =>
+      issues.push({ code, path, message });
+    if (!context.artifact) add("developer-artifact-missing", "developer.artifact",
+      "Developer report requires independently selected artifact context before publication.");
+    if (document.summary.openIssues !== document.issues.length || document.summary.fixedIssues !== 0) {
+      add("developer-context-mismatch", "summary", "Developer summary must describe only the open approved bug population.");
+    }
+    const ids = new Set<string>();
+    const aliases = new Set<number>();
+    for (const issue of document.issues) {
+      const path = "issues." + issue.id;
+      const reader = issue.developer;
+      if (issue.status !== "open" || issue.issueType !== "BUG" || !reader) {
+        add("developer-context-mismatch", path, "Developer report must contain open approved bugs with retained reader context.");
+      }
+      if (ids.has(issue.id)) add("developer-identity-conflict", path, "Duplicate canonical bug identity.");
+      ids.add(issue.id);
+      if (reader?.qaNumber !== undefined) {
+        if (!Number.isSafeInteger(reader.qaNumber) || reader.qaNumber < 1 || aliases.has(reader.qaNumber)) {
+          add("developer-identity-conflict", path + ".qaNumber", "Invalid or duplicate stable QA number.");
+        }
+        aliases.add(reader.qaNumber);
+      }
+      const placement = reader?.placement;
+      if (!placement) {
+        add("developer-placement-missing", path + ".placement", "Review placement before publishing; do not omit or guess this bug.");
+      } else {
+        const group = context.groups.find(item => item.section === placement.section && item.key === placement.key);
+        if (!group || group.label !== placement.label || group.order !== placement.order) {
+          add("developer-organization-mismatch", path + ".placement", "Issue placement conflicts with its navigation group.");
+        }
+      }
+      if (reader?.displayCategory !== "code" && reader?.displayCategory !== "visual-audio") {
+        add("developer-category-missing", path + ".displayCategory", "Review the display category before publishing.");
+      }
+    }
+    const expected = deriveBugReportDeveloperOrganization(document.issues);
+    const actual = context.categories;
+    const categoryMismatch = actual.code !== expected.categories.code ||
+      actual.visualAudio !== expected.categories.visualAudio ||
+      actual.unclassified !== expected.categories.unclassified;
+    const groupsMismatch = context.groups.length !== expected.groups.length ||
+      expected.groups.some((group, index) => {
+        const actual = context.groups[index];
+        return !actual || actual.section !== group.section || actual.key !== group.key ||
+          actual.label !== group.label || actual.order !== group.order ||
+          actual.issueIds.length !== group.issueIds.length ||
+          group.issueIds.some((id, i) => actual.issueIds[i] !== id);
+      });
+    if (categoryMismatch || groupsMismatch) add("developer-organization-mismatch", "developer",
+      "Navigation and category counts must match the single visible bug population.");
+  } else if (document.issues.some(issue => issue.developer !== undefined)) {
+    issues.push({ code: "developer-context-mismatch", path: "developer",
+      message: "Developer issue context requires an explicit developer document." });
+  }
 
   return issues;
 }

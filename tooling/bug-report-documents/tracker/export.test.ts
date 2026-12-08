@@ -1304,3 +1304,35 @@ describe("selected report evidence byte verification", () => {
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
 });
+
+describe("developer reader projection handoff", () => {
+  const artifactId = "drive:world";
+  const fingerprint = "sha256:" + "a".repeat(64);
+  const registry: ProjectRegistry = { projects: [{ projectId: "demo", projectName: "Demo", artifact: { artifactId, artifactFingerprint: fingerprint, version: "1.0.0" },
+    publication: { drive: { mapFolder: { folderId: "folder" }, currentWorld: { fileId: "world", fileName: "Demo.mcworld", version: "1.0.0" } } } }] };
+  const report: import("../../../engine/packages/bug-report/src/v2.js").BugReportV2 = {
+    schema: "m-bedrock-bug-report/v2", map: { name: "Demo", mapVersion: "1.0.0", baseVersion: "1", testedVersion: "1.26.32",
+      drive: "https://drive.google.com/file/d/world/view", artifact: { artifactId, fingerprint } }, repairBy: "developer",
+    bugs: [{ id: "BUG-A", qaNumber: 5, fixed: false, severity: "minor", category: "ui-feedback", foundBy: "tester",
+      placement: { section: "systems", key: "scoring", label: "Scoring", order: 0, evidenceIds: ["E1"] }, displayCategory: "visual-audio",
+      title: "Score display is stale", problem: "The score display is stale.", expected: "The display matches the score.", observed: "The display is stale.",
+      reproduction: ["Complete an objective.", "Look at the score display."],
+      findingEvidence: [{ origin: "tester", basis: "tester-reproduction", statement: "The displayed score did not update.", evidenceIds: ["E1"] }] }],
+  };
+  const notes: DeveloperNoteRegistry = { schema: "m-bedrock-dev-notes/v1", notes: [] };
+  it("preserves approved context in the existing tracker without activating the legacy renderer", async () => {
+    const client = projectBugReportClientDocument(report, { purpose: "developer" });
+    const tracker = projectClientDocumentToTracker(client, registry, notes);
+    expect(tracker.games[0]?.levels[0]?.developer).toMatchObject({ testedVersion: report.map.testedVersion, categories: { visualAudio: 1 } });
+    expect(tracker.games[0]?.levels[0]?.issues[0]?.developer).toMatchObject({ qaNumber: 5, foundBy: "tester" });
+    const dir = await mkdtemp(join(tmpdir(), "developer-report-held-"));
+    try {
+      await expect(exportBugTracker(tracker, dir, renderBugTrackerHtml)).rejects.toThrow(/Developer report export is held/);
+      await expect(readdir(dir)).resolves.toEqual([]);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  });
+  it("rejects a developer document bound to another artifact", () => {
+    const client = projectBugReportClientDocument({ ...report, map: { ...report.map, artifact: { artifactId: "drive:other", fingerprint } } }, { purpose: "developer" });
+    expect(() => projectClientDocumentToTracker(client, registry, notes)).toThrow(/artifact identity mismatch/);
+  });
+});

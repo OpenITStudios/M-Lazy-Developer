@@ -416,3 +416,65 @@ describe("bug report copy quality", () => {
   });
 });
 }
+
+describe("developer document projection", () => {
+  const artifact = { artifactId: "drive:map", fingerprint: "sha256:" + "a".repeat(64) };
+  const flow = { section: "flow", key: "match-start", label: "Match Start", order: 2, evidenceIds: ["E1"] } as const;
+  const system = { section: "systems", key: "scoring", label: "Scoring", order: 1, evidenceIds: ["E2"] } as const;
+  const report: BugReportV2 = {
+    schema: BUG_REPORT_V2_SCHEMA,
+    map: { name: "Example", mapVersion: "1.0.0", drive: "https://drive.google.com/file/d/map/view",
+      baseVersion: "1", testedVersion: "1.26.32", artifact,
+      testing: { human: { players: 2, scope: "Match start", evidenceIds: ["E1"] },
+        ai: { method: "source-inspection", scope: "Scoring", evidenceIds: ["E2"], limitation: "No live gameplay." } } },
+    repairBy: "developer",
+    bugs: [
+      { id: "BUG-A", qaNumber: 7, fixed: false, severity: "major", category: "game-flow", foundBy: "tester",
+        placement: flow, displayCategory: "code", title: "Match does not start", problem: "Players remain in preparation.",
+        expected: "The match starts.", observed: "The match remains in preparation.", reproduction: ["Join an arena.", "Ready all players."],
+        findingEvidence: [{ origin: "tester", basis: "tester-reproduction", statement: "Players remained in preparation.", evidenceIds: ["E1"] }] },
+      { id: "BUG-B", qaNumber: 3, fixed: false, severity: "minor", category: "score-reward", foundBy: "ai",
+        placement: system, displayCategory: "visual-audio", title: "Score display is stale", problem: "The displayed score is stale.",
+        expected: "The score display matches the score.", observed: "The display binding uses the old score.",
+        reproduction: ["Complete an objective.", "Look at the score display."], aiAnalysis: "The display reads a stale value.",
+        findingEvidence: [{ origin: "ai", basis: "authored-contract-violation", statement: "Display reads stale score.", evidenceIds: ["E2"] }] },
+      { id: "BUG-C", fixed: true, severity: "blocker", category: "game-flow", foundBy: "tester", title: "Fixed issue",
+        problem: "Prior issue.", expected: "Expected behavior.", observed: "Prior result." },
+      { id: "DESIGN-A", fixed: false, severity: "major", category: "game-flow", foundBy: "tester", issueType: "DESIGN_MISMATCH",
+        title: "Design mismatch", problem: "Design issue.", expected: "Expected behavior.", observed: "Prior result." },
+    ],
+  };
+  it("uses one open BUG population including Minor and retains exact reader metadata", () => {
+    const document = projectBugReportClientDocument(report, { purpose: "developer" });
+    expect(document.issues.map(issue => issue.id)).toEqual(["BUG-A", "BUG-B"]);
+    expect(document.summary).toMatchObject({ visibleIssues: 2, openIssues: 2, fixedIssues: 0, blocker: 0, major: 1, minor: 1 });
+    expect(document.developer).toMatchObject({ artifact, testing: report.map.testing,
+      categories: { code: 1, visualAudio: 1, unclassified: 0 },
+      groups: [{ key: "match-start", issueIds: ["BUG-A"] }, { key: "scoring", issueIds: ["BUG-B"] }] });
+    expect(document.issues[0]?.developer).toMatchObject({ qaNumber: 7, foundBy: "tester", findingEvidence: report.bugs[0]?.findingEvidence });
+    expect(document.issues[1]?.developer).toMatchObject({ qaNumber: 3, foundBy: "ai" });
+    expect(reviewBugReportClientDocument(document)).toEqual([]);
+    expect(projectBugReportClientDocument(report).developer).toBeUndefined();
+    expect(projectBugReportClientDocument(report).issues.every(issue => issue.developer === undefined)).toBe(true);
+  });
+  it("retains an unclassified bug and blocks publication rather than guessing", () => {
+    const { placement: _placement, displayCategory: _category, ...unclassified } = report.bugs[0]!;
+    const document = projectBugReportClientDocument({ ...report, bugs: [unclassified] }, { purpose: "developer" });
+    expect(document.issues).toHaveLength(1);
+    expect(document.developer?.categories.unclassified).toBe(1);
+    expect(reviewBugReportClientDocument(document).map(issue => issue.code)).toEqual(expect.arrayContaining(["developer-placement-missing", "developer-category-missing"]));
+  });
+  it("rejects conflicting developer filters and mismatched group membership", () => {
+    expect(() => projectBugReportClientDocument(report, { purpose: "developer", includeMinor: false })).toThrow();
+    expect(() => projectBugReportClientDocument(report, { purpose: "developer", includeFixed: true })).toThrow();
+    const document = projectBugReportClientDocument(report, { purpose: "developer" });
+    expect(reviewBugReportClientDocument({ ...document, developer: { ...document.developer!, groups: [] } }).map(issue => issue.code))
+      .toContain("developer-organization-mismatch");
+  });
+  it("does not treat zero open bugs as a passed map", () => {
+    const document = projectBugReportClientDocument({ ...report, bugs: report.bugs.filter(bug => bug.fixed) }, { purpose: "developer" });
+    expect(document.summary.visibleIssues).toBe(0);
+    expect(document.summary.statement).toContain("does not establish test coverage");
+    expect(document.developer?.groups).toEqual([]);
+  });
+});

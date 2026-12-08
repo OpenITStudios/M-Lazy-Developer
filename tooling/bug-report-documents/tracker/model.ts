@@ -1,3 +1,6 @@
+import type { BugReportDeveloperContext, BugReportDeveloperIssueContext } from "../../../engine/packages/bug-report/src/document/model.js";
+import type { BugReportV2RelevantCode } from "../../../engine/packages/bug-report/src/v2.js";
+
 export const BUG_TRACKER_SCHEMA = "m-bedrock-bug-tracker/v1" as const;
 
 export type TrackerIssueType = "BUG" | "DESIGN_MISMATCH";
@@ -16,6 +19,7 @@ export interface TrackerSourceBinding {
 }
 
 export interface TrackerIssue {
+  readonly developer?: BugReportDeveloperIssueContext;
   readonly id: string;
   readonly type: TrackerIssueType;
   readonly severity: TrackerSeverity;
@@ -29,7 +33,7 @@ export interface TrackerIssue {
   readonly expected: string;
   readonly resolution?: string;
   readonly technicalAnalysis?: string;
-  readonly relevantCode?: readonly { readonly file: string; readonly reason: string }[];
+  readonly relevantCode?: readonly BugReportV2RelevantCode[];
   readonly mustPreserve?: readonly string[];
 }
 
@@ -44,6 +48,8 @@ export interface TrackerDeveloperNote {
 }
 
 export interface TrackerLevel {
+  /** Derived reader context; the selected source remains independently bound. */
+  readonly developer?: BugReportDeveloperContext & { readonly testedVersion: string };
   readonly level: number | null;
   readonly version: string;
   readonly source: TrackerSourceBinding;
