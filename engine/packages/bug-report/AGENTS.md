@@ -63,7 +63,7 @@ Normal user-facing publication is approval-gated.
 - `review.ts` is the single owner for Proposed Bug Set → explicit chat decision → Approved Bug Set.
 - A proposed item with no decision or `needs-discussion` blocks canonical report publication.
 - Rejected items never enter Bug Report V2.
-- If no Blocker/Major items are approved, stop without HTML.
+- Default tester review: if no Blocker/Major items are approved, stop without HTML. Explicit developer review may include confirmed Minor findings via `includeMinor: true` in the same Proposed/Approved Bug Set; every item still requires a decision and the existing proof/readiness gates. No approved items means no new report in either scope.
 - HTML rendering owns presentation only and may not infer admission, severity, approval, or bug facts.
 - Low-level direct confirmed-defect projection is internal compatibility; normal user-facing publication uses the approved-set path.
 

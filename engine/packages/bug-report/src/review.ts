@@ -39,6 +39,8 @@ export interface ProposedBugReviewItem {
 
 export interface ProposedBugSet {
   readonly map: BugReportV2Map;
+  /** Explicit opt-in for the developer report; absent preserves tester scope. */
+  readonly includeMinor?: true;
   readonly items: readonly ProposedBugReviewItem[];
 }
 
@@ -50,6 +52,7 @@ export interface ProposedBugDecision {
 
 export interface ApprovedBugSet {
   readonly map: BugReportV2Map;
+  readonly includeMinor?: true;
   readonly approvedSemanticKeys: readonly string[];
   readonly rejectedSemanticKeys: readonly string[];
   readonly decisions: readonly ProposedBugDecision[];
@@ -69,13 +72,14 @@ export type ApplyProposedBugReviewResult =
 export function projectProposedBugSet(
   map: BugReportV2Map,
   defects: readonly ConfirmedDefect[],
+  options: { readonly includeMinor?: true } = {},
 ): ProposedBugSet {
   const items = defects
     .filter((defect) => {
       if (validateConfirmedDefect(defect).length > 0) {
         return false;
       }
-      return shouldIncludeInDefaultBugReport(
+      return options.includeMinor === true || shouldIncludeInDefaultBugReport(
         classifyBugSeverity(defect.impact),
       );
     })
@@ -100,6 +104,7 @@ export function projectProposedBugSet(
 
   return {
     map,
+    ...(options.includeMinor === true ? { includeMinor: true as const } : {}),
     items,
   };
 }
@@ -191,6 +196,7 @@ export function applyProposedBugReview(
     ok: true,
     approved: {
       map: proposed.map,
+      ...(proposed.includeMinor === true ? { includeMinor: true as const } : {}),
       approvedSemanticKeys,
       rejectedSemanticKeys,
       decisions: [...decisions].sort((left, right) =>
@@ -361,7 +367,9 @@ export function buildBugReportFromApprovedBugSet(
   }
 
   const currentProposedKeys = new Set(
-    projectProposedBugSet(input.approved.map, input.defects)
+    projectProposedBugSet(input.approved.map, input.defects, {
+      ...(input.approved.includeMinor === true ? { includeMinor: true as const } : {}),
+    })
       .items.map((item) => item.semanticKey),
   );
   const reviewDecisionKeys = new Set(

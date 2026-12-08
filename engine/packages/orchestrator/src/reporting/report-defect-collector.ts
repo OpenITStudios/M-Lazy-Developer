@@ -1148,6 +1148,7 @@ export function collectConfirmedDefects(
 
 export interface BuildBugReportFromAuditInput {
   readonly map: BugReportV2Map;
+  readonly includeMinor?: true;
   readonly repairBy: BugReportV2RepairBy;
   readonly approved: ApprovedBugSet;
   readonly files: readonly FileInventoryEntry[];
@@ -1575,6 +1576,7 @@ export function prepareBugReportReviewFromAuditCandidatesCompatibility(
     proposed: projectProposedBugSet(
       input.map,
       collection.confirmed,
+      input.includeMinor === true ? { includeMinor: true } : {},
     ),
   };
 }
@@ -1668,6 +1670,7 @@ export function buildBugReportFromAuditCandidatesCompatibility(
   );
 
   if (
+    (input.approved.includeMinor === true) !== (input.includeMinor === true) ||
     input.approved.map.name !== input.map.name ||
     input.approved.map.mapVersion !== input.map.mapVersion ||
     input.approved.map.drive !== input.map.drive ||
@@ -1684,7 +1687,7 @@ export function buildBugReportFromAuditCandidatesCompatibility(
         issues: [{
           code: "invalid-confirmed-defect",
           message:
-            "Approved Bug Set does not match the audited map, artifact or testing context.",
+            "Approved Bug Set does not match the audited map, artifact, testing context or review scope.",
         }],
       },
     };

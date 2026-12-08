@@ -100,7 +100,7 @@ Proposed Issues
 # | Severity | Player Issue | Contract Violated | Decision
 ```
 
-Keep the review focused on player-visible Blocker/Major candidates. Do not show technical root-cause detail unless requested.
+Keep default review focused on player-visible Blocker/Major candidates. An explicitly selected developer review may include confirmed Minor findings through `includeMinor: true`; preserve that scope from proposal to approval and recheck it at build. This is not permission to promote unconfirmed or technical-only findings or alter the default tester preview. Do not show technical root-cause detail unless requested.
 
 When useful, show two short companion sections:
 

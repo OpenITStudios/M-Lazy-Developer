@@ -1931,6 +1931,7 @@ export interface PrepareSelectedMapAuditReviewInput {
   readonly audit: SelectedMapAuditRun;
   readonly basedOnAuditRevision: string;
   readonly map: BugReportV2Map;
+  readonly includeMinor?: true;
   readonly candidates: readonly AuditReportCandidate[];
   readonly engineeringAnalyses?: readonly InspectionEngineeringAnalysis[];
   readonly groupResolutions?: readonly ConfirmedDefectGroupResolution[];
@@ -2023,6 +2024,7 @@ export function prepareSelectedMapAuditReview(
     });
   return prepareBugReportReviewFromAuditCandidates({
     map: input.map,
+    ...(input.includeMinor === true ? { includeMinor: true as const } : {}),
     auditAuthority,
     files: inspection.fileInventory,
     candidates: input.candidates,
@@ -2233,6 +2235,7 @@ export function buildApprovedBugReportFromAudit(
   const bugReport =
     buildBugReportFromAuditCandidates({
     map: input.map,
+    ...(input.includeMinor === true ? { includeMinor: true as const } : {}),
     auditAuthority,
     repairBy: input.repairBy,
     approved: input.approved,

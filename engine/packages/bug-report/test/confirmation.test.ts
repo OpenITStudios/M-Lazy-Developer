@@ -1622,6 +1622,29 @@ function defect(
 }
 
 describe("proposed bug chat approval", () => {
+  it("admits Minor only in the explicitly expanded confirmed-defect review scope", () => {
+    const minor = defect("minor", "unaffected");
+    const proposed = projectProposedBugSet(map, [minor], { includeMinor: true });
+    expect(proposed.includeMinor).toBe(true);
+    expect(proposed.items.map(item => item.severity)).toEqual(["minor"]);
+    expect(projectProposedBugSet(map, [minor]).items).toHaveLength(0);
+    expect(applyProposedBugReview(proposed, []).ok).toBe(false);
+    const reviewed = applyProposedBugReview(proposed, [{ semanticKey: minor.semanticKey, decision: "approve" }]);
+    expect(reviewed.ok).toBe(true);
+    if (!reviewed.ok) return;
+    expect(reviewed.approved.includeMinor).toBe(true);
+    const built = buildBugReportFromApprovedBugSet({ approved: reviewed.approved, repairBy: "developer", defects: [minor] });
+    expect(built.ok).toBe(true);
+    if (built.ok) expect(built.report.bugs.map(bug => bug.severity)).toEqual(["minor"]);
+    const { includeMinor: _scope, ...legacyApproval } = reviewed.approved;
+    expect(buildBugReportFromApprovedBugSet({ approved: legacyApproval, repairBy: "developer", defects: [minor] }).ok).toBe(false);
+  });
+
+  it("does not broaden confirmation requirements when Minor is included", () => {
+    const invalid = { ...defect("minor", "unaffected"), observed: { statement: "Unproven", evidenceIds: [] } };
+    expect(projectProposedBugSet(map, [invalid], { includeMinor: true }).items).toHaveLength(0);
+  });
+
   it("projects only blocker and major defects into the default proposed set", () => {
     const proposed = projectProposedBugSet(
       map,
