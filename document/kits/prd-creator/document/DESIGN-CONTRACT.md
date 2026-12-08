@@ -2,6 +2,8 @@
 
 This file owns **how accepted PRD-core meaning is presented**. Semantic completeness is owned by [CONTENT-CONTRACT.md](CONTENT-CONTRACT.md).
 
+For cross-document presentation maintenance, use the [Document Design System](../../../../docs/system/document-design-system.md). The approved PRD Golden and this contract remain authoritative for PRD-specific layout, components and interaction; shared standards do not authorize a visual change.
+
 ## Core separation
 
 ```text

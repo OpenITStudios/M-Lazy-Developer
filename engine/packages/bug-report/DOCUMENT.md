@@ -4,6 +4,8 @@ This file owns the HTML presentation grammar for client-facing bug reports.
 
 Bug Report V2 owns facts. HTML owns only how those facts are presented clearly.
 
+For shared developer-reader presentation maintenance, use the [Document Design System](../../../docs/system/document-design-system.md). This does not replace the approved developer-reader design or the separate default tester presentation contract.
+
 ## Reader goal
 
 A client or tester should understand, in this order:
