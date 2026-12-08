@@ -78,6 +78,7 @@ REQUIRED_FILES = {
     "kits/prd-creator/voice/VALIDATION.md",
     "kits/prd-creator/template/golden-reference.html",
     "kits/prd-creator/renderer/technical_report.py",
+    "kits/prd-creator/renderer/static/reader-base.css",
 }
 
 REQUIRED_DIRS = {

@@ -343,8 +343,8 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
 # The semantic author selects and reviews facts against the bound analysis
 # and original artifact; the renderer only composes escaped text and tables.
 MAP_DETAILS_STYLE = """
-:root{--navy:#173c56;--blue:#35789a;--ink:#26343d;--muted:#6c7880;--line:#d8dee1;--soft:#f4f6f6}
-*{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#e9e7e2;color:var(--ink);font:15px/1.6 system-ui,sans-serif;overflow-wrap:break-word}
+:root{--muted:#6c7880}
+html{scroll-padding-top:24px}body{margin:0;background:#e9e7e2;color:var(--ink);font:15px/1.6 system-ui,sans-serif;overflow-wrap:break-word}
 a{color:var(--navy);text-decoration:none}a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#f7f8f8;border-right:1px solid var(--line);overflow:auto;padding:24px 16px}
 .sidebar strong{display:block;color:var(--navy);font-size:16px}.sidebar small{color:var(--muted)}.mobile-toggle{display:none}
@@ -471,9 +471,10 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
                         f'<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>'
                         f'{index:02d} — {esc(label)}</h2>' + "".join(bodies)
                         + f'<footer>{esc(title)} · {esc(version)} · {index:02d} / {len(groups):02d} — {esc(label)}</footer></section>')
+    shared_style = (Path(__file__).resolve().parent / "static" / "reader-base.css").read_text(encoding="utf-8")
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{esc(title)} — Map Details</title><style>{MAP_DETAILS_STYLE}</style></head><body>'
+            f'<title>{esc(title)} — Map Details</title><style>{shared_style}{MAP_DETAILS_STYLE}</style></head><body>'
             '<button class="mobile-toggle" type="button" aria-expanded="false" aria-controls="map-details-sidebar">Contents</button>'
             f'<aside class="sidebar" id="map-details-sidebar"><small>Map Details</small><strong>{esc(title)}</strong>{metadata}'
             f'<nav aria-label="Map details">{"".join(nav)}</nav></aside><main>'

@@ -1,6 +1,7 @@
 // Source-preserving tracker feature suite; original cases in isolated blocks.
 import { mkdtemp, mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -1360,6 +1361,12 @@ describe("developer reader projection handoff", () => {
     expect(html).not.toContain(' AI Findings</h5>');
     expect(html).not.toContain('id="retestPassed"');
     expect(html.match(/data-issue-id="BUG-A"/g)).toHaveLength(1);
+    const baseCss = readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-base.css", import.meta.url), "utf8");
+    expect(html).toContain("<style>" + baseCss);
+    expect(html.match(/\*\{box-sizing:border-box\}/g)).toHaveLength(1);
+    expect(html).toContain("--muted:#596873");
+    expect(html).not.toContain('rel="stylesheet"');
+    expect(renderBugTrackerHtml(tracker)).toBe(html);
     const dataStart = html.indexOf('<script id="report-data" type="application/json">');
     expect(dataStart).toBeGreaterThan(html.indexOf("<head>"));
     expect(html.indexOf("</script>", dataStart)).toBeLessThan(html.indexOf("<style>"));

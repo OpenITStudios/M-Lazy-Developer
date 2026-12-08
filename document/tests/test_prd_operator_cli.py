@@ -277,6 +277,13 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertEqual(target.read_bytes(), before)
             reader_html = deliver_report(scope, source, **options, reader_path=reader,
                                          expected_reader_sha=reader_sha).read_text(encoding="utf-8")
+            base_css = (ROOT / "kits/prd-creator/renderer/static/reader-base.css").read_text(encoding="utf-8")
+            self.assertIn("<style>" + base_css, reader_html)
+            self.assertEqual(reader_html.count("*{box-sizing:border-box}"), 1)
+            self.assertIn("--muted:#6c7880", reader_html)
+            self.assertNotIn('rel="stylesheet"', reader_html)
+            self.assertEqual(deliver_report(scope, source, **options, reader_path=reader,
+                                            expected_reader_sha=reader_sha).read_text(encoding="utf-8"), reader_html)
             for text in ("Map Details", "chapter-overview", "chapter-gameplay", "Unconfirmed",
                          "Reader &lt;script&gt; text.", "10 s", 'class="lookup"', "<details open>"):
                 self.assertIn(text, reader_html)
