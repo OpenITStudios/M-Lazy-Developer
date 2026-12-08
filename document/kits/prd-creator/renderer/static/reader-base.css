@@ -6,3 +6,4 @@
 }
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:var(--body-size)/var(--body-line-height) var(--font)}
+details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate(90deg)}

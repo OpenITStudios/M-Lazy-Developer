@@ -1367,6 +1367,9 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("--muted:#596873");
     expect(baseCss).toContain('--font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55');
     expect(baseCss).toContain("--sidebar:252px");
+    expect(baseCss).toContain("details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate(90deg)}");
+    expect(html.match(/transform:rotate\(90deg\)/g)).toHaveLength(1);
+    expect(html).toContain('viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/>');
     expect(baseCss).toContain("--space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px");
     expect(html).toContain("font:var(--body-size)/var(--body-line-height) var(--font)");
     expect(html).toContain(".main{margin-left:var(--sidebar);padding:var(--space-24) 26px 55px");

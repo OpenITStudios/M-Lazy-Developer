@@ -56,6 +56,21 @@ Keep existing document-specific values (including PRD cover, dark mode, responsi
 - Notes and disclosures: present material information directly; use existing supporting-note and optional-detail patterns. Preserve default-open/default-closed behavior, navigation and evidence/Code Viewer functions.
 - Media: preserve aspect ratio, original authorized evidence, captions and existing verified attachment rules; no external assets or lossy conversion introduced by the design layer.
 
+## Icon system
+
+Use the existing approved icon geometry first. The common semantic roles are Overview (document), Gameplay (gamepad), and Disclosure (chevron). Bug Report additionally uses its existing bug, systems/settings, human/AI, code, image and expand roles; Map Details retains Admin and Map Design. PRD Golden retains its own numbered navigation, CSS chevrons and theme/sidebar controls. These roles do not imply interchangeable SVG paths.
+
+| Icon concern | Shared standard |
+| --- | --- |
+| Geometry | Trusted inline SVG, outline where appropriate; reuse an identical approved shape before adding another |
+| Reader navigation reference | 16px section icon, 12px chevron, 1.7px stroke (developer Bug Report baseline) |
+| Color | Use the existing semantic text/accent color; no decorative color or new severity mapping |
+| Meaning | One semantic role per use; keep the adjacent text label or accessible control name |
+| Disclosure | Preserve native open state, rotate the existing chevron 90 degrees when open |
+| Accessibility | Decorative SVG remains aria-hidden; the labeled link/button/summary owns the interaction |
+
+Current source comparison: Bug Report's `READER_ICONS` and Map Details' `CHEVRON` / `MAP_DETAILS_SECTIONS` contain no identical SVG path strings. Their 24/16-unit view boxes, icon sizes, strokes and placements differ. Do not normalize these or introduce an icon registry, sprite loader or runtime dependency merely to centralize unlike shapes. The identical open-disclosure rotation rule is shared in `reader-base.css` using the existing scoped selectors; all geometry, labels, local CSS, script and markup remain with their renderers. PRD Golden is not a consumer of this reader CSS. A common SVG library may be reconsidered only when an actual approved reusable shape or a separately approved visual reconciliation justifies it.
+
 ## Source reuse and implementation boundary
 
 Shared assets may contain only presentation tokens, proven reusable CSS and trusted static SVG definitions. They cannot know map facts, QA state, source paths, project data or PRD meaning. Each existing renderer owns its own markup, validation, interaction and composition; PRD and Map Details already reuse Python core helpers. Do not duplicate those helpers.
@@ -81,4 +96,4 @@ The shared reader asset is [reader-base.css](../../document/kits/prd-creator/ren
 
 Normal generation uses the approved renderer and its existing component vocabulary, not chat-authored alternative CSS. Refactoring without intended visual change still needs source-write authority. Any actual layout, color, typography, interaction or other visible change beyond the approved baseline requires separate design review. The current document-specific contract takes precedence in a conflict until explicitly reconciled; visual approval alone does not authorize a source mutation or publication.
 
-Current scope: the common reader base is source-integrated for developer Bug Report and Map Details. The foundation centralizes common color, typography and spacing ownership while preserving the existing property values, local font override, responsive geometry and remaining component rules. The generated CSS text is rearranged, so an older developer HTML/JSON pair may fail exact-current-renderer HTML comparison until regenerated under separate output authorization. Already saved HTML remains self-contained and readable. Visual/browser, repository, and production acceptance remain held. Do not claim visual parity from source review alone. Keep PRD Golden, differing reader rules and SVG geometries separate; no further extraction is justified by name similarity.
+Current scope: the common reader base is source-integrated for developer Bug Report and Map Details. The foundation centralizes common color, typography and spacing ownership while preserving the existing property values, local font override, responsive geometry and remaining component rules. The generated CSS text is rearranged, so an older developer HTML/JSON pair may fail exact-current-renderer HTML comparison until regenerated under separate output authorization. Already saved HTML remains self-contained and readable. Visual/browser, repository, and production acceptance remain held. Do not claim visual parity from source review alone. The icon system shares its semantic contract and equivalent open-disclosure rotation rule, not SVG geometry. Keep PRD Golden, differing reader rules and SVG geometries separate; no further extraction is justified by name similarity.
