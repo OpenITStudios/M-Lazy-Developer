@@ -134,9 +134,9 @@ function assertDeveloperReaderContract(document: BugTrackerDocument, html: strin
       !level?.developer || level.devNotes.length || level.issues.some(i => !i.developer || i.type !== "BUG")) {
     throw new Error("Developer reader requires one selected approved bug population.");
   }
-  const required = ['class="developer-reader"', 'id="overview"', 'id="flow"', 'id="systems"',
+  const required = ['class="developer-reader"', 'id="overview"', 'id="bug-list"', 'id="flow"', 'id="systems"', 'Overview | Page 1 / 2', 'Bug List | Page 2 / 2',
     'id="reader-viewer"', 'id="viewer-close"', 'id="viewer-prev"', 'id="viewer-next"'];
-  const forbidden = ['id="workspace-snapshot"', 'id="retestPassed"', 'id="saveButton"', 'id="importJson"'];
+  const forbidden = ['id="workspace-snapshot"', 'id="retestPassed"', 'id="saveButton"', 'id="importJson"', 'class="pane-toggle"'];
   const images = level.issues.flatMap(i => i.developer?.media ?? []).filter(m => m.kind === "image").length;
   if (required.some(token => !html.includes(token)) || forbidden.some(token => html.includes(token)) ||
       [...html.matchAll(/class="view-image"/g)].length !== images) {

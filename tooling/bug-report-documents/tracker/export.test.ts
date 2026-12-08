@@ -1345,13 +1345,19 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain('class="developer-reader"');
     expect(html).toContain("Map Version:");
     expect(html).toContain("01. Overview");
-    expect(html).toContain("03. Gameplay Systems");
+    expect(html).toContain("02. Bug List");
+    expect(html).not.toContain("03. Gameplay Systems");
+    expect(html).toContain('class="summary-totals"');
+    expect(html).toContain('class="severity-table summary-list minor"');
+    expect(html).toContain("Overview | Page 1 / 2");
+    expect(html).toContain("Bug List | Page 2 / 2");
+    expect(html).not.toContain('class="pane-toggle"');
     expect(html).toContain("QA-05");
-    expect(html).toContain("Human Playtest Report");
+    expect(html).toContain(' Human Playtest</h5>');
     expect(html).toContain("Recorded Trigger");
     expect(html).toContain("Path origin not recorded; not a retest result.");
     expect(html).toContain("<li>Complete an objective.</li>");
-    expect(html).not.toContain("AI Technical Analysis");
+    expect(html).not.toContain(' AI Findings</h5>');
     expect(html).not.toContain('id="retestPassed"');
     expect(html.match(/data-issue-id="BUG-A"/g)).toHaveLength(1);
     const dataStart = html.indexOf('<script id="report-data" type="application/json">');
@@ -1361,6 +1367,24 @@ describe("developer reader projection handoff", () => {
     expect(JSON.parse(html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)![1]!)).toEqual(tracker);
     const level=tracker.games[0]!.levels[0]!;
     expect(()=>renderBugTrackerHtml({...tracker,games:[{...tracker.games[0]!,levels:[{...level,developer:{...level.developer!,categories:{code:1,visualAudio:0,unclassified:0}}}]}]})).toThrow(/category totals/);
+  });
+  it("groups the approved issue population and restarts sidebar numbering per area without changing QA identity", () => {
+    const first=report.bugs[0]!;
+    const second={...first,id:"BUG-B",qaNumber:7,title:"Score label is hidden"};
+    const third={...first,id:"BUG-C",qaNumber:9,title:"Match cannot start",severity:"blocker" as const,
+      placement:{...first.placement!,section:"flow" as const,key:"entry",label:"Entry",order:0}};
+    const tracker=projectClientDocumentToTracker(projectBugReportClientDocument(
+      {...report,bugs:[first,second,third]},{purpose:"developer"}),registry,notes);
+    const html=renderBugTrackerHtml(tracker);
+    const sidebar=html.match(/<nav class="sidebar"[\s\S]*?<\/nav>/)![0];
+    expect([...sidebar.matchAll(/class="nav-issue-number" aria-hidden="true">(\d+)\./g)].map(m=>m[1])).toEqual(["1","1","2"]);
+    expect([...html.matchAll(/class="summary-title" href="([^"]+)"/g)]).toHaveLength(3);
+    expect(html.match(/data-issue-id="BUG-A"/g)).toHaveLength(1);
+    expect(sidebar).toContain('aria-label="QA-05:');
+    expect(sidebar).toContain('aria-label="QA-07:');
+    expect(sidebar).toContain('aria-label="QA-09:');
+    expect(sidebar).not.toContain('class="num"');
+    expect(()=>verifyDeveloperReaderContract(tracker,renderBugTrackerHtml)).not.toThrow();
   });
   it("conserves actionable canonical fields in developer report-data without synthesizing missing actions", () => {
     const bug = {
@@ -1399,11 +1423,12 @@ describe("developer reader projection handoff", () => {
     const html=renderBugTrackerHtml(tracker);
     const article=html.match(/<article class="reader-issue"[\s\S]*?<\/article>/)![0];
     expect(article.match(/Recorded Trigger/g)).toHaveLength(1);
-    expect(article.indexOf("Human Playtest Report")).toBeLessThan(article.indexOf('class="pane-body"'));
-    expect(article.indexOf('class="pane-body"')).toBeLessThan(article.indexOf("AI Technical Analysis"));
-    expect(article.indexOf("AI Technical Analysis")).toBeLessThan(article.indexOf("Recorded Trigger"));
+    expect(article.indexOf("Human Playtest")).toBeLessThan(article.indexOf('class="pane-body"'));
+    expect(article.indexOf('class="pane-body"')).toBeLessThan(article.indexOf("AI Findings"));
+    expect(article.indexOf("AI Findings")).toBeLessThan(article.indexOf("Recorded Trigger"));
     expect(article).toContain("Path origin not recorded; not a retest result.");
-    expect(html).toContain(".reader-panes.paired{display:flex;flex-direction:column}");
+    expect(html).toContain(".reader-panes.paired{grid-template-columns:repeat(2,minmax(0,1fr))}");
+    expect(html).not.toContain('class="pane-toggle"');
     expect(html).not.toContain("grid-row:3");
   });
   it("requires verified original evidence bytes and preserves image identity", async () => {
