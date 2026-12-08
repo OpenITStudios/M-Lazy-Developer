@@ -58,6 +58,20 @@ Approval must be explicit. An audit finding alone cannot authorize repair. Corre
 
 A portable HTML tester save records tester interaction only; it must not overwrite canonical report state. Publication projections are regenerated from canonical inputs and must preserve issue IDs. The matching Drive destination is resolved through the project binding, not an invented global folder ledger.
 
+## Shared document delivery and versioning
+
+Reuse the existing selected workspace and publication owners. PRD's design version is independent of the selected map version; report scope is bound to the current map artifact, not merely a matching version label. Tested and base versions remain distinct observations. A new renderer revision can also make a derived document stale without changing its source version.
+
+| Document | Current output | Delivery boundary |
+| --- | --- | --- |
+| PRD | `design/prd/output/v<document.version>/prd.html` under the selected project or level | Existing build, exact projection and preview/final Handoff gates; preserve historical design versions |
+| Bug Report | Matching `output/bug-tracker.html` + `output/bug-tracker.json` | Stage both files, replace individually, verify both exact UTF-8 byte sequences against the current approved projection; no pair-atomic guarantee |
+| Technical Report / Map Details | Matching `output/technical-report.html` | Existing explicit presentation selection and exact input binding; same private derived output slot |
+
+The Python [delivery owner](../../document/kits/prd-creator/renderer/delivery.py) shares single-file staging publication between PRD and Technical Report / Map Details: reject empty or nonregular staged output, preserve unchanged bytes, replace only the selected file on the same filesystem, and verify exact published bytes before reporting success. Existing caller-side path, source, approval and version checks remain in force. Bug Tracker retains its own TypeScript pair publisher and exact readback, including the existing legacy export path. An interrupted pair replacement may leave mixed outputs; refuse current-pair acceptance until existing verification succeeds. This is detection, not rollback, a multi-file transaction or concurrent-writer protection.
+
+Retain only intentionally preserved historical artifacts under the [existing workspace archive contract](../../workspace/README.md#versioning-and-archive); never rewrite an archive to make an old document current. Regenerate only the affected derived output, with actual selected scope and separate production permission. Do not auto-bump a version, migrate private data, create a release, publish to Drive or regenerate existing HTML as part of source maintenance. No new version registry, transaction journal, output directory or runtime bridge.
+
 ## Durable evidence and continuity
 
 Historical issue evidence may be projected into the existing reliability catalog only after approved/current-version admission. It is search pressure for later maps, not current gameplay proof. Keep operational continuity in the actual owning project and existing work-session contracts only when execution genuinely persists them; do not invent `workspace/project-registry.json`, global report files, session ledgers, or publication snapshots as prerequisites.

@@ -278,7 +278,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
 
             # A mismatched publication must not report successful composition.
             target.write_text("stale", encoding="utf-8")
-            with patch("renderer.technical_report.os.replace", return_value=None):
+            with patch("renderer.delivery.os.replace", return_value=None):
                 with self.assertRaisesRegex(ValueError, "output readback differs"):
                     deliver_report(scope, source, **options)
             self.assertEqual(deliver_report(scope, source, **options).read_bytes(), before)

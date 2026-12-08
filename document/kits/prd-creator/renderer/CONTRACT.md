@@ -215,11 +215,14 @@ it may read the current canonical sources directly. No generated Markdown,
 index or output README is required. Voice production details retain the
 applicable Type, Necessity and Channel in the existing resource card.
 
-Publication uses a same-filesystem atomic replacement of the current HTML
-after successful staging. Identical bytes skip replacement. A failed
-generation/publication preserves the previous HTML. Existing unrelated files,
-older versions and historical sidecars are not deleted or used as current
-delivery authority.
+Publication uses the existing shared single-file delivery owner and a
+same-filesystem atomic replacement of the current HTML after successful
+staging. Identical bytes skip replacement; successful replacement requires
+exact byte readback. A failure before replacement leaves the previous HTML
+intact; a readback failure after replacement is detected, not rolled back.
+Existing unrelated files, older versions and historical sidecars are not
+deleted or used as current delivery authority. See [shared document delivery
+and versioning](../../../../docs/system/project-lifecycle.md#shared-document-delivery-and-versioning).
 
 ## English-only documents
 

@@ -217,6 +217,10 @@ Do not add aliases such as `problem` beside `issue`, `steps` beside `reproductio
 
 
 
+## Shared document delivery and versioning
+
+Use the [existing publication lifecycle contract](../../../docs/system/project-lifecycle.md#shared-document-delivery-and-versioning). Both HTML and JSON are staged before replacement and verified against exact expected UTF-8 bytes. The two replacements are not one atomic transaction; an interrupted publication is not current until the existing pair check succeeds. Preserve the selected scope, version binding and separate approval/Drive gates.
+
 ## Shared document validation
 
 Use the [shared document validation boundary](../../../docs/system/document-design-system.md#shared-document-validation). The existing ledger, reader, HTML/JSON parity and publication readback checks remain authoritative; shared guidance adds no second validator or QA approval.

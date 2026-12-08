@@ -255,7 +255,9 @@ export async function exportBugTracker(
   outDir: string,
   renderHtml: TrackerRenderer,
 ): Promise<void> {
-  await writePublicationPair(prepareBugTrackerPublication(document, renderHtml), outDir);
+  const pair = prepareBugTrackerPublication(document, renderHtml);
+  await writePublicationPair(pair, outDir);
+  await verifyPublicationPair(pair, outDir);
 }
 
 async function writePublicationPair({json,html}: {readonly json:string;readonly html:string}, outDir:string): Promise<void> {
@@ -289,19 +291,19 @@ export async function verifyPublishedBugTracker(
 }
 
 async function verifyPublicationPair(expected: {readonly json:string;readonly html:string}, outDir:string): Promise<void> {
-  let actualJson: string;
-  let actualHtml: string;
+  let actualJson: Buffer;
+  let actualHtml: Buffer;
   try {
     [actualJson, actualHtml] = await Promise.all([
-      readFile(join(outDir, "bug-tracker.json"), "utf8"),
-      readFile(join(outDir, "bug-tracker.html"), "utf8"),
+      readFile(join(outDir, "bug-tracker.json")),
+      readFile(join(outDir, "bug-tracker.html")),
     ]);
   } catch {
     throw new Error("Bug Tracker publication is incomplete: both HTML and JSON must exist and be readable.");
   }
   const stale = [
-    ...(actualJson === expected.json ? [] : ["bug-tracker.json"]),
-    ...(actualHtml === expected.html ? [] : ["bug-tracker.html"]),
+    ...(actualJson.equals(Buffer.from(expected.json, "utf8")) ? [] : ["bug-tracker.json"]),
+    ...(actualHtml.equals(Buffer.from(expected.html, "utf8")) ? [] : ["bug-tracker.html"]),
   ];
   if (stale.length > 0) {
     throw new Error(

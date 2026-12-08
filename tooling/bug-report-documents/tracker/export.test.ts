@@ -260,6 +260,21 @@ describe("Bug Tracker export boundary", () => {
     }
   });
 
+  it("rejects invalid UTF-8 bytes even when decoded replacement text would match", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bug-tracker-bytes-"));
+    try {
+      const renderer = (document: BugTrackerDocument) => renderBugTrackerHtml(document) + "\uFFFD";
+      await exportBugTracker(fixture, dir, renderer);
+      const path = join(dir, "bug-tracker.html");
+      const bytes = await readFile(path);
+      expect(bytes.subarray(-3)).toEqual(Buffer.from("\uFFFD", "utf8"));
+      await writeFile(path, Buffer.concat([bytes.subarray(0, -3), Buffer.from([0xff])]));
+      await expect(verifyPublishedBugTracker(fixture, dir, renderer)).rejects.toThrow(/bug-tracker\.html/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("reports missing publication outputs without creating any files", async () => {
     const dir = await mkdtemp(join(tmpdir(), "bug-tracker-incomplete-"));
     try {

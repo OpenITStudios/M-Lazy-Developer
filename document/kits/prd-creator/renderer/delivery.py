@@ -38,6 +38,27 @@ def _semver(value: object) -> str:
     return ".".join(match.groups())
 
 
+def publish_staged_html(staged: Path, target: Path) -> None:
+    """Publish one complete staged HTML file and verify exact readback.
+
+    Callers own the selected scope, input binding and authorization. Stage on
+    the target filesystem; this does not provide multi-file transactions,
+    concurrent-writer exclusion or semantic acceptance.
+    """
+    if staged.is_symlink() or not staged.is_file():
+        raise ValueError("staged HTML is incomplete; current delivery was not modified")
+    expected = staged.read_bytes()
+    if not expected:
+        raise ValueError("staged HTML is incomplete; current delivery was not modified")
+    if target.is_symlink() or (target.exists() and not target.is_file()):
+        raise ValueError("HTML delivery target must be a regular file")
+    if target.is_file() and target.read_bytes() == expected:
+        return
+    os.replace(staged, target)
+    if target.is_symlink() or not target.is_file() or target.read_bytes() != expected:
+        raise ValueError("HTML output readback differs from the staged HTML")
+
+
 def build_delivery(
     project: Path,
     *,
@@ -83,10 +104,7 @@ def build_delivery(
             )
         else:
             html_renderer(template, render_data_path, staged_prd)
-        if staged_prd.is_symlink() or not staged_prd.is_file() or staged_prd.stat().st_size == 0:
-            raise ValueError("staged HTML is incomplete; current delivery was not modified")
-        if not target.is_file() or target.read_bytes() != staged_prd.read_bytes():
-            os.replace(staged_prd, target)
+        publish_staged_html(staged_prd, target)
     return {"prd": target}
 
 

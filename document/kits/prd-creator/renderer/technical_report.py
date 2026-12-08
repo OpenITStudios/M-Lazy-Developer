@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from .core import cards, esc, i18n, page, technical_table
+from .delivery import publish_staged_html
 from .prd_render_engine import STORAGE_PREFIX_TOKEN, script_safe_json
 from .template_adapter import TemplateAdapter
 
@@ -511,11 +511,5 @@ def deliver_report(scope: Path, analysis_path: Path, *, expected_analysis_sha: s
     with tempfile.TemporaryDirectory(prefix=".technical-report-", dir=directory) as temp:
         staged = Path(temp) / target.name
         staged.write_text(html, encoding="utf-8")
-        expected = staged.read_bytes()
-        if not expected:
-            raise ValueError("Technical Report staged HTML is empty")
-        if not target.exists() or target.read_bytes() != expected:
-            os.replace(staged, target)
-        if target.read_bytes() != expected:
-            raise ValueError("Technical Report output readback differs from the staged HTML")
+        publish_staged_html(staged, target)
     return target

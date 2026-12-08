@@ -138,6 +138,14 @@ class PrdDeliveryContracts(unittest.TestCase):
                 delivery.build_delivery(project, html_renderer=self.fake_html_renderer)
         self.assert_old_delivery(old)
 
+    def test_readback_mismatch_rejects_false_success(self) -> None:
+        project = self.make_project()
+        old = self.seed_old_delivery(project)
+        with mock.patch.object(delivery.os, "replace", return_value=None):
+            with self.assertRaisesRegex(ValueError, "output readback differs"):
+                delivery.build_delivery(project, html_renderer=self.fake_html_renderer)
+        self.assert_old_delivery(old)
+
     @staticmethod
     def seed_old_delivery(project: Path) -> dict[Path, str]:
         version_dir = project / "output" / "v1.2.0"
