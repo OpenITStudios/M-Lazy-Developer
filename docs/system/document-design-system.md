@@ -1,0 +1,84 @@
+---
+id: document.system.document-design-system
+class: DOCUMENT
+domain: system
+role: DOMAIN
+authority: CANONICAL
+lifecycle: ACTIVE
+---
+
+# Document Design System
+
+One visual identity for PRD, Bug Report and Map Documentation. Preserve first, unify second. This contract governs shared presentation standards and maintenance; it does not replace approved document-specific designs or authorize changes to them.
+
+## Ownership and scope
+
+| Document | Content authority | Existing presentation owner |
+| --- | --- | --- |
+| PRD | Approved requirements and render data (design intent) | [PRD Golden design contract](../../document/kits/prd-creator/document/DESIGN-CONTRACT.md), [renderer contract](../../document/kits/prd-creator/renderer/CONTRACT.md) |
+| Bug Report | Approved Bug Report V2 and exact attributed evidence | [Developer document contract](../../engine/packages/bug-report/DOCUMENT.md), [tracker renderer](../../tooling/bug-report-documents/tracker/render-html.ts) |
+| Map Documentation | Exact bound existing-map analysis and reviewed reader content (not approved intent or native gameplay proof) | [Map Details / Technical Report renderer](../../document/kits/prd-creator/renderer/technical_report.py), [workspace contract](../../workspace/README.md#technical-report) |
+
+The approved developer Bug Report reader is the reference for shared reader components; the PRD Golden remains authoritative for its specific pages, typography, themes, navigation, Production Assets and runtime. Map Documentation retains its own topic hierarchy and technical presentation. The default tester tracker, its mutable retest workspace, the existing Golden technical report route and isolated Report System Next retain their existing contracts. Do not silently migrate these consumers.
+
+The three document types are not three new work lanes. Existing renderers, validators, evidence and publication boundaries remain independent. No universal renderer, common semantic schema, new runtime, UI framework or parallel document pipeline.
+
+## Visual standards
+
+These are agreed reference values for future shared reader components. They are not an instruction to override existing CSS or an assertion of current cross-document visual parity.
+
+| Token / role | Reader reference |
+| --- | --- |
+| Primary / headings | #173c56 |
+| Accent | #35789a |
+| Body text | #26343d |
+| Supporting text | #596873 |
+| Border | #d8dee1 |
+| Soft surface | #f4f6f6 |
+| Paper | #ffffff |
+| Canvas | #f3f5f7 |
+| Sidebar | #f7f9fa |
+| Active navigation | #e1edf6 |
+| Font | Aptos, Segoe UI, Arial, sans-serif |
+| Reader typography | Title 28px; section 21px; subsection 16px; body 14px; metadata 12px |
+| Reader sidebar | 252px; label 12px; title 20px; primary link 14px; submenu 13px |
+| Reader icons | Section 16px; chevron 12px; stroke 1.7px; outline, semantic use only |
+| Suggested spacing scale | 4, 8, 12, 16, 24, 32px according to relationship and density |
+
+Keep existing document-specific values (including PRD cover, dark mode, responsive layout and approved reader geometry) until a separately reviewed visual change is authorized. Use the spacing scale for new shared components where suitable; do not round existing values merely for consistency. Colors communicate meaning, not decoration; preserve severity and other domain-specific semantics.
+
+## Shared component grammar
+
+- Sidebar: identify document and map; show relevant version when known; preserve hierarchical links, stable anchors, wrapping, active/focus states and chevrons only on expandable groups. Retain existing numbering, grouping, interaction and PRD view/theme controls.
+- Header: document type, primary project/map name and only applicable version or revision metadata. Never conflate map version, PRD revision and tested build. Preserve approved cover and page header layout.
+- Content: use clear section/subsection hierarchy and dividers. Keep related material together, with spacing driven by meaning; preserve page-based PRD and continuous readers.
+- Tables: reuse information (label/value), data (column/row) and analysis (cause/effect) patterns when appropriate. Preserve column meanings, alignment, wrapping, accessibility, density and existing approved QA table composition. Do not force every table into the same geometry.
+- Notes and disclosures: present material information directly; use existing supporting-note and optional-detail patterns. Preserve default-open/default-closed behavior, navigation and evidence/Code Viewer functions.
+- Media: preserve aspect ratio, original authorized evidence, captions and existing verified attachment rules; no external assets or lossy conversion introduced by the design layer.
+
+## Source reuse and implementation boundary
+
+Shared assets may contain only presentation tokens, proven reusable CSS and trusted static SVG definitions. They cannot know map facts, QA state, source paths, project data or PRD meaning. Each existing renderer owns its own markup, validation, interaction and composition; PRD and Map Details already reuse Python core helpers. Do not duplicate those helpers.
+
+Current source inventory at Merge 342d2d06d0901e8cfe6dea1a66562ce5cf359b6a:
+
+- PRD Golden light palette, ordered CSS overrides, page/navigation runtime and exact-byte validation are coupled to the protected template. Use its existing TemplateAdapter boundary for any later authorized integration; do not modify Golden bytes, add an alternate Golden, or alter its validation baseline during a preservation-only pass.
+- Map Details uses MAP_DETAILS_STYLE and MAP_DETAILS_SCRIPT in the existing technical report renderer; its standard technical report path separately uses the PRD Golden shell. Both are affected consumers of a shared asset proposal.
+- Developer reader uses READER_CSS, READER_ICONS and READER_JS in the tracker renderer; legacy tester CSS and behavior remain separate. Its publisher checks embedded canonical JSON and HTML coverage. Preserve the existing data placement, exact IDs, evidence and paired output.
+- Exact matching light palette values observed across the three sources include ink, navy, blue, line and soft; this is a candidate for source reuse, not proof that all selectors, themes, icons or component behavior are interchangeable. Reader typography, background and geometry are not identical.
+
+Use plain static CSS and, only if beneficial, static SVG definitions. Put shared tokens in CSS, not in an additional JSON registry or generator. Load only through existing renderer owners and embed the needed assets into self-contained offline HTML. No CDN, external stylesheet, additional dependency or runtime asset request. Missing required assets must fail clearly; do not substitute an invented theme or rewrite a protected template.
+
+The proposed document/design/ location is not currently in the maintenance path allowlist. Do not expand permissions or add it by implication. Resolve an authorized existing source location and its packaging/runtime consumers before extraction. This standard does not introduce shared runtime files.
+
+## Change and acceptance
+
+1. Pin selected source and exact approved references; compare actual matching definitions and all relevant consumers, including packaging and source-snapshot delivery.
+2. Extract only genuinely identical rules/assets with a material reuse benefit. Preserve selector scope, order, cascade, themes, markup, anchors, data and interactions; if sharing creates more coupling than it removes, retain the document-specific owner.
+3. Integrate through existing renderers and validators. Existing saved HTML remains independent; deterministic generation and current data/output contracts remain intact.
+4. Review exact source and affected consumers. Use existing Golden/contract regressions and representative browser comparison when authorized, including long/dense content, navigation, offline rendering and relevant narrow/print behavior. Never treat CSS review, authored tests or hashes as proof of visual parity.
+5. Remove duplication only after affected consumers and preservation checks support it. Preserve current holds; no CI/cloud substitution or unapproved local execution.
+
+Normal generation uses the approved renderer and its existing component vocabulary, not chat-authored alternative CSS. Refactoring without intended visual change still needs source-write authority. Any actual layout, color, typography, interaction or other visible change beyond the approved baseline requires separate design review. The current document-specific contract takes precedence in a conflict until explicitly reconciled; visual approval alone does not authorize a source mutation or publication.
+
+Current scope: shared standard recorded; runtime extraction and visual acceptance are pending. No existing design, output or runtime behavior is changed by this document.
