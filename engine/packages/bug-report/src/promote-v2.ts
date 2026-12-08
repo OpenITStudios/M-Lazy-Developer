@@ -80,6 +80,8 @@ function toV2Bug(
     ...(bug.qaNumber === undefined ? {} : { qaNumber: bug.qaNumber }),
     ...(bug.placement === undefined ? {} : { placement: bug.placement }),
     ...(bug.displayCategory === undefined ? {} : { displayCategory: bug.displayCategory }),
+    ...(bug.findingEvidence === undefined ? {} : { findingEvidence: bug.findingEvidence }),
+    ...(bug.media === undefined ? {} : { media: bug.media }),
     fixed: false,
     severity: bug.severity,
     category: bug.category,

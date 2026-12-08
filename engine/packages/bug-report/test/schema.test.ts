@@ -1270,3 +1270,38 @@ describe("V2 optional QA placement", () => {
     expect(parse([{ ...bug, qaNumber: 0 }]).ok).toBe(false);
   });
 });
+
+describe("V2 artifact-bound testing and evidence context", () => {
+  const artifact = { artifactId: "map:example", fingerprint: "sha256:" + "a".repeat(64) };
+  const findingEvidence = [{ origin: "tester", basis: "tester-reproduction", statement: "Observed the blocked entry.", evidenceIds: ["QA-E1"] },
+    { origin: "ai", basis: "authored-contract-violation", statement: "Source retains the session.", evidenceIds: ["SRC-E1"] }];
+  const media = [{ evidenceId: "QA-E1", path: "evidence/arena.png", sha256: "b".repeat(64), kind: "image", title: "Arena entry", caption: "Entry remains blocked." }];
+  const bug = { id: "BUG-A", fixed: false, severity: "major", category: "game-flow", foundBy: "tester", title: "Arena entry blocked",
+    problem: "Players cannot join.", expected: "Players can join.", observed: "Entry remains blocked.", findingEvidence, media };
+  const map = { name: "Example", mapVersion: "1.0.0", drive: "https://drive.google.com/file/d/map/view", baseVersion: "1", testedVersion: "1",
+    artifact, testing: { human: { date: "2026-12-08", players: 2, scope: "Arena entry", evidenceIds: ["QA-E1"] },
+      ai: { method: "source-inspection", scope: "Session cleanup", limitation: "No live gameplay.", evidenceIds: ["SRC-E1"] } } };
+  const parse = (b: unknown = bug, m: unknown = map) => parseBugReportV2Json(JSON.stringify({ schema: BUG_REPORT_V2_SCHEMA, map: m, repairBy: "developer", bugs: [b] }));
+  it("round trips separately attributed human and AI evidence with media references", () => {
+    const result = parse();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const saved = serializeBugReportV2(result.report);
+    expect(saved.ok).toBe(true);
+    if (saved.ok) expect(saved.report.bugs[0]).toMatchObject({ findingEvidence, media });
+  });
+  it("rejects missing artifact binding, incompatible evidence origin, and unbound media", () => {
+    const { artifact: _artifact, ...unbound } = map;
+    expect(parse(bug, unbound).ok).toBe(false);
+    expect(parse({ ...bug, findingEvidence: [{ ...findingEvidence[0], basis: "authored-contract-violation" }] }).ok).toBe(false);
+    expect(parse({ ...bug, media: [{ ...media[0], evidenceId: "unrelated" }] }).ok).toBe(false);
+  });
+  it("rejects traversal, duplicate media and impossible dates", () => {
+    expect(parse({ ...bug, media: [{ ...media[0], path: "evidence/../other.png" }] }).ok).toBe(false);
+    expect(parse({ ...bug, media: [media[0], media[0]] }).ok).toBe(false);
+    expect(parse(bug, { ...map, testing: { human: { ...map.testing.human, date: "2026-02-30" } } }).ok).toBe(false);
+  });
+  it("rejects source locators from a different bound artifact", () => {
+    expect(parse({ ...bug, relevantCode: [{ file: "scripts/arena.ts", reason: "Cleanup", source: { artifactId: "other", relativePath: "scripts/arena.ts" } }] }).ok).toBe(false);
+  });
+});

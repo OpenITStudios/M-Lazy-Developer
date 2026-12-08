@@ -67,7 +67,30 @@ export const BUG_REPORT_V2_ISSUE_TYPES = [
 export type BugReportV2IssueType =
   (typeof BUG_REPORT_V2_ISSUE_TYPES)[number];
 
+/** Identity reference to the independently selected project artifact. */
+export interface BugReportV2Artifact {
+  readonly artifactId: string;
+  readonly fingerprint: string;
+}
+
+export interface BugReportV2TestingInformation {
+  readonly human?: {
+    readonly date?: string;
+    readonly players?: number;
+    readonly scope: string;
+    readonly evidenceIds: readonly string[];
+  };
+  readonly ai?: {
+    readonly method: "source-inspection" | "runtime-observation" | "source-and-runtime";
+    readonly scope: string;
+    readonly limitation?: string;
+    readonly evidenceIds: readonly string[];
+  };
+}
+
 export interface BugReportV2Map {
+  readonly artifact?: BugReportV2Artifact;
+  readonly testing?: BugReportV2TestingInformation;
   readonly name: string;
   readonly mapVersion: string;
   readonly drive: string;
@@ -112,7 +135,27 @@ export interface BugReportV2Placement {
   readonly evidenceIds: readonly string[];
 }
 
+/** Attributed evidence references; not an independently verified test receipt. */
+export interface BugReportV2FindingEvidence {
+  readonly origin: "tester" | "ai";
+  readonly basis: "tester-reproduction" | "authored-contract-violation" | "runtime-observation";
+  readonly statement: string;
+  readonly evidenceIds: readonly string[];
+}
+
+/** Original media stays in the selected report/evidence directory. */
+export interface BugReportV2Media {
+  readonly evidenceId: string;
+  readonly path: string;
+  readonly sha256: string;
+  readonly kind: "image" | "video" | "log";
+  readonly title: string;
+  readonly caption: string;
+}
+
 export interface BugReportV2Bug {
+  readonly findingEvidence?: readonly BugReportV2FindingEvidence[];
+  readonly media?: readonly BugReportV2Media[];
   readonly id: string;
   /** Stable report-local alias, not the canonical defect identity. */
   readonly qaNumber?: number;
@@ -238,6 +281,84 @@ function stringList(
   return value;
 }
 
+function parseArtifact(value: unknown, issues: BugReportParseIssue[]): BugReportV2Artifact | undefined {
+  if (value === undefined) return undefined;
+  const path = "map.artifact";
+  if (!object(value)) {
+    issues.push({ code: "invalid-type", path, message: "Expected a selected artifact reference." });
+    return undefined;
+  }
+  rejectUnknown(value, ["artifactId", "fingerprint"], path, issues);
+  const artifactId = requiredText(value, "artifactId", path, issues);
+  const fingerprint = requiredText(value, "fingerprint", path, issues);
+  if (fingerprint !== undefined && !/^sha256:[a-f0-9]{64}$/.test(fingerprint)) {
+    issues.push({ code: "invalid-value", path: path + ".fingerprint", message: "Expected canonical sha256: digest." });
+    return undefined;
+  }
+  return artifactId && fingerprint ? { artifactId, fingerprint } : undefined;
+}
+
+function requiredEvidenceIds(value: unknown, path: string, issues: BugReportParseIssue[]): readonly string[] | undefined {
+  const ids = stringList(value, path, issues);
+  if (!ids || new Set(ids).size !== ids.length) {
+    issues.push({ code: "semantic-error", path, message: "Expected nonempty unique evidence IDs." });
+    return undefined;
+  }
+  return ids;
+}
+
+function parseTesting(value: unknown, issues: BugReportParseIssue[]): BugReportV2TestingInformation | undefined {
+  if (value === undefined) return undefined;
+  const path = "map.testing";
+  if (!object(value)) {
+    issues.push({ code: "invalid-type", path, message: "Expected testing information." });
+    return undefined;
+  }
+  rejectUnknown(value, ["human", "ai"], path, issues);
+  let human: BugReportV2TestingInformation["human"];
+  let ai: BugReportV2TestingInformation["ai"];
+  if (value.human !== undefined) {
+    const raw = value.human;
+    const p = path + ".human";
+    if (!object(raw)) issues.push({ code: "invalid-type", path: p, message: "Expected human playtest context." });
+    else {
+      rejectUnknown(raw, ["date", "players", "scope", "evidenceIds"], p, issues);
+      const scope = requiredText(raw, "scope", p, issues);
+      const evidenceIds = requiredEvidenceIds(raw.evidenceIds, p + ".evidenceIds", issues);
+      const date = raw.date === undefined ? undefined : requiredText(raw, "date", p, issues);
+      if (date !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) {
+        issues.push({ code: "invalid-value", path: p + ".date", message: "Expected an actual ISO calendar date." });
+      }
+      const players = raw.players;
+      if (players !== undefined && (typeof players !== "number" || !Number.isSafeInteger(players) || players < 1)) {
+        issues.push({ code: "invalid-value", path: p + ".players", message: "Expected a positive player count." });
+      }
+      if (scope && evidenceIds) human = { scope, evidenceIds, ...(date === undefined ? {} : { date }),
+        ...(typeof players === "number" ? { players } : {}) };
+    }
+  }
+  if (value.ai !== undefined) {
+    const raw = value.ai;
+    const p = path + ".ai";
+    if (!object(raw)) issues.push({ code: "invalid-type", path: p, message: "Expected AI checker context." });
+    else {
+      rejectUnknown(raw, ["method", "scope", "limitation", "evidenceIds"], p, issues);
+      const method = raw.method;
+      const scope = requiredText(raw, "scope", p, issues);
+      const evidenceIds = requiredEvidenceIds(raw.evidenceIds, p + ".evidenceIds", issues);
+      const limitation = raw.limitation === undefined ? undefined : requiredText(raw, "limitation", p, issues);
+      if (method !== "source-inspection" && method !== "runtime-observation" && method !== "source-and-runtime") {
+        issues.push({ code: "invalid-value", path: p + ".method", message: "Unknown AI inspection method." });
+      } else if (scope && evidenceIds) ai = { method, scope, evidenceIds, ...(limitation === undefined ? {} : { limitation }) };
+    }
+  }
+  if (!human && !ai) {
+    issues.push({ code: "semantic-error", path, message: "Testing information requires at least one supported source." });
+    return undefined;
+  }
+  return { ...(human ? { human } : {}), ...(ai ? { ai } : {}) };
+}
+
 function parseMap(
   value: unknown,
   issues: BugReportParseIssue[],
@@ -253,7 +374,7 @@ function parseMap(
 
   rejectUnknown(
     value,
-    ["name", "mapVersion", "drive", "baseVersion", "testedVersion"],
+    ["name", "mapVersion", "drive", "baseVersion", "testedVersion", "artifact", "testing"],
     "map",
     issues,
   );
@@ -263,6 +384,10 @@ function parseMap(
   const drive = requiredText(value, "drive", "map", issues);
   const baseVersion = requiredText(value, "baseVersion", "map", issues);
   const testedVersion = requiredText(value, "testedVersion", "map", issues);
+  const artifact = parseArtifact(value.artifact, issues);
+  const testing = parseTesting(value.testing, issues);
+  if (testing && !artifact) issues.push({ code: "semantic-error", path: "map.testing",
+    message: "Testing context requires selected artifact identity." });
 
   if (
     drive !== undefined &&
@@ -283,7 +408,7 @@ function parseMap(
     baseVersion &&
     testedVersion
   )
-    ? { name, mapVersion, drive, baseVersion, testedVersion }
+    ? { name, mapVersion, drive, baseVersion, testedVersion, ...(artifact ? { artifact } : {}), ...(testing ? { testing } : {}) }
     : undefined;
 }
 
@@ -467,6 +592,68 @@ function parsePlacement(
   return { section, key, label, order, evidenceIds };
 }
 
+function parseFindingEvidence(value: unknown, path: string, issues: BugReportParseIssue[]): readonly BugReportV2FindingEvidence[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length === 0) {
+    issues.push({ code: "invalid-type", path, message: "Expected nonempty attributed evidence." });
+    return undefined;
+  }
+  const result: BugReportV2FindingEvidence[] = [];
+  value.forEach((raw, i) => {
+    const p = path + "[" + i + "]";
+    if (!object(raw)) { issues.push({ code: "invalid-type", path: p, message: "Expected attributed finding evidence." }); return; }
+    rejectUnknown(raw, ["origin", "basis", "statement", "evidenceIds"], p, issues);
+    const { origin, basis } = raw;
+    const statement = requiredText(raw, "statement", p, issues);
+    const evidenceIds = requiredEvidenceIds(raw.evidenceIds, p + ".evidenceIds", issues);
+    if (!((origin === "tester" && basis === "tester-reproduction") ||
+      (origin === "ai" && (basis === "authored-contract-violation" || basis === "runtime-observation")))) {
+      issues.push({ code: "semantic-error", path: p, message: "Evidence origin and confirmation basis must agree." });
+      return;
+    }
+    if (statement && evidenceIds) result.push({ origin, basis, statement, evidenceIds });
+  });
+  return result;
+}
+
+function parseMedia(value: unknown, path: string, issues: BugReportParseIssue[]): readonly BugReportV2Media[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length === 0) {
+    issues.push({ code: "invalid-type", path, message: "Expected nonempty media references." });
+    return undefined;
+  }
+  const result: BugReportV2Media[] = [];
+  const ids = new Set<string>();
+  const hashes = new Set<string>();
+  value.forEach((raw, i) => {
+    const p = path + "[" + i + "]";
+    if (!object(raw)) { issues.push({ code: "invalid-type", path: p, message: "Expected media reference." }); return; }
+    rejectUnknown(raw, ["evidenceId", "path", "sha256", "kind", "title", "caption"], p, issues);
+    const evidenceId = requiredText(raw, "evidenceId", p, issues);
+    const file = requiredText(raw, "path", p, issues);
+    const sha256 = requiredText(raw, "sha256", p, issues);
+    const title = requiredText(raw, "title", p, issues);
+    const caption = requiredText(raw, "caption", p, issues);
+    const kind = raw.kind;
+    if (file && (!file.startsWith("evidence/") || file.split("/").some(part => !part || part === "." || part === ".." ||
+      /[\\:%\x00-\x1f\x7f]/.test(part) || /[. ]$/.test(part)))) {
+      issues.push({ code: "invalid-value", path: p + ".path", message: "Expected safe report-relative evidence path." });
+    }
+    if (sha256 && !/^[a-f0-9]{64}$/.test(sha256)) issues.push({ code: "invalid-value", path: p + ".sha256", message: "Expected SHA-256 digest." });
+    if (evidenceId && sha256 && (ids.has(evidenceId) || hashes.has(sha256))) {
+      issues.push({ code: "semantic-error", path: p, message: "Duplicate evidence identity or media content within one bug." });
+    }
+    if (evidenceId) ids.add(evidenceId);
+    if (sha256) hashes.add(sha256);
+    if (kind !== "image" && kind !== "video" && kind !== "log") {
+      issues.push({ code: "invalid-value", path: p + ".kind", message: "Unknown media kind." });
+      return;
+    }
+    if (evidenceId && file && sha256 && title && caption) result.push({ evidenceId, path: file, sha256, kind, title, caption });
+  });
+  return result;
+}
+
 function parseBug(
   value: unknown,
   index: number,
@@ -489,6 +676,8 @@ function parseBug(
       "qaNumber",
       "placement",
       "displayCategory",
+      "findingEvidence",
+      "media",
       "fixed",
       "severity",
       "category",
@@ -517,6 +706,14 @@ function parseBug(
     issues.push({ code: "invalid-value", path: path + ".qaNumber", message: "Expected a positive safe integer." });
   }
   const placement = parsePlacement(value.placement, path + ".placement", issues);
+  const findingEvidence = parseFindingEvidence(value.findingEvidence, path + ".findingEvidence", issues);
+  const media = parseMedia(value.media, path + ".media", issues);
+  if (media) {
+    const known = new Set(findingEvidence?.flatMap(item => item.evidenceIds) ?? []);
+    for (const item of media) if (!known.has(item.evidenceId)) {
+      issues.push({ code: "semantic-error", path: path + ".media", message: "Media must reference evidence attributed to this bug." });
+    }
+  }
   const displayCategory = value.displayCategory;
   if (displayCategory !== undefined && displayCategory !== "code" && displayCategory !== "visual-audio") {
     issues.push({ code: "invalid-value", path: path + ".displayCategory", message: "Expected code or visual-audio." });
@@ -618,6 +815,8 @@ function parseBug(
     id,
     ...(typeof qaNumber === "number" ? { qaNumber } : {}),
     ...(placement === undefined ? {} : { placement }),
+    ...(findingEvidence === undefined ? {} : { findingEvidence }),
+    ...(media === undefined ? {} : { media }),
     ...(displayCategory === "code" || displayCategory === "visual-audio" ? { displayCategory } : {}),
     fixed: value.fixed,
     severity: value.severity as BugSeverity,
@@ -711,6 +910,12 @@ export function parseBugReportV2(
       });
     }
     ids.add(bug.id);
+    if ((bug.findingEvidence || bug.media) && !map?.artifact) {
+      issues.push({ code: "semantic-error", path: "bugs[" + index + "]", message: "Attributed evidence requires selected artifact identity." });
+    }
+    if (map?.artifact && bug.relevantCode?.some(code => code.source && code.source.artifactId !== map.artifact!.artifactId)) {
+      issues.push({ code: "semantic-error", path: "bugs[" + index + "].relevantCode", message: "Source locator belongs to a different artifact." });
+    }
     if (bug.qaNumber !== undefined) {
       if (qaNumbers.has(bug.qaNumber)) {
         issues.push({ code: "semantic-error", path: "bugs[" + index + "].qaNumber",

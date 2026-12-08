@@ -1859,3 +1859,27 @@ describe("stable QA aliases on the approved ledger", () => {
     expect(() => assignApprovedQaNumbers(report, ["BUG-UNKNOWN"])).toThrow();
   });
 });
+
+describe("artifact-bound report reconciliation", () => {
+  const bug: BugReportV2Bug = { id: "BUG-A", fixed: false, severity: "major", category: "game-flow", foundBy: "tester",
+    title: "Arena cannot restart", problem: "Players cannot restart the arena after match end.",
+    expected: "The arena becomes available after cleanup.", observed: "The arena remains occupied.",
+    reproduction: ["Join an arena and finish a match.", "Attempt to join the same arena again.", "Confirm the arena remains unavailable."],
+    findingEvidence: [{ origin: "tester", basis: "tester-reproduction", statement: "Entry remains blocked.", evidenceIds: ["E1"] }] };
+  const report: BugReportV2 = { schema: BUG_REPORT_V2_SCHEMA, map: { name: "Example", mapVersion: "1.0.0",
+    drive: "https://drive.google.com/file/d/map/view", baseVersion: "1", testedVersion: "1",
+    artifact: { artifactId: "map:example", fingerprint: "sha256:" + "a".repeat(64) },
+    testing: { human: { scope: "Arena restart", evidenceIds: ["E1"] } } }, repairBy: "developer", bugs: [bug] };
+  it("rejects changed selected artifact bytes even with unchanged version and Drive URL", () => {
+    const result = reconcileCanonicalBugReport(report, { ...report, map: { ...report.map,
+      artifact: { artifactId: "map:example", fingerprint: "sha256:" + "b".repeat(64) } } });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.issues.map(issue => issue.code)).toContain("source-artifact-mismatch");
+  });
+  it("rejects losing attributed evidence", () => {
+    const { findingEvidence: _evidence, ...withoutEvidence } = bug;
+    const result = reconcileCanonicalBugReport(report, { ...report, bugs: [withoutEvidence] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.issues.map(issue => issue.code)).toContain("evidence-context-conflict");
+  });
+});

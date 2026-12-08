@@ -14,7 +14,8 @@ export type CanonicalReportReconcileIssueCode =
   | "test-scope-mismatch"
   | "bug-id-semantic-conflict"
   | "source-reference-conflict"
-  | "qa-number-conflict";
+  | "qa-number-conflict"
+  | "evidence-context-conflict";
 
 export interface CanonicalReportReconcileIssue {
   readonly code: CanonicalReportReconcileIssueCode;
@@ -88,6 +89,11 @@ export function reconcileCanonicalBugReport(
         "Canonical reconciliation cannot carry a previous report's fixed state to another selected Drive artifact.",
     });
   }
+  // A newly supplied or missing binding is not proof of identity continuity.
+  if (existing.map.artifact?.artifactId !== incoming.map.artifact?.artifactId ||
+      existing.map.artifact?.fingerprint !== incoming.map.artifact?.fingerprint) {
+    issues.push({ code: "source-artifact-mismatch", message: "Selected artifact binding changed; explicit review is required." });
+  }
   if (existing.map.baseVersion !== incoming.map.baseVersion) {
     issues.push({
       code: "base-version-mismatch",
@@ -128,6 +134,25 @@ export function reconcileCanonicalBugReport(
 
   for (const bug of incoming.bugs) {
     const previous = existingById.get(bug.id);
+    if (previous?.findingEvidence || previous?.media) {
+      // Compare the parsed record values, not the input object's key ordering.
+      const same = (a: unknown, b: unknown): boolean => {
+        const stable = (value: unknown): unknown => Array.isArray(value) ? value.map(stable) :
+          value !== null && typeof value === "object"
+            ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, stable(v)]))
+            : value;
+        return JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+      };
+      if ((previous.findingEvidence && !previous.findingEvidence.every(prior => bug.findingEvidence?.some(next => same(prior, next)))) ||
+          (previous.media && !previous.media.every(prior => bug.media?.some(next => same(prior, next))))) {
+        issues.push({ code: "evidence-context-conflict", bugId: bug.id,
+          message: "Previously attributed evidence or media is absent or changed; review before refreshing." });
+      }
+      if (previous.foundBy !== bug.foundBy) {
+        issues.push({ code: "evidence-context-conflict", bugId: bug.id,
+          message: "Refresh cannot rewrite documented discovery origin." });
+      }
+    }
     if (previous?.qaNumber !== undefined && bug.qaNumber !== undefined && previous.qaNumber !== bug.qaNumber) {
       issues.push({ code: "qa-number-conflict", bugId: bug.id,
         message: "An assigned QA number cannot be changed by report refresh." });
@@ -181,7 +206,10 @@ export function reconcileCanonicalBugReport(
 
   const candidate: BugReportV2 = {
     schema: incoming.schema,
-    map: incoming.map,
+    map: {
+      ...incoming.map,
+      ...(existing.map.testing || incoming.map.testing ? { testing: { ...existing.map.testing, ...incoming.map.testing } } : {}),
+    },
     repairBy: incoming.repairBy,
     bugs: [
       ...refreshed,
