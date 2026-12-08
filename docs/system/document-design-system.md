@@ -56,6 +56,20 @@ Keep existing document-specific values (including PRD cover, dark mode, responsi
 - Notes and disclosures: present material information directly; use existing supporting-note and optional-detail patterns. Preserve default-open/default-closed behavior, navigation and evidence/Code Viewer functions.
 - Media: preserve aspect ratio, original authorized evidence, captions and existing verified attachment rules; no external assets or lossy conversion introduced by the design layer.
 
+## Content system
+
+The developer Bug Report and Map Details share their existing paper surface, default link color, muted footer color and native disclosure pointer cursor through `reader-base.css`. Their section containers retain their existing selectors and local width, margin, padding, shadows and borders. The shared surface covers only the existing mast, sheet and chapter families; it is not a universal card component.
+
+| Content component | Ownership and preservation |
+| --- | --- |
+| Document header | Existing identity, name and applicable version; local title size, accent border, metadata and cover |
+| Section | Existing heading order, icons, spacing, divider and continuous/page layout |
+| Note and analysis | Existing semantic note, expected behavior, fix and must-preserve presentation; no invented note or tone |
+| Disclosure | Existing native details/summary state, shared pointer and chevron rotation; local summary layout and behavior |
+| Footer and links | Shared base colors; local labels, text sizes, underline, focus, and placement |
+
+Keep PRD Golden's cover, page grammar, optional Production Assets and footer behavior intact. No common HTML template, note component or disclosure controller is introduced where there is no equivalent existing implementation. New or visually reconciled components require the existing design approval gate.
+
 ## Table system
 
 The continuous developer Bug Report and Map Details readers share the basic table width, collapsed borders by default, left text alignment and top-aligned cells through `reader-base.css`. Each retains its existing local table families and data contracts. PRD and Map Details already reuse the Python technical-table helpers; PRD Golden and the default Golden technical report preserve their existing template styling.
@@ -114,4 +128,4 @@ The shared reader asset is [reader-base.css](../../document/kits/prd-creator/ren
 
 Normal generation uses the approved renderer and its existing component vocabulary, not chat-authored alternative CSS. Refactoring without intended visual change still needs source-write authority. Any actual layout, color, typography, interaction or other visible change beyond the approved baseline requires separate design review. The current document-specific contract takes precedence in a conflict until explicitly reconciled; visual approval alone does not authorize a source mutation or publication.
 
-Current scope: the common reader base is source-integrated for developer Bug Report and Map Details. The foundation centralizes common color, typography and spacing ownership while preserving the existing property values, local font override, responsive geometry and remaining component rules. The generated CSS text is rearranged, so an older developer HTML/JSON pair may fail exact-current-renderer HTML comparison until regenerated under separate output authorization. Already saved HTML remains self-contained and readable. Visual/browser, repository, and production acceptance remain held. Do not claim visual parity from source review alone. The icon system shares its semantic contract and equivalent open-disclosure rotation rule, not SVG geometry. The sidebar shares shell geometry, group divider and narrow reset; distinct markup, active states and mobile behavior remain local. The table system shares basic width, border-collapse, text alignment and cell alignment; all specialized table rules remain local. Keep PRD Golden, differing reader rules and SVG geometries separate; no further extraction is justified by name similarity.
+Current scope: the common reader base is source-integrated for developer Bug Report and Map Details. The foundation centralizes common color, typography and spacing ownership while preserving the existing property values, local font override, responsive geometry and remaining component rules. The generated CSS text is rearranged, so an older developer HTML/JSON pair may fail exact-current-renderer HTML comparison until regenerated under separate output authorization. Already saved HTML remains self-contained and readable. Visual/browser, repository, and production acceptance remain held. Do not claim visual parity from source review alone. The icon system shares its semantic contract and equivalent open-disclosure rotation rule, not SVG geometry. The sidebar shares shell geometry, group divider and narrow reset; distinct markup, active states and mobile behavior remain local. The table system shares basic width, border-collapse, text alignment and cell alignment; all specialized table rules remain local. Content shares the existing paper surface, base link and footer colors and disclosure cursor; local header, section, note and disclosure layout remain unchanged. Keep PRD Golden, differing reader rules and SVG geometries separate; no further extraction is justified by name similarity.

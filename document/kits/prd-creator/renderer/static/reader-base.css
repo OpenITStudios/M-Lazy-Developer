@@ -12,3 +12,7 @@ details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate
 @media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}
 table{width:100%;border-collapse:collapse;text-align:left}
 th,td{vertical-align:top}
+a{color:var(--navy)}
+.mast,.sheet,.chapter{background:var(--paper)}
+footer{color:var(--muted)}
+summary{cursor:pointer}

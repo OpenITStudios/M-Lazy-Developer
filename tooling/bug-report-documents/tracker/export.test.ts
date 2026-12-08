@@ -1367,6 +1367,14 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("--muted:#596873");
     expect(baseCss).toContain('--font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55');
     expect(baseCss).toContain("--sidebar:252px");
+    expect(baseCss).toContain("a{color:var(--navy)}");
+    expect(baseCss).toContain(".mast,.sheet,.chapter{background:var(--paper)}");
+    expect(baseCss).toContain("footer{color:var(--muted)}");
+    expect(baseCss).toContain("summary{cursor:pointer}");
+    expect(html).toContain(".sheet,.mast{max-width:1160px;margin:0 auto 16px;padding:24px 30px;");
+    expect(html).toContain(".mast{border-top:4px solid var(--navy)}");
+    expect(html).toContain(".qa>summary{display:flex;align-items:flex-start;gap:8px;list-style:none}");
+    expect(html).toContain("footer{text-align:right;border-top:1px solid var(--line);padding-top:10px;margin-top:22px;font-size:12px}");
     expect(baseCss).toContain("table{width:100%;border-collapse:collapse;text-align:left}");
     expect(baseCss).toContain("th,td{vertical-align:top}");
     expect(html).toContain("table{table-layout:auto;margin:0}th,td{padding:10px 11px;border:1px solid var(--line);overflow-wrap:anywhere;word-break:normal}");
