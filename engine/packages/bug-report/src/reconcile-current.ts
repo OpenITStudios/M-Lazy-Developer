@@ -13,7 +13,8 @@ export type CanonicalReportReconcileIssueCode =
   | "base-version-mismatch"
   | "test-scope-mismatch"
   | "bug-id-semantic-conflict"
-  | "source-reference-conflict";
+  | "source-reference-conflict"
+  | "qa-number-conflict";
 
 export interface CanonicalReportReconcileIssue {
   readonly code: CanonicalReportReconcileIssueCode;
@@ -125,6 +126,14 @@ export function reconcileCanonicalBugReport(
     }
   }
 
+  for (const bug of incoming.bugs) {
+    const previous = existingById.get(bug.id);
+    if (previous?.qaNumber !== undefined && bug.qaNumber !== undefined && previous.qaNumber !== bug.qaNumber) {
+      issues.push({ code: "qa-number-conflict", bugId: bug.id,
+        message: "An assigned QA number cannot be changed by report refresh." });
+    }
+  }
+
   // An incoming narrative must not silently discard an already retained source
   // locator. A changed locator needs an explicit evidence reconciliation.
   for (const bug of incoming.bugs) {
@@ -159,6 +168,9 @@ export function reconcileCanonicalBugReport(
     const previous = existingById.get(bug.id);
     return {
       ...bug,
+      ...(previous?.qaNumber !== undefined ? { qaNumber: previous.qaNumber } : {}),
+      ...(bug.placement === undefined && previous?.placement !== undefined ? { placement: previous.placement } : {}),
+      ...(bug.displayCategory === undefined && previous?.displayCategory !== undefined ? { displayCategory: previous.displayCategory } : {}),
       fixed: previous?.fixed ?? false,
     };
   });

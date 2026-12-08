@@ -77,6 +77,9 @@ function toV2Bug(
 ): BugReportV2Bug {
   return {
     id: bug.id,
+    ...(bug.qaNumber === undefined ? {} : { qaNumber: bug.qaNumber }),
+    ...(bug.placement === undefined ? {} : { placement: bug.placement }),
+    ...(bug.displayCategory === undefined ? {} : { displayCategory: bug.displayCategory }),
     fixed: false,
     severity: bug.severity,
     category: bug.category,

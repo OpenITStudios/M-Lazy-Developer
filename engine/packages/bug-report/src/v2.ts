@@ -103,8 +103,21 @@ export interface BugReportV2ReproductionProvenance {
   readonly stepEvidence: BugTriggerStepEvidence;
 }
 
+/** Approved reader placement, never inferred by the renderer. */
+export interface BugReportV2Placement {
+  readonly section: "flow" | "systems";
+  readonly key: string;
+  readonly label: string;
+  readonly order: number;
+  readonly evidenceIds: readonly string[];
+}
+
 export interface BugReportV2Bug {
   readonly id: string;
+  /** Stable report-local alias, not the canonical defect identity. */
+  readonly qaNumber?: number;
+  readonly placement?: BugReportV2Placement;
+  readonly displayCategory?: "code" | "visual-audio";
   readonly fixed: boolean;
   readonly severity: BugSeverity;
   readonly category: BugFinderCategory;
@@ -420,6 +433,40 @@ function parseReproductionProvenance(
   };
 }
 
+function parsePlacement(
+  value: unknown,
+  path: string,
+  issues: BugReportParseIssue[],
+): BugReportV2Placement | undefined {
+  if (value === undefined) return undefined;
+  const before = issues.length;
+  if (!object(value)) {
+    issues.push({ code: "invalid-type", path, message: "Expected a report placement object." });
+    return undefined;
+  }
+  rejectUnknown(value, ["section", "key", "label", "order", "evidenceIds"], path, issues);
+  const section = value.section;
+  if (section !== "flow" && section !== "systems") {
+    issues.push({ code: "invalid-value", path: path + ".section", message: "Expected flow or systems." });
+  }
+  const key = requiredText(value, "key", path, issues);
+  if (key !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key)) {
+    issues.push({ code: "invalid-value", path: path + ".key", message: "Expected a stable lowercase group key." });
+  }
+  const label = requiredText(value, "label", path, issues);
+  const order = value.order;
+  if (typeof order !== "number" || !Number.isSafeInteger(order) || order < 0) {
+    issues.push({ code: "invalid-value", path: path + ".order", message: "Expected a nonnegative safe integer." });
+  }
+  const evidenceIds = stringList(value.evidenceIds, path + ".evidenceIds", issues);
+  if (!evidenceIds) {
+    issues.push({ code: "semantic-error", path: path + ".evidenceIds", message: "Placement requires evidence references." });
+  }
+  if (issues.length !== before || !key || !label || !evidenceIds ||
+      (section !== "flow" && section !== "systems") || typeof order !== "number") return undefined;
+  return { section, key, label, order, evidenceIds };
+}
+
 function parseBug(
   value: unknown,
   index: number,
@@ -439,6 +486,9 @@ function parseBug(
     value,
     [
       "id",
+      "qaNumber",
+      "placement",
+      "displayCategory",
       "fixed",
       "severity",
       "category",
@@ -462,6 +512,15 @@ function parseBug(
   );
 
   const id = requiredText(value, "id", path, issues);
+  const qaNumber = value.qaNumber;
+  if (qaNumber !== undefined && (typeof qaNumber !== "number" || !Number.isSafeInteger(qaNumber) || qaNumber < 1)) {
+    issues.push({ code: "invalid-value", path: path + ".qaNumber", message: "Expected a positive safe integer." });
+  }
+  const placement = parsePlacement(value.placement, path + ".placement", issues);
+  const displayCategory = value.displayCategory;
+  if (displayCategory !== undefined && displayCategory !== "code" && displayCategory !== "visual-audio") {
+    issues.push({ code: "invalid-value", path: path + ".displayCategory", message: "Expected code or visual-audio." });
+  }
   const title = requiredText(value, "title", path, issues);
   const problem = requiredText(value, "problem", path, issues);
   const whyThisIsBug = value.whyThisIsBug === undefined ? undefined : requiredText(value, "whyThisIsBug", path, issues);
@@ -557,6 +616,9 @@ function parseBug(
 
   return {
     id,
+    ...(typeof qaNumber === "number" ? { qaNumber } : {}),
+    ...(placement === undefined ? {} : { placement }),
+    ...(displayCategory === "code" || displayCategory === "visual-audio" ? { displayCategory } : {}),
     fixed: value.fixed,
     severity: value.severity as BugSeverity,
     category: value.category as BugFinderCategory,
@@ -638,6 +700,8 @@ export function parseBugReportV2(
       : [];
 
   const ids = new Set<string>();
+  const qaNumbers = new Set<number>();
+  const groups = new Map<string, BugReportV2Placement>();
   parsedBugs.forEach((bug, index) => {
     if (ids.has(bug.id)) {
       issues.push({
@@ -647,6 +711,23 @@ export function parseBugReportV2(
       });
     }
     ids.add(bug.id);
+    if (bug.qaNumber !== undefined) {
+      if (qaNumbers.has(bug.qaNumber)) {
+        issues.push({ code: "semantic-error", path: "bugs[" + index + "].qaNumber",
+          message: "QA numbers must be unique within the report, including fixed issues." });
+      }
+      qaNumbers.add(bug.qaNumber);
+    }
+    if (bug.placement) {
+      const group = bug.placement;
+      const key = group.section + ":" + group.key;
+      const prior = groups.get(key);
+      if (prior && (prior.label !== group.label || prior.order !== group.order)) {
+        issues.push({ code: "semantic-error", path: "bugs[" + index + "].placement",
+          message: "The same report group must have consistent label and order." });
+      }
+      groups.set(key, group);
+    }
   });
 
   if (

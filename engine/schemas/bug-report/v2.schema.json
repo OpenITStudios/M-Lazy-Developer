@@ -235,6 +235,20 @@
             "BUG",
             "DESIGN_MISMATCH"
           ]
+        },
+        "qaNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "placement": {
+          "$ref": "#/$defs/placement"
+        },
+        "displayCategory": {
+          "enum": [
+            "code",
+            "visual-audio"
+          ]
         }
       }
     },
@@ -283,6 +297,41 @@
         "jsonPointer": {
           "type": "string",
           "pattern": "^(?:/|$)"
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "key",
+        "label",
+        "order",
+        "evidenceIds"
+      ],
+      "properties": {
+        "section": {
+          "enum": [
+            "flow",
+            "systems"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "evidenceIds": {
+          "$ref": "#/$defs/stringList"
         }
       }
     }

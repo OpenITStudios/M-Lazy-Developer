@@ -296,6 +296,49 @@ export function validateApprovedBugSet(
   return issues;
 }
 
+/**
+ * Assign aliases only on the complete, approved current ledger after any
+ * reconciliation. Unselected legacy issues remain without an invented alias.
+ * Placement/category are supplied by the reviewed workflow, not inferred here.
+ */
+export function assignApprovedQaNumbers(
+  report: import("./v2.js").BugReportV2,
+  selectedIds: readonly string[],
+): import("./v2.js").BugReportV2 {
+  const selected = new Set(selectedIds);
+  const known = new Set(report.bugs.map(bug => bug.id));
+  if (selected.size !== selectedIds.length || selectedIds.some(id => !known.has(id))) {
+    throw new Error("QA assignment requires unique IDs from the complete approved ledger.");
+  }
+  let highest = 0;
+  const used = new Set<number>();
+  for (const bug of report.bugs) {
+    if (bug.qaNumber === undefined) continue;
+    if (!Number.isSafeInteger(bug.qaNumber) || bug.qaNumber < 1 || used.has(bug.qaNumber)) {
+      throw new Error("Invalid existing QA number in approved ledger.");
+    }
+    used.add(bug.qaNumber);
+    highest = Math.max(highest, bug.qaNumber);
+  }
+  const allocated = new Map<string, number>();
+  for (const id of selectedIds) {
+    const bug = report.bugs.find(item => item.id === id)!;
+    if (bug.qaNumber !== undefined) continue;
+    if ((bug.issueType ?? "BUG") !== "BUG" || bug.fixed) {
+      throw new Error("Only open approved bugs can receive a new QA number.");
+    }
+    if (highest === Number.MAX_SAFE_INTEGER) throw new Error("QA number range exhausted.");
+    allocated.set(id, ++highest);
+  }
+  return {
+    ...report,
+    bugs: report.bugs.map(bug => {
+      const qaNumber = allocated.get(bug.id);
+      return qaNumber === undefined ? bug : { ...bug, qaNumber };
+    }),
+  };
+}
+
 export function buildBugReportFromApprovedBugSet(
   input: {
     readonly approved: ApprovedBugSet;

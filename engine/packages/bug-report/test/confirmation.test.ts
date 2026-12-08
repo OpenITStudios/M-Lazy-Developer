@@ -1,6 +1,6 @@
 // Related decision paths share bounded behavior matrices; other regression suites remain isolated.
 import { describe, expect, it } from "vitest";
-import { classifyBugCandidate, classifyBugSeverity, highestBugSeverity, routeBugFinderCategory, shouldIncludeInDefaultBugReport, BUG_REPORT_V2_SCHEMA, projectBugReportPreview, renderBugReportPreviewMarkdown, projectConfirmedDefects, allocateBugIds, buildBugReportFromConfirmedDefects, deriveRepairUnitIdsFromSourceEvidence, groupConfirmedDefects, deriveConfirmedDefectSemanticKey, validateConfirmedDefect, reconcileCanonicalBugReport, reviewBugReportReadiness, resolveConfirmedDefectGroup, applyProposedBugReview, buildBugReportFromApprovedBugSet, projectProposedBugSet } from "../src/index.js";
+import { classifyBugCandidate, classifyBugSeverity, highestBugSeverity, routeBugFinderCategory, shouldIncludeInDefaultBugReport, BUG_REPORT_V2_SCHEMA, projectBugReportPreview, renderBugReportPreviewMarkdown, projectConfirmedDefects, allocateBugIds, buildBugReportFromConfirmedDefects, deriveRepairUnitIdsFromSourceEvidence, groupConfirmedDefects, deriveConfirmedDefectSemanticKey, validateConfirmedDefect, reconcileCanonicalBugReport, reviewBugReportReadiness, resolveConfirmedDefectGroup, applyProposedBugReview, buildBugReportFromApprovedBugSet, projectProposedBugSet, assignApprovedQaNumbers } from "../src/index.js";
 import type { BugImpactAssessment, BugReportV2, ConfirmedDefect, BugReportV2Bug } from "../src/index.js";
 
 // Consolidated suite from engine/packages/bug-report/test/decision.test.ts
@@ -1828,5 +1828,34 @@ describe("precise source reference reconciliation", () => {
       source: { relativePath: source.relativePath, artifactId: source.artifactId, range: { lineEnd: 11, lineStart: 8 } } }] }] };
     const result = reconcileCanonicalBugReport(report, incoming);
     expect(result.ok).toBe(true);
+  });
+});
+
+describe("stable QA aliases on the approved ledger", () => {
+  const bug: BugReportV2Bug = { id: "BUG-A", fixed: false, severity: "major", category: "game-flow", foundBy: "tester",
+    title: "Arena cannot restart", problem: "Players cannot restart the arena after match end.",
+    expected: "The arena becomes available after cleanup.", observed: "The arena remains occupied.",
+    reproduction: ["Join an arena and finish a match.", "Attempt to join the same arena again.", "Confirm the arena remains unavailable."] };
+  const report: BugReportV2 = { schema: BUG_REPORT_V2_SCHEMA, map: { name: "Example", mapVersion: "1.0.0",
+    drive: "https://drive.google.com/file/d/map/view", baseVersion: "1", testedVersion: "1" }, repairBy: "developer",
+    bugs: [{ ...bug, qaNumber: 4 }, { ...bug, id: "BUG-C", qaNumber: 8, fixed: true }, { ...bug, id: "BUG-B", severity: "blocker" }] };
+  it("allocates once above existing aliases, including fixed, without depending on severity order", () => {
+    const assigned = assignApprovedQaNumbers(report, ["BUG-B"]);
+    expect(assigned.bugs.find(item => item.id === "BUG-B")?.qaNumber).toBe(9);
+    expect(assignApprovedQaNumbers(assigned, ["BUG-B"])).toEqual(assigned);
+    expect(assigned.bugs.find(item => item.id === "BUG-A")?.qaNumber).toBe(4);
+    expect(report.bugs.find(item => item.id === "BUG-B")?.qaNumber).toBeUndefined();
+  });
+  it("retains an existing alias across refresh and rejects explicit renumbering", () => {
+    const existing = { ...report, bugs: [{ ...bug, qaNumber: 4 }] };
+    const refreshed = reconcileCanonicalBugReport(existing, { ...existing, bugs: [bug] });
+    expect(refreshed.ok).toBe(true);
+    if (refreshed.ok) expect(refreshed.report.bugs[0]?.qaNumber).toBe(4);
+    const conflict = reconcileCanonicalBugReport(existing, { ...existing, bugs: [{ ...bug, qaNumber: 5 }] });
+    expect(conflict.ok).toBe(false);
+    if (!conflict.ok) expect(conflict.issues.map(item => item.code)).toContain("qa-number-conflict");
+  });
+  it("rejects IDs outside the approved ledger", () => {
+    expect(() => assignApprovedQaNumbers(report, ["BUG-UNKNOWN"])).toThrow();
   });
 });

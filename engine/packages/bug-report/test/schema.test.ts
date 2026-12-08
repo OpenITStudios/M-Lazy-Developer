@@ -1241,3 +1241,32 @@ describe("V2 precise source reference persistence", () => {
     if (parsed.ok) expect(parsed.report.bugs[0]?.relevantCode?.[0]?.source).toEqual(source);
   });
 });
+
+describe("V2 optional QA placement", () => {
+  const placement = { section: "flow", key: "match-start", label: "Match Start", order: 2, evidenceIds: ["example-expected"] } as const;
+  const bug = { id: "BUG-A", fixed: false, severity: "major", category: "game-flow", foundBy: "tester",
+    title: "Match cannot start", problem: "The match remains unavailable.", expected: "The match begins.",
+    observed: "The arena remains in preparation.", qaNumber: 7, placement, displayCategory: "code" };
+  const report = { schema: BUG_REPORT_V2_SCHEMA, map: { name: "Example", mapVersion: "1.0.0",
+    drive: "https://drive.google.com/file/d/map/view", baseVersion: "1", testedVersion: "1" }, repairBy: "developer", bugs: [bug] };
+  const parse = (bugs: unknown[]) => parseBugReportV2Json(JSON.stringify({ ...report, bugs }));
+  it("retains approved optional context and preserves the canonical category", () => {
+    const parsed = parse([bug]);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const saved = serializeBugReportV2(parsed.report);
+    expect(saved.ok).toBe(true);
+    if (saved.ok) expect(saved.report.bugs[0]).toMatchObject({ qaNumber: 7, placement, displayCategory: "code", category: "game-flow" });
+  });
+  it("rejects a duplicate alias even when the other bug is fixed", () => {
+    expect(parse([bug, { ...bug, id: "BUG-B", fixed: true }]).ok).toBe(false);
+  });
+  it("rejects inconsistent group labels and order", () => {
+    expect(parse([bug, { ...bug, id: "BUG-B", qaNumber: 8, placement: { ...placement, order: 3 } }]).ok).toBe(false);
+  });
+  it("rejects unsupported placement and category values", () => {
+    expect(parse([{ ...bug, placement: { ...placement, evidenceIds: [] } }]).ok).toBe(false);
+    expect(parse([{ ...bug, displayCategory: "unknown" }]).ok).toBe(false);
+    expect(parse([{ ...bug, qaNumber: 0 }]).ok).toBe(false);
+  });
+});
