@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .acceptance import SHA256_RE
 from .issues import Issue
 from .paths import ProjectPathError, resolve_project_path
 from .state import StateError, list_of_mappings, load_mapping, require_bool, require_scalar
 
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SOURCE_ID_RE = re.compile(r"^SRC-\d{3,}$")
 REQUIREMENT_ID_RE = re.compile(r"^REQ-\d{3,}$")
 SOURCE_ROLES = {"authoritative", "supporting", "reference", "generated"}

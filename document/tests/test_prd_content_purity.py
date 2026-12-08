@@ -23,6 +23,36 @@ class ProjectDocumentContentPurity(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.validator = load_validator_module()
 
+    def test_shared_validator_primitives_preserve_legacy_behavior(self) -> None:
+        from shared.acceptance import SHA256_RE
+        from shared import intake, localization
+        from validator import api, html_contract, prd_validation_engine, voice_validation
+
+        # Preserve the old module names for existing consumers while keeping
+        # one definition. Localized reads are not language/schema approval.
+        for owner in (intake, html_contract, voice_validation):
+            self.assertIs(owner.SHA256_RE, SHA256_RE)
+        for owner in (html_contract, prd_validation_engine):
+            self.assertIs(owner.text_en, localization.text_en)
+        for value, expected in (
+            ({"en": " English ", "id": "Fallback"}, " English "),
+            ({"en": "", "id": " Fallback "}, " Fallback "),
+            ({"en": 0, "id": "Other"}, "Other"),
+            (None, ""),
+            (False, ""),
+            (123, "123"),
+        ):
+            self.assertEqual(localization.text_en(value), expected)
+            self.assertEqual(api._localized_text(value), expected.strip())
+        for digest, valid in (
+            ("a" * 64, True),
+            ("A" * 64, False),
+            ("a" * 63, False),
+            ("a" * 64 + "\n", False),
+            ("sha256:" + "a" * 64, False),
+        ):
+            self.assertEqual(SHA256_RE.fullmatch(digest) is not None, valid)
+
     def test_rejects_observed_document_process_leakage(self) -> None:
         data = {
             "overview": {

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from shared.acceptance import required_value_issues, sha_binding_issues
+from shared.acceptance import SHA256_RE, required_value_issues, sha_binding_issues
 from shared.handoff import load_handoff_state
 from shared.issues import Issue, SourceParseError
 from shared.lifecycle import VoiceState, load_voice_state
@@ -25,7 +25,6 @@ from shared.voice import (
 
 from . import validate_handoff as handoff_validator
 
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SOURCE_PRD_REVISION_RE = re.compile(r"(?mi)^\s*Source PRD revision:\s*(\S+)\s*$")
 SOURCE_REQUIREMENTS_RE = re.compile(
     r"(?mi)^\s*Source Voice Requirements:\s*(\S+)\s*/\s*(.+?)\s*\|\s*sha256:([0-9a-f]{64})\s*$"

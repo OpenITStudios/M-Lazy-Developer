@@ -3,6 +3,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
+# Compatibility read for validator presentation checks, not language admission.
+def text_en(value: Any) -> str:
+    if isinstance(value, dict):
+        value = value.get("en") or value.get("id") or ""
+    return str(value or "")
+
+
 BILINGUAL_SCALAR_FIELDS = {
     "approved_requirement_sha256",
     "canonical_content_sha256",

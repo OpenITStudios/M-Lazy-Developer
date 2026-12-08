@@ -9,6 +9,7 @@ from typing import Any
 from shared.assets import parse_asset_requirements
 from shared.intake import load_intake_state, validate_flow2_state
 from shared.issues import Issue, SourceParseError
+from shared.localization import text_en
 from shared.render_schema import OPEN_RE, ProjectionError, scoring_weight_issues, validate_projection_schema
 from shared.state import StateError
 from shared.topology import require_owner
@@ -16,12 +17,6 @@ from shared.topology import require_owner
 from .html_contract import validate_html_contract
 
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
-
-
-def text_en(value: Any) -> str:
-    if isinstance(value, dict):
-        value = value.get("en") or value.get("id") or ""
-    return str(value or "")
 
 
 def _asset_source_issues(project: Path, data: dict[str, Any]) -> list[Issue]:

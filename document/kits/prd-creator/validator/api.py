@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from shared.issues import Issue
+from shared.localization import text_en
 
 from . import prd_validation_engine as engine
 from .traceability import assess as assess_traceability
@@ -38,9 +39,7 @@ def _iter_strings(value: Any, path: str = "render_data") -> Iterable[tuple[str, 
 
 
 def _localized_text(value: Any) -> str:
-    if isinstance(value, dict):
-        value = value.get("en") or value.get("id") or ""
-    return str(value or "").strip()
+    return text_en(value).strip()
 
 
 def _note_errors(items: Any, context: str) -> list[str]:

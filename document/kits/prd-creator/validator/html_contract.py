@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import html as html_lib
-import re
 from collections import Counter
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -15,10 +14,11 @@ from renderer.production_assets import production_assets_script, production_asse
 from renderer.production_assets_compositor import projected_pages_and_nav
 from renderer.technical import RUNTIME_MARKER, runtime_needed, technical_reader_script
 from renderer.template_adapter import GLOSSARY_ASSIGN_RE
+from shared.acceptance import SHA256_RE
 from shared.issues import Issue
+from shared.localization import text_en
 from shared.render_schema import RenderData
 
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 GOLDEN_GLOBAL_PAGE_IDS = {
     "development-overview": "development-overview",
     "game-system": "shared-systems",
@@ -101,12 +101,6 @@ class HtmlFacts(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._in_title:
             self.title_parts.append(data)
-
-
-def text_en(value: Any) -> str:
-    if isinstance(value, dict):
-        value = value.get("en") or value.get("id") or ""
-    return str(value or "")
 
 
 def _global_page_id(item: dict[str, Any]) -> str:

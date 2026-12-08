@@ -112,6 +112,8 @@ Within each inspection, pass the already-derived objective authority and entity 
 
 ## Dependency and API hygiene
 
+PRD intake, HTML contract and Voice validation use the existing shared acceptance SHA-256 shape definition; the PRD HTML/mechanical/purity validators use one shared localization read helper. Preserve exact stored lowercase digest grammar, the legacy English-first fallback and caller-specific trimming. This does not merge independent acceptance checks, external digest normalization, renderer text semantics, or distinct version contracts. Keep existing compatibility imports; retire only proven redundant definitions.
+
 Use the existing AST import inventory for dependency, public API and source hygiene checks; source hygiene also uses the canonical relative resolver. Ambiguous alias targets and literal unverified require mentions remain conservative retirement candidates, never proof of runtime edges or safe deletion. Keep compatibility paths until consumer migration is proven. The production audit and engineering CLI share one explicit runtime target allowlist at the canonical audit owner; engineering-only source/contracts never enter that input through structural extra properties.
 
 ## Advisory context on demand
