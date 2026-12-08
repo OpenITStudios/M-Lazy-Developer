@@ -68,6 +68,17 @@ function documentPermission(request) {
   }
   if (request.action === "bug-report") {
     const input = /^(?:levels\/level-[1-9][0-9]*\/)?report\/(?:bug-report|developer-notes)\.json$/.test(relative);
+    // A specific evidence file may be considered for read-only review.
+    // This is not a grant: the operator must bind the exact path and digest
+    // to a visible approved issue in the independently selected map ledger.
+    const evidence = /^(?:levels\/level-[1-9][0-9]*\/)?report\/evidence\/(.+)$/.exec(relative);
+    if (evidence && request.mode === "read" &&
+        evidence[1].split("/").every(part =>
+          !/[\\:%<>"|?*\x00-\x1f\x7f]/.test(part) && !/[. ]$/.test(part) &&
+          !/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part)) &&
+        /\.(?:png|jpe?g|gif|webp|mp4|log|txt|json|jsonl)$/i.test(evidence[1])) {
+      return {decision:"ask",reason:"Verify explicit read authority for this exact approved evidence file, selected project/level, artifact and ledger fingerprints, issue membership, media digest and private containment. No directory discovery or write grant."};
+    }
     const output = /^(?:levels\/level-[1-9][0-9]*\/)?output\/bug-tracker\.(?:html|json)$/.test(relative);
     if ((!input || request.mode !== "read") && !output) {
       return {decision:"deny",reason:"Document may read approved Bug Report inputs and project identity, and access only its own derived tracker output."};
