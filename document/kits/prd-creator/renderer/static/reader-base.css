@@ -1,2 +1,8 @@
-:root{--ink:#26343d;--navy:#173c56;--blue:#35789a;--line:#d8dee1;--soft:#f4f6f6}
+:root{
+  --ink:#26343d;--navy:#173c56;--blue:#35789a;--line:#d8dee1;--soft:#f4f6f6;--paper:#fff;
+  --font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55;
+  --sidebar:252px;
+  --space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px;
+}
 *{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:var(--body-size)/var(--body-line-height) var(--font)}

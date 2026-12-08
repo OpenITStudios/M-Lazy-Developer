@@ -1365,6 +1365,13 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("<style>" + baseCss);
     expect(html.match(/\*\{box-sizing:border-box\}/g)).toHaveLength(1);
     expect(html).toContain("--muted:#596873");
+    expect(baseCss).toContain('--font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55');
+    expect(baseCss).toContain("--sidebar:252px");
+    expect(baseCss).toContain("--space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px");
+    expect(html).toContain("font:var(--body-size)/var(--body-line-height) var(--font)");
+    expect(html).toContain(".main{margin-left:var(--sidebar);padding:var(--space-24) 26px 55px");
+    expect(html).toContain("@media(max-width:900px){:root{--sidebar:220px}");
+    expect(html).toContain(".main{margin:0;padding:var(--space-12) var(--space-8) 30px}");
     expect(html).not.toContain('rel="stylesheet"');
     expect(renderBugTrackerHtml(tracker)).toBe(html);
     const dataStart = html.indexOf('<script id="report-data" type="application/json">');

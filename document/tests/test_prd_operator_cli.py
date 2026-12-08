@@ -280,7 +280,12 @@ class PrdOperatorCliContracts(unittest.TestCase):
             base_css = (ROOT / "kits/prd-creator/renderer/static/reader-base.css").read_text(encoding="utf-8")
             self.assertIn("<style>" + base_css, reader_html)
             self.assertEqual(reader_html.count("*{box-sizing:border-box}"), 1)
-            self.assertIn("--muted:#6c7880", reader_html)
+            self.assertIn("--muted:#6c7880;--font:system-ui,sans-serif;--body-size:15px;--body-line-height:1.6", reader_html)
+            self.assertIn("--sidebar:252px", base_css)
+            self.assertIn("--space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px", base_css)
+            self.assertIn("font:var(--body-size)/var(--body-line-height) var(--font)", reader_html)
+            self.assertIn("main{margin-left:var(--sidebar);padding:var(--space-24) var(--space-24) 48px", reader_html)
+            self.assertIn("main{margin:0;padding:var(--space-12) var(--space-8) 24px}", reader_html)
             self.assertNotIn('rel="stylesheet"', reader_html)
             self.assertEqual(deliver_report(scope, source, **options, reader_path=reader,
                                             expected_reader_sha=reader_sha).read_text(encoding="utf-8"), reader_html)

@@ -343,14 +343,14 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
 # The semantic author selects and reviews facts against the bound analysis
 # and original artifact; the renderer only composes escaped text and tables.
 MAP_DETAILS_STYLE = """
-:root{--muted:#6c7880}
-html{scroll-padding-top:24px}body{margin:0;background:#e9e7e2;color:var(--ink);font:15px/1.6 system-ui,sans-serif;overflow-wrap:break-word}
+:root{--muted:#6c7880;--font:system-ui,sans-serif;--body-size:15px;--body-line-height:1.6}
+html{scroll-padding-top:24px}body{background:#e9e7e2;overflow-wrap:break-word}
 a{color:var(--navy);text-decoration:none}a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
-.sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#f7f8f8;border-right:1px solid var(--line);overflow:auto;padding:24px 16px}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:#f7f8f8;border-right:1px solid var(--line);overflow:auto;padding:24px 16px}
 .sidebar strong{display:block;color:var(--navy);font-size:16px}.sidebar small{color:var(--muted)}.mobile-toggle{display:none}
 .nav-group{border-top:1px solid var(--line);padding:8px 0}.nav-group a{display:block;padding:5px 8px;margin-left:14px;font-size:13px}
 .nav-group a[aria-current="location"]{background:#e0ebf1;font-weight:700}
-main{margin-left:252px;padding:24px 24px 48px;min-width:0}.mast,.chapter{max-width:1060px;margin:0 auto 20px;background:white;padding:32px 44px;box-shadow:0 5px 20px #26343d10}
+main{margin-left:var(--sidebar);padding:var(--space-24) var(--space-24) 48px;min-width:0}.mast,.chapter{max-width:1060px;margin:0 auto 20px;background:var(--paper);padding:32px 44px;box-shadow:0 5px 20px #26343d10}
 .mast{border-top:4px solid var(--blue)}.eyebrow{color:var(--blue);font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
 h1,h2,h3,h4{color:var(--navy);line-height:1.3}h1{margin:4px 0 12px;font-size:clamp(1.9rem,3.7vw,3rem)}h2{font-size:26px;margin:0 0 16px;border-bottom:2px solid var(--navy);padding-bottom:12px}h3{font-size:20px;margin:0}h4{font-size:16px;margin:0}p{margin:0 0 12px;max-width:85ch}
 .topic{border-bottom:1px solid var(--line);padding:12px 0;min-width:0}.topic-body{padding:12px 0 4px}
@@ -361,8 +361,8 @@ details[open]>summary>.chevron{transform:rotate(90deg)}.category-icon{width:22px
 .production-table-wrap{max-width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left;overflow-wrap:anywhere}
 caption{text-align:left;font-weight:700;color:var(--navy);padding:4px 0 8px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}thead th{background:#e9f0f5;color:var(--navy)}tbody tr:nth-child(even){background:#f7f9fa}
 footer{padding-top:16px;color:var(--muted);font-size:13px}.meta{color:var(--muted)}
-@media(max-width:900px){main{padding:16px}.mast,.chapter{padding:24px}}
-@media(max-width:680px){.sidebar{position:static;width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:16px}main{margin:0;padding:12px 8px 24px}.mast,.chapter{padding:16px}.nav-group a{display:inline-block}h2{font-size:22px}
+@media(max-width:900px){main{padding:var(--space-16)}.mast,.chapter{padding:24px}}
+@media(max-width:680px){.sidebar{position:static;width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:16px}main{margin:0;padding:var(--space-12) var(--space-8) 24px}.mast,.chapter{padding:16px}.nav-group a{display:inline-block}h2{font-size:22px}
 html.enhanced{scroll-padding-top:64px}.enhanced .mobile-toggle{display:block;position:sticky;top:0;z-index:10;width:100%;border:0;padding:12px 16px;text-align:left;background:var(--navy);color:white;font:inherit;cursor:pointer}
 .enhanced .sidebar{display:none;position:fixed;inset:49px auto 0 0;width:min(290px,88vw);z-index:9;box-shadow:0 8px 24px #26343d40}.enhanced .sidebar.is-open{display:block}}
 @media print{.sidebar,.mobile-toggle{display:none!important}main{margin:0;padding:0}.mast,.chapter{box-shadow:none;margin:0;padding:12px}h2,h3,summary{break-after:avoid}tr{break-inside:avoid}}
