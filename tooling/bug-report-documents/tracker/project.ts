@@ -127,18 +127,29 @@ export async function verifyDocumentReportEvidence(
   }
 }
 
-export function mediaSignatureMatches(media: BugReportV2Media, prefix: Buffer): boolean {
+/** Shared inline limit for verified original evidence, not an image quality target. */
+export const INLINE_EVIDENCE_MAX_BYTES = 32 * 1024 * 1024;
+
+/** Classify allowed declared media by extension and exact signature prefix.
+ * This is not a full decode, integrity check, or evidence admission.
+ */
+export function evidenceMediaTypeFromPrefix(media: Pick<BugReportV2Media, "path" | "kind">, prefix: Buffer): string | undefined {
   const extension = extname(media.path).toLowerCase();
-  const ascii = (start: number, end: number) => prefix.subarray(start, end).toString("ascii");
+  const tag = (start: number, end: number) => prefix.subarray(start, end).toString("latin1");
   if (media.kind === "image") {
-    if (extension === ".png") return prefix.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-    if (extension === ".jpg" || extension === ".jpeg") return prefix.subarray(0, 3).equals(Buffer.from([255, 216, 255]));
-    if (extension === ".gif") return ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a";
-    if (extension === ".webp") return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
-    return false;
+    if (extension === ".png" && prefix.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
+    if ((extension === ".jpg" || extension === ".jpeg") && prefix.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return "image/jpeg";
+    if (extension === ".gif" && (tag(0, 6) === "GIF87a" || tag(0, 6) === "GIF89a")) return "image/gif";
+    if (extension === ".webp" && tag(0, 4) === "RIFF" && tag(8, 12) === "WEBP") return "image/webp";
+    return undefined;
   }
-  if (media.kind === "video") return extension === ".mp4" && ascii(4, 8) === "ftyp";
-  return [".log", ".txt", ".json", ".jsonl"].includes(extension);
+  if (media.kind === "video") return extension === ".mp4" && tag(4, 8) === "ftyp" ? "video/mp4" : undefined;
+  if (media.kind === "log" && [".log", ".txt", ".json", ".jsonl"].includes(extension)) return "text/plain";
+  return undefined;
+}
+
+export function mediaSignatureMatches(media: BugReportV2Media, prefix: Buffer): boolean {
+  return evidenceMediaTypeFromPrefix(media, prefix) !== undefined;
 }
 
 async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media, capture: boolean): Promise<Buffer | undefined> {
@@ -174,7 +185,7 @@ async function verifyMediaBytes(reportRoot: string, media: BugReportV2Media, cap
     }
     // The legacy preflight remains streaming. Capture only on explicit reader demand.
     // Refuse oversized inline payloads instead of truncating or silently dropping evidence.
-    if (capture && initial.size > 32 * 1024 * 1024) {
+    if (capture && initial.size > INLINE_EVIDENCE_MAX_BYTES) {
       throw new Error("Evidence is too large for the inline report: " + media.path);
     }
     const captured = capture ? Buffer.alloc(initial.size) : undefined;

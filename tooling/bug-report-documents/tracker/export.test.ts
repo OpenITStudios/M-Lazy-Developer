@@ -12,7 +12,7 @@ import { artifactIdFromFingerprint } from "../../../engine/packages/artifact/src
 import { renderBugTrackerHtml } from "./render-html.js";
 import { projectApprovedReportSourceExcerpts } from "../../../engine/packages/orchestrator/src/reporting/report-source-owner.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
-import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint, assertDocumentReportDrive, verifyDocumentReportEvidence } from "./project.js";
+import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint, assertDocumentReportDrive, verifyDocumentReportEvidence, evidenceMediaTypeFromPrefix } from "./project.js";
 import type { DeveloperNoteRegistry, ProjectRegistry } from "./project.js";
 import { trackerIssueIds, validateBugTrackerDocument } from "./validate.js";
 import { auditBugTrackerInformation } from "./quality.js";
@@ -1264,6 +1264,26 @@ describe("Document approved Bug Report production boundary", () => {
 });
 
 describe("selected report evidence byte verification", () => {
+  it("uses the same exact signature classification for allowed evidence and its inline type", () => {
+    const cases = [
+      ["image", "entry.PNG", Buffer.from([137,80,78,71,13,10,26,10]), "image/png"],
+      ["image", "entry.jpg", Buffer.from([255,216,255]), "image/jpeg"],
+      ["image", "entry.jpeg", Buffer.from([255,216,255]), "image/jpeg"],
+      ["image", "entry.gif", Buffer.from("GIF87a"), "image/gif"],
+      ["image", "entry.gif", Buffer.from("GIF89a"), "image/gif"],
+      ["image", "entry.webp", Buffer.from("RIFF0000WEBP"), "image/webp"],
+      ["video", "entry.mp4", Buffer.from("0000ftyp"), "video/mp4"],
+      ["log", "entry.jsonl", Buffer.from("{}"), "text/plain"],
+    ] as const;
+    for (const [kind, path, prefix, expected] of cases) {
+      expect(evidenceMediaTypeFromPrefix({kind,path}, prefix)).toBe(expected);
+    }
+    expect(evidenceMediaTypeFromPrefix({kind:"image",path:"entry.png"}, Buffer.from("GIF89a"))).toBeUndefined();
+    expect(evidenceMediaTypeFromPrefix({kind:"image",path:"entry.gif"}, Buffer.from([0xc7,0x49,0x46,0x38,0x39,0x61]))).toBeUndefined();
+    expect(evidenceMediaTypeFromPrefix({kind:"image",path:"entry.svg"}, Buffer.from("<svg>"))).toBeUndefined();
+    expect(evidenceMediaTypeFromPrefix({kind:"video",path:"entry.mp4"}, Buffer.from("0000"))).toBeUndefined();
+    expect(evidenceMediaTypeFromPrefix({kind:"log",path:"entry.exe"}, Buffer.from("text"))).toBeUndefined();
+  });
   const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=", "base64");
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const fingerprint = "sha256:" + "a".repeat(64);

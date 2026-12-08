@@ -3,9 +3,8 @@ import type { ApprovedReportSourceExcerpt } from "../../../engine/packages/orche
 import { trackerGuidedRetestReadiness, validateBugTrackerDocument } from "./validate.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { extname } from "node:path";
 import { TextDecoder } from "node:util";
-import { assertDeveloperArtifactBinding, assertDocumentReportFingerprint, mediaSignatureMatches, type VerifiedDocumentMedia } from "./project.js";
+import { assertDeveloperArtifactBinding, assertDocumentReportFingerprint, evidenceMediaTypeFromPrefix, INLINE_EVIDENCE_MAX_BYTES, type VerifiedDocumentMedia } from "./project.js";
 
 const e=(v:string)=>v.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const plural=(n:number,a:string,b=a+"s")=>n+" "+(n===1?a:b);
@@ -607,9 +606,10 @@ function readerEvidence(i: TrackerIssue, entries: readonly VerifiedDocumentMedia
     (origin==="tester" || !d.findingEvidence?.some(x=>x.origin==="tester" && x.evidenceIds.includes(m.evidenceId))));
   const html = selected.map(m=>{
     const asset = entries.find(x=>x.issueId===i.id && x.reference.evidenceId===m.evidenceId);
+    const mime = asset ? evidenceMediaTypeFromPrefix(m, asset.bytes.subarray(0,16)) : undefined;
     if (!asset || asset.reference.path!==m.path || asset.reference.sha256!==m.sha256 || asset.reference.kind!==m.kind || asset.reference.title!==m.title || asset.reference.caption!==m.caption ||
-      !asset.bytes.length || asset.bytes.length>32*1024*1024 ||
-      createHash("sha256").update(asset.bytes).digest("hex")!==m.sha256 || !mediaSignatureMatches(m, asset.bytes.subarray(0,16))) {
+      !asset.bytes.length || asset.bytes.length>INLINE_EVIDENCE_MAX_BYTES ||
+      createHash("sha256").update(asset.bytes).digest("hex")!==m.sha256 || !mime) {
       throw new Error("Verified original evidence bytes are required: "+i.id+" / "+m.evidenceId);
     }
     const attribution = d.findingEvidence!.filter(x=>x.evidenceIds.includes(m.evidenceId)).map(x=>x.origin==="tester"?"Human Playtest":"AI Map Checker");
@@ -618,11 +618,9 @@ function readerEvidence(i: TrackerIssue, entries: readonly VerifiedDocumentMedia
     const description = '<strong class="media-title">'+title+'</strong><p class="media-caption">'+caption+'</p><small>'+e([...new Set(attribution)].join(" / "))+'</small>';
     const identity = ' data-evidence-id="'+e(m.evidenceId)+'"';
     if (m.kind==="image") {
-      const ext = extname(m.path).toLowerCase();
-      const mime = ext===".png"?"image/png":ext===".gif"?"image/gif":ext===".webp"?"image/webp":"image/jpeg";
       return '<div class="media-entry image-entry"'+identity+'><button type="button" class="media-thumb" aria-label="View full image: '+title+'"><img src="data:'+mime+';base64,'+asset.bytes.toString("base64")+'" alt="'+title+'"></button><div>'+description+'<button type="button" class="view-image">'+readerIcon("expand")+' View Full Image</button></div></div>';
     }
-    if (m.kind==="video") return '<div class="media-entry"'+identity+'>'+description+'<video controls preload="metadata" src="data:video/mp4;base64,'+asset.bytes.toString("base64")+'"></video></div>';
+    if (m.kind==="video") return '<div class="media-entry"'+identity+'>'+description+'<video controls preload="metadata" src="data:'+mime+';base64,'+asset.bytes.toString("base64")+'"></video></div>';
     const log = new TextDecoder("utf-8", {fatal:true}).decode(asset.bytes);
     if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(log)) throw new Error("Evidence log is not plain text: "+i.id+" / "+m.evidenceId);
     return '<div class="media-entry"'+identity+'>'+description+'<details><summary>View Log</summary><pre>'+e(log)+'</pre></details></div>';

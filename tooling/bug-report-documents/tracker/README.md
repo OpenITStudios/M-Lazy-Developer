@@ -217,6 +217,10 @@ Do not add aliases such as `problem` beside `issue`, `steps` beside `reproductio
 
 
 
+## Media integrity and embedding
+
+Follow the [shared media and asset handling contract](../../../docs/system/document-design-system.md#media-and-asset-handling) while preserving the original-byte QA evidence gate. The existing `project.ts` classifies supported declared media prefixes and owns the shared 32 MiB inline-item cap; the developer renderer uses that same classification for data URI MIME and the same cap. Signature checks do not establish full decoding or gameplay proof. Original-byte equality, attribution, text decoding and scoped file checks remain mandatory; the default tester attachment contract is unchanged.
+
 ## AI report consumption — structured data first
 
 This procedure is the Bug Report-specific implementation of [structured document reading](../../../docs/system/skill-routing.md#structured-document-reading). Its existing identity, payload, evidence and exact-pair rules remain authoritative for this reader.
