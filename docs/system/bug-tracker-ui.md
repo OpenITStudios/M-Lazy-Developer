@@ -9,7 +9,7 @@ lifecycle: ACTIVE
 
 # Bug Tracker UI Contract
 
-This document is the canonical presentation contract for Approved Bug Report V2 tracker output.
+This document is the canonical presentation contract for the default Golden Tracker (tester purpose) of Approved Bug Report V2. The explicit developer reader follows `engine/packages/bug-report/DOCUMENT.md` and the approved unified-reader checkpoint in `planning/development.md`; its read-only navigation, attributed findings and viewers use the same existing renderer module and publisher, without tester-state controls. The remainder of this contract governs the default tester presentation.
 
 It governs human-facing HTML only. Canonical BUG, DESIGN_MISMATCH, DEV_NOTE, source binding, version, evidence, and technical facts remain owned by their existing repository authorities.
 

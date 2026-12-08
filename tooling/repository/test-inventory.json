@@ -10247,7 +10247,7 @@
         "owner": "tooling/bug-report-documents",
         "riskHint": "low",
         "action": "confirm-selected-module-typecheck-and-isolation-when-execution-is-available",
-        "sourceBlobSha": "9d79442404390142930c93121fe7e06a07af4f6b"
+        "sourceBlobSha": "36ec88f5f58d254ddd7775d20fc2dbd3d67a4825"
       },
       "recommendation": "keep",
       "rationale": "Same-directory development family 6 -> 1, retaining 42 it/test call sites and 301 expect call sites from exact original source bodies. Static retention only, Vitest/TypeScript/Minecraft NOT EXECUTED; may widen affected-file selection.",

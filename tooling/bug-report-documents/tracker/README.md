@@ -87,12 +87,12 @@ It does not introduce a UI framework or a second Drive registry.
 
 ## Integration status
 
-The migration is complete for Approved Bug Report V2 presentation.
+The existing tester presentation remains the default; the explicit developer reader shares the same projection, renderer module and publisher. Source integration is not runtime acceptance.
 
-- Approved Bug Report V2 has one presentation path: Golden Tracker.
+- Approved Bug Report V2 uses Golden Tracker by default; the approved developer purpose is a read-only report of the open BUG population.
 - Map Audit Output V2 retains its separate Map Audit renderer.
 - project workspace remains the only source-binding authority.
-- Golden UI remains the only Approved Bug Report presentation authority.
+- The Golden UI contract remains authoritative for tester presentation; the explicit developer reader follows the approved developer checkpoint in `planning/development.md` and `engine/packages/bug-report/DOCUMENT.md`.
 - Legacy Approved Bug Report HTML helpers were removed from the entrypoint.
 
 
@@ -109,7 +109,7 @@ Local execution and CI are not workflow gates for this lane.
 Readiness is established by repository-source review and deterministic contracts:
 - authority separation remains intact;
 - project workspace is the only source-binding owner;
-- Golden UI remains the only tracker presentation contract;
+- Golden UI remains the tester presentation contract; the explicit developer reader preserves its separately approved contract;
 - validation fails closed on malformed tracker data;
 - real approved-report fixtures remain committed as regression specifications;
 - Approved Bug Report presentation has completed cutover to the Golden Tracker; Map Audit remains a separate renderer.
@@ -137,11 +137,11 @@ Approved Bug Report V2
 → bug-tracker.json
 ```
 
-Golden Tracker is unconditional for Approved Bug Report V2; there is no presentation feature flag.
+Golden Tracker remains the default for Approved Bug Report V2. Explicit `--production --developer` selects the approved developer reader for ledgers without precise code lines; for code excerpts use the existing `publishApprovedDeveloperReport` with the authorized Map Testing handoff. See the canonical workspace contract. Neither route grants permission.
 
 The old Approved Bug Report HTML presentation helpers were removed from `render.ts`; Map Audit presentation was retained because it is a separate report surface and authority.
 
-Do not reintroduce a second Approved Bug Report renderer.
+Do not introduce another renderer module, canonical report, output format, or publisher for either reader.
 
 
 ## Workspace export contract

@@ -104,14 +104,11 @@ export async function verifyDocumentReportEvidence(
 ): Promise<void> {
   const visible = new Set(visibleIssueIds);
   if (report.map.artifact) {
-    if (report.map.artifact.artifactId !== source.artifactId) {
-      throw new Error("Report evidence artifact identity differs from the selected source.");
-    }
-    assertDocumentReportFingerprint(report.map.artifact.fingerprint, source.artifactFingerprint, "Report evidence artifact");
+    assertDeveloperArtifactBinding(report.map.artifact, source);
   }
   for (const bug of report.bugs) {
     if (!visible.has(bug.id)) continue;
-    if (bug.relevantCode?.some(code => code.source && code.source.artifactId !== source.artifactId)) {
+    if (bug.relevantCode?.some(code => code.source && code.source.artifactId !== (report.map.artifact?.artifactId ?? source.artifactId))) {
       throw new Error("Relevant Code locator belongs to a different selected artifact: " + bug.id);
     }
     if (!bug.media?.length) continue;

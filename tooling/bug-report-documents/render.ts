@@ -24,7 +24,7 @@ import {
   type DeveloperNoteRegistry,
 } from "./tracker/project.js";
 import { renderBugTrackerHtml } from "./tracker/render-html.js";
-import { exportBugTracker, verifyPublishedBugTracker } from "./tracker/export.js";
+import { exportBugTracker, verifyPublishedBugTracker, publishApprovedDeveloperReport } from "./tracker/export.js";
 
 interface Args {
   readonly input: string;
@@ -33,6 +33,7 @@ interface Args {
   readonly includeMinor: boolean;
   readonly check: boolean;
   readonly production: boolean;
+  readonly developer: boolean;
   readonly expectedMapSha?: string;
   readonly expectedReportSha?: string;
 }
@@ -123,11 +124,17 @@ function parseArgs(argv: readonly string[]): Args {
   let includeMinor = true;
   let check = false;
   let production = false;
+  let developer = false;
   let expectedMapSha: string | undefined;
   let expectedReportSha: string | undefined;
 
   for (let i = 0; i < argv.length; i += 1) {
     const value = argv[i];
+    if (value === "--developer") {
+      if (developer) throw new Error("--developer may only be supplied once.");
+      developer = true;
+      continue;
+    }
     if (value === "--production") {
       if (production) throw new Error("--production may only be supplied once.");
       production = true;
@@ -173,6 +180,7 @@ function parseArgs(argv: readonly string[]): Args {
   if (production ? !expectedMapSha || !expectedReportSha : expectedMapSha !== undefined || expectedReportSha !== undefined) {
     throw new Error("Document --production requires both exact map and approved report SHA-256 values.");
   }
+  if (developer && (!production || includeFixed)) throw new Error("--developer requires --production and all open bugs only; no --include-fixed.");
   if (!input) {
     throw new Error(
       "Missing --input <Map Audit Output V2 or Approved Bug Report V2 JSON>.",
@@ -198,6 +206,7 @@ function parseArgs(argv: readonly string[]): Args {
     includeMinor,
     check,
     production,
+    developer,
     ...(expectedMapSha === undefined ? {} : { expectedMapSha }),
     ...(expectedReportSha === undefined ? {} : { expectedReportSha }),
   };
@@ -775,6 +784,18 @@ function renderCompleteMapAuditHtml(
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  if (args.developer) {
+    // The operator owns explicit permission and selected evidence authority.
+    // Code excerpts are accepted only from the in-process Map Testing handoff;
+    // the CLI refuses precise source references instead of fabricating them.
+    await publishApprovedDeveloperReport({
+      repositoryRoot:process.cwd(),ledgerPath:args.input,outDir:args.outDir,
+      expectedLedgerSha256:args.expectedReportSha!,expectedMapSha256:args.expectedMapSha!,check:args.check,
+    });
+    process.stdout.write(args.check ? "Developer Bug Report HTML/JSON publication matches current sources and renderer.\n" :
+      join(args.outDir,"bug-tracker.html")+"\n"+join(args.outDir,"bug-tracker.json")+"\n");
+    return;
+  }
   const projectsRoot = resolve(process.cwd(), "workspace/projects");
   const selected = args.production
     ? await resolveDocumentReportScope(projectsRoot, args.input, args.outDir) : undefined;

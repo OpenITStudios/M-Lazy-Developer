@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { TextDecoder } from "node:util";
-import { parseBugReportV2Json, serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
+import { bugReportV2IssueType, parseBugReportV2Json, serializeBugReportV2 } from "../../../engine/packages/bug-report/src/v2.js";
 import { projectBugReportClientDocument } from "../../../engine/packages/bug-report/src/document/project.js";
 import type { ApprovedReportSourceHandoff } from "../../../engine/packages/orchestrator/src/map-audit-pipeline.js";
-import { assertDocumentReportFingerprint, assertDocumentReportDrive, projectClientDocumentToTracker, resolveDocumentReportScope, type ProjectRegistry, type VerifiedDocumentMedia } from "./project.js";
+import { assertDocumentReportFingerprint, assertDocumentReportDrive, projectClientDocumentToTracker, resolveDocumentReportScope, resolveSourceBinding, verifyDocumentReportEvidence, type ProjectRegistry, type VerifiedDocumentMedia } from "./project.js";
 import { renderBugTrackerHtml } from "./render-html.js";
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -135,6 +135,9 @@ function assertDeveloperReaderContract(document: BugTrackerDocument, html: strin
   const articles = new Map([...html.matchAll(/<article class="reader-issue" id="[^"]+" data-issue-id="([^"]+)">([\s\S]*?)<\/article>/g)]
     .map(match => [match[1]!.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"), match[2]!]));
   for (const issue of level.issues) {
+    if (issue.relevantCode?.some(ref=>ref.source?.range?.lineEnd!==undefined && ref.source.range.lineStart===undefined)) {
+      throw new Error("Developer reader code evidence is held: source range lacks a start line.");
+    }
     const expected = (issue.relevantCode ?? []).flatMap((ref, index) => ref.source?.range?.lineStart === undefined ? [] : [index]);
     const card = articles.get(issue.id);
     if (card === undefined) continue; // exact issue-ID parity remains checked below
@@ -266,7 +269,8 @@ async function verifyPublicationPair(expected: {readonly json:string;readonly ht
  * This function is not an authorization service. The caller must verify
  * user intent, selected project/level, actual private storage and permission
  * for the precise read/write operations (including replacement of output).
- * Never acquire source or media here; use the authorized in-memory handoff.
+ * Never acquire map source here. Original media may come from the authorized
+ * in-memory handoff or the exact approved ledger-linked scoped read.
  */
 export async function publishApprovedDeveloperReport(input: {
   readonly repositoryRoot: string;
@@ -274,7 +278,8 @@ export async function publishApprovedDeveloperReport(input: {
   readonly outDir: string;
   readonly expectedLedgerSha256: string;
   readonly expectedMapSha256: string;
-  readonly media: readonly VerifiedDocumentMedia[];
+  /** Omit only for authorized scoped reads of ledger-linked media. */
+  readonly media?: readonly VerifiedDocumentMedia[];
   readonly sourceHandoff?: ApprovedReportSourceHandoff;
   readonly check?: boolean;
 }): Promise<void> {
@@ -319,9 +324,29 @@ export async function publishApprovedDeveloperReport(input: {
   if (selected.knowledge?.bugReportPath && resolve(selected.knowledge.bugReportPath)!==ledgerPath) {
     throw new Error("Current project Bug Report reference differs from the selected ledger.");
   }
+  // Validate exact approved inputs before any optional scoped media read.
+  assertDocumentReportFingerprint(createHash("sha256").update(approvedLedgerBytes).digest("hex"),input.expectedLedgerSha256,"Approved Bug Report");
+  assertDocumentReportFingerprint(selected.artifact.artifactFingerprint,input.expectedMapSha256,"Selected map");
+  const parsed=parseBugReportV2Json(new TextDecoder("utf-8",{fatal:true}).decode(approvedLedgerBytes));
+  if (!parsed.ok) throw new Error("Approved Bug Report is invalid: "+parsed.issues.map(i=>i.path+": "+i.message).join("; "));
+  const ledger=parsed.report;
+  assertDocumentReportFingerprint(ledger.map.artifact?.fingerprint,input.expectedMapSha256,"Selected report artifact");
+  const visible=ledger.bugs.filter(bug=>!bug.fixed&&bugReportV2IssueType(bug)==="BUG");
+  if (visible.some(bug=>bug.relevantCode?.some(ref=>ref.source?.range?.lineStart!==undefined||ref.source?.range?.lineEnd!==undefined)) && !input.sourceHandoff) {
+    throw new Error("Developer reader code evidence is held: use the Map Testing programmatic source handoff.");
+  }
+  let media=input.media;
+  if (media===undefined) {
+    const binding=resolveSourceBinding({projects:[selected]},ledger.map.name,ledger.map.mapVersion);
+    assertDocumentReportDrive(ledger.map.drive,binding);
+    // No discovery: only media declared by the visible approved ledger.
+    const captured:VerifiedDocumentMedia[]=[];
+    await verifyDocumentReportEvidence(ledger,binding,scope.reportRoot,visible.map(bug=>bug.id),item=>captured.push(item));
+    media=captured;
+  }
   const pair=prepareApprovedDeveloperPublication({
     approvedLedgerBytes,expectedLedgerSha256:input.expectedLedgerSha256,expectedMapSha256:input.expectedMapSha256,
-    sourceProjectId:selected.projectId,registry:{projects:[selected]},media:input.media,
+    sourceProjectId:selected.projectId,registry:{projects:[selected]},media,
     ...(input.sourceHandoff===undefined?{}:{sourceHandoff:input.sourceHandoff}),
   });
   // Recheck canonical inputs and scope before writing. A concurrent edit

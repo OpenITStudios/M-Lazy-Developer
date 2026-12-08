@@ -1277,6 +1277,11 @@ describe("selected report evidence byte verification", () => {
       const file = join(dir, media.path);
       await writeFile(file, bytes);
       await expect(verifyDocumentReportEvidence(report, source, dir, ["BUG-A"])).resolves.toBeUndefined();
+      const inspectedId=artifactIdFromFingerprint("a".repeat(64));
+      const inspected={...report,map:{...report.map,artifact:{artifactId:inspectedId,fingerprint}},bugs:[{...report.bugs[0]!,relevantCode:[{file:"behavior_packs/demo/scripts/main.js",reason:"Recorded source",source:{artifactId:inspectedId,relativePath:"behavior_packs/demo/scripts/main.js"}}]}]};
+      await expect(verifyDocumentReportEvidence(inspected,source,dir,["BUG-A"])).resolves.toBeUndefined();
+      await expect(verifyDocumentReportEvidence({...inspected,map:{...inspected.map,artifact:{artifactId:"drive:other",fingerprint}}},source,dir,["BUG-A"])).rejects.toThrow(/artifact identity mismatch/);
+      await expect(verifyDocumentReportEvidence({...inspected,bugs:[{...inspected.bugs[0]!,relevantCode:[{file:"other.js",reason:"Wrong source",source:{artifactId:"drive:other",relativePath:"other.js"}}]}]},source,dir,["BUG-A"])).rejects.toThrow(/different selected artifact/);
       await expect(verifyDocumentReportEvidence(report, { ...source, artifactFingerprint: "b".repeat(64) }, dir, ["BUG-A"])).rejects.toThrow(/SHA-256/);
       const text = Buffer.from("Not an image.");
       await writeFile(file, text);
@@ -1343,12 +1348,31 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("03. Gameplay Systems");
     expect(html).toContain("QA-05");
     expect(html).toContain("Human Playtest Report");
+    expect(html).toContain("Recorded Trigger");
+    expect(html).toContain("Path origin not recorded; not a retest result.");
+    expect(html).toContain("<li>Complete an objective.</li>");
     expect(html).not.toContain("AI Technical Analysis");
     expect(html).not.toContain('id="retestPassed"');
     expect(html.match(/data-issue-id="BUG-A"/g)).toHaveLength(1);
     expect(JSON.parse(html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/)![1]!)).toEqual(tracker);
     const level=tracker.games[0]!.levels[0]!;
     expect(()=>renderBugTrackerHtml({...tracker,games:[{...tracker.games[0]!,levels:[{...level,developer:{...level.developer!,categories:{code:1,visualAudio:0,unclassified:0}}}]}]})).toThrow(/category totals/);
+  });
+  it("keeps mixed-origin trigger attribution and natural header/body reading order", () => {
+    const mixed:typeof report={...report,bugs:[{...report.bugs[0]!,findingEvidence:[
+      ...report.bugs[0]!.findingEvidence!,
+      {origin:"ai",basis:"authored-contract-violation",statement:"The source omits the display update.",evidenceIds:["E2"]},
+    ]}]};
+    const tracker=projectClientDocumentToTracker(projectBugReportClientDocument(mixed,{purpose:"developer"}),registry,notes);
+    const html=renderBugTrackerHtml(tracker);
+    const article=html.match(/<article class="reader-issue"[\s\S]*?<\/article>/)![0];
+    expect(article.match(/Recorded Trigger/g)).toHaveLength(1);
+    expect(article.indexOf("Human Playtest Report")).toBeLessThan(article.indexOf('class="pane-body"'));
+    expect(article.indexOf('class="pane-body"')).toBeLessThan(article.indexOf("AI Technical Analysis"));
+    expect(article.indexOf("AI Technical Analysis")).toBeLessThan(article.indexOf("Recorded Trigger"));
+    expect(article).toContain("Path origin not recorded; not a retest result.");
+    expect(html).toContain(".reader-panes.paired{display:flex;flex-direction:column}");
+    expect(html).not.toContain("grid-row:3");
   });
   it("requires verified original evidence bytes and preserves image identity", async () => {
     const dir=await mkdtemp(join(tmpdir(),"developer-reader-media-"));
@@ -1491,6 +1515,29 @@ describe("developer reader projection handoff", () => {
         expect(await readFile(join(outDir,"bug-tracker.html"),"utf8")).toBe(original);
         expect(await readFile(ledgerPath)).toEqual(approvedLedgerBytes);
         if (independentLevel) expect(await readdir(projectRoot)).not.toContain("output");
+        const {media:_media,...scopedRead}=input;
+        const image=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=","base64");
+        const inspectedId=artifactIdFromFingerprint("a".repeat(64));
+        const withMedia={...report,map:{...report.map,artifact:{artifactId:inspectedId,fingerprint}},
+          bugs:[{...report.bugs[0]!,media:[{evidenceId:"E1",path:"evidence/entry.png",kind:"image" as const,
+            sha256:createHash("sha256").update(image).digest("hex"),title:"Entry",caption:"Recorded screenshot."}]}]};
+        const mediaLedger=Buffer.from(JSON.stringify(withMedia));
+        await writeFile(ledgerPath,mediaLedger);
+        const mediaInput={...scopedRead,expectedLedgerSha256:createHash("sha256").update(mediaLedger).digest("hex")};
+        await expect(publishApprovedDeveloperReport(mediaInput)).rejects.toThrow();
+        expect(await readFile(join(outDir,"bug-tracker.html"),"utf8")).toBe(original);
+        await mkdir(join(scopeRoot,"report","evidence"));
+        await writeFile(join(scopeRoot,"report","evidence","entry.png"),image);
+        await publishApprovedDeveloperReport(mediaInput);
+        expect(await readFile(join(outDir,"bug-tracker.html"),"utf8")).toContain("data:image/png;base64,"+image.toString("base64"));
+        await publishApprovedDeveloperReport({...mediaInput,check:true});
+        const codeLedger=Buffer.from(JSON.stringify({...withMedia,bugs:[{...withMedia.bugs[0]!,relevantCode:[{
+          file:"main.js",reason:"Recorded source",source:{artifactId:inspectedId,relativePath:"main.js",range:{lineStart:2}}
+        }]}]}));
+        await writeFile(ledgerPath,codeLedger);
+        const before=await readFile(join(outDir,"bug-tracker.html"));
+        await expect(publishApprovedDeveloperReport({...mediaInput,expectedLedgerSha256:createHash("sha256").update(codeLedger).digest("hex")})).rejects.toThrow(/code evidence is held/);
+        expect(await readFile(join(outDir,"bug-tracker.html"))).toEqual(before);
       }
     } finally { await rm(root,{recursive:true,force:true}); }
   });
