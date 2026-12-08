@@ -32,6 +32,22 @@ For cross-system work, Game Design uses [applicable shared Minecraft Knowledge](
 
 For an ongoing acceptance unit, keep the settled task owner unless the requested result materially changes. Go directly to the known canonical owner; discovery routers are fallback navigation, not a chain of required reads. Use the [existing context contract](../../.agent-standard/core/context-and-session-continuity.md) and [Zero-Waste context efficiency](zero-waste-execution.md#context-efficiency). Routing never grants action authority; preserve required confirmations and read/write permissions.
 
+## Decision and approval continuity
+
+Apply the existing [AgentSkill decision contract](../../.agent-standard/core/decision-routing-and-ownership.md) and [action-level permission contract](../../.agent-standard/core/permission-and-security.md). Ask only for a material unresolved decision or required authorization; a confirmed task does not need another confirmation merely because its internal stage or tool changes.
+
+| Situation | Existing decision boundary |
+| --- | --- |
+| Clear request and sufficient current authority | Complete feasible authorized work directly; no extra plan approval or repeated question. Read-only discussion stays read-only. |
+| Game Design | Recover settled requirements; complete necessary consequences without changing meaning. Ask only for unresolved material Proposals or applicable acceptance decisions in Project Requirements / PRD Handoff. |
+| Map Testing | Preserve the single required Pre-Audit confirmation for a full audit. Continue the same confirmed scope and source identity without asking again for each checkpoint. Changed map or material scope requires current binding and applicable confirmation. |
+| Approved Bug Report / Technical Report | Reuse applicable current approved inputs; approval of a finding is not repair, delivery or Drive authorization. A report-only question does not start an audit or publication. |
+| IMPROVE SYSTEM | An explicitly authorized, bounded source change may proceed through implementation, source review and commit under the current policy. Design approval alone, a historical Next, or an ambiguous continuation cannot authorize a new write scope. |
+
+For continuation, recover the actual accepted decision and its scope/revision from available current context or the existing owner. Preserve exclusions and pending items. Reopen only the affected decision when requirements, applicability, authority or material risk changes; do not ask the user to restate unchanged facts. Combine related unresolved root choices into the smallest decision-changing question, without combining independent approval types.
+
+Before every material side effect, recheck the current target, allowed ref/path, actual permission, effect and holds. Existing `ask` and explicit approval requirements remain binding; an earlier authorization is usable only if it covers the precise action and remains current. Required QA admission, PRD Handoff, working-copy repair, private output replacement, external publication, release and held execution gates are not removed or inferred. A blocked action does not prevent independent permitted work. Use existing state/receipts only when actually recorded; no new approval status, registry, blanket approval or automatic permission grant.
+
 ## Structured document reading
 
 For a read-only question about an explicitly selected document, use the smallest existing source that answers the question. This is a shared retrieval convention inside the existing Document responsibility, not another Skill, index, validation gate, or production workflow.

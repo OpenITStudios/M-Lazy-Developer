@@ -417,7 +417,7 @@ raw user request
 → TARGET
 ```
 
-One explicit confirmation is sufficient. If scope or interpretation changes materially, regenerate and reconfirm the plan.
+One explicit confirmation is sufficient. Resume the same confirmed plan and exact selected artifact without asking again at each internal checkpoint or read-only investigation. If the selected map changes or scope or interpretation changes materially, establish the current binding and regenerate/reconfirm the plan as required. See [decision and approval continuity](../system/skill-routing.md#decision-and-approval-continuity); this does not waive the existing confirmation receipt or authorize repair or publication.
 
 Confirmation proves only that the planned work matches user intent. It never proves gameplay truth, Expected/Actual behavior, issue type, severity, or proof state.
 

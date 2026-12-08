@@ -54,7 +54,7 @@ exact current selected map
 
 Map Audit Report includes `PROVEN` and `NEED_VALIDATION` for both `BUG` and `DESIGN_MISMATCH`; Approved Bug Report V2 is only the approved proven BUG subset. Developer Notes remain separate. Neither HTML nor its JSON projection is a second persisted issue authority.
 
-Approval must be explicit. An audit finding alone cannot authorize repair. Correcting a bug requires approved repair authority and preservation proof before marking it fixed; an intentional design change requires its own approval.
+Approval must be explicit. Apply [decision and approval continuity](skill-routing.md#decision-and-approval-continuity) to avoid repeating settled decisions while preserving each separate authority. An audit finding alone cannot authorize repair. Correcting a bug requires approved repair authority and preservation proof before marking it fixed; an intentional design change requires its own approval.
 
 A portable HTML tester save records tester interaction only; it must not overwrite canonical report state. Publication projections are regenerated from canonical inputs and must preserve issue IDs. The matching Drive destination is resolved through the project binding, not an invented global folder ledger.
 

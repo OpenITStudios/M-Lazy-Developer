@@ -57,7 +57,11 @@ Voice are conditional. Keep technical execution in the [Main Production Skill](.
   change the player-visible rule, state, outcome, build boundary or required
   resource. Review linked mechanisms together and ask only for unresolved
   material root decisions. Preserve settled slices while a decision is pending;
-  do not bind or build an unapproved full PRD.
+  do not bind or build an unapproved full PRD. Use [decision and approval
+  continuity](../../../docs/system/skill-routing.md#decision-and-approval-continuity):
+  do not request approval again for settled meaning or merely entering the next
+  already authorized production step. The current requirement and Handoff
+  bindings and actual private-write permission remain independent.
 - Derive all applicable role responsibilities from the same approved rule,
   including its observable expected outcome. Canonical content comes first;
   render projection is not another design pass.
