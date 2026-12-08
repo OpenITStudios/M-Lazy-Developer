@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { TextDecoder } from "node:util";
+import { bugReportV2IssueType, type BugReportV2 } from "../../../bug-report/src/v2.js";
+import { validateSourceRef, type FileInventoryEntry } from "../../../project-model/src/index.js";
 import type {
   ConfirmedDefectSourceEvidence,
 } from "../../../bug-report/src/index.js";
@@ -233,5 +237,87 @@ export function bindSourceEvidenceSemanticOwners(
           ...item,
           semanticOwnerId,
         };
+  });
+}
+
+
+/** Transient reader evidence, not another persisted report or proof authority. */
+export interface ApprovedReportSourceExcerpt {
+  readonly issueId: string;
+  readonly referenceIndex: number;
+  readonly source: SourceRef;
+  readonly artifactFingerprint: string;
+  readonly fileSha256: string;
+  readonly firstLine: number;
+  readonly lines: readonly string[];
+}
+
+/**
+ * Map Testing owns the selected inventory and authorized source acquisition.
+ * This function only consumes caller-supplied bytes from that inspection;
+ * it has no filesystem/network access and creates no new artifact permission.
+ * The caller must already hold the approved ledger and matching inspection.
+ */
+export function projectApprovedReportSourceExcerpts(
+  report: BugReportV2,
+  selected: { readonly artifactId: string; readonly fingerprint: string; readonly fileInventory: readonly FileInventoryEntry[] },
+  sourceBytes: ReadonlyMap<string, Uint8Array>,
+): readonly ApprovedReportSourceExcerpt[] {
+  const digest = selected.fingerprint.replace(/^sha256:/i, "").toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(digest) || report.map.artifact?.artifactId !== selected.artifactId ||
+      report.map.artifact.fingerprint !== "sha256:" + digest) {
+    throw new Error("Source excerpt selected artifact mismatch.");
+  }
+  const requests = report.bugs.filter(bug => !bug.fixed && bugReportV2IssueType(bug) === "BUG")
+    .flatMap(bug => (bug.relevantCode ?? []).flatMap((entry, referenceIndex) => {
+      const source = entry.source;
+      if (!source) return [];
+      if (source.artifactId !== selected.artifactId || source.relativePath !== entry.file ||
+          validateSourceRef(source).length) throw new Error("Invalid source reference: " + bug.id);
+      if (source.range?.lineStart === undefined) {
+        if (source.range?.lineEnd !== undefined) throw new Error("Source excerpt lacks a start line.");
+        return [];
+      }
+      return [{ issueId: bug.id, referenceIndex, source }];
+    }));
+  const files = new Map<string, FileInventoryEntry | null>();
+  const requestedPaths = new Set(requests.map(item => item.source.relativePath));
+  for (const file of selected.fileInventory) {
+    if (requestedPaths.has(file.relativePath)) {
+      files.set(file.relativePath, files.has(file.relativePath) ? null : file);
+    }
+  }
+  const texts = new Map<string, { sha: string; lines: string[] }>();
+  let totalBytes = 0;
+  for (const path of requestedPaths) {
+    const file = files.get(path);
+    const bytes = sourceBytes.get(path);
+    if (!file || !bytes || !/^[a-f0-9]{64}$/.test(file.contentHash ?? "") ||
+        bytes.byteLength !== file.size || bytes.byteLength > 4 * 1024 * 1024 ||
+        totalBytes + bytes.byteLength > 16 * 1024 * 1024) {
+      throw new Error("Missing, ambiguous or oversized selected source: " + path);
+    }
+    const sha = createHash("sha256").update(bytes).digest("hex");
+    if (sha !== file.contentHash) throw new Error("Selected source file SHA-256 mismatch: " + path);
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) throw new Error("Source excerpt requires plain text: " + path);
+    texts.set(path, { sha, lines: text.split(/\r\n|\n|\r/) });
+    totalBytes += bytes.byteLength;
+  }
+  let excerptBytes = 0;
+  return requests.map(request => {
+    const text = texts.get(request.source.relativePath)!;
+    const first = request.source.range!.lineStart!;
+    const last = request.source.range!.lineEnd ?? first;
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last < first ||
+        last > text.lines.length || last - first + 1 > 120) {
+      throw new Error("Selected source range unavailable or oversized: " + request.source.relativePath);
+    }
+    // Only the approved referenced lines, not adjacent unrelated code.
+    const lines = text.lines.slice(first - 1, last);
+    const size = Buffer.byteLength(lines.join("\n"), "utf8");
+    excerptBytes += size;
+    if (size > 64 * 1024 || excerptBytes > 2 * 1024 * 1024) throw new Error("Source excerpt exceeds presentation budget.");
+    return { ...request, artifactFingerprint: digest, fileSha256: text.sha, firstLine: first, lines };
   });
 }

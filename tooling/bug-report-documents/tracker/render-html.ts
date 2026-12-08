@@ -1,4 +1,5 @@
 import type { BugTrackerDocument, TrackerDeveloperNote, TrackerIssue, TrackerLevel } from "./model.js";
+import type { ApprovedReportSourceExcerpt } from "../../../engine/packages/orchestrator/src/reporting/report-source-owner.js";
 import { trackerGuidedRetestReadiness, validateBugTrackerDocument } from "./validate.js";
 import { createHash } from "node:crypto";
 import { extname } from "node:path";
@@ -517,10 +518,10 @@ document.getElementById("resetData").onclick = () => {
 `;
 
 
-export function renderBugTrackerHtml(document:BugTrackerDocument, media: readonly VerifiedDocumentMedia[] = []):string {
+export function renderBugTrackerHtml(document:BugTrackerDocument, media: readonly VerifiedDocumentMedia[] = [], excerpts: readonly ApprovedReportSourceExcerpt[] = []):string {
  validateBugTrackerDocument(document);
- if (document.games.some(g=>g.levels.some(l=>l.developer || l.issues.some(i=>i.developer)))) return renderDeveloperReader(document, media);
- if (media.length) throw new Error("Reader media requires an explicit developer report.");
+ if (document.games.some(g=>g.levels.some(l=>l.developer || l.issues.some(i=>i.developer)))) return renderDeveloperReader(document, media, excerpts);
+ if (media.length || excerpts.length) throw new Error("Reader assets require an explicit developer report.");
  const all=document.games.flatMap(g=>g.levels.flatMap(l=>l.issues));
  const notes=document.games.flatMap(g=>g.levels.flatMap(l=>l.devNotes));
  const bugs=all.filter(i=>i.type==="BUG").length,dm=all.length-bugs;
@@ -627,17 +628,20 @@ function readerFindings(i: TrackerIssue, origin: "tester"|"ai"): string {
     return '<p>'+e(x.statement)+' <small class="quiet">('+basis+')</small></p>';
   }).join("");
 }
-function readerImplementation(i: TrackerIssue): string {
-  const refs = i.relevantCode ?? [];
-  return refs.map(x=>{
+function readerImplementation(i: TrackerIssue, excerpts: ReadonlyMap<string, ApprovedReportSourceExcerpt>): string {
+  return (i.relevantCode ?? []).map((x, index)=>{
     const s = x.source;
     const location = s ? s.relativePath+
       (s.range?.lineStart===undefined?"":":"+s.range.lineStart+(s.range.lineEnd===undefined?"":"–"+s.range.lineEnd))+
       (s.jsonPointer===undefined?"":" · "+s.jsonPointer) : x.file;
-    return '<p><code>'+e(location)+'</code><br>'+e(x.reason)+'</p>';
-  }).join("")+(refs.length?'<p class="quiet">Source excerpt not retrieved. Only recorded source references are shown.</p>':"");
+    const excerpt = excerpts.get(JSON.stringify([i.id,index]));
+    const code = excerpt ? '<button type="button" class="view-code" data-code-ref="'+index+'">'+readerIcon("code")+' View Code</button>'+
+      '<pre class="source-excerpt">'+excerpt.lines.map((line,n)=>'<span class="source-line"><span class="line-number">'+(excerpt.firstLine+n)+'</span><code>'+e(line)+'</code></span>').join("")+'</pre>' :
+      '<small class="quiet">'+(s?.range?.lineStart!==undefined?"Source excerpt not retrieved.":"Recorded locator only; no exact line range.")+'</small>';
+    return '<div class="code-entry"><p><code class="code-location">'+e(location)+'</code><br><span class="code-reason">'+e(x.reason)+'</span></p>'+code+'</div>';
+  }).join("");
 }
-function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[]): string {
+function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[], excerpts: ReadonlyMap<string, ApprovedReportSourceExcerpt>): string {
   const d = i.developer!;
   const human = d.foundBy==="tester" || !!d.findingEvidence?.some(x=>x.origin==="tester");
   const ai = d.foundBy==="ai" || !!d.findingEvidence?.some(x=>x.origin==="ai");
@@ -649,7 +653,7 @@ function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[]): 
     readerRow("Analysis",text(i.technicalAnalysis))+readerRow("Why This Is a Bug",text(i.whyThisIsBug))+
     (ai?readerRow("Evidence Basis",readerFindings(i,"ai")):"")+
     (human&&ai?readerRow("Evidence",readerEvidence(i,media,"ai")):""));
-  const implementation = readerTable("Relevant Implementation","implementation",readerRow("Source",readerImplementation(i)));
+  const implementation = readerTable("Relevant Implementation","implementation",readerRow("Source",readerImplementation(i,excerpts)));
   const fix = readerTable("Recommended Fix","fix",readerRow("Required Change",text(i.resolution)));
   const humanBody = human ? readerTable("Problem Details","problem",common+
     readerRow("Observed",human&&ai?readerFindings(i,"tester"):(readerFindings(i,"tester")||text(i.observed)))+
@@ -667,7 +671,7 @@ function readerIssue(i: TrackerIssue, media: readonly VerifiedDocumentMedia[]): 
   ];
   return '<article class="reader-issue" id="'+anchor+'" data-issue-id="'+e(i.id)+'"><details open class="qa"><summary>'+readerIcon("chevron","fold-icon")+'<span><strong class="qa-title">'+e(i.title)+'</strong>'+readerMeta(i)+'</span></summary><div class="reader-panes '+(panes.length===2?"paired":"")+'">'+panes.map(x=>x.head).join("")+panes.map(x=>x.body).join("")+'</div></details></article>';
 }
-function renderDeveloperReader(document: BugTrackerDocument, media: readonly VerifiedDocumentMedia[]): string {
+function renderDeveloperReader(document: BugTrackerDocument, media: readonly VerifiedDocumentMedia[], excerpts: readonly ApprovedReportSourceExcerpt[]): string {
   const game = document.games[0], level = game?.levels[0], d = level?.developer;
   if (document.games.length!==1 || game?.levels.length!==1 || !level || !d || level.devNotes.length ||
       !d.artifact || d.artifact.artifactId!==level.source.artifactId) {
@@ -704,6 +708,33 @@ function renderDeveloperReader(document: BugTrackerDocument, media: readonly Ver
   if (media.length!==declaredMedia.length || declaredMedia.some(x=>media.filter(y=>y.issueId===x.issueId && y.reference.evidenceId===x.reference.evidenceId).length!==1)) {
     throw new Error("Developer evidence byte set does not match the approved media references.");
   }
+  const codeByRef = new Map<string, ApprovedReportSourceExcerpt>();
+  let excerptBytes = 0;
+  for (const excerpt of excerpts) {
+    const key = JSON.stringify([excerpt.issueId,excerpt.referenceIndex]);
+    const source = byId.get(excerpt.issueId)?.relevantCode?.[excerpt.referenceIndex]?.source;
+    const first = source?.range?.lineStart;
+    const last = source?.range?.lineEnd ?? first;
+    if (codeByRef.has(key) || !source || source.artifactId !== level.source.artifactId ||
+        source.artifactId !== excerpt.source.artifactId || source.relativePath !== excerpt.source.relativePath ||
+        source.jsonPointer !== excerpt.source.jsonPointer ||
+        source.range?.lineStart !== excerpt.source.range?.lineStart ||
+        source.range?.lineEnd !== excerpt.source.range?.lineEnd ||
+        source.range?.columnStart !== excerpt.source.range?.columnStart ||
+        source.range?.columnEnd !== excerpt.source.range?.columnEnd ||
+        first === undefined || last === undefined || !Number.isSafeInteger(first) || !Number.isSafeInteger(last) ||
+        first < 1 || excerpt.firstLine !== first || last < first || last-first+1 > 120 ||
+        excerpt.lines.length !== last-first+1 ||
+        !excerpt.lines.every(line=>typeof line==="string"&&!/[\r\n\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(line)) ||
+        !/^[a-f0-9]{64}$/.test(excerpt.fileSha256)) {
+      throw new Error("Developer source excerpt does not match its recorded reference.");
+    }
+    assertDocumentReportFingerprint(excerpt.artifactFingerprint,level.source.artifactFingerprint,"Developer code excerpt");
+    const size=Buffer.byteLength(excerpt.lines.join("\n"),"utf8");
+    excerptBytes+=size;
+    if (size>64*1024 || excerptBytes>2*1024*1024) throw new Error("Developer source excerpt exceeds presentation budget.");
+    codeByRef.set(key,excerpt);
+  }
   const sectionInfo = [{key:"flow",label:"02. Gameplay Flow",icon:"gamepad"},{key:"systems",label:"03. Gameplay Systems",icon:"settings"}] as const;
   const nav = sectionInfo.map(s=>{
     const groups=d.groups.filter(g=>g.section===s.key);
@@ -720,13 +751,14 @@ function renderDeveloperReader(document: BugTrackerDocument, media: readonly Ver
     '<section><h4>'+readerIcon("bot")+' AI Map Checker</h4>'+(testingAI?'<table><tbody>'+testingAI+'</tbody></table>':'<p class="quiet">Testing scope not recorded.</p>')+'</section></div></section>';
   const sections=sectionInfo.map(s=>{
     const groups=d.groups.filter(g=>g.section===s.key);
-    return '<section class="sheet">'+heading(s.key,s.label,s.icon)+(groups.length?groups.map(g=>'<section class="reader-group" id="'+readerGroupAnchor(g.section,g.key)+'"><h3>'+e(g.label)+' <small>'+plural(g.issueIds.length,"issue")+'</small></h3>'+g.issueIds.map(id=>readerIssue(byId.get(id)!,media)).join("")+'</section>').join(""):'<p class="quiet">No open approved issues in this section.</p>')+'</section>';
+    return '<section class="sheet">'+heading(s.key,s.label,s.icon)+(groups.length?groups.map(g=>'<section class="reader-group" id="'+readerGroupAnchor(g.section,g.key)+'"><h3>'+e(g.label)+' <small>'+plural(g.issueIds.length,"issue")+'</small></h3>'+g.issueIds.map(id=>readerIssue(byId.get(id)!,media,codeByRef)).join("")+'</section>').join(""):'<p class="quiet">No open approved issues in this section.</p>')+'</section>';
   }).join("");
   const payload=JSON.stringify(document).replaceAll("<","\\u003c");
   const sidebar='<nav class="sidebar" aria-label="Bug Report navigation"><p class="sidebar-label">Bug Report</p><div class="sidebar-title">'+e(game.name)+'</div><div class="version"><span class="version-tag">Map Version: '+e(level.version)+'</span></div><div class="nav-group"><a class="nav-overview" href="#overview" aria-current="location">'+readerIcon("file")+' 01. Overview</a></div>'+nav+'</nav>';
   const mast='<header class="mast"><p class="sidebar-label">Bug Report</p><h1>'+e(game.name)+'</h1><p><strong>Map Version:</strong> '+e(level.version)+'</p>'+(d.baseVersion&&d.baseVersion!==level.version?'<p><strong>Base Version:</strong> '+e(d.baseVersion)+'</p>':"")+(d.testedVersion&&d.testedVersion!==level.version?'<p><strong>Tested Version:</strong> '+e(d.testedVersion)+'</p>':"")+'</header>';
   const dialog='<dialog id="reader-viewer" aria-labelledby="viewer-title"><div class="viewer-head"><div><h2 id="viewer-title"></h2><p id="viewer-meta"></p></div><button type="button" id="viewer-close">Close</button></div><img id="viewer-image" alt=""><p id="viewer-caption"></p><div id="viewer-nav" hidden><button type="button" id="viewer-prev">Previous</button><span id="viewer-position" aria-live="polite"></span><button type="button" id="viewer-next">Next</button></div></dialog>';
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(game.name)+' — Bug Report</title><style>'+READER_CSS+'</style></head><body class="developer-reader">'+sidebar+'<main class="main">'+mast+overview+sections+'</main>'+dialog+'<script id="report-data" type="application/json">'+payload+'</script><script>'+READER_JS+'</script></body></html>';
+  const codeDialog='<dialog id="reader-code-viewer" aria-labelledby="code-viewer-title"><div class="viewer-head"><div><h2 id="code-viewer-title"></h2><p id="code-viewer-meta"></p></div><button type="button" id="code-viewer-close">Close</button></div><div id="code-viewer-content"></div><p id="code-viewer-reason"></p></dialog>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(game.name)+' — Bug Report</title><style>'+READER_CSS+'</style></head><body class="developer-reader">'+sidebar+'<main class="main">'+mast+overview+sections+'</main>'+dialog+codeDialog+'<script id="report-data" type="application/json">'+payload+'</script><script>'+READER_JS+'</script></body></html>';
 }
 
 // Sidebar tokens and component patterns from the approved Map Details
@@ -741,6 +773,8 @@ table{width:100%;border-collapse:collapse;text-align:left;table-layout:auto;marg
 .testing-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.testing-pair>section+section{border-left:1px solid #b9c7d0;padding-left:14px}.testing-pair h4{border-bottom:1px solid #b9c7d0;padding-bottom:7px}.reader-group>h3{border-bottom:1px solid var(--line);padding-bottom:8px;margin:20px 0 4px}.reader-group>h3 small{float:right;font-weight:400}.reader-issue{border-bottom:1px solid var(--line);padding:15px 0}.reader-issue:last-child{border-bottom:0}.qa>summary{display:flex;align-items:flex-start;gap:8px;list-style:none}.qa>summary>.fold-icon{margin-top:4px}.qa-title{display:block;font-size:16px;line-height:1.4;font-weight:650;color:#286480}.reader-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.4}.reader-meta>span+span{border-left:1px solid var(--line);padding-left:8px}.reader-meta .section-icon{width:14px;height:14px}.reader-panes{display:grid;grid-template-columns:minmax(0,1fr);gap:10px 14px;margin:16px 0 0}.reader-panes.paired{grid-template-columns:repeat(2,minmax(0,1fr))}.pane-toggle{display:flex;align-items:center;gap:7px;text-align:left;font-weight:650;color:var(--navy);border:0;border-bottom:1px solid #b9c7d0;border-radius:0;padding:5px 0 8px;background:transparent}.pane-body{min-width:0}.paired .pane-body+.pane-body{border-left:1px solid #b9c7d0;padding-left:14px}.paired:has(.pane-body[hidden])>.pane-body:not([hidden]){grid-column:1/-1;border:0;padding:0}.reader-table{margin:0 0 14px;border-left:3px solid var(--tone)}.reader-table h5{font-size:14px;margin:0;padding:9px 11px;background:var(--tint);color:var(--ink);font-weight:650;border-top:1px solid var(--line);border-right:1px solid var(--line)}.reader-table th{width:112px}.paired .reader-table th{width:92px}.reader-table td>:last-child{margin-bottom:0}.problem{--tone:#a13a3a;--tint:#f7eded}.expected{--tone:#35789a;--tint:#e9f0f5}.technical{--tone:#75638c;--tint:#f0edf5}.implementation{--tone:#597486;--tint:#eaf0f3}.fix{--tone:#336f5d;--tint:#e9f2ed}.preserve{--tone:#875818;--tint:#faf5eb}.reader-table th,.reader-table td{border-left:0}
 .media-entry{padding:8px 0;overflow-wrap:anywhere}.media-entry+.media-entry{border-top:1px solid var(--line)}.image-entry{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px}.image-entry>div{flex:1 1 100px}.media-thumb{padding:0;border:0;max-width:190px;background:none}.media-thumb img{display:block;width:100%;max-width:190px;height:auto;object-fit:contain}.media-caption{margin:4px 0}.view-image{display:flex;align-items:center;gap:5px;margin-top:7px}.view-image .section-icon{width:15px;height:15px}.media-entry video{display:block;max-width:100%;height:auto}.media-entry pre{max-height:360px;overflow:auto}
 dialog{max-width:min(1000px,95vw);width:max-content;max-height:94vh;border:1px solid var(--line);border-radius:5px;padding:20px;color:var(--ink);background:var(--paper)}dialog::backdrop{background:#172b4d99}.viewer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.viewer-head h2{font-size:19px;color:var(--navy);margin:0 0 5px}#viewer-image{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:10px auto}#viewer-nav{display:flex;align-items:center;justify-content:center;gap:12px}[hidden]{display:none!important}
+.code-entry+.code-entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.view-code{display:flex;align-items:center;gap:5px}.code-entry>.source-excerpt{display:none}.source-excerpt{margin:12px 0;max-width:100%;max-height:65vh;overflow:auto;white-space:pre;background:#f7f9fa;border:1px solid var(--line);padding:8px 0}.source-line{display:flex;min-width:max-content;padding:1px 12px;gap:14px;background:#fbf4e8;border-left:3px solid #875818}.line-number{min-width:4ch;text-align:right;color:var(--muted);user-select:none}.source-line code{white-space:pre;overflow-wrap:normal}.code-entry small{display:block}.view-code .section-icon{width:15px;height:15px}
+@media print{.view-code{display:none!important}.code-entry>.source-excerpt{display:block;max-height:none;overflow:visible}.source-line{min-width:0}.source-line code{white-space:pre-wrap;overflow-wrap:anywhere}}
 @media(max-width:1100px){.reader-panes.paired{grid-template-columns:1fr}.paired>.pane-toggle:nth-child(2){grid-row:3}.paired .pane-body+.pane-body{border-left:0;padding-left:0}}
 @media(max-width:900px){:root{--sidebar:220px}.main{padding:16px}.sheet,.mast{padding:20px}.testing-pair{grid-template-columns:1fr}.testing-pair>section+section{border-left:0;padding-left:0}}
 @media(max-width:680px){.sidebar{position:relative;width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}.main{margin:0;padding:12px 8px 30px}.sheet,.mast{padding:18px 12px}.reader-severities>div{padding:10px 6px}.reader-severities span{font-size:12px}.reader-table th,.paired .reader-table th{width:85px}th,td{padding:8px 7px}}
@@ -800,6 +834,19 @@ const READER_JS = String.raw`
   next.addEventListener("click",()=>{if(index+1<entries.length){index++;showImage();}});
   document.getElementById("viewer-close").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("close",()=>{image.removeAttribute("src");trigger?.focus();});
+  const codeDialog=document.getElementById("reader-code-viewer");
+  const codeContent=document.getElementById("code-viewer-content");
+  let codeTrigger=null;
+  document.querySelectorAll(".view-code").forEach(button=>button.addEventListener("click",()=>{
+    const entry=button.closest(".code-entry");
+    document.getElementById("code-viewer-title").textContent=entry.querySelector(".code-location").textContent;
+    document.getElementById("code-viewer-meta").textContent=[...entry.closest(".reader-issue").querySelectorAll(".reader-meta>span")].map(x=>x.textContent.trim()).join(" | ");
+    document.getElementById("code-viewer-reason").textContent=entry.querySelector(".code-reason").textContent;
+    codeContent.replaceChildren(entry.querySelector(".source-excerpt").cloneNode(true));
+    codeTrigger=button;codeDialog.showModal();
+  }));
+  document.getElementById("code-viewer-close").addEventListener("click",()=>codeDialog.close());
+  codeDialog.addEventListener("close",()=>{codeContent.replaceChildren();codeTrigger?.focus();});
   let printClosed=[];
   window.addEventListener("beforeprint",()=>{printClosed=[...document.querySelectorAll("main details:not([open])")];printClosed.forEach(x=>x.open=true);});
   window.addEventListener("afterprint",()=>{printClosed.forEach(x=>x.open=false);printClosed=[];});

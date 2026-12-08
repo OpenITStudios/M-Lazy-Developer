@@ -122,9 +122,23 @@ function assertDeveloperReaderContract(document: BugTrackerDocument, html: strin
       [...html.matchAll(/class="view-image"/g)].length !== images) {
     throw new Error("Developer reader functional contract failed; presentation or image coverage differs.");
   }
-  // The approved Code Viewer is not connected to the selected source yet.
-  // Never treat a precise locator without its actual excerpt as publish-ready.
-  if (level.issues.some(i => i.relevantCode?.some(c => c.source?.range?.lineStart !== undefined))) {
+  // A precise locator is not sufficient: the approved reader must include
+  // its actual excerpt. This is a structural check, not independent source
+  // authentication; the Map Testing handoff owns the bytes and provenance.
+  const articles = new Map([...html.matchAll(/<article class="reader-issue" id="[^"]+" data-issue-id="([^"]+)">([\s\S]*?)<\/article>/g)]
+    .map(match => [match[1]!.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"), match[2]!]));
+  for (const issue of level.issues) {
+    const expected = (issue.relevantCode ?? []).flatMap((ref, index) => ref.source?.range?.lineStart === undefined ? [] : [index]);
+    const card = articles.get(issue.id);
+    if (card === undefined) continue; // exact issue-ID parity remains checked below
+    const actual = [...card.matchAll(/class="view-code" data-code-ref="(\d+)"/g)].map(match => Number(match[1]));
+    if (actual.length !== expected.length || actual.some((index, i) => index !== expected[i])) {
+      throw new Error("Developer reader code evidence is held until exact source excerpts are connected.");
+    }
+  }
+  const expectedCount = level.issues.flatMap(i => (i.relevantCode ?? []).filter(c => c.source?.range?.lineStart !== undefined)).length;
+  if ([...html.matchAll(/class="view-code" data-code-ref="\d+"/g)].length !== expectedCount ||
+      !html.includes('id="reader-code-viewer"') || !html.includes('id="code-viewer-close"')) {
     throw new Error("Developer reader code evidence is held until exact source excerpts are connected.");
   }
 }

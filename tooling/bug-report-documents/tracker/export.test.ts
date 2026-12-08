@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { BugTrackerDocument, TrackerIssue } from "./model.js";
 import { exportBugTracker, verifyPublishedBugTracker, verifyDeveloperReaderContract } from "./export.js";
 import { renderBugTrackerHtml } from "./render-html.js";
+import { projectApprovedReportSourceExcerpts } from "../../../engine/packages/orchestrator/src/reporting/report-source-owner.js";
 import type { BugReportClientDocument } from "../../../engine/packages/bug-report/src/document/model.js";
 import { projectClientDocumentToTracker, resolveSourceBinding, validateDeveloperNoteRegistry, resolveDocumentReportScope, assertDocumentReportFingerprint, assertDocumentReportDrive, verifyDocumentReportEvidence } from "./project.js";
 import type { DeveloperNoteRegistry, ProjectRegistry } from "./project.js";
@@ -1379,6 +1380,37 @@ describe("developer reader projection handoff", () => {
       await expect(exportBugTracker(tracker,dir,renderBugTrackerHtml)).rejects.toThrow(/Developer report export is held/);
       expect(await readdir(dir)).toEqual([]);
     } finally { await rm(dir,{recursive:true,force:true}); }
+  });
+  it("uses only inventory-bound selected source excerpts for the code viewer", () => {
+    const path="behavior_packs/demo/scripts/main.js";
+    const source={artifactId,relativePath:path,range:{lineStart:2,lineEnd:2}};
+    const bytes=Buffer.from('const before = 1;\nconst message = "<script>";\nconst after = 2;\n');
+    const fileSha256=createHash("sha256").update(bytes).digest("hex");
+    const selected={artifactId,fingerprint,fileInventory:[{relativePath:path,size:bytes.length,contentHash:fileSha256}]};
+    const withCode={...report,bugs:[{...report.bugs[0]!,relevantCode:[{file:path,reason:"Recorded source",source}]}]};
+    const tracker=projectClientDocumentToTracker(projectBugReportClientDocument(withCode,{purpose:"developer"}),registry,notes);
+    const excerpts=projectApprovedReportSourceExcerpts(withCode,selected,new Map([[path,bytes]]));
+    expect(excerpts).toEqual([{issueId:"BUG-A",referenceIndex:0,source,artifactFingerprint:"a".repeat(64),fileSha256,firstLine:2,lines:['const message = "<script>";']}]);
+    const render=(doc:BugTrackerDocument)=>renderBugTrackerHtml(doc,[],excerpts);
+    const html=render(tracker);
+    expect(html).toContain('class="view-code" data-code-ref="0"');
+    expect(html).toContain('class="line-number">2</span>');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('const before = 1;');
+    expect(html).not.toContain('const after = 2;');
+    expect(()=>verifyDeveloperReaderContract(tracker,render)).not.toThrow();
+    expect(()=>verifyDeveloperReaderContract(tracker,doc=>render(doc).replace('class="view-code" data-code-ref="0"','class="missing-view-code"'))).toThrow(/code evidence is held/);
+    expect(()=>projectApprovedReportSourceExcerpts(withCode,selected,new Map())).toThrow(/Missing, ambiguous/);
+    expect(()=>projectApprovedReportSourceExcerpts(withCode,selected,new Map([[path,Buffer.from(bytes.toString().replace("before","change"))]]))).toThrow(/SHA-256 mismatch/);
+    expect(()=>projectApprovedReportSourceExcerpts(withCode,{...selected,fingerprint:"b".repeat(64)},new Map([[path,bytes]]))).toThrow(/artifact mismatch/);
+    expect(()=>projectApprovedReportSourceExcerpts(withCode,{...selected,fileInventory:[...selected.fileInventory,...selected.fileInventory]},new Map([[path,bytes]]))).toThrow(/Missing, ambiguous/);
+    expect(()=>renderBugTrackerHtml(tracker,[],[{...excerpts[0]!,firstLine:1}])).toThrow(/recorded reference/);
+    expect(()=>renderBugTrackerHtml(tracker,[],[...excerpts,...excerpts])).toThrow(/recorded reference/);
+    const locatorOnly={...report,bugs:[{...report.bugs[0]!,relevantCode:[{file:path,reason:"Recorded file",source:{artifactId,relativePath:path}}]}]};
+    expect(projectApprovedReportSourceExcerpts(locatorOnly,selected,new Map())).toEqual([]);
+    const locatorTracker=projectClientDocumentToTracker(projectBugReportClientDocument(locatorOnly,{purpose:"developer"}),registry,notes);
+    expect(renderBugTrackerHtml(locatorTracker)).toContain("Recorded locator only; no exact line range.");
+    expect(()=>verifyDeveloperReaderContract(locatorTracker,renderBugTrackerHtml)).not.toThrow();
   });
   it("rejects a developer document bound to another artifact", () => {
     const client = projectBugReportClientDocument({ ...report, map: { ...report.map, artifact: { artifactId: "drive:other", fingerprint } } }, { purpose: "developer" });

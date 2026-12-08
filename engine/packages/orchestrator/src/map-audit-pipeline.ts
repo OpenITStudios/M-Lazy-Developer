@@ -1,4 +1,5 @@
 import { performance } from "node:perf_hooks";
+import { projectApprovedReportSourceExcerpts, type ApprovedReportSourceExcerpt } from "./reporting/report-source-owner.js";
 import { bindApprovedGameDesign, type ApprovedGameDesignInput, type BoundApprovedGameDesign } from "../../game-design-spec/src/load.js";
 import {
   admitReviewedUnknownSourceRelations,
@@ -2262,4 +2263,26 @@ export function buildApprovedBugReportFromAudit(
       input.audit,
     ),
   };
+}
+
+
+/** Optional private presentation handoff after canonical approval. Reuses
+ * the current audit inventory; no new source reads or audit execution.
+ * The operator supplies only already authorized selected-map source bytes.
+ */
+export function prepareApprovedReportSourceHandoff(
+  audit: SelectedMapAuditRun,
+  result: BuildApprovedBugReportFromAuditResult,
+  sourceBytes: ReadonlyMap<string, Uint8Array>,
+): readonly ApprovedReportSourceExcerpt[] {
+  if (!result.promotion.ok || selectedMapAuditReviewAuthorityIssues(audit).length) {
+    throw new Error("Source handoff requires a successful approved report and current audit.");
+  }
+  const report = result.promotion.report;
+  if (selectedMapReportIdentityIssues(audit.identity, report.map).length ||
+      audit.inspection.artifactId !== audit.identity.artifactId ||
+      audit.inspection.fingerprint !== audit.identity.artifactFingerprint) {
+    throw new Error("Source handoff audit/report identity mismatch.");
+  }
+  return projectApprovedReportSourceExcerpts(report, audit.inspection, sourceBytes);
 }
