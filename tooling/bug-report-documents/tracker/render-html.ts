@@ -852,6 +852,8 @@ dialog{max-width:min(1000px,95vw);width:max-content;max-height:94vh;border:1px s
 @media screen{
   .sheet>h3:not(.bug-category-heading){font-size:18px}
   .testing-pair>section>h4{font-size:16px}
+  .chapter-head .section-icon{width:22px;height:22px}
+  .qa>summary>.fold-icon{width:12px;height:12px;flex-basis:12px}
   button:not(.media-thumb),.summary-totals,.summary-list,.summary-list th,.summary-list td,.testing-pair>section{background:var(--paper)}
   .nav-category>summary,tbody th,.summary-top{background:var(--soft)}
   .nav-sub>ul a.nav-issue-link:not([aria-current="location"]),.nav-issue-number,.count-sep,.reader-group>h4 small{color:var(--muted)}

@@ -367,7 +367,12 @@ caption{text-align:left;font-weight:700;color:var(--navy);padding:4px 0 8px}th,t
 .meta{color:var(--muted)}
 @media(max-width:900px){main{padding:var(--space-16)}.mast,.chapter{padding:24px}}
 @media(max-width:680px){.sidebar{position:static;padding:16px}main{margin:0;padding:var(--space-12) var(--space-8) 24px}.mast,.chapter{padding:16px}.nav-group a{display:block}}
-@media screen{.topic summary{font-size:16px}tbody tr:nth-child(even){background:var(--soft)}}
+@media screen{
+  .topic summary{font-size:16px}
+  tbody tr:nth-child(even){background:var(--soft)}
+  .chapter h2>.category-icon{stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .topic summary>.chevron{width:12px;height:12px;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+}
 @media print{body{background:white}main{margin:0;padding:0}.mast,.chapter{max-width:none;border:0;box-shadow:none;margin:0;padding:12px}}
 """
 MAP_DETAILS_SCRIPT = """

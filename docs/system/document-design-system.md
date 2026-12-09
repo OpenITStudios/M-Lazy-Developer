@@ -141,13 +141,14 @@ Use the existing approved icon geometry first. The common semantic roles are Ove
 | Icon concern | Shared standard |
 | --- | --- |
 | Geometry | Trusted inline SVG, outline where appropriate; reuse an identical approved shape before adding another |
-| Reader navigation reference | 16px section icon, 12px chevron, 1.7px stroke (developer Bug Report baseline) |
+| Reader navigation reference | 16px navigation icon, 12px chevron, 1.7px stroke |
+| Screen content reference | 22px section heading icon, approximately 1.75 stroke; 12px disclosure icon. Retain original viewBox and path geometry, so rendered strokes need not be pixel-identical. |
 | Color | Use the existing semantic text/accent color; no decorative color or new severity mapping |
 | Meaning | One semantic role per use; keep the adjacent text label or accessible control name |
 | Disclosure | Preserve native open state, rotate the existing chevron 90 degrees when open |
 | Accessibility | Decorative SVG remains aria-hidden; the labeled link/button/summary owns the interaction |
 
-Current source comparison: Bug Report's `READER_ICONS` and Map Guide's `CHEVRON` / `MAP_DETAILS_SECTIONS` contain no identical SVG path strings. Their 24/16-unit view boxes, icon sizes, strokes and placements differ. Do not normalize these or introduce an icon registry, sprite loader or runtime dependency merely to centralize unlike shapes. The identical open-disclosure rotation rule is shared in `reader-base.css` using the existing scoped selectors; all geometry, labels, local CSS, script and markup remain with their renderers. PRD Golden is not a consumer of this reader CSS. A common SVG library may be reconsidered only when an actual approved reusable shape or a separately approved visual reconciliation justifies it.
+Current source comparison: Bug Report's `READER_ICONS` and Map Guide's `CHEVRON` / `MAP_DETAILS_SECTIONS` contain no identical SVG path strings. Both sidebars already use 16/12px icons and 1.7 stroke. Equivalent screen content roles now use 22px chapter icons and 12px disclosure icons through existing local CSS; Map Guide section strokes use the existing Bug Report outline conventions. Retain their original 24/16-unit view boxes, path data, semantic roles and all other specialized icon sizes. The existing sidebar toggle SVG is identical in the two continuous readers, but extracting it across languages does not justify a new asset owner. The identical open-disclosure rotation rule remains shared in `reader-base.css`; markup and scripts are unchanged. Game Design retains original numbered navigation, CSS chevrons and controls without adding SVG or changing disclosure direction. Do not introduce an icon registry, sprite loader or runtime dependency merely to centralize unlike shapes. Actual icon alignment and rendered legibility remain unverified.
 
 ## Source reuse and implementation boundary
 

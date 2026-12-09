@@ -1431,6 +1431,8 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain('class="summary-totals"');
     expect(html).toContain(".sheet>h3:not(.bug-category-heading){font-size:18px}");
     expect(html).toContain(".testing-pair>section>h4{font-size:16px}");
+    expect(html).toContain(".chapter-head .section-icon{width:22px;height:22px}");
+    expect(html).toContain(".qa>summary>.fold-icon{width:12px;height:12px;flex-basis:12px}");
     expect(html.match(/<strong>Total Issues<\/strong>/g)).toHaveLength(1);
     expect(html).toContain('<div class="summary-top"><div class="reader-total">');
     expect(html).toContain(".summary-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));");
