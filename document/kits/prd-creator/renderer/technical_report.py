@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .core import cards, esc, i18n, page, technical_table
+from .core import cards, document_identity, esc, i18n, page, sidebar_identity, technical_table
 from .delivery import publish_staged_html
 from .prd_render_engine import STORAGE_PREFIX_TOKEN, script_safe_json
 from .template_adapter import TemplateAdapter
@@ -149,10 +149,15 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     if not isinstance(title, str):
         raise ValueError("Invalid map title")
 
+    # A release label is usable only when the bound analysis declares consistent identity.
+    # Do not substitute an artifact ID, filename, pack version or engine revision.
+    release = identity.get("releaseVersion")
+    version = (release.strip() if identity.get("releaseIdentityStatus") == "consistent"
+               and isinstance(release, str) and release.strip() else "Unconfirmed")
     overview = (
-        '<div class="cover-rule"></div><p class="eyebrow">Map Guide</p>'
-        f"<h1>{i18n(title)}</h1>"
-        '<p class="subtitle">Existing map — source-analysis documentation</p>'
+        document_identity(title, "Map Guide", "Map Version: " + version)
+        + '<h2 class="overview-heading">01. Overview</h2>'
+        + '<p class="subtitle">Existing map — source-analysis documentation</p>'
         '<p class="lead">Source-derived observations and candidate relationships, not an approved design,'
         ' a gameplay test, or a complete map certification. Human semantic review is required before relying'
         ' on material behavior claims.</p>'
@@ -314,7 +319,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
         for i, (key, label, _) in enumerate(sections, 1)
     )
     body = "".join(page(key, f"{i:02d}", label,
-        ("" if key == "summary" else f"<h1>{i18n(label)}</h1>") + section_body,
+        ("" if key == "summary" else f"<h2>{i18n(label)}</h2>") + section_body,
         classes="sheet clean-visible", header="Map Guide", brand=title, footer_title=label)
         for i, (key, label, section_body) in enumerate(sections, 1))
     namespace = "technical-report-" + map_sha[:16]
@@ -322,16 +327,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     adapter = TemplateAdapter.prepare_reference_shell(source, namespace=namespace, runtime_token=STORAGE_PREFIX_TOKEN)
     adapter.set_document_languages(["en"])
     adapter.apply_reader_palette()
-    # A release label is usable only when the bound analysis declares consistent identity.
-    # Do not substitute an artifact ID, filename, pack version or engine revision.
-    release = identity.get("releaseVersion")
-    version = (release.strip() if identity.get("releaseIdentityStatus") == "consistent"
-               and isinstance(release, str) and release.strip() else "Unconfirmed")
-    adapter.set_sidebar_brand(
-        f'<a aria-label="{esc(title)} overview" class="sidebar-brand" href="#summary">'
-        f'<span class="brand-mark">MD</span><span class="brand-copy"><strong>{i18n(title)}</strong>'
-        f'<small>{i18n("Map Guide · Map Version: " + version)}</small></span></a>'
-    )
+    adapter.set_sidebar_brand(sidebar_identity(title, "Map Guide", "Map Version: " + version))
     adapter.set_navigation(nav)
     adapter.set_document_main(body)
     adapter.set_glossary_assignment(script_safe_json({}))
@@ -379,13 +375,12 @@ MAP_DETAILS_SCRIPT = """
 (()=>{const links=[...document.querySelectorAll('nav a')],targets=[...document.querySelectorAll('.chapter,.topic')];
 const sidebar=document.querySelector('.sidebar');
 const toggle=document.querySelector(".reader-nav-toggle"),mobile=window.matchMedia("(max-width:680px)");
-let compact=false,mobileOpen=false;
+let mobileOpen=false;
 function syncNav(){
-  const narrow=mobile.matches,expanded=narrow?mobileOpen:!compact;
-  document.documentElement.classList.toggle("reader-compact",!narrow&&compact);
+  const narrow=mobile.matches,expanded=!narrow||mobileOpen;
   sidebar.classList.toggle("is-open",narrow&&mobileOpen);
   sidebar.inert=narrow&&!mobileOpen;
-  const label=narrow?(expanded?"Hide contents":"Contents"):(expanded?"Collapse contents":"Expand contents");
+  const label=narrow&&mobileOpen?"Hide contents":"Contents";
   toggle.setAttribute("aria-expanded",String(expanded));toggle.setAttribute("aria-label",label);toggle.title=label;toggle.querySelector("span").textContent=label;
 }
 function closeMobile(){if(!mobile.matches||!mobileOpen)return false;mobileOpen=false;syncNav();return true;}
@@ -393,7 +388,7 @@ toggle.addEventListener("click",()=>{
   if(mobile.matches){
     mobileOpen=!mobileOpen;syncNav();
     if(mobileOpen)sidebar.querySelector("a[href],summary")?.focus();
-  }else{compact=!compact;syncNav();}
+  }
 });
 mobile.addEventListener("change",()=>{
   const focusWasInside=sidebar.contains(document.activeElement);
@@ -401,9 +396,6 @@ mobile.addEventListener("change",()=>{
   if(mobile.matches&&focusWasInside)toggle.focus();
 });
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&closeMobile())toggle.focus();});
-sidebar.querySelectorAll(".nav-group>summary").forEach(summary=>summary.addEventListener("click",event=>{
-  if(mobile.matches||!compact)return;event.preventDefault();compact=false;summary.parentElement.open=true;syncNav();
-}));
 document.documentElement.classList.add("reader-enhanced");syncNav();
 const byId=new Map(links.map(a=>[a.hash.slice(1),a]));let current='',queued=false,selectedPosition=null;
 function applyNavigation(id){if(id===current)return;current=id;links.forEach(a=>a.removeAttribute('aria-current'));const a=byId.get(id);if(a){a.setAttribute('aria-current','location');const group=a.closest('.nav-group');if(group)group.open=true}}
@@ -518,7 +510,7 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{esc(title)} — Map Guide</title><style>{shared_style}{palette}{MAP_DETAILS_STYLE}</style></head><body>'
-            '<button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="map-details-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Collapse contents</span></button>'
+            '<button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="map-details-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Contents</span></button>'
             f'<aside class="sidebar" id="map-details-sidebar"><p class="sidebar-label">Map Guide</p>'
             f'<div class="sidebar-title">{esc(title)}</div>{sidebar_version}'
             f'<nav aria-label="Map Guide">{"".join(nav)}</nav></aside><main>'

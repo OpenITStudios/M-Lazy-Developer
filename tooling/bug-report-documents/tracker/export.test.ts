@@ -1493,7 +1493,8 @@ describe("developer reader projection handoff", () => {
     expect(baseCss).toContain(".nav-group{border-top:1px solid var(--line);padding:4px 0}");
     expect(baseCss).toContain("@media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}");
     expect(html).toContain("@media(max-width:680px){.sidebar{position:relative}");
-    expect(baseCss).toContain("html.reader-compact{--sidebar:64px}");
+    expect(baseCss).not.toContain("reader-compact");
+    expect(html).not.toContain("Collapse contents");
     expect(baseCss).toContain(".reader-enhanced .sidebar{display:none;position:fixed;inset:48px auto 0 0;");
     expect(html).toContain('class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="bug-report-sidebar"');
     expect(html).toContain('<a class="nav-list-overview" href="#bug-list">Section overview</a>');
@@ -1502,7 +1503,7 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain('if(mobileOpen)nav.querySelector("a[href],summary")?.focus();');
     expect(html).toContain("const focusWasInside=nav.contains(document.activeElement);");
     expect(html).toContain("if(mobile.matches&&focusWasInside)toggle.focus();");
-    expect(html).toContain("summary.parentElement.open=true;syncNav()");
+    expect(html).toContain("if(mobile.matches){");
     expect(html).toContain("readingHash=hash;applyNavigation(readingHash)");
     expect(html).not.toContain('pointerHash');
     expect(html).not.toContain('addEventListener("pointermove"');
@@ -1517,7 +1518,8 @@ describe("developer reader projection handoff", () => {
     expect(baseCss).toContain("--space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px");
     expect(html).toContain("font:var(--body-size)/var(--body-line-height) var(--font)");
     expect(html).toContain(".main{margin-left:var(--sidebar);padding:var(--space-24) 26px 55px");
-    expect(html).toContain("@media(max-width:900px){:root{--sidebar:220px}");
+    expect(html).toContain("@media(max-width:900px){.main{padding:var(--space-16)}");
+    expect(html).not.toContain("--sidebar:220px");
     expect(html).toContain(".main{margin:0;padding:var(--space-12) var(--space-8) 30px}");
     expect(html).not.toContain('rel="stylesheet"');
     expect(renderBugTrackerHtml(tracker)).toBe(html);

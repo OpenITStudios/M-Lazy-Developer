@@ -148,6 +148,23 @@ def note_grid(items: Sequence[Mapping[str, Any]]) -> str:
     return f'<div class="outcome quarry-note-grid">{body}</div>'
 
 
+def sidebar_identity(title: Any, kind: str, version: str) -> str:
+    return (
+        f'<a aria-label="{esc(txt(title)["en"])} overview" class="sidebar-brand" href="#summary">'
+        f'<span class="sidebar-label">{esc(kind)}</span>'
+        f'<strong class="sidebar-title">{i18n(title)}</strong>'
+        f'<span class="version"><span class="version-tag">{esc(version)}</span></span></a>'
+    )
+
+
+def document_identity(title: Any, kind: str, version: str) -> str:
+    return (
+        '<header class="document-identity">'
+        f'<p class="sidebar-label">{esc(kind)}</p><h1>{i18n(title)}</h1>'
+        f'<p class="document-revision">{esc(version)}</p></header>'
+    )
+
+
 def page(
     pid: str,
     code: str,

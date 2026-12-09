@@ -799,7 +799,7 @@ function renderDeveloperReader(document: BugTrackerDocument, media: readonly Ver
   const mast='<header class="mast"><p class="sidebar-label">Bug Report</p><h1>'+e(game.name)+'</h1><p><strong>Map Version:</strong> '+e(level.version)+'</p>'+(d.baseVersion&&d.baseVersion!==level.version?'<p><strong>Base Version:</strong> '+e(d.baseVersion)+'</p>':"")+(d.testedVersion&&d.testedVersion!==level.version?'<p><strong>Tested Version:</strong> '+e(d.testedVersion)+'</p>':"")+'</header>';
   const dialog='<dialog id="reader-viewer" aria-labelledby="viewer-title"><div class="viewer-head"><div><h2 id="viewer-title"></h2><p id="viewer-meta"></p></div><button type="button" id="viewer-close">Close</button></div><img id="viewer-image" alt=""><p id="viewer-caption"></p><div id="viewer-nav" hidden><button type="button" id="viewer-prev">Previous</button><span id="viewer-position" aria-live="polite"></span><button type="button" id="viewer-next">Next</button></div></dialog>';
   const codeDialog='<dialog id="reader-code-viewer" aria-labelledby="code-viewer-title"><div class="viewer-head"><div><h2 id="code-viewer-title"></h2><p id="code-viewer-meta"></p></div><button type="button" id="code-viewer-close">Close</button></div><div id="code-viewer-content"></div><p id="code-viewer-reason"></p></dialog>';
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(game.name)+' — Bug Report</title><script id="report-data" type="application/json">'+payload+'</script><style>' + readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-base.css", import.meta.url), "utf8") + readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-palette.css", import.meta.url), "utf8") + READER_CSS +'</style></head><body class="developer-reader"><button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="bug-report-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Collapse contents</span></button>'+sidebar+'<main class="main">'+mast+overview+sections+'</main>'+dialog+codeDialog+'<script>'+READER_JS+'</script></body></html>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(game.name)+' — Bug Report</title><script id="report-data" type="application/json">'+payload+'</script><style>' + readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-base.css", import.meta.url), "utf8") + readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-palette.css", import.meta.url), "utf8") + READER_CSS +'</style></head><body class="developer-reader"><button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="bug-report-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Contents</span></button>'+sidebar+'<main class="main">'+mast+overview+sections+'</main>'+dialog+codeDialog+'<script>'+READER_JS+'</script></body></html>';
 }
 
 // Sidebar tokens and component patterns from the approved Map Details
@@ -844,7 +844,7 @@ dialog{max-width:min(1000px,95vw);width:max-content;max-height:94vh;border:1px s
 .code-entry+.code-entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.view-code{display:none;align-items:center;gap:5px}.reader-viewers .view-code{display:flex}@media screen{.reader-viewers .code-entry>.source-excerpt{display:none}}.source-excerpt{margin:12px 0;max-width:100%;max-height:65vh;overflow:auto;white-space:pre;background:#f7f9fa;border:1px solid var(--line);padding:8px 0}.source-line{display:flex;min-width:max-content;padding:1px 12px;gap:14px;background:#fbf4e8;border-left:3px solid #875818}.line-number{min-width:4ch;text-align:right;color:var(--muted);user-select:none}.source-line code{white-space:pre;overflow-wrap:normal}.code-entry small{display:block}.view-code .section-icon{width:15px;height:15px}
 @media print{.view-code{display:none!important}.code-entry>.source-excerpt{display:block;max-height:none;overflow:visible}.source-line{min-width:0}.source-line code{white-space:pre-wrap;overflow-wrap:anywhere}}
 @media(max-width:1100px){.reader-panes.paired{grid-template-columns:minmax(0,1fr)}.pane+.pane{border-left:0;padding-left:0}}
-@media(max-width:900px){:root{--sidebar:220px}.main{padding:var(--space-16)}.sheet,.mast{padding:20px}.testing-pair{grid-template-columns:1fr}}
+@media(max-width:900px){.main{padding:var(--space-16)}.sheet,.mast{padding:20px}.testing-pair{grid-template-columns:1fr}}
 @media(max-width:720px){.summary-top{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-top>.severity-stat:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.reader-total,.severity-stat{padding:9px 10px;gap:5px}.testing-pair th{width:100px}}
 @media(max-width:680px){.sidebar{position:relative}.reader-enhanced .qa>summary.qa-heading{top:48px}.main{margin:0;padding:var(--space-12) var(--space-8) 30px}.sheet,.mast{padding:18px 12px}.reader-table th,.paired .reader-table th{width:85px}th,td{padding:8px 7px}.summary-label-col{width:68px}.summary-list .summary-text-row th{padding-left:10px;padding-right:5px}.summary-list .summary-text-row td{padding-left:7px;padding-right:10px}.reader-issue .reader-panes{padding:0 8px}}
 @media(max-width:480px){.categories{grid-template-columns:minmax(0,1fr)}.categories>div+div{border-left:0;border-top:1px solid var(--line)}}
@@ -881,13 +881,12 @@ const READER_JS = String.raw`
 
   const nav=document.querySelector(".sidebar");
   const toggle=document.querySelector(".reader-nav-toggle"),mobile=window.matchMedia("(max-width:680px)");
-let compact=false,mobileOpen=false;
+let mobileOpen=false;
 function syncNav(){
-  const narrow=mobile.matches,expanded=narrow?mobileOpen:!compact;
-  document.documentElement.classList.toggle("reader-compact",!narrow&&compact);
+  const narrow=mobile.matches,expanded=!narrow||mobileOpen;
   nav.classList.toggle("is-open",narrow&&mobileOpen);
   nav.inert=narrow&&!mobileOpen;
-  const label=narrow?(expanded?"Hide contents":"Contents"):(expanded?"Collapse contents":"Expand contents");
+  const label=narrow&&mobileOpen?"Hide contents":"Contents";
   toggle.setAttribute("aria-expanded",String(expanded));toggle.setAttribute("aria-label",label);toggle.title=label;toggle.querySelector("span").textContent=label;
 }
 function closeMobile(){if(!mobile.matches||!mobileOpen)return false;mobileOpen=false;syncNav();return true;}
@@ -895,7 +894,7 @@ toggle.addEventListener("click",()=>{
   if(mobile.matches){
     mobileOpen=!mobileOpen;syncNav();
     if(mobileOpen)nav.querySelector("a[href],summary")?.focus();
-  }else{compact=!compact;syncNav();}
+  }
 });
 mobile.addEventListener("change",()=>{
   const focusWasInside=nav.contains(document.activeElement);
@@ -903,9 +902,6 @@ mobile.addEventListener("change",()=>{
   if(mobile.matches&&focusWasInside)toggle.focus();
 });
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&closeMobile())toggle.focus();});
-nav.querySelectorAll(".nav-group>summary").forEach(summary=>summary.addEventListener("click",event=>{
-  if(mobile.matches||!compact)return;event.preventDefault();compact=false;summary.parentElement.open=true;syncNav();
-}));
 document.documentElement.classList.add("reader-enhanced");syncNav();
   const links=[...nav.querySelectorAll("a[href^='#']")];
   const qaBlocks=[...document.querySelectorAll(".reader-issue")];
@@ -925,7 +921,7 @@ document.documentElement.classList.add("reader-enhanced");syncNav();
     if(!active)return;
     active.setAttribute("aria-current","location");
     for(let p=active.parentElement;p&&p!==nav;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;
-    if(!mobile.matches&&!compact){
+    if(!mobile.matches){
       const r=active.getBoundingClientRect(),sr=nav.getBoundingClientRect();
       if(r.top<sr.top+8)nav.scrollTop+=r.top-sr.top-8;
       else if(r.bottom>sr.bottom-8)nav.scrollTop+=r.bottom-sr.bottom+8;

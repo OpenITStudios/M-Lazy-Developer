@@ -22,6 +22,7 @@ from .core import (
     cell_html,
     completion_html,
     context_block,
+    document_identity,
     esc,
     flow_cards,
     i18n,
@@ -92,10 +93,10 @@ def overview(data: RenderData) -> str:
     journey_style = f' data-journey-count="{len(journey_items)}" style="--journey-columns:{journey_columns}"'
 
     body = (
-        '<div class="cover-rule"></div>'
-        f'<p class="eyebrow">{i18n(document["document_type"])}</p>'
-        f"<h1>{i18n(document['title'])}</h1>"
-        f'<p class="subtitle">{i18n(document.get("subtitle") or bi("Gameplay & Development Specification", "Spesifikasi Gameplay & Pengembangan"))}</p>'
+        document_identity(document["title"], "Game Design", f"Design Revision: {document['version']}")
+        + '<h2 class="overview-heading">01. Overview</h2>'
+        + f'<p class="eyebrow">{i18n(document["document_type"])}</p>'
+        + f'<p class="subtitle">{i18n(document.get("subtitle") or bi("Gameplay & Development Specification", "Spesifikasi Gameplay & Pengembangan"))}</p>'
         f'<p class="lead">{i18n(overview_data["project_context"])}</p>'
         + context_block(bi("Main Experience", "Pengalaman Utama"), overview_data["main_experience"])
         + f'<div class="facts three">{facts_html}</div>'

@@ -18,22 +18,11 @@ details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate
 .sidebar a:not([aria-current="location"]):hover,.sidebar summary:hover{background:var(--soft)}
 .sidebar a:focus-visible,.sidebar summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .reader-nav-toggle{display:none}
-.reader-enhanced .reader-nav-toggle{position:fixed;top:10px;left:14px;z-index:11;display:flex;align-items:center;justify-content:center;gap:8px;width:calc(var(--sidebar) - 28px);height:36px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--navy);font:600 13px/1.4 var(--font);cursor:pointer}
 .reader-nav-toggle svg{width:18px;height:18px;flex:none}
 .reader-nav-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.reader-enhanced .sidebar{padding-top:60px}
-@media(min-width:681px){
-  html.reader-compact{--sidebar:64px}
-  .reader-compact .reader-nav-toggle{left:10px;width:44px}
-  .reader-compact .reader-nav-toggle span,.reader-compact .sidebar .nav-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .reader-compact .sidebar{padding-left:8px;padding-right:8px}
-  .reader-compact .sidebar>.sidebar-label,.reader-compact .sidebar>.sidebar-title,.reader-compact .sidebar>.version,.reader-compact .sidebar .nav-group>:not(summary):not(.nav-overview),.reader-compact .sidebar .nav-group>summary>.chevron,.reader-compact .sidebar .nav-group>summary>.fold-icon{display:none}
-  .reader-compact .sidebar .nav-group>summary,.reader-compact .sidebar .nav-overview{display:flex;justify-content:center;position:relative;padding:8px;min-height:40px}
-  .reader-compact .sidebar .nav-group:has(a[aria-current="location"])>summary{background:var(--active-nav);box-shadow:inset 3px 0 var(--blue)}
-}
 @media(max-width:680px){
   html.reader-enhanced{scroll-padding-top:64px}
-  .reader-enhanced .reader-nav-toggle{position:sticky;top:0;left:0;width:100%;height:48px;justify-content:flex-start;padding:0 16px;border-radius:0}
+  .reader-enhanced .reader-nav-toggle{position:sticky;top:0;left:0;z-index:11;display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;height:48px;padding:0 16px;border:1px solid var(--line);border-radius:0;background:var(--paper);color:var(--navy);font:600 13px/1.4 var(--font);cursor:pointer}
   .reader-enhanced .sidebar{display:none;position:fixed;inset:48px auto 0 0;width:min(290px,88vw);z-index:10;padding-top:16px;box-shadow:0 8px 24px #26343d40}
   .reader-enhanced .sidebar.is-open{display:block}
 }

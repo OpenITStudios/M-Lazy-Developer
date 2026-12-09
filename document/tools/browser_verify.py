@@ -128,7 +128,7 @@ const hashLinks = [...document.querySelectorAll('a[href^="#"]')];
 const missingTargets = hashLinks
   .map(link => link.getAttribute('href'))
   .filter(href => href && href.length > 1 && !document.getElementById(href.slice(1)));
-const oldReaderControls = document.querySelectorAll('#themeModeSwitch,#viewModeSwitch,.view-mode-panel,.theme-setting-row').length;
+const oldReaderControls = document.querySelectorAll('#themeModeSwitch,#viewModeSwitch,#sidebarToggle,.view-mode-panel,.theme-setting-row').length;
 const hiddenSheets = [...document.querySelectorAll('.document-main > section.sheet')]
   .filter(section => getComputedStyle(section).display === 'none').length;
 const invalidTabGroups = [...document.querySelectorAll('.package-tabs')].map((group, index) => {

@@ -188,13 +188,9 @@
   /* Collapsible document sidebar */
   :root{
     --sidebar-expanded:252px;
-    --sidebar-collapsed:64px;
   }
   body{
     --sidebar-width:var(--sidebar-expanded);
-  }
-  body.sidebar-collapsed{
-    --sidebar-width:var(--sidebar-collapsed);
   }
   .doc-sidebar{
     position:fixed;
@@ -256,40 +252,6 @@
     font-size:.64rem;
     letter-spacing:.05em;
     text-transform:uppercase;
-  }
-  .sidebar-toggle{
-    flex:0 0 34px;
-    width:34px;
-    height:34px;
-    display:grid;
-    place-items:center;
-    padding:0;
-    border:1px solid rgba(255,255,255,.15);
-    background:transparent;
-    cursor:pointer;
-  }
-  .sidebar-toggle:hover{
-    background:rgba(255,255,255,.08);
-  }
-  .toggle-lines,
-  .toggle-lines:before,
-  .toggle-lines:after{
-    width:14px;
-    height:1px;
-    display:block;
-    background:#fff;
-    content:"";
-  }
-  .toggle-lines{
-    position:relative;
-  }
-  .toggle-lines:before{
-    position:absolute;
-    top:-5px;
-  }
-  .toggle-lines:after{
-    position:absolute;
-    top:5px;
   }
   .sidebar-nav{
     flex:1;
@@ -387,43 +349,6 @@
   .document-main{
     margin-left:var(--sidebar-width);
     transition:margin-left .22s ease;
-  }
-  body.sidebar-collapsed .brand-copy,
-  body.sidebar-collapsed .nav-copy,
-  body.sidebar-collapsed .group-chevron{
-    opacity:0;
-    pointer-events:none;
-  }
-  body.sidebar-collapsed .sidebar-head{
-    padding-left:12px;
-  }
-  body.sidebar-collapsed .sidebar-brand{
-    flex:0 0 38px;
-  }
-  body.sidebar-collapsed .sidebar-toggle{
-    position:absolute;
-    left:15px;
-    top:58px;
-    width:34px;
-    background:var(--navy);
-  }
-  body.sidebar-collapsed .sidebar-nav{
-    padding-top:35px;
-  }
-  body.sidebar-collapsed .nav-link,
-  body.sidebar-collapsed .nav-group-toggle{
-    grid-template-columns:1fr;
-    justify-items:center;
-    padding-left:0;
-    padding-right:0;
-    border-left-width:0;
-  }
-  body.sidebar-collapsed .nav-index{
-    color:rgba(255,255,255,.78);
-    font-size:.66rem;
-  }
-  body.sidebar-collapsed .nav-submenu{
-    display:none !important;
   }
   .mobile-sidebar-button,
   .sidebar-scrim{
@@ -575,8 +500,7 @@
     --fixed-sidebar-width:270px;
   }
 
-  body,
-  body.sidebar-collapsed{
+  body{
     --sidebar-width:var(--fixed-sidebar-width) !important;
   }
 
@@ -593,8 +517,6 @@
   .sidebar-head{
     padding-right:16px;
   }
-
-  .sidebar-toggle,
   .mobile-sidebar-button,
   .sidebar-scrim{
     display:none !important;
@@ -5204,11 +5126,6 @@ body.theme-dark .terms-used-action{
   outline-offset:2px;
 }
 
-/* The compact footer cannot fit meaningfully in collapsed mode. */
-body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
-  display:none;
-}
-
 /* Mobile drawer keeps the same compact footer at its bottom. */
 @media(max-width:980px){
   .doc-sidebar > .sidebar-settings{
@@ -5290,11 +5207,6 @@ body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
   }
 }
 
-/* Compact controls are hidden when the desktop sidebar is collapsed. */
-body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
-  display:none;
-}
-
 @media print{
   .doc-sidebar > .sidebar-settings{
     display:none !important;
@@ -5310,12 +5222,8 @@ body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
    Template-only fix. Document content is unchanged.
    =============================================================== */
 @media (min-width:981px){
-  body,
-  body.sidebar-collapsed{
+  body{
     --sidebar-width:var(--sidebar-expanded) !important;
-  }
-  body.sidebar-collapsed{
-    --sidebar-width:var(--sidebar-collapsed) !important;
   }
   .doc-sidebar{
     width:var(--sidebar-width) !important;
@@ -5325,13 +5233,6 @@ body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
   .document-main{
     margin-left:var(--sidebar-width) !important;
     transition:margin-left .22s ease !important;
-  }
-  .sidebar-toggle{
-    display:grid !important;
-  }
-  body.sidebar-collapsed .doc-sidebar > .sidebar-settings,
-  body.sidebar-collapsed .doc-sidebar > .view-mode-panel{
-    display:none !important;
   }
 }
 
@@ -5343,8 +5244,7 @@ body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
     max-width:100% !important;
     overflow-x:hidden !important;
   }
-  body,
-  body.sidebar-collapsed{
+  body{
     --sidebar-width:0px !important;
   }
   .doc-sidebar{
@@ -5369,9 +5269,6 @@ body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
   }
   .mobile-sidebar-button{
     display:flex !important;
-  }
-  .sidebar-toggle{
-    display:none !important;
   }
   .sidebar-scrim{
     display:block !important;
@@ -5405,7 +5302,6 @@ body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
 }
 
 @media print{
-  .sidebar-toggle,
   .mobile-sidebar-button,
   .sidebar-scrim{
     display:none !important;
@@ -5498,11 +5394,31 @@ body.sidebar-collapsed .doc-sidebar > .sidebar-settings{
 html[data-document-languages="en"] .doc-sidebar > .sidebar-settings,
 html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none !important}
 
+/* Approved common identity and fixed desktop navigation; retain role-specific links. */
+@media screen{
+  .doc-sidebar{border-right:1px solid var(--line)}
+  .doc-sidebar>.sidebar-head{min-height:0;padding:26px 14px 0;display:block;border:0}
+  .doc-sidebar .sidebar-brand{display:block;color:var(--navy)}
+  .doc-sidebar .sidebar-label{display:block;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:0 8px 12px}
+  .doc-sidebar .sidebar-title{display:block;font-size:20px;line-height:1.25;color:var(--navy);font-weight:750;margin:0 8px;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .doc-sidebar .version{display:flex;align-items:flex-start;margin:12px 8px 24px;font-size:13px;color:var(--muted)}
+  .doc-sidebar .version-tag{background:var(--active-nav);color:var(--navy);border-radius:4px;padding:3px 8px;font-weight:650;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+  .doc-sidebar>.sidebar-nav{padding:0 14px 25px}
+  .doc-sidebar .nav-group{border-top:1px solid var(--line);padding:4px 0;margin:0}
+  .doc-sidebar .nav-link,.doc-sidebar .nav-group-toggle{min-height:36px;padding:8px 5px;gap:6px;margin:0;border-radius:0}
+  .doc-sidebar .nav-copy{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;font-size:14px;line-height:1.4}
+  .doc-sidebar .sidebar-brand:focus-visible,.doc-sidebar .nav-link:focus-visible,.doc-sidebar .nav-group-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+  .document-main #summary>.page-head:has(+.document-identity){display:none}
+  .document-main #summary:has(>.document-identity){border-top:4px solid var(--navy)}
+  .document-main #summary>.document-identity{margin:0 0 24px}
+  .document-main #summary>.document-identity .sidebar-label{margin:0 0 5px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .document-main #summary>.document-identity h1{margin:0 0 4px;font-size:28px!important;line-height:1.3;letter-spacing:normal!important;overflow-wrap:anywhere;color:var(--navy)}
+  .document-main #summary>.document-identity .document-revision{margin:3px 0}
+  .document-main .sheet>h2:not(.journey-heading){font-size:22px;line-height:1.3;margin:0 0 16px;padding-bottom:9px;border-bottom:2px solid var(--navy);letter-spacing:normal}
+  .document-main #summary>.subtitle{font-size:16px;line-height:1.55}
+}
 /* Desktop reader refinement: use fewer expanded branches and legible navigation. */
 @media screen and (min-width:981px){
-  .doc-sidebar .nav-copy{font-size:.9rem;line-height:1.4}
-  body:not(.sidebar-collapsed) .doc-sidebar .nav-copy{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
-  .doc-sidebar .brand-copy{overflow-wrap:anywhere}
   .doc-sidebar .nav-index{font-size:.74rem}
   .doc-sidebar .nav-submenu > a{font-size:.86rem;line-height:1.48;min-height:38px}
   .doc-sidebar .phase-nav-main > span{font-size:.88rem!important;line-height:1.42}
@@ -5567,7 +5483,7 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
 <span class="brand-mark"><span class="i18n-text" data-en="A" data-id="A">A</span></span>
 <span class="brand-copy"><strong><span class="i18n-text" data-en="AFTERSHOCK" data-id="AFTERSHOCK">AFTERSHOCK</span></strong><small><span class="i18n-text" data-en="Production Specification" data-id="Spesifikasi Produksi">Production Specification</span></small></span>
 </a>
-<button aria-controls="docSidebar" aria-expanded="true" aria-label="Collapse document navigation" class="sidebar-toggle" id="sidebarToggle" type="button"><span aria-hidden="true" class="toggle-lines"></span></button>
+
 </div><nav class="sidebar-nav"><a class="nav-link" data-target="summary" href="#summary"><span class="nav-index" data-full-index="01" data-overview-index="01"><span class="i18n-text" data-en="01" data-id="01">01</span></span><span class="nav-copy"><span class="i18n-text" data-en="Overview" data-id="Gambaran Umum">Overview</span></span></a><div class="nav-group">
 <button aria-expanded="false" class="nav-group-toggle" type="button"><span class="nav-index" data-full-index="02" data-overview-index="02"><span class="i18n-text" data-en="02" data-id="02">02</span></span><span class="nav-copy"><span class="i18n-text" data-en="Gameplay Flow" data-id="Alur Gameplay">Gameplay Flow</span></span><span aria-hidden="true" class="group-chevron"></span></button>
 <div class="nav-submenu">
@@ -6188,7 +6104,6 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
 </script><script>
 (() => {
   const body = document.body;
-  const desktopButton = document.getElementById('sidebarToggle');
   const mobileButton = document.getElementById('mobileSidebarButton');
   const scrim = document.getElementById('sidebarScrim');
   const sidebar = document.getElementById('docSidebar');
@@ -6196,16 +6111,6 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
 
   function isMobile() {
     return mobileQuery.matches;
-  }
-
-  function updateDesktopButton() {
-    if (!desktopButton) return;
-    const collapsed = body.classList.contains('sidebar-collapsed');
-    desktopButton.setAttribute('aria-expanded', String(!collapsed));
-    desktopButton.setAttribute(
-      'aria-label',
-      collapsed ? 'Expand document navigation' : 'Collapse document navigation'
-    );
   }
 
   function setMobileOpen(open) {
@@ -6225,25 +6130,6 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
       mobileButton?.focus();
     }
   }
-
-  function restoreDesktopState() {
-    let collapsed = false;
-    try {
-      collapsed = localStorage.getItem('aftershock-sidebar-collapsed') === 'true';
-    } catch (_) {}
-    body.classList.toggle('sidebar-collapsed', collapsed && !isMobile());
-    updateDesktopButton();
-  }
-
-  desktopButton?.addEventListener('click', () => {
-    if (isMobile()) return;
-    const collapsed = !body.classList.contains('sidebar-collapsed');
-    body.classList.toggle('sidebar-collapsed', collapsed);
-    try {
-      localStorage.setItem('aftershock-sidebar-collapsed', String(collapsed));
-    } catch (_) {}
-    updateDesktopButton();
-  });
 
   mobileButton?.addEventListener('click', () => {
     setMobileOpen(!body.classList.contains('sidebar-mobile-open'));
@@ -6265,23 +6151,12 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
   });
 
   mobileQuery.addEventListener?.('change', () => {
-    if (isMobile()) {
-      body.classList.remove('sidebar-collapsed');
-      setMobileOpen(false);
-    } else {
-      setMobileOpen(false);
-      restoreDesktopState();
-      sidebar?.removeAttribute('aria-hidden');
-    }
+    setMobileOpen(false);
+    if (!isMobile()) sidebar?.removeAttribute('aria-hidden');
   });
 
-  if (isMobile()) {
-    body.classList.remove('sidebar-collapsed');
-    setMobileOpen(false);
-  } else {
-    restoreDesktopState();
-    sidebar?.removeAttribute('aria-hidden');
-  }
+  setMobileOpen(false);
+  if (!isMobile()) sidebar?.removeAttribute('aria-hidden');
 })();
 </script></body>
 </html>

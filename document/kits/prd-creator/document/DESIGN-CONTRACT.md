@@ -347,9 +347,9 @@ This is a bounded accessibility repair, not a second navigation system, new cont
 
 ## Clean Reader controls
 
-The approved reader has one complete view. No theme, reader-mode or language switch appears in the Golden shell. Navigation, contextual package tabs and the desktop sidebar-collapse/mobile Menu actions remain because they provide access to document content. Every future generated document is English-only, regardless of the source brief language.
+The approved reader has one complete view. No theme, reader-mode or language switch appears in the Golden shell. Navigation, contextual package tabs and the mobile Menu action remain because they provide access to document content. Desktop sidebar is fixed open at 252px; no Collapse Contents control or compact state. The shared vertical document identity and compact 28px map title supersede the oversized cover and horizontal brand mark. Every future generated document is English-only, regardless of the source brief language.
 
-Removing controls must never remove, reorder or hide Gameplay, Level Design, Developer, Scoring or Production Assets meaning. TemplateAdapter retains active sidebar state only; generated pages contain English text without Indonesian metadata or runtime language switching.
+Removing controls must never remove, reorder or hide Gameplay, Level Design, Developer, Scoring or Production Assets meaning. TemplateAdapter retains the existing section/navigation binding only; generated pages contain English text without Indonesian metadata or runtime language switching.
 
 ## English-only output
 

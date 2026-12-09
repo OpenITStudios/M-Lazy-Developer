@@ -240,7 +240,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertIn(' — Map Guide</title>', html)
             self.assertIn("Structural state assessment: source surface not available", html)
             self.assertIn("Release observation surface not available", html)
-            self.assertIn('data-en="Map Guide · Map Version: Unconfirmed"', html)
+            self.assertIn('class="version-tag">Map Version: Unconfirmed', html)
             # A source route can reach a sink without establishing a win/loss rule.
             current = {**analysis, "stateClosure": {
                 "sourceRouteCoverageComplete": True, "structuralEntryStateIds": ["entry-state"],
@@ -271,13 +271,13 @@ class PrdOperatorCliContracts(unittest.TestCase):
                          "External label / no artifact source locator", "raw/released build equivalence"):
                 self.assertIn(text, current_html)
             self.assertNotIn("Release observation surface not available", current_html)
-            self.assertIn('data-en="Map Guide · Map Version: Unconfirmed"', current_html)
-            self.assertNotIn('data-en="Map Guide · Map Version: 1.0.1"', current_html)
+            self.assertIn('class="version-tag">Map Version: Unconfirmed', current_html)
+            self.assertNotIn('class="version-tag">Map Version: 1.0.1', current_html)
             confirmed = {**analysis, "identity": {**analysis["identity"],
                          "releaseIdentityStatus": "consistent", "releaseVersion": "1.0.1"}}
             confirmed_sha = hashlib.sha256(json.dumps(confirmed).encode("utf-8")).hexdigest()
             confirmed_html = render_report(confirmed, confirmed_sha, sha, "b" * 40)
-            self.assertIn('data-en="Map Guide · Map Version: 1.0.1"', confirmed_html)
+            self.assertIn('class="version-tag">Map Version: 1.0.1', confirmed_html)
             self.assertNotIn("<script>alert(1)</script>", html)
             self.assertNotIn("__PRD_STORAGE_PREFIX__", html)
             before = target.read_bytes()
@@ -354,7 +354,8 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertIn("@media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}", base_css)
             self.assertIn("@media(max-width:680px){.sidebar{position:static;padding:16px}", reader_html)
             self.assertIn(".reader-enhanced .sidebar{display:none;position:fixed;inset:48px auto 0 0;width:min(290px,88vw)", base_css)
-            self.assertIn("html.reader-compact{--sidebar:64px}", base_css)
+            self.assertNotIn("reader-compact", base_css)
+            self.assertNotIn("Collapse contents", reader_html)
             self.assertIn('class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="map-details-sidebar"', reader_html)
             self.assertIn('function closeMobile()', reader_html)
             self.assertIn('sidebar.inert=narrow&&!mobileOpen;', reader_html)
@@ -363,7 +364,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertIn('if(mobile.matches&&focusWasInside)toggle.focus();', reader_html)
             self.assertIn("window.addEventListener('hashchange'", reader_html)
             self.assertIn("selectedPosition=window.scrollY", reader_html)
-            self.assertIn('summary.parentElement.open=true;syncNav()', reader_html)
+            self.assertIn('if(mobile.matches){', reader_html)
             self.assertIn('.sidebar a[aria-current="location"]{background:var(--active-nav);color:var(--navy);box-shadow:inset 3px 0 var(--blue)}', base_css)
             self.assertIn('.nav-group a[aria-current="location"]{font-weight:700}', reader_html)
             self.assertIn("details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate(90deg)}", base_css)

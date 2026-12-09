@@ -24,9 +24,6 @@ _REFERENCE_META_NAMES = (
     "source-document",
     "template-extraction-version",
 )
-_REFERENCE_STORAGE_KEYS = {
-    "aftershock-sidebar-collapsed": "sidebar-collapsed",
-}
 
 
 class TemplateAdapter:
@@ -46,7 +43,7 @@ class TemplateAdapter:
         """Convert the exact historical Golden artifact into the generic runtime shell.
 
         This is the only location allowed to know the retained reference-project marker
-        and localStorage keys. It changes presentation plumbing only; no project content.
+        and specification metadata. It changes presentation plumbing only; no project content.
         """
 
         for meta_name in _REFERENCE_META_NAMES:
@@ -56,8 +53,6 @@ class TemplateAdapter:
                 source,
                 flags=re.I,
             )
-        for old_key, suffix in _REFERENCE_STORAGE_KEYS.items():
-            source = source.replace(old_key, f"prd-{namespace}-{suffix}")
         if source.count(_REFERENCE_SPEC_MARKER) != 1:
             raise ValueError("Approved Golden reference must contain exactly one retained specification marker")
         source = source.replace(_REFERENCE_SPEC_MARKER, runtime_token, 1)
