@@ -64,12 +64,16 @@ The approved dark screen palette above is authoritative, implemented in `reader-
 | Sidebar | #f7f9fa |
 | Active navigation | #e1edf6 |
 | Font | Aptos, Segoe UI, Arial, sans-serif |
-| Reader typography | Title 28px; section 21px; subsection 16px; body 14px; metadata 12px |
+| Reader typography (light print reference) | Title 28px; section 21px; subsection 16px; body 14px; metadata 12px |
 | Reader sidebar | 252px; label 12px; title 20px; primary link 14px; submenu 13px |
 | Reader icons | Section 16px; chevron 12px; stroke 1.7px; outline, semantic use only |
 | Suggested spacing scale | 4, 8, 12, 16, 24, 32px according to relationship and density |
 
 Keep document-specific values where not part of the authorized alignment slice (including PRD cover, Clean Reader behavior, responsive layout and approved reader geometry). Use the spacing scale for new shared components where suitable; do not round existing values merely for consistency. Colors communicate meaning, not decoration; preserve severity and other domain-specific semantics.
+
+## Screen typography
+
+All three document types retain Aptos / Segoe UI / Arial. The approved role-based scale is applied to equivalent reading roles: continuous-reader mast 28px, chapter 22px, subsection 18px, topic 16px, dense data/table 14px, supporting metadata 12px. Map Guide retains 15px/1.6 body text; Game Design retains its comfortable 16px/1.62 long-form scale and distinctive cover/package titles; Bug Report retains 14px dense body and monospace code. Preserve specialized labels, role navigation and accessible control text where their established purpose differs. Game Design's existing Journey, note, package headings, metadata and production/score table screen rules use the applicable sizes; Bug Report's overview/testing headings and Map Guide's topic summaries use the corresponding roles. Print typography, table padding, markup, icons, controls, layout and all semantic content remain unchanged. No forced universal title or new typography framework; actual text fit/readability remains unverified.
 
 ## Shared component grammar
 
@@ -154,7 +158,7 @@ Current source inventory at Merge 342d2d06d0901e8cfe6dea1a66562ce5cf359b6a:
 - The PRD runtime template and its historical sample share ordered CSS, DOM and navigation. Maintain the existing template under this design system, preserving page structure and regression coverage; no alternative template or separate visual authority.
 - Map Guide uses MAP_DETAILS_STYLE and MAP_DETAILS_SCRIPT in the existing technical report renderer; its standard technical report path separately uses the PRD Golden shell. Both are affected consumers of a shared asset proposal.
 - Developer reader uses READER_CSS, READER_ICONS and READER_JS in the tracker renderer; legacy tester CSS and behavior remain separate. Its publisher checks embedded canonical JSON and HTML coverage. Preserve the existing data placement, exact IDs, evidence and paired output.
-- Exact matching light palette values observed across the three sources include ink, navy, blue, line and soft; this is a candidate for source reuse, not proof that all selectors, themes, icons or component behavior are interchangeable. Reader typography, background and geometry are not identical.
+- Exact matching light palette values observed across the three sources include ink, navy, blue, line and soft; this is a candidate for source reuse, not proof that all selectors, themes, icons or component behavior are interchangeable. Reader typography is aligned by role; background and geometry retain document-specific requirements.
 
 Use plain static CSS and, only if beneficial, static SVG definitions. Put shared tokens in CSS, not in an additional JSON registry or generator. Load only through existing renderer owners and embed the needed assets into self-contained offline HTML. No CDN, external stylesheet, additional dependency or runtime asset request. Missing required assets must fail clearly; do not substitute an invented theme or rewrite a protected template.
 

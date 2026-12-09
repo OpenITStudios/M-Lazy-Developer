@@ -339,6 +339,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertIn("summary{cursor:pointer}", base_css)
             self.assertIn(".mast{border-top:4px solid var(--navy)}", base_css)
             self.assertIn(".topic summary{list-style:none;color:var(--navy);display:flex;align-items:center;gap:8px;font-weight:700}", reader_html)
+            self.assertIn("@media screen{.topic summary{font-size:16px}}", reader_html)
             self.assertIn("footer{color:var(--muted);text-align:right;border-top:1px solid var(--line);padding-top:10px;margin-top:22px;font-size:12px}", base_css)
             self.assertIn("table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;line-height:1.55}", base_css)
             self.assertIn("th,td{vertical-align:top;padding:10px 11px;overflow-wrap:anywhere;word-break:normal}", base_css)

@@ -848,8 +848,10 @@ dialog{max-width:min(1000px,95vw);width:max-content;max-height:94vh;border:1px s
 @media(max-width:720px){.summary-top{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-top>.severity-stat:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.reader-total,.severity-stat{padding:9px 10px;gap:5px}.testing-pair th{width:100px}}
 @media(max-width:680px){.sidebar{position:relative}.reader-enhanced .qa>summary.qa-heading{top:48px}.main{margin:0;padding:var(--space-12) var(--space-8) 30px}.sheet,.mast{padding:18px 12px}.reader-table th,.paired .reader-table th{width:85px}th,td{padding:8px 7px}.summary-label-col{width:68px}.summary-list .summary-text-row th{padding-left:10px;padding-right:5px}.summary-list .summary-text-row td{padding-left:7px;padding-right:10px}.reader-issue .reader-panes{padding:0 8px}}
 @media(max-width:480px){.categories{grid-template-columns:minmax(0,1fr)}.categories>div+div{border-left:0;border-top:1px solid var(--line)}}
-/* QA-specific semantic colors use the same dark reader surfaces. */
+/* Screen typography and QA-specific semantic colors. */
 @media screen{
+  .sheet>h3:not(.bug-category-heading){font-size:18px}
+  .testing-pair>section>h4{font-size:16px}
   button:not(.media-thumb),.summary-totals,.summary-list,.summary-list th,.summary-list td,.testing-pair>section{background:var(--paper)}
   .nav-category>summary,tbody th,.summary-top{background:var(--soft)}
   .nav-sub>ul a.nav-issue-link:not([aria-current="location"]),.nav-issue-number,.count-sep,.reader-group>h4 small{color:var(--muted)}
