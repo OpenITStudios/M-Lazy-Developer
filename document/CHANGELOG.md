@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Separate generated Game Design and internal Map Guide document identity from Overview on screen; simplify existing facts, context cards and ordinary notes into neutral compact rows. Retain page IDs, role content, renderer contracts, sidebar and existing print path. Source review only; browser and executable verification NOT_EXECUTED.
+
 - Remove Base Version from the visible developer Bug Report header; retain Map Version, Tested Version, internal source metadata and all other approved design elements. Regression assertions updated, not executed.
 
 - Apply the approved six-checkpoint visual reconciliation: vertical identity and fixed 252px desktop navigation across all three documents, remove desktop collapse controls/state, compact Game Design map title/revision and section hierarchy; retain source-bound overview, role pages, original icons, table/content contracts, optional disclosures, mobile navigation and evidence. Source-reviewed; executable and visual acceptance remain held.

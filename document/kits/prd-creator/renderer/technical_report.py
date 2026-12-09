@@ -155,8 +155,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     version = (release.strip() if identity.get("releaseIdentityStatus") == "consistent"
                and isinstance(release, str) and release.strip() else "Unconfirmed")
     overview = (
-        document_identity(title, "Map Guide", "Map Version: " + version)
-        + '<h2 class="overview-heading">01. Overview</h2>'
+        '<h2 class="overview-heading">01. Overview</h2>'
         + '<p class="subtitle">Existing map — source-analysis documentation</p>'
         '<p class="lead">Source-derived observations and candidate relationships, not an approved design,'
         ' a gameplay test, or a complete map certification. Human semantic review is required before relying'
@@ -320,7 +319,8 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     )
     body = "".join(page(key, f"{i:02d}", label,
         ("" if key == "summary" else f"<h2>{i18n(label)}</h2>") + section_body,
-        classes="sheet clean-visible", header="Map Guide", brand=title, footer_title=label)
+        classes="sheet clean-visible", header="Map Guide", brand=title, footer_title=label,
+        identity=document_identity(title, "Map Guide", "Map Version: " + version) if key == "summary" else "")
         for i, (key, label, section_body) in enumerate(sections, 1))
     namespace = "technical-report-" + map_sha[:16]
     source = TEMPLATE.read_text(encoding="utf-8")

@@ -179,6 +179,7 @@ def page(
     brand: Any = "",
     header: Any = "",
     footer_title: Any = "",
+    identity: str = "",
 ) -> str:
     attrs = [f'class="{esc(classes)}"']
     if clean_target:
@@ -194,12 +195,18 @@ def page(
     )
     footer_brand = brand or title
     footer_copy = footer_title or title
-    return (
-        f'<section {" ".join(attrs)}><div class="page-head">'
-        f"<strong>{i18n(header_value)}</strong><span>{i18n(context)}</span></div>{body}"
+    footer = (
         f'<div class="page-foot"><span class="footer-brand">{i18n(footer_brand)}</span>'
         f'<span class="footer-title">{i18n(footer_copy)}</span>'
-        f'<span class="footer-code">{i18n(code)}</span></div></section>'
+        f'<span class="footer-code">{i18n(code)}</span></div>'
+    )
+    content = (
+        f'{identity}<div class="overview-content">{body}{footer}</div>'
+        if identity else body + footer
+    )
+    return (
+        f'<section {" ".join(attrs)}><div class="page-head">'
+        f"<strong>{i18n(header_value)}</strong><span>{i18n(context)}</span></div>{content}</section>"
     )
 
 

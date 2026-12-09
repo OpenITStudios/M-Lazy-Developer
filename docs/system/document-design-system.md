@@ -79,6 +79,15 @@ All three uploads were read back through Drive metadata: exact SHA-256 matched a
 
 **STOP:** retain the accepted design; further work requires an actual new request or authorized validation. No automatic polishing or additional visual gate.
 
+## Approved follow-up visual alignment — 2026-12-09
+
+Work: unified-document-design — shared header and content composition. Maintainer agreed the seven design checkpoints and separately authorized source integration. The prior archived HTML remains an immutable comparison reference, not the latest candidate.
+
+- Separate the generated Game Design and internal Map Guide identity from Overview visually on screen; keep one stable Overview page ID and the original page footer/print composition. Use the same 28px title, 14px revision and 24px/30px reader panel geometry as the existing continuous readers. Keep sidebar unchanged.
+- Present existing three-fact Overview as a compact label/value layout; use simple separated context and ordinary note rows instead of decorative nested cards. Preserve source values, semantic roles, flow, requirement columns, filters, anchors, evidence, and Production Assets. Semantic warning/severity treatment remains distinct.
+- Keep the existing shared palette and continuous-reader base. Do not import broad continuous-reader CSS into Golden merely for reuse: its generic selectors affect the existing role/page and print contracts. Keep equivalent local presentation rules at their existing owner until safe sharing is demonstrated.
+- Source candidate is not a new visual acceptance checkpoint. Review actual renderer-derived HTML, including narrow and print layout, when authorized. Browser and executable verification remain NOT_EXECUTED under existing holds. No archive overwrite or production delivery.
+
 ## Approved dark reader direction — 2026-12-09
 
 Dark by default for screen reading, light for print/PDF. Preserve existing layout, typography, hierarchy, navigation, content, renderer boundaries and original evidence. No theme switch, new template, dependency or layout profile. The shared screen palette is: canvas `#11161c`, sidebar `#161d25`, paper `#1c242d`, border `#303c48`, text `#dce3eb`, muted `#a0adb9`, headings `#c6def1`, accent `#83b9e4`, soft surface `#202b35`, active/header `#253647`. QA severity and analysis retain distinct labelled semantic colors. Do not invert or recolor evidence media.

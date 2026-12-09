@@ -93,8 +93,7 @@ def overview(data: RenderData) -> str:
     journey_style = f' data-journey-count="{len(journey_items)}" style="--journey-columns:{journey_columns}"'
 
     body = (
-        document_identity(document["title"], "Game Design", f"Design Revision: {document['version']}")
-        + '<h2 class="overview-heading">01. Overview</h2>'
+        '<h2 class="overview-heading">01. Overview</h2>'
         + f'<p class="eyebrow">{i18n(document["document_type"])}</p>'
         + f'<p class="subtitle">{i18n(document.get("subtitle") or bi("Gameplay & Development Specification", "Spesifikasi Gameplay & Pengembangan"))}</p>'
         f'<p class="lead">{i18n(overview_data["project_context"])}</p>'
@@ -123,6 +122,7 @@ def overview(data: RenderData) -> str:
         classes="sheet clean-visible",
         brand=brand,
         footer_title=bi("Overview", "Gambaran Umum"),
+        identity=document_identity(document["title"], "Game Design", f"Design Revision: {document['version']}"),
     )
 
 
