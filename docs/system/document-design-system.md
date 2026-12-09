@@ -39,6 +39,12 @@ Work: unified-document-design. Baseline Merge `fedeb7f494dc9c282e883b8f98bc80d85
 
 Implementation is staged: first align shared continuous-reader foundation; then reconcile identity, layout, navigation, components and interaction at existing reader owners; finally reconcile PRD Golden only through its existing design-evolution gate and check all affected consumers (including the default Golden technical report). Keep the legacy tester presentation, isolated Report System Next, existing data contracts and saved outputs independent. Do not promote the Golden or claim final visual quality without matching acceptance evidence. Source work may proceed under existing holds; actual browser, repository and production acceptance remain held. Use existing regression owners, not a new test system.
 
+## Approved dark reader direction — 2026-12-09
+
+Dark by default for screen reading, light for print/PDF. Preserve existing layout, typography, hierarchy, navigation, content, renderer boundaries and original evidence. No theme switch, new template, dependency or layout profile. The shared screen palette is: canvas `#11161c`, sidebar `#161d25`, paper `#1c242d`, border `#303c48`, text `#dce3eb`, muted `#a0adb9`, headings `#c6def1`, accent `#83b9e4`, soft surface `#202b35`, active/header `#253647`. QA severity and analysis retain distinct labelled semantic colors. Do not invert or recolor evidence media.
+
+Source implementation: developer Bug Report and Map Details share screen-only palette tokens in `reader-base.css`; local QA colors cover issue, severity, analysis and code/media viewer surfaces. Existing light tokens and print rules remain the print baseline; Map Details explicitly prints on white. Saved HTML and the independent tester/Next readers are unchanged. The PRD and default Technical Report still use the approved Golden: its existing dormant dark CSS is the starting point, not an accepted new template. Do not enable it through production-only overrides or change approved Golden bytes before the existing visual/integration gate. Reconcile the same palette and light print through that gate, including Production Assets, role pages, tables and the default Technical Report. Source inspection and authored assertions do not establish contrast, browser, print or visual acceptance. Tests remain held.
+
 ## Visual standards
 
 These are the established reader reference values; the approved alignment direction above records the revised target sizes. Existing values are not an assertion of current cross-document visual parity.

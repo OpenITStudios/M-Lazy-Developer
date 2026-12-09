@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Adopt the approved dark-by-default screen direction without changing document layout or behavior. Source-integrate the shared palette in developer Bug Report and Map Details, retain light print and original evidence, and author regression assertions. PRD/default Technical Report Golden promotion and browser/print/repository acceptance remain held.
+
 - Align generated Golden sidebar identity with the shared document direction: expose PRD revision and source-bound Technical Report map version (Unconfirmed when identity is not consistent). Preserve the approved Golden artifact, navigation, projection and acceptance contracts. Regression assertions authored, not executed. Further Golden visual alignment remains held pending its existing visual and integration proof.
 
 - Align continuous-reader interaction: optional compact desktop rail, narrow contents drawer, direct anchor navigation, reading-position active state independent of hover, no-script code excerpt fallback and guarded print restoration. Preserve distinct QA and Map Details navigation hierarchies, evidence, native disclosure, and Golden bytes. Regression assertions updated; browser and executable acceptance remain held.

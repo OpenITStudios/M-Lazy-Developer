@@ -847,6 +847,28 @@ dialog{max-width:min(1000px,95vw);width:max-content;max-height:94vh;border:1px s
 @media(max-width:720px){.summary-top{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-top>:nth-child(3){border-left:0}.summary-top>:nth-child(n+3){border-top:1px solid var(--line)}.reader-total,.severity-stat{padding:9px 10px;gap:5px}.testing-pair th{width:100px}}
 @media(max-width:680px){.sidebar{position:relative}.reader-enhanced .qa>summary.qa-heading{top:48px}.main{margin:0;padding:var(--space-12) var(--space-8) 30px}.sheet,.mast{padding:18px 12px}.reader-table th,.paired .reader-table th{width:85px}th,td{padding:8px 7px}.summary-label-col{width:68px}.summary-list .summary-text-row th{padding-left:10px;padding-right:5px}.summary-list .summary-text-row td{padding-left:7px;padding-right:10px}.reader-issue .reader-panes{padding:0 8px}}
 @media(max-width:480px){.categories{grid-template-columns:minmax(0,1fr)}.categories>div+div{border-left:0;border-top:1px solid var(--line)}}
+/* QA-specific semantic colors use the same dark reader surfaces. */
+@media screen{
+  button:not(.media-thumb),.summary-totals,.summary-list,.summary-list th,.summary-list td,.testing-pair>section{background:var(--paper)}
+  .nav-category>summary,tbody th,.summary-top{background:var(--soft)}
+  .nav-sub>ul a.nav-issue-link:not([aria-current="location"]),.nav-issue-number,.count-sep,.reader-group>h4 small{color:var(--muted)}
+  h3,.qa-title,.reader-meta .category{color:var(--blue)}
+  .testing-pair>section,.reader-group>h4{border-left-color:var(--blue)}
+  .testing-pair>section>h4,.reader-group>h4{background:var(--active-nav)}
+  .summary-entry+.summary-entry .summary-entry-heading td,.bug-category-heading,.reader-issue+.reader-issue,.pane+.pane,.pane-heading,.reader-issue.is-active .qa-heading{border-color:var(--line)}
+  .blocker,.problem{--tone:#f0a6a6;--tint:#39262b}
+  .major,.preserve{--tone:#e9c28a;--tint:#382e22}
+  .minor{--tone:var(--muted);--tint:var(--soft)}
+  .expected{--tone:var(--blue);--tint:var(--active-nav)}
+  .technical{--tone:#cbb5e9;--tint:#302a3c}
+  .implementation{--tone:#a6c2d3;--tint:#28353e}
+  .fix{--tone:#9bd4ba;--tint:#23372f}
+  .reader-issue{--qa-fill:var(--paper)}
+  .reader-issue.is-active{--qa-fill:var(--soft);--qa-accent:var(--blue)}
+  .source-excerpt{background:var(--sidebar-bg)}
+  .source-line{background:#382e22;border-left-color:#e9c28a}
+  dialog::backdrop{background:#11161ccc}
+}
 @media print{@page{size:A4;margin:14mm}body{background:white}dialog,.view-image{display:none!important}.main{margin:0;padding:0}.sheet,.mast{max-width:none;padding:0 0 14px;border:0;box-shadow:none;margin:0}.reader-panes.paired{grid-template-columns:minmax(0,1fr)}.pane+.pane{border:0;padding:0}.reader-issue .reader-panes{padding:0}.qa>summary.qa-heading{position:static;background:#fff!important;border-bottom-color:var(--line)!important;padding:10px 0}.reader-issue,.reader-issue.is-active{background:#fff!important;border-left:0!important}.reader-issue.is-active .reader-table td{background:#fff!important}.reader-issue.is-active .reader-table th{background:#f4f6f7!important}.qa:not([open])>.reader-panes{display:grid!important}h4,h5,.summary-list thead{break-after:avoid}.media-entry,.summary-entry{break-inside:avoid}.fold-icon{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
 const READER_JS = String.raw`
