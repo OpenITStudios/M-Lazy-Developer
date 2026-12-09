@@ -1457,11 +1457,11 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain('window.addEventListener("beforeprint"');
     expect(html).toContain('window.addEventListener("afterprint"');
     expect(baseCss).toContain("a{color:var(--navy)}");
-    expect(baseCss).toContain(".mast,.sheet,.chapter{background:var(--paper)}");
+    expect(baseCss).toContain(".mast,.sheet,.chapter{background:var(--paper);max-width:1160px;margin:0 auto 24px;padding:24px 30px;");
+    expect(baseCss).toContain(".sidebar-title{font-size:20px;");
     expect(baseCss).toContain("footer{color:var(--muted)}");
     expect(baseCss).toContain("summary{cursor:pointer}");
-    expect(html).toContain(".sheet,.mast{max-width:1160px;margin:0 auto 16px;padding:24px 30px;");
-    expect(html).toContain(".mast{border-top:4px solid var(--navy)}");
+    expect(baseCss).toContain(".mast{border-top:4px solid var(--navy)}");
     expect(html).toContain(".qa>summary{display:flex;align-items:flex-start;gap:8px;list-style:none}");
     expect(html).toContain("footer{text-align:right;border-top:1px solid var(--line);padding-top:10px;margin-top:22px;font-size:12px}");
     expect(baseCss).toContain("table{width:100%;border-collapse:collapse;text-align:left}");
@@ -1470,10 +1470,11 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain(".summary-list{width:100%;table-layout:fixed;border-collapse:separate;");
     expect(html).toContain(".reader-table th{width:112px}.paired .reader-table th{width:92px}");
     expect(baseCss).toContain(".sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);border-right:1px solid var(--line)}");
-    expect(baseCss).toContain(".nav-group{border-top:1px solid var(--line)}");
+    expect(baseCss).toContain(".nav-group{border-top:1px solid var(--line);padding:4px 0}");
     expect(baseCss).toContain("@media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}");
     expect(html).toContain("@media(max-width:680px){.sidebar{position:relative}");
-    expect(html).toContain('.sidebar a[aria-current="location"],.nav-sub>ul a.nav-issue-link[aria-current="location"]{background:var(--active-nav)');
+    expect(baseCss).toContain('.sidebar a[aria-current="location"]{background:var(--active-nav);color:var(--navy);box-shadow:inset 3px 0 var(--blue)}');
+    expect(html).toContain('.nav-sub>ul a.nav-issue-link[aria-current="location"]{color:var(--navy)}');
     expect(baseCss).toContain("details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate(90deg)}");
     expect(html.match(/transform:rotate\(90deg\)/g)).toHaveLength(1);
     expect(html).toContain('viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/>');

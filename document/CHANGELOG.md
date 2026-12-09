@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Align continuous-reader document identity, numbered Map Details navigation, shared active marker, and desktop header/content surfaces while preserving existing map version/edition semantics, QA anchors, local print/responsive overrides and Golden bytes. Regression assertions updated; browser and executable acceptance held.
+
 - Begin the approved unified document presentation alignment: shared continuous-reader palette and font family for developer Bug Report and Map Details, retaining their density, geometry and independent content/evidence contracts. Golden PRD and the default Golden Technical Report are unchanged. Regression assertions updated; browser and executable acceptance remain held.
 
 - Retain the exact Map Details input digests, supplied engine revision and output readback digest in the existing private CLI response. Reader HTML stays free of internal provenance; semantic and runtime proof are unchanged. Regression coverage authored, not executed.

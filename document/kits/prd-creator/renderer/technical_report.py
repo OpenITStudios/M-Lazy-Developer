@@ -346,26 +346,25 @@ MAP_DETAILS_STYLE = """
 :root{--body-size:15px;--body-line-height:1.6}
 html{scroll-padding-top:24px}body{background:var(--canvas);overflow-wrap:break-word}
 a{text-decoration:none}
-.sidebar{background:var(--sidebar-bg);overflow:auto;padding:24px 16px}
-.sidebar strong{display:block;color:var(--navy);font-size:16px}.sidebar small{color:var(--muted)}.mobile-toggle{display:none}
-.nav-group{padding:8px 0}.nav-group a{display:block;padding:5px 8px;margin-left:14px;font-size:13px}
-.nav-group a[aria-current="location"]{background:var(--active-nav);font-weight:700}
-main{margin-left:var(--sidebar);padding:var(--space-24) var(--space-24) 48px;min-width:0}.mast,.chapter{max-width:1060px;margin:0 auto 20px;padding:32px 44px;box-shadow:0 5px 20px #26343d10}
-.mast{border-top:4px solid var(--blue)}.eyebrow{color:var(--blue);font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
-h1,h2,h3,h4{color:var(--navy);line-height:1.3}h1{margin:4px 0 12px;font-size:clamp(1.9rem,3.7vw,3rem)}h2{font-size:26px;margin:0 0 16px;border-bottom:2px solid var(--navy);padding-bottom:12px}h3{font-size:20px;margin:0}h4{font-size:16px;margin:0}p{margin:0 0 12px;max-width:85ch}
+.sidebar{background:var(--sidebar-bg);overflow:auto;padding:26px 14px 25px}.mobile-toggle{display:none}
+.sidebar .category-icon{width:16px;height:16px;margin:0;stroke-width:1.7;flex:none;color:var(--blue)}.sidebar .chevron{width:12px;height:12px;stroke-width:1.7}
+.nav-group a{display:block;padding:6px 7px;margin-left:28px;min-height:30px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.nav-group a[aria-current="location"]{font-weight:700}
+main{margin-left:var(--sidebar);padding:var(--space-24) var(--space-24) 48px;min-width:0}
+h1,h2,h3,h4{color:var(--navy);line-height:1.3}h2{font-size:22px;margin:0 0 16px;border-bottom:2px solid var(--navy);padding-bottom:9px}h3{font-size:18px;margin:0}h4{font-size:16px;margin:0}p{margin:0 0 12px;max-width:80ch}
 .topic{border-bottom:1px solid var(--line);padding:12px 0;min-width:0}.topic-body{padding:12px 0 4px}
-summary{list-style:none;color:var(--navy);display:flex;align-items:center;gap:8px;font-weight:700}
+.topic summary{list-style:none;color:var(--navy);display:flex;align-items:center;gap:8px;font-weight:700}
 summary::-webkit-details-marker{display:none}.chevron{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
 .category-icon{width:22px;height:22px;vertical-align:-3px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:1.6}
 .lookup{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:12px 0}.lookup[open]>summary{margin-bottom:10px}
 .production-table-wrap{max-width:100%;overflow-x:auto}table{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 caption{text-align:left;font-weight:700;color:var(--navy);padding:4px 0 8px}th,td{padding:9px 10px;border-bottom:1px solid var(--line)}thead th{background:#e9f0f5;color:var(--navy)}tbody tr:nth-child(even){background:#f7f9fa}
-footer{padding-top:16px;font-size:13px}.meta{color:var(--muted)}
+footer{text-align:right;border-top:1px solid var(--line);padding-top:10px;margin-top:22px;font-size:12px}.meta{color:var(--muted)}
 @media(max-width:900px){main{padding:var(--space-16)}.mast,.chapter{padding:24px}}
-@media(max-width:680px){.sidebar{position:static;padding:16px}main{margin:0;padding:var(--space-12) var(--space-8) 24px}.mast,.chapter{padding:16px}.nav-group a{display:inline-block}h2{font-size:22px}
+@media(max-width:680px){.sidebar{position:static;padding:16px}main{margin:0;padding:var(--space-12) var(--space-8) 24px}.mast,.chapter{padding:16px}.nav-group a{display:block}
 html.enhanced{scroll-padding-top:64px}.enhanced .mobile-toggle{display:block;position:sticky;top:0;z-index:10;width:100%;border:0;padding:12px 16px;text-align:left;background:var(--navy);color:white;font:inherit;cursor:pointer}
 .enhanced .sidebar{display:none;position:fixed;inset:49px auto 0 0;width:min(290px,88vw);z-index:9;box-shadow:0 8px 24px #26343d40}.enhanced .sidebar.is-open{display:block}}
-@media print{.mobile-toggle{display:none!important}main{margin:0;padding:0}.mast,.chapter{box-shadow:none;margin:0;padding:12px}}
+@media print{.mobile-toggle{display:none!important}main{margin:0;padding:0}.mast,.chapter{max-width:none;border:0;box-shadow:none;margin:0;padding:12px}}
 """
 MAP_DETAILS_SCRIPT = """
 (()=>{const links=[...document.querySelectorAll('nav a')],targets=[...document.querySelectorAll('.chapter,.topic')];
@@ -423,15 +422,18 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
                else "Unconfirmed")
     target = record(analysis.get("targetCompatibility"), "targetCompatibility")
     edition = target.get("edition")
-    metadata = f'<p class="meta">Map version: <b>{esc(version)}</b>'
-    if isinstance(edition, str) and edition != "unknown" and edition.strip():
-        metadata += f' &middot; Target edition: {esc(edition)}'
-    metadata += '</p>'
+    metadata = f'<p><strong>Map Version:</strong> {esc(version)}</p>'
+    edition_label = (f'Target edition: {esc(edition)}'
+                     if isinstance(edition, str) and edition != "unknown" and edition.strip() else "")
+    if edition_label:
+        metadata += f'<p class="meta">{edition_label}</p>'
+    sidebar_version = (f'<div class="version"><span class="version-tag">Map Version: {esc(version)}</span>'
+                       + (f'<span>{edition_label}</span>' if edition_label else "") + '</div>')
     nav: list[str] = []
     chapters: list[str] = []
     for index, (key, label, icon, topics) in enumerate(groups, 1):
         chapter_id = "chapter-" + key
-        links = [f'<a href="#{chapter_id}">{esc(label)} overview</a>']
+        links = [f'<a href="#{chapter_id}">Section overview</a>']
         bodies: list[str] = []
         for number, topic in enumerate(topics, 1):
             if set(topic) - {"title", "paragraphs", "sourceRefs", "tables"}:
@@ -465,20 +467,23 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
             links.append(f'<a href="#{topic_id}">{esc(name)}</a>')
             bodies.append(f'<section class="topic" id="{topic_id}"><details open><summary>{CHEVRON}'
                           f'<h3>{esc(name)}</h3></summary><div class="topic-body">{body}</div></details></section>')
-        nav.append(f'<details class="nav-group" open><summary>{CHEVRON}{esc(label)}</summary>'
+        nav.append(f'<details class="nav-group" open><summary>{CHEVRON}'
+                   f'<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>'
+                   f'<span class="nav-label">{index:02d}. {esc(label)}</span></summary>'
                    + "".join(links) + "</details>")
         chapters.append(f'<section class="chapter" id="{chapter_id}"><h2>'
                         f'<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>'
-                        f'{index:02d} — {esc(label)}</h2>' + "".join(bodies)
+                        f'{index:02d}. {esc(label)}</h2>' + "".join(bodies)
                         + f'<footer>{esc(title)} · {esc(version)} · {index:02d} / {len(groups):02d} — {esc(label)}</footer></section>')
     shared_style = (Path(__file__).resolve().parent / "static" / "reader-base.css").read_text(encoding="utf-8")
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{esc(title)} — Map Details</title><style>{shared_style}{MAP_DETAILS_STYLE}</style></head><body>'
             '<button class="mobile-toggle" type="button" aria-expanded="false" aria-controls="map-details-sidebar">Contents</button>'
-            f'<aside class="sidebar" id="map-details-sidebar"><small>Map Details</small><strong>{esc(title)}</strong>{metadata}'
+            f'<aside class="sidebar" id="map-details-sidebar"><p class="sidebar-label">Map Details</p>'
+            f'<div class="sidebar-title">{esc(title)}</div>{sidebar_version}'
             f'<nav aria-label="Map details">{"".join(nav)}</nav></aside><main>'
-            f'<header class="mast"><div class="eyebrow">Map Details</div><h1>{esc(title)}</h1>{metadata}</header>'
+            f'<header class="mast"><p class="sidebar-label">Map Details</p><h1>{esc(title)}</h1>{metadata}</header>'
             + "".join(chapters) + f'</main><script>{MAP_DETAILS_SCRIPT}</script></body></html>')
 
 
