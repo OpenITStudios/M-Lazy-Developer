@@ -79,39 +79,34 @@ The exact counts in `tests/test_prd_golden_reference.py` prove what the retained
 
 ### 01 Overview
 
-Order remains:
+Order:
 
 ```text
-page header
-→ eyebrow / project type
-→ project title
-→ specification subtitle
-→ project-context lead
-→ Main Experience (source-backed player-facing purpose)
-→ Session Model / Target Playtime / Game Structure
-→ Complete Gameplay Journey
+document identity
+→ 01. Overview
+→ custom specification subtitle (only if meaningful)
+→ Game Concept
+→ Game Information (Game Type, Session Model, Target Playtime, Game Structure)
+→ Gameplay Journey
 → page footer
 ```
 
-Main Experience uses the existing context-block family. Do not render separate
-Document Scope, Intended Use or Global Gameplay Direction blocks. Retain the
-existing input fields for source and compatibility; communicate material audience,
-scope and gameplay constraints in the existing context or owning gameplay and
-development sections. No extra document-control/status/acceptance panels.
+Game Concept presents the existing project context and main experience together.
+Keep all substantive meaning; authors remove redundant prose at the source.
+Game Type uses the existing document type, not a newly inferred gameplay category.
+The screen journey uses the existing numbered items in vertical reading order.
+Do not render separate Document Scope, Intended Use or Global Gameplay Direction
+blocks. Keep material scope and rules in their owning content as before.
 
 ### 02 Gameplay Flow
 
-Order remains:
-
-```text
-page header
-→ title / eyebrow / intro
-→ chronological story-flow sections
-→ Terms Used when present
-→ page footer
-```
-
-Do not render a separate Transition/Next panel. The final story beat must communicate the actual source-backed destination or journey end when material; keep the existing `next_destination` value for cross-role review. Story-flow section count is adaptive. The optional `journey-begins` introduction retains `flow-start`; any package journey retains `flow-<package-id>` even if it is first. A consolidated journey page is valid for a simple project. The title `The Journey Begins` is no longer mandatory.
+Use the existing flow title, applicable source context and numbered story stages.
+Use short source-authored action and game-response descriptions when meaningful,
+and describe alternative conditions at the owning stage. No renderer inference,
+mandatory two-field schema, or separate Transition/Next panel. Preserve the
+final destination in the final beat when material and retain the source field
+for review. Terms Used remains optional. Stable flow IDs and adaptive stage
+counts are unchanged.
 
 ### 03 Shared / Global Development (conditional)
 
@@ -123,8 +118,10 @@ Source-justified categories may appear in this order:
 4. Gameplay Development — integration and cross-package interfaces.
 
 Do not generate global pages or filler rows when no applicable approved policy
-requires them. A retained page uses its stable Golden ID and the relevant
-existing Overview, Flow, Requirements and Notes components. Empty subsections
+requires them. Keep existing category IDs, titles and navigation compatibility;
+use the actual named shared systems in the existing requirement group headings,
+not an inferred new taxonomy. A retained page uses its existing Overview,
+System Flow, Requirements and Notes components. Empty subsections
 are omitted; a single global page needs no tab strip.
 
 Development Requirements columns stay:
@@ -137,9 +134,9 @@ Order remains:
 ```text
 package title + subtitle
 → Gameplay Overview / Level Design / Developer tabs
-→ Gameplay Context / Main Objective / Result
-→ Gameplay Information
-→ Gameplay Flow
+→ Objective (existing objective and gameplay context)
+→ Gameplay Information (including actual result)
+→ Player Flow (explicit Player Action and Game Response)
 → Terms Used when present
 ```
 
@@ -151,10 +148,15 @@ Gameplay Time
 Starting Condition
 End Condition
 Fail Condition
-Scoring Criteria
+Scoring Criteria / Completion Criteria
+Result
 ```
 
-Gameplay Flow item count is adaptive.
+Keep the existing Player Flow while it conveys distinct package-level behavior.
+Author its entries by recognizable action/mechanic, with explicit action and
+response; remove repetition in canonical content only after material review.
+Do not relabel chronological steps as independent mechanics or infer a new
+Gameplay Mechanics data model.
 
 ### Level Design
 
@@ -163,9 +165,11 @@ Order remains:
 ```text
 package title + subtitle
 → package tabs
-→ Level Design Overview
-→ Design Flow
+→ Design Overview
+→ Level Design Flow
+→ Spatial Layout when supplied
 → Build Requirements
+→ Technical Tables when supplied
 → Important Build Notes when applicable
 ```
 
@@ -186,9 +190,10 @@ Order remains:
 ```text
 package title + subtitle
 → package tabs
-→ Developer Overview
-→ Development Flow
+→ System Overview
+→ System Flow
 → Development Requirements
+→ Spatial Layout / Technical Tables when supplied
 → Important Development Notes when applicable
 → Expected Outcomes / Acceptance in the same Developer page
 ```
@@ -329,7 +334,7 @@ The former Overview / Full Detail switch is removed. Previously stored view-mode
 
 A generated document is a readable technical specification, not a control dashboard. Screen reading uses a comfortable 16px base, long narrative lines around 72ch, and legible table/body text with clear headings. Small uppercase labels are secondary; material rules, quantities, negations and results must remain readable without zooming. Print layout retains its separately tuned A4 typography.
 
-Overview uses semantic h1 → h2 headings for Complete Gameplay Journey. The separate Global Gameplay Direction block is not rendered. Keep the historical Golden sample, stable component families and project data unchanged.
+Overview uses semantic h1 → h2 (Overview) → h3 (Game Concept, Game Information, Gameplay Journey) headings. The separate Global Gameplay Direction block is not rendered. Keep the historical Golden sample, stable component families and project data unchanged.
 
 All generated Development, Gameplay Information, Build and Scoring/Completion tables keep their current columns and row content. Provide a concise English non-visual caption and explicit scope="col" for column headers; the two-column Gameplay Information key/value table instead uses scope="row" on each label. Browser verification must require applicable direct table headers, inspect all generated Gameplay Information rows under the current table classes, and reject missing row-header coverage rather than accepting an empty selector. Check all present Build and Development tables for visibility and usable horizontal scrolling. A single desktop Build screenshot represents the table with the most rows; it is not visual evidence for every table. These checks support screen readers without adding visible badges, buttons or repeated copy. Preserve horizontal scrolling *inside* wide tables where truly needed on narrow screens rather than shrinking text to fit.
 

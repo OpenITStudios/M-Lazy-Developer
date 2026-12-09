@@ -105,35 +105,20 @@ may warrant a separate package. The actual project authority decides.
 
 ## Stable semantic questions
 
-Overview must make the approved project context and main player experience
-visible, followed by Session Model, Target Playtime, Game Structure and the
-chronological journey. Retain `document_scope`, `intended_use` and
-`main_systems` in canonical source and render data for compatibility and
-review, but do not render them as separate summary blocks. Preserve material
-audience, scope, and usage constraints in the existing context or relevant
-role section; preserve every distinct project-wide gameplay rule in its
-existing gameplay or development owner. Do not rely on the omitted fields
-as the only location of a material requirement. Do not duplicate the journey,
-invent a shared mechanic, or create global pages without source justification.
+Overview presents approved project context and main player experience together
+as Game Concept. Game Information includes the supplied document type and the
+existing Session Model, Target Playtime and Game Structure facts. Gameplay
+Journey is a short chronological summary, not a second full flow. Retain
+`document_scope`, `intended_use` and `main_systems` in canonical source and
+render data for compatibility and review; material scope, audience and shared
+rules must appear in their existing owning sections. Do not invent values.
 
-Gameplay Overview keeps:
-
-```text
-Gameplay Context
-Main Objective
-Result
-```
-
-Gameplay Information keeps:
-
-```text
-Game Purpose
-Gameplay Time
-Starting Condition
-End Condition
-Fail Condition
-Scoring Criteria / Completion Result
-```
+Gameplay Flow owns the player-facing chronological stages; author the action,
+game response and material conditions together, without inventing stage fields.
+Gameplay Overview owns the package's objective/context, gameplay time, start,
+end, fail, scoring or completion criteria, purpose and result. Keep distinct
+package Player Flow actions and responses; do not repeat the full narrative.
+Use existing named entries to explain rules and mechanisms clearly.
 
 Result mode remains explicit:
 
@@ -634,13 +619,14 @@ Choose the simplest existing representation that communicates the meaning:
 
 | Existing surface | Reader's question | Content discipline |
 |---|---|---|
-| Overview / Main Experience | What is this game and why play it? | Lead with the objective and experience; state actual session constraints in the existing facts. Do not retell every step. |
+| Overview / Game Concept | What is this game and why play it? | Lead with the objective and experience; state actual session constraints in the existing facts. Do not retell every step. |
 | Gameplay Flow / Player Flow | What happens next? | Title each meaningful action or transition; describe the action and resulting change. Separate conditional paths where they differ; do not turn alternatives into sequential steps. |
 | Gameplay Information | When may I play, win, fail or receive a result? | State each condition beside its effect. Distinguish denied entry/action from ending an active attempt. Use the existing Fail Condition row without renaming it. |
 | Level Design / Build Requirements | What must be built, where, and for what purpose? | Name the object/area, approved size, actionable spatial/visual requirement and gameplay function in their existing columns. |
-| Developer / Development Requirements | What must happen, under which conditions? | Group by mechanic; use the existing Setup cell for its recognizable name, Details for trigger/guard and action, Gameplay Function/Result for the observable consequence. |
+| Developer / Development Requirements | What must happen, under which conditions? | Group by actual mechanic; use Setup for its recognizable name, Details for trigger/guard, behavior, configuration and interruption when applicable, and Gameplay Function/Result for the observable consequence. Use existing list cells or technical tables for dense rules; no mandatory labels or guessed values. |
 | Scoring / Completion / Reset | What is counted, retained or cleared? | Preserve the unit, owner, eligibility, result and applicable exception together; keep actual result modes distinct. |
-| Notes / Terms Used | What extra context affects this task? | Keep exceptions beside the rule when possible. Use named notes for substantive cross-cutting constraints and glossary only for needed definitions. |
+| Notes / Terms Used | What extra context affects this task? | Put object-/mechanic-specific exceptions and configuration beside their owning rule at authoring time. Retain genuinely cross-cutting notes and needed definitions; never drop or automatically assign old notes by text similarity. |
+| Global Development | Which actual systems apply to multiple packages? | Use source-backed system names in existing requirement group headings. State applicability once, retain stable category navigation, and explain only local exceptions within the affected package. |
 | Expected Outcomes / Acceptance | What should QA observe? | State starting condition, event and expected visible/state result using the existing acceptance list. Do not claim a test passed. |
 
 ### Information economy

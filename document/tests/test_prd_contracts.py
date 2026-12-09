@@ -101,13 +101,19 @@ class ProjectDocumentContracts(unittest.TestCase):
         self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
         html = (project / "output" / "v1.0.0" / "prd.html").read_text(encoding="utf-8")
         for marker in (
-            '<h2 class="journey-heading">',
+            "Game Concept",
+            "Game Information",
+            "Gameplay Journey",
             '<caption class="table-caption">',
             '<th scope="col">',
             '<th scope="row" colspan="3">',
             '<th scope="row" class="info-row-label">',
-            "Gameplay Context",
-            "Main Objective",
+            "Objective",
+            "Player Action",
+            "Game Response",
+            "Design Overview",
+            "System Overview",
+            "System Flow",
             "Gameplay Information",
             "Build and Visual Requirements",
             "Development Requirements",

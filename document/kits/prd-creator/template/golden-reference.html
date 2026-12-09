@@ -5499,6 +5499,16 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
   .document-main #summary .summary-note{padding:12px 0;background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink)}
   .document-main #summary .summary-note-heading{color:var(--navy)}
   .document-main #summary .summary-note li{color:var(--ink)}
+  /* Ordered reading: existing numbered flow content, without narrow decorative cards. */
+  .document-main .sheet :is(.journey,.quarry-design-flow,.quarry-development-flow){display:block;border:0;background:transparent;margin:12px 0 24px}
+  .document-main .sheet :is(.journey,.quarry-design-flow,.quarry-development-flow)>article{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 12px;min-height:0;padding:12px 0;border:0;background:transparent;box-shadow:none;border-radius:0}
+  .document-main .sheet :is(.journey,.quarry-design-flow,.quarry-development-flow)>article+article{border-top:1px solid var(--line)}
+  .document-main .sheet :is(.journey,.quarry-design-flow,.quarry-development-flow)>article>:is(small,b){grid-row:1 / span 2;color:var(--blue);font-size:14px;margin:0}
+  .document-main .sheet :is(.journey,.quarry-design-flow,.quarry-development-flow)>article>strong{grid-column:2;color:var(--navy);font-size:16px;line-height:1.4;text-transform:none;margin:0}
+  .document-main .sheet :is(.journey,.quarry-design-flow,.quarry-development-flow)>article>p{grid-column:2;max-width:72ch;color:var(--ink);margin:0}
+  .document-main .sheet .story-flow h3{border-top:1px solid var(--line);padding-top:12px;margin:24px 0 8px}
+  .document-main .sheet .story-stage-index{color:var(--blue);font-variant-numeric:tabular-nums;margin-right:8px}
+  .document-main #summary>.overview-content>p:not(.subtitle){max-width:72ch;margin:0 0 12px}
 }
 @media screen and (max-width:680px){
   .document-main #summary>.document-identity,

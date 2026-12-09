@@ -138,6 +138,10 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
 
         self.assertEqual(global_page.count("<article"), 5)  # 3 flow + 2 notes
         self.assertEqual(gameplay_page.count('class="role-step"'), 7)
+        self.assertIn("Read the final completion feedback.", gameplay_page)
+        self.assertIn("The player can confirm the accepted result.", gameplay_page)
+        self.assertIn("Player Action", gameplay_page)
+        self.assertIn("Game Response", gameplay_page)
         self.assertEqual(level_page.count('<div class="flow quarry-design-flow"'), 1)
         self.assertEqual(level_page.count("<article"), 8)  # 3 flow + 5 notes
         self.assertEqual(developer_page.count("<article"), 8)  # 6 flow + 2 notes
@@ -179,9 +183,13 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
 
         summary = section_html(html_path.read_text(encoding="utf-8"), "summary")
         for expected in (
-            "Main Experience",
+            "Game Concept",
+            "A controlled gameplay fixture",
             "The player enters one isolated session",
-            "Complete Gameplay Journey",
+            "Game Information",
+            "Game Type",
+            "Adventure Map",
+            "Gameplay Journey",
         ):
             self.assertIn(expected, summary)
         self.assertNotIn("Document Scope", summary)

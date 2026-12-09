@@ -54,7 +54,7 @@ validate strict projection
 ```
 
 No renderer path may recover historical aliases, infer missing meaning from another field/role, choose scoring/completion semantics, fill missing semantic content, or copy reference-project facts.
-The required `overview.main_experience` remains visible in Overview.
+The required `overview.project_context` and `overview.main_experience` remain visible together in Game Concept; source document type and three original facts remain visible in Game Information. Preserve supplied context, objective, result, numbered stage descriptions and package action/response values. Do not infer a structured mechanic from free text, automatically remove repeated material, or migrate notes to guessed owners. Existing strict schema and category IDs/titles remain unchanged.
 Retain the existing `document_scope`, `intended_use`, `main_systems` and
 `gameplay_flow.next_destination` input fields and validation. They no longer
 emit standalone reader blocks. Canonical content authors must ensure that

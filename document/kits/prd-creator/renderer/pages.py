@@ -78,8 +78,12 @@ def overview(data: RenderData) -> str:
     brand = document.get("brand") or document["title"]
 
     facts = overview_data["facts"]
-    facts_html = "".join(
-        f'<div class="fact"><b>{i18n(item["label"])}</b><span>{i18n(item["value"])}</span></div>' for item in facts
+    facts_html = (
+        f'<div class="fact"><b>{i18n(bi("Game Type", "Jenis Game"))}</b><span>{i18n(document["document_type"])}</span></div>'
+        + "".join(
+            f'<div class="fact"><b>{i18n(item["label"])}</b><span>{i18n(item["value"])}</span></div>'
+            for item in facts
+        )
     )
     journey_items = overview_data["journey"]
     journey_html = "".join(
@@ -91,14 +95,20 @@ def overview(data: RenderData) -> str:
     # CSS owns responsive tracks; the inline custom property carries data only.
     journey_style = f' data-journey-count="{len(journey_items)}" style="--journey-columns:{journey_columns}"'
 
+    subtitle = document.get("subtitle")
+    subtitle_html = (
+        f'<p class="subtitle">{i18n(subtitle)}</p>'
+        if subtitle and txt(subtitle)["en"].strip() != "Gameplay & Development Specification" else ""
+    )
     body = (
         '<h2 class="overview-heading">01. Overview</h2>'
-        + f'<p class="eyebrow">{i18n(document["document_type"])}</p>'
-        + f'<p class="subtitle">{i18n(document.get("subtitle") or bi("Gameplay & Development Specification", "Spesifikasi Gameplay & Pengembangan"))}</p>'
-        f'<p class="lead">{i18n(overview_data["project_context"])}</p>'
-        + context_block(bi("Main Experience", "Pengalaman Utama"), overview_data["main_experience"])
+        + subtitle_html
+        + heading(bi("Game Concept", "Konsep Game"))
+        + f'<p>{i18n(overview_data["project_context"])}</p>'
+        + f'<p>{i18n(overview_data["main_experience"])}</p>'
+        + heading(bi("Game Information", "Informasi Game"))
         + f'<div class="facts three">{facts_html}</div>'
-        + f'<h2 class="journey-heading">{i18n(bi("Complete Gameplay Journey", "Perjalanan Gameplay Lengkap"))}</h2>'
+        + f'<h3 class="package-section-heading">{i18n(bi("Gameplay Journey", "Perjalanan Gameplay"))}</h3>'
         + f'<div class="journey"{journey_style}>{journey_html}</div>'
     )
     context = bi(
@@ -120,8 +130,8 @@ def overview(data: RenderData) -> str:
 
 def _story_flow(item: GameplayFlowData) -> str:
     body = ['<div class="story-flow">']
-    for beat in item["beats"]:
-        body.append(f"<h3>{i18n(beat['title'])}</h3>")
+    for index, beat in enumerate(item["beats"], 1):
+        body.append(f'<h3><span class="story-stage-index">{index:02d}.</span> {i18n(beat["title"])}</h3>')
         description = beat["description"]
         if isinstance(description, list):
             body.extend(f"<p>{i18n(paragraph)}</p>" for paragraph in description)
@@ -257,7 +267,7 @@ def global_pages(data: RenderData) -> list[str]:
             + context_block(join_text(title, bi("Overview", "Gambaran Umum")), item["overview"])
         )
         if item["flow"]:
-            body += heading(bi("Development Flow", "Alur Pengembangan"))
+            body += heading(bi("System Flow", "Alur Sistem"))
             body += flow_cards(item["flow"], "quarry-development-flow")
         if item["requirements"]:
             body += heading(bi("Development Requirements", "Kebutuhan Pengembangan"))
@@ -324,6 +334,7 @@ def _gameplay_info_rows(package: PackageData) -> list[str]:
         (bi("End Condition", "Kondisi Selesai"), gameplay["end_condition"]),
         (bi("Fail Condition", "Kondisi Gagal"), gameplay["blocked_or_fail_condition"]),
         (result_label, result_model["summary"]),
+        (bi("Result", "Hasil"), gameplay["result"]),
     ]
     return [
         f'<tr><th scope="row" class="info-row-label"><b>{i18n(label)}</b></th>'
@@ -426,12 +437,8 @@ def package_pages(data: RenderData) -> list[str]:
             f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
             f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
             + package_tabs
-            + context_block(bi("Gameplay Context", "Konteks Gameplay"), gameplay["context"])
             + cards(
-                [
-                    (bi("Main Objective", "Tujuan Utama"), gameplay["main_objective"]),
-                    (bi("Result", "Hasil"), gameplay["result"]),
-                ]
+                [(bi("Objective", "Tujuan"), join_text(gameplay["main_objective"], gameplay["context"]))]
             )
             + heading(bi("Gameplay Information", "Informasi Gameplay"))
             + production_table(
@@ -468,9 +475,10 @@ def package_pages(data: RenderData) -> list[str]:
             f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
             f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
             + _package_tabs(package_id, "level")
-            + context_block(bi("Level Design Context", "Konteks Level Design"), level["overview"])
+            + context_block(bi("Design Overview", "Gambaran Desain"), level["overview"])
             + heading(bi("Level Design Flow", "Alur Level Design"))
             + flow_cards(level["flow"], "quarry-design-flow")
+            + _spatial_layouts(level.get("spatial_layouts", []))
             + heading(bi("Build Requirements", "Kebutuhan Build"))
             + production_table(
                 [
@@ -484,7 +492,6 @@ def package_pages(data: RenderData) -> list[str]:
                 "quarry-build-table",
                 caption=bi("Build Requirements", "Kebutuhan Build"),
             )
-            + _spatial_layouts(level.get("spatial_layouts", []))
             + _technical_tables(level.get("technical_tables", []))
             + (
                 heading(bi("Important Build Notes", "Catatan Build Penting"))
@@ -514,8 +521,8 @@ def package_pages(data: RenderData) -> list[str]:
             f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
             f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
             + _package_tabs(package_id, "developer")
-            + context_block(bi("Developer Context", "Konteks Developer"), developer["overview"])
-            + heading(bi("Development Flow", "Alur Pengembangan"))
+            + context_block(bi("System Overview", "Gambaran Sistem"), developer["overview"])
+            + heading(bi("System Flow", "Alur Sistem"))
             + flow_cards(developer["flow"], "quarry-development-flow")
             + heading(bi("Development Requirements", "Kebutuhan Pengembangan"))
             + production_table(

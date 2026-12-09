@@ -132,9 +132,10 @@ def flow_cards(items: Sequence[Mapping[str, Any]], cls: str) -> str:
 def sequence(items: Sequence[Mapping[str, Any]]) -> str:
     body = []
     for item in items:
-        text = join_text(item["action"], item["result"], sep=" — ")
         body.append(
-            f'<div class="role-step"><div><strong>{i18n(item["title"])}</strong><p>{i18n(text)}</p></div></div>'
+            f'<div class="role-step"><div><strong>{i18n(item["title"])}</strong>'
+            f'<p><b>{i18n(bi("Player Action", "Tindakan Player"))}:</b> {i18n(item["action"])}</p>'
+            f'<p><b>{i18n(bi("Game Response", "Respons Game"))}:</b> {i18n(item["result"])}</p></div></div>'
         )
     return f'<div class="role-sequence quarry-sequence">{"".join(body)}</div>' if body else ""
 
