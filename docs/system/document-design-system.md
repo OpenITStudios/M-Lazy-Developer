@@ -56,6 +56,17 @@ Baseline Merge `41ed2ff6c51c3007914daa6859c9deb312c76de9` (actual renderer previ
 
 The existing shared table and content owners already implement the applicable prior decisions. Do not rewrite their data or duplicate presentation just to change every file. Source integration is distinct from rendered visual approval.
 
+## Accepted visual checkpoint — 2026-12-09
+
+**Status: provisionally approved by maintainer.** Use this checkpoint as the current presentation baseline for Game Design, Bug Report and Map Guide until an explicit new design decision supersedes it.
+
+- Reviewed renderer-derived HTML previews: Merge `cdcd9a54381b36b4ee1d64b780e38ca32f85cdf4`; representative Full HD fixture views, approved in chat. This is visual approval of the shown design, not production-map evidence.
+- Accepted follow-up correction: Merge `1b0c748d61ca7ecd3ea4d0b8f917150bc13a47f0`. Bug Report header omits Base Version; preserve its internal metadata and the existing Map Version / conditional Tested Version display. The maintainer approved this corrected direction; its HTML has not been regenerated or reobserved.
+- Binding scope: the six checkpoints above, shared dark screen/light print direction, fixed desktop sidebar, mobile navigation and existing document-specific content and evidence. Preserve all approved elements outside an explicitly authorized design delta. Do not reopen the design, create another template or infer permission from this approval.
+- Proof boundary: fixture visual review at the preview revision and source review of the header-only correction; full archive identity, browser interaction, responsive/print acceptance and repository tests remain unverified or held as previously reported. No production release, test authorization or native acceptance.
+
+**STOP:** retain the accepted design; further work requires an actual new request or authorized validation. No automatic polishing or additional visual gate.
+
 ## Approved dark reader direction — 2026-12-09
 
 Dark by default for screen reading, light for print/PDF. Preserve existing layout, typography, hierarchy, navigation, content, renderer boundaries and original evidence. No theme switch, new template, dependency or layout profile. The shared screen palette is: canvas `#11161c`, sidebar `#161d25`, paper `#1c242d`, border `#303c48`, text `#dce3eb`, muted `#a0adb9`, headings `#c6def1`, accent `#83b9e4`, soft surface `#202b35`, active/header `#253647`. QA severity and analysis retain distinct labelled semantic colors. Do not invert or recolor evidence media.
