@@ -136,9 +136,9 @@ list adds nothing. Existing exact HTML reconstruction and role trace review
 cover this projection. Semantic coverage and actual in-world navigation
 remain independently unverified.
 
-## Golden shell boundary
+## Runtime template boundary
 
-`template/golden-reference.html` is the single tracked Golden artifact and default runtime source. Only `renderer/template_adapter.py` may mutate the temporary project-specific shell.
+`template/golden-reference.html` remains the single tracked runtime template and regression example. The Document Design System owns shared visual decisions; no separate Golden promotion. Only `renderer/template_adapter.py` may mutate the temporary project-specific shell.
 
 `production_assets_compositor.py` may compute/render Production Assets content, but shell mutation still goes through `TemplateAdapter`.
 
@@ -152,7 +152,7 @@ An optional `journey-begins` retains `flow-start`; a package journey retains
 
 Existing `package.acceptance` entries are rendered as Expected Outcomes within
 the Developer page with a native QA anchor. This is design intent, not a
-claim of executed Minecraft runtime QA. The Golden shell bytes are retained.
+claim of executed Minecraft runtime QA. The existing page/DOM grammar and content projection are retained.
 Generated document ordinals are not workflow names.
 
 ## Production Assets composition

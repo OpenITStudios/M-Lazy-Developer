@@ -118,9 +118,9 @@ optional Voice sources             → same Production Assets presentation
 
 Generated HTML is the sole deliverable and is derived. Repair upstream owners and regenerate instead of hand-patching output.
 
-## Golden boundary
+## Presentation boundary
 
-Approved Golden bytes and page/component grammar remain protected. The generated document may use numeric section ordinals; those numbers are presentation order, not workflow names.
+The Document Design System owns visual decisions. Maintain the single existing runtime template and preserve page/component grammar and regression coverage; no separate Golden approval or permanent style byte lock. The generated document may use numeric section ordinals; those numbers are presentation order, not workflow names.
 
 ## Bounded technical change
 

@@ -1,8 +1,8 @@
-# PRD Design & Golden Contract
+# PRD Presentation Contract
 
 This file owns **how accepted PRD-core meaning is presented**. Semantic completeness is owned by [CONTENT-CONTRACT.md](CONTENT-CONTRACT.md).
 
-For cross-document presentation maintenance, use the [Document Design System](../../../../docs/system/document-design-system.md). The approved PRD Golden and this contract remain authoritative for PRD-specific layout, components and interaction; shared standards do not authorize a visual change.
+The [Document Design System](../../../../docs/system/document-design-system.md) is the sole visual authority. This contract owns PRD-specific page, component and semantic placement. Shared visual decisions apply here without a second approval; source-write authority and actual evidence remain required.
 
 ## Core separation
 
@@ -14,100 +14,19 @@ DESIGN-CONTRACT.md
 → where/how that meaning is presented
 ```
 
-The approved Golden Reference remains the canonical design reference, but **reference-project cardinality is not automatically semantic truth for every project**.
+The retained reference project demonstrates component behavior, not project facts or required cardinality.
 
-## Golden artifact identity
+## Runtime template and regression reference
 
-The repository retains one canonical Golden artifact:
-
-```text
-template/golden-reference.html
-```
-
-It is both approved design evidence and the default runtime source. Current approved Git blob remains:
-
-```text
-44778ec63e9a7d5c8210e0cfcc85eccf0119d228
-```
-
-Do not clean, reconstruct, normalize, or replace those bytes merely to make implementation easier. A separate checked-in runtime-template alias is intentionally not maintained.
-
-The renderer may prepare a temporary project-specific runtime copy through `TemplateAdapter`; that temporary representation never becomes a second Golden authority.
-
-The Golden example remains evidence for visual language and component behavior. Its project facts never become another project's facts.
+Use the existing `template/golden-reference.html` as the single runtime template and structural regression example. Do not create an alternate runtime/template or reconstruct the shell. The historical approved blob `44778ec63e9a7d5c8210e0cfcc85eccf0119d228` remains available in Git history; it is not a permanent style lock. Keep stable page/component/DOM contracts, material detail and reference sample content. TemplateAdapter remains the only project-specific projection boundary.
 
 ## Single desktop format
 
-Deliver one English HTML PRD using the approved Golden. The sole visual
-design and acceptance target is a desktop Full HD viewport (1920 × 1080
-CSS pixels at 100% scale). This is a viewing target, not a fixed-height
-canvas or a paper page. Content flows vertically; use the existing
-comfortable reading width, typography and scrollable technical tables.
-Do not produce alternate device layouts, print/PDF formats or browser
-matrices as routine deliverables or acceptance requirements.
-Retain existing responsive and print behavior as incidental compatibility;
-only a separately requested defect or format needs additional review.
-Semantic completeness and mechanical validation remain unchanged.
+Deliver one English HTML PRD. Full HD (1920 × 1080 CSS pixels at 100% scale) is the representative desktop review target, not a fixed-height canvas. Use existing continuous reading, responsive compatibility and light print. Preserve semantic completeness and mechanical validation.
 
-## Golden design evolution
+## Shared design changes
 
-The existing approved Golden remains the only design authority until an explicitly requested redesign or a browser-proven design-system defect justifies changing it. Do not create a second template, visual profile, experimental Golden branch, or per-project design system.
-
-### Entry boundary
-
-A Golden/design-system change is justified only when one of these is true:
-
-```text
-user explicitly requests a visual/design-system change
-→ Development
-
-actual browser evidence shows the approved component/page family cannot present valid meaning acceptably
-→ Development
-```
-
-Ordinary project-specific density, wording, or content variation does not by itself justify redesign. First use the current component family, adaptive cardinality, wording/grouping, and natural wrapping behavior.
-
-### Efficient design loop
-
-Use the smallest visual surface that can settle the design decision:
-
-```text
-current approved Golden
-→ define exact visual problem + affected component/page family
-→ edit the smallest design/runtime owner needed for a temporary prototype
-→ render one representative/high-risk page
-→ user visual review when subjective style/taste changes
-→ revise the same bounded prototype if needed
-→ approval
-→ apply the coherent canonical Golden/design/renderer/test change
-→ post-approval regression proportional to design reach
-→ STOP
-```
-
-Do not regenerate or manually inspect the whole document on every visual iteration. Use the single Full HD desktop target for the affected representative content.
-
-Exploration output is temporary evidence only. It does not become a tracked alternate template or project authority. The current approved Golden remains canonical until the replacement direction is approved and the canonical change is sufficiently proven.
-
-### Visual approval boundary
-
-User review is required when the change alters subjective design choices such as hierarchy, spacing language, visual density, typography feel, component appearance, or interaction presentation. This approval applies to the design-system change, not to every downstream PRD that reuses the approved Golden.
-
-No extra approval is needed for a behavior-preserving technical repair when the intended approved visual result is already unambiguous and browser evidence can prove it.
-
-### Post-approval proof economy
-
-After visual approval, proof scales with the actual reach of the design change:
-
-| Change reach | Required browser/design proof before claiming the design change complete |
-|---|---|
-| one local component or one page family | affected representative page(s) at Full HD + relevant short/long/dense content case |
-| shared component used by several page families | representative affected page families at Full HD |
-| shared typography, spacing tokens, sidebar, global CSS, shell, navigation, theme/language/runtime behavior | representative cross-family pages at Full HD |
-| canonical Golden shell/JS/global composition change | Golden regression + representative cross-family Full HD review + repository/integration proof required by the changed contract |
-
-The number of representative pages follows the changed component reach, not the number of devices. Do not infer full-document visual proof from one screenshot.
-
-When the canonical Golden itself changes, update the Golden artifact, this design contract when its grammar changes, affected renderer/runtime owners, and required tests as one coherent logical change. Do not promote a new Golden while tests or docs still describe the old approved grammar.
+Use the Document Design System change process once. An explicit user visual decision plus authorized source scope permits coherent source integration across affected readers. Compare representative affected pages, including dense roles, Production Assets and Technical Report for shared theme/shell changes, when actual browser verification is permitted. No separate Golden approval or promotion; no visual PASS from source review or authored assertions. Existing project semantic, material conservation, handoff, asset and proof gates remain unchanged. Do not add new layouts, controls or templates outside the authorized change.
 
 ## Fixed design system
 
@@ -517,4 +436,4 @@ Design proof
 → is that meaning projected into the approved component/page grammar here?
 ```
 
-Browser-level claims require actual rendered/browser evidence. Static tests prove structure and projection behavior only. Golden evolution additionally follows the bounded prototype → approval → proportional post-approval proof contract above.
+Browser-level claims require actual rendered/browser evidence. Static tests prove structure and projection behavior only. Shared design changes follow the single proportional review in the Document Design System.

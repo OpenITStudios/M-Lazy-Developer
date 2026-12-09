@@ -11,7 +11,7 @@ lifecycle: ACTIVE
 
 Date: 2026-08-12  
 Refined: 2026-11-07  
-Status: current
+Status: historical fidelity rationale; visual authority superseded 2026-12-09 by the Document Design System.
 
 ## Context
 
@@ -24,7 +24,11 @@ Git history also showed two independent drift sources:
 
 That allowed a generated document to look approximately related to the reference while no longer using the same approved composition contract.
 
-## Decision
+## Current decision — 2026-12-09
+
+The [Document Design System](../../../../docs/system/document-design-system.md) is the sole visual authority. The existing template remains the runtime source and regression example; its historical approved bytes are available in Git, not a second visual gate. Authorized shared changes may update its styling without repeated Golden approval. Preserve the material-conservation, structural, source-binding and project handoff checks below. Browser and executable evidence remain required for corresponding PASS claims.
+
+## Historical decision (superseded only for visual authority and byte lock)
 
 The exact approved Golden artifact is both the canonical reference and the default runtime source.
 
