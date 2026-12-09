@@ -61,9 +61,21 @@ The existing shared table and content owners already implement the applicable pr
 **Status: provisionally approved by maintainer.** Use this checkpoint as the current presentation baseline for Game Design, Bug Report and Map Guide until an explicit new design decision supersedes it.
 
 - Reviewed renderer-derived HTML previews: Merge `cdcd9a54381b36b4ee1d64b780e38ca32f85cdf4`; representative Full HD fixture views, approved in chat. This is visual approval of the shown design, not production-map evidence.
-- Accepted follow-up correction: Merge `1b0c748d61ca7ecd3ea4d0b8f917150bc13a47f0`. Bug Report header omits Base Version; preserve its internal metadata and the existing Map Version / conditional Tested Version display. The maintainer approved this corrected direction; its HTML has not been regenerated or reobserved.
+- Accepted follow-up correction: Merge `1b0c748d61ca7ecd3ea4d0b8f917150bc13a47f0`. Bug Report header omits Base Version; preserve its internal metadata and the existing Map Version / conditional Tested Version display. The maintainer approved this corrected direction. The Bug Report sample has now been regenerated using the corrected renderer, whose Git blob matches the committed source; its HTML is byte-identical to the approved preview except for removal of the one Base Version paragraph. The corrected sample has not been reobserved in a browser. Game Design and Map Guide retain the original reviewed preview bytes.
 - Binding scope: the six checkpoints above, shared dark screen/light print direction, fixed desktop sidebar, mobile navigation and existing document-specific content and evidence. Preserve all approved elements outside an explicitly authorized design delta. Do not reopen the design, create another template or infer permission from this approval.
 - Proof boundary: fixture visual review at the preview revision and source review of the header-only correction; full archive identity, browser interaction, responsive/print acceptance and repository tests remain unverified or held as previously reported. No production release, test authorization or native acceptance.
+
+### Archived approved HTML references
+
+Private Google Drive folder: `Workspace-Github/UI-UX Preview/M-Lazy-Developer/Approved Design Reference - 2026-12-09`.
+
+| File | Source revision of presentation | SHA-256 |
+| --- | --- | --- |
+| `01-game-design.html` | `cdcd9a54381b36b4ee1d64b780e38ca32f85cdf4` | `2e9635865905457bb7ed7f68848f4fa39ee213fbba48dddafb6bbd804c5f942a` |
+| `02-bug-report.html` | `1b0c748d61ca7ecd3ea4d0b8f917150bc13a47f0` (corrected renderer; original fixture) | `33e1326a8d5f38cd7a288c04ab32c46fa623a7a12c1cb25660825a7d913135bb` |
+| `03-map-guide.html` | `cdcd9a54381b36b4ee1d64b780e38ca32f85cdf4` | `82267a97f7113802fa2b9625795646936ccb0307922bcada0fe4f50a49fd788b` |
+
+All three uploads were read back through Drive metadata: exact SHA-256 matched and owner-only access was confirmed. Keep the archive private; use the folder path and exact file hashes for authorized retrieval. These fixture HTML files are immutable comparison references, not templates, production data, source code authority, or a separate approval gate. The original renderers and this Document Design System remain authoritative. For a later authorized visual change, compare against the accepted references and update the checkpoint only after actual approval. Do not regenerate or overwrite the archived references merely because the repository HEAD changes.
 
 **STOP:** retain the accepted design; further work requires an actual new request or authorized validation. No automatic polishing or additional visual gate.
 
