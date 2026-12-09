@@ -346,7 +346,7 @@ MAP_DETAILS_STYLE = """
 :root{--body-size:15px;--body-line-height:1.6}
 html{scroll-padding-top:24px}body{background:var(--canvas);overflow-wrap:break-word}
 a{text-decoration:none}
-.sidebar{background:var(--sidebar-bg);overflow:auto;padding:26px 14px 25px}.mobile-toggle{display:none}
+.sidebar{background:var(--sidebar-bg);overflow:auto;padding:26px 14px 25px}
 .sidebar .category-icon{width:16px;height:16px;margin:0;stroke-width:1.7;flex:none;color:var(--blue)}.sidebar .chevron{width:12px;height:12px;stroke-width:1.7}
 .nav-group a{display:block;padding:6px 7px;margin-left:28px;min-height:30px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .nav-group a[aria-current="location"]{font-weight:700}
@@ -360,23 +360,38 @@ summary::-webkit-details-marker{display:none}.chevron{width:16px;height:16px;fle
 caption{text-align:left;font-weight:700;color:var(--navy);padding:4px 0 8px}th,td{border-bottom:1px solid var(--line)}tbody tr:nth-child(even){background:var(--sidebar-bg)}
 .meta{color:var(--muted)}
 @media(max-width:900px){main{padding:var(--space-16)}.mast,.chapter{padding:24px}}
-@media(max-width:680px){.sidebar{position:static;padding:16px}main{margin:0;padding:var(--space-12) var(--space-8) 24px}.mast,.chapter{padding:16px}.nav-group a{display:block}
-html.enhanced{scroll-padding-top:64px}.enhanced .mobile-toggle{display:block;position:sticky;top:0;z-index:10;width:100%;border:0;padding:12px 16px;text-align:left;background:var(--navy);color:white;font:inherit;cursor:pointer}
-.enhanced .sidebar{display:none;position:fixed;inset:49px auto 0 0;width:min(290px,88vw);z-index:9;box-shadow:0 8px 24px #26343d40}.enhanced .sidebar.is-open{display:block}}
-@media print{.mobile-toggle{display:none!important}main{margin:0;padding:0}.mast,.chapter{max-width:none;border:0;box-shadow:none;margin:0;padding:12px}}
+@media(max-width:680px){.sidebar{position:static;padding:16px}main{margin:0;padding:var(--space-12) var(--space-8) 24px}.mast,.chapter{padding:16px}.nav-group a{display:block}}
+@media print{main{margin:0;padding:0}.mast,.chapter{max-width:none;border:0;box-shadow:none;margin:0;padding:12px}}
 """
 MAP_DETAILS_SCRIPT = """
 (()=>{const links=[...document.querySelectorAll('nav a')],targets=[...document.querySelectorAll('.chapter,.topic')];
-const sidebar=document.querySelector('.sidebar'),toggle=document.querySelector('.mobile-toggle');
-document.documentElement.classList.add('enhanced');
-function menu(open){sidebar.classList.toggle('is-open',open);toggle.setAttribute('aria-expanded',String(open))}
-toggle.addEventListener('click',()=>menu(!sidebar.classList.contains('is-open')));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sidebar.classList.contains('is-open')){menu(false);toggle.focus()}});
-const byId=new Map(links.map(a=>[a.hash.slice(1),a]));let current='',queued=false;
-function update(){queued=false;let active=targets[0];for(const t of targets){if(t.getBoundingClientRect().top<=80)active=t;else break}if(!active||active.id===current)return;current=active.id;links.forEach(a=>a.removeAttribute('aria-current'));const a=byId.get(current);if(a){a.setAttribute('aria-current','location');const group=a.closest('.nav-group');if(group)group.open=true}}
+const sidebar=document.querySelector('.sidebar');
+const toggle=document.querySelector(".reader-nav-toggle"),mobile=window.matchMedia("(max-width:680px)");
+let compact=false,mobileOpen=false;
+function syncNav(){
+  const narrow=mobile.matches,expanded=narrow?mobileOpen:!compact;
+  document.documentElement.classList.toggle("reader-compact",!narrow&&compact);
+  sidebar.classList.toggle("is-open",narrow&&mobileOpen);
+  const label=narrow?(expanded?"Hide contents":"Contents"):(expanded?"Collapse contents":"Expand contents");
+  toggle.setAttribute("aria-expanded",String(expanded));toggle.setAttribute("aria-label",label);toggle.title=label;toggle.querySelector("span").textContent=label;
+}
+function closeMobile(){if(!mobile.matches||!mobileOpen)return false;mobileOpen=false;syncNav();return true;}
+toggle.addEventListener("click",()=>{if(mobile.matches)mobileOpen=!mobileOpen;else compact=!compact;syncNav();});
+mobile.addEventListener("change",()=>{mobileOpen=false;syncNav();if(mobile.matches&&sidebar.contains(document.activeElement))toggle.focus();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&closeMobile())toggle.focus();});
+sidebar.querySelectorAll(".nav-group>summary").forEach(summary=>summary.addEventListener("click",event=>{
+  if(mobile.matches||!compact)return;event.preventDefault();compact=false;summary.parentElement.open=true;syncNav();
+}));
+document.documentElement.classList.add("reader-enhanced");syncNav();
+const byId=new Map(links.map(a=>[a.hash.slice(1),a]));let current='',queued=false,selectedPosition=null;
+function applyNavigation(id){if(id===current)return;current=id;links.forEach(a=>a.removeAttribute('aria-current'));const a=byId.get(id);if(a){a.setAttribute('aria-current','location');const group=a.closest('.nav-group');if(group)group.open=true}}
+function update(){queued=false;if(selectedPosition!==null&&Math.abs(window.scrollY-selectedPosition)<1)return;selectedPosition=null;let active=targets[0];const line=mobile.matches?80:Math.min(105,window.innerHeight*.2);for(const t of targets){if(t.getBoundingClientRect().top<=line)active=t;else break}const last=targets[targets.length-1];if(last&&window.scrollY>0&&window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2&&last.getBoundingClientRect().top<window.innerHeight)active=last;if(active)applyNavigation(active.id)}
 function queue(){if(!queued){queued=true;requestAnimationFrame(update)}}
-links.forEach(a=>a.addEventListener('click',()=>{const t=document.getElementById(a.hash.slice(1));const d=t?.querySelector(':scope > details');if(d)d.open=true;menu(false)}));
-window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue);document.addEventListener('toggle',queue,true);
+function selectHash(hash,focus){const target=document.getElementById(hash.slice(1));if(!target||!byId.has(target.id))return;const closed=closeMobile();const d=target.querySelector(':scope > details');if(d)d.open=true;applyNavigation(target.id);target.scrollIntoView({block:'start',behavior:'auto'});selectedPosition=window.scrollY;if(focus||closed){const heading=d?.querySelector('summary')||target.querySelector('h2');if(heading){if(heading.tagName!=='SUMMARY')heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true})}}queue()}
+links.forEach(a=>a.addEventListener('click',event=>{if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();if(location.hash!==a.hash)history.pushState(null,'',a.hash);selectHash(a.hash,event.detail===0)}));
+window.addEventListener('hashchange',()=>selectHash(location.hash||'#chapter-overview',false));
+window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',()=>{selectedPosition=null;queue()});document.addEventListener('toggle',queue,true);
+if(location.hash)selectHash(location.hash,false);
 const details=[...document.querySelectorAll('main details')];let printState=null;
 window.addEventListener('beforeprint',()=>{if(printState!==null)return;printState=details.map(d=>d.open);details.forEach(d=>d.open=true)});
 window.addEventListener('afterprint',()=>{if(printState!==null){details.forEach((d,i)=>d.open=printState[i]);printState=null}});
@@ -467,7 +482,7 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
             links.append(f'<a href="#{topic_id}">{esc(name)}</a>')
             bodies.append(f'<section class="topic" id="{topic_id}"><details open><summary>{CHEVRON}'
                           f'<h3>{esc(name)}</h3></summary><div class="topic-body">{body}</div></details></section>')
-        nav.append(f'<details class="nav-group" open><summary>{CHEVRON}'
+        nav.append(f'<details class="nav-group" open><summary title="{esc(label)}">{CHEVRON}'
                    f'<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>'
                    f'<span class="nav-label">{index:02d}. {esc(label)}</span></summary>'
                    + "".join(links) + "</details>")
@@ -479,7 +494,7 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{esc(title)} — Map Details</title><style>{shared_style}{MAP_DETAILS_STYLE}</style></head><body>'
-            '<button class="mobile-toggle" type="button" aria-expanded="false" aria-controls="map-details-sidebar">Contents</button>'
+            '<button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="map-details-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Collapse contents</span></button>'
             f'<aside class="sidebar" id="map-details-sidebar"><p class="sidebar-label">Map Details</p>'
             f'<div class="sidebar-title">{esc(title)}</div>{sidebar_version}'
             f'<nav aria-label="Map details">{"".join(nav)}</nav></aside><main>'

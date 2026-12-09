@@ -763,7 +763,7 @@ function renderDeveloperReader(document: BugTrackerDocument, media: readonly Ver
     codeByRef.set(key,excerpt);
   }
   const sectionInfo = [{key:"flow",label:"Gameplay",icon:"gamepad"},{key:"systems",label:"Systems",icon:"settings"}] as const;
-  const nav = '<details class="nav-group nav-bug-list" open><summary>'+readerIcon("chevron","fold-icon")+readerIcon("bug")+'<span class="nav-label">02. Bug List</span></summary><div class="nav-branches">'+sectionInfo.map(s=>{
+  const nav = '<details class="nav-group nav-bug-list" open><summary title="Bug List">'+readerIcon("chevron","fold-icon")+readerIcon("bug")+'<span class="nav-label">02. Bug List</span></summary><div class="nav-branches"><a class="nav-list-overview" href="#bug-list">Section overview</a>'+sectionInfo.map(s=>{
     const groups=d.groups.filter(g=>g.section===s.key);
     if (!groups.length) return "";
     return '<details class="nav-category" open><summary>'+readerIcon("chevron","fold-icon")+readerIcon(s.icon)+e(s.label)+'</summary><ul>'+groups.map(g=>'<li><div class="nav-sub"><div class="nav-area"><a href="#'+readerGroupAnchor(g.section,g.key)+'"><span class="nav-area-name">'+e(g.label)+'</span></a></div><ul>'+g.issueIds.map((id,index)=>{
@@ -795,11 +795,11 @@ function renderDeveloperReader(document: BugTrackerDocument, media: readonly Ver
     return '<h3 class="bug-category-heading" id="'+s.key+'">'+readerIcon(s.icon)+e(s.label)+'</h3>'+(groups.length?groups.map(g=>'<section class="reader-group" id="'+readerGroupAnchor(g.section,g.key)+'"><h4>'+e(g.label)+' <small>| '+plural(g.issueIds.length,"Issue")+'</small></h4>'+g.issueIds.map(id=>readerIssue(byId.get(id)!,media,codeByRef)).join("")+'</section>').join(""):'<p class="quiet">No open approved issues in this section.</p>');
   }).join("")+'<footer>Bug List | Page 2 / 2</footer></section>';
   const payload=JSON.stringify(document).replaceAll("<","\\u003c");
-  const sidebar='<nav class="sidebar" aria-label="Bug Report navigation"><p class="sidebar-label">Bug Report</p><div class="sidebar-title">'+e(game.name)+'</div><div class="version"><span class="version-tag">Map Version: '+e(level.version)+'</span></div><div class="nav-group"><a class="nav-overview" href="#overview" aria-current="location">'+readerIcon("file")+'<span class="nav-label">01. Overview</span></a></div>'+nav+'</nav>';
+  const sidebar='<nav class="sidebar" id="bug-report-sidebar" aria-label="Bug Report navigation"><p class="sidebar-label">Bug Report</p><div class="sidebar-title">'+e(game.name)+'</div><div class="version"><span class="version-tag">Map Version: '+e(level.version)+'</span></div><div class="nav-group"><a class="nav-overview" href="#overview" title="Overview">'+readerIcon("file")+'<span class="nav-label">01. Overview</span></a></div>'+nav+'</nav>';
   const mast='<header class="mast"><p class="sidebar-label">Bug Report</p><h1>'+e(game.name)+'</h1><p><strong>Map Version:</strong> '+e(level.version)+'</p>'+(d.baseVersion&&d.baseVersion!==level.version?'<p><strong>Base Version:</strong> '+e(d.baseVersion)+'</p>':"")+(d.testedVersion&&d.testedVersion!==level.version?'<p><strong>Tested Version:</strong> '+e(d.testedVersion)+'</p>':"")+'</header>';
   const dialog='<dialog id="reader-viewer" aria-labelledby="viewer-title"><div class="viewer-head"><div><h2 id="viewer-title"></h2><p id="viewer-meta"></p></div><button type="button" id="viewer-close">Close</button></div><img id="viewer-image" alt=""><p id="viewer-caption"></p><div id="viewer-nav" hidden><button type="button" id="viewer-prev">Previous</button><span id="viewer-position" aria-live="polite"></span><button type="button" id="viewer-next">Next</button></div></dialog>';
   const codeDialog='<dialog id="reader-code-viewer" aria-labelledby="code-viewer-title"><div class="viewer-head"><div><h2 id="code-viewer-title"></h2><p id="code-viewer-meta"></p></div><button type="button" id="code-viewer-close">Close</button></div><div id="code-viewer-content"></div><p id="code-viewer-reason"></p></dialog>';
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(game.name)+' — Bug Report</title><script id="report-data" type="application/json">'+payload+'</script><style>' + readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-base.css", import.meta.url), "utf8") + READER_CSS +'</style></head><body class="developer-reader">'+sidebar+'<main class="main">'+mast+overview+sections+'</main>'+dialog+codeDialog+'<script>'+READER_JS+'</script></body></html>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(game.name)+' — Bug Report</title><script id="report-data" type="application/json">'+payload+'</script><style>' + readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-base.css", import.meta.url), "utf8") + READER_CSS +'</style></head><body class="developer-reader"><button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="bug-report-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Collapse contents</span></button>'+sidebar+'<main class="main">'+mast+overview+sections+'</main>'+dialog+codeDialog+'<script>'+READER_JS+'</script></body></html>';
 }
 
 // Sidebar tokens and component patterns from the approved Map Details
@@ -810,13 +810,12 @@ html{scroll-behavior:auto;scroll-padding-top:22px}body{background:var(--canvas)}
 .nav-group summary::-webkit-details-marker,.qa>summary::-webkit-details-marker{display:none}
 .nav-overview .section-icon{grid-column:2}.nav-overview .nav-label{grid-column:3}
 .sidebar .section-icon{width:16px;height:16px;stroke-width:1.7}.sidebar .fold-icon{width:12px;height:12px;flex:0 0 12px;stroke-width:1.7}
-.nav-branches{margin:4px 0 5px 8px}.nav-category+.nav-category{margin-top:12px}.nav-category>summary{min-height:34px;background:#e9eff3;font-size:13px}
+.nav-branches{margin:4px 0 5px 8px}.nav-list-overview{display:block;margin-bottom:4px;padding:6px 7px;font-size:13px}.nav-category+.nav-category{margin-top:12px}.nav-category>summary{min-height:34px;background:#e9eff3;font-size:13px}
 .nav-group ul{list-style:none;padding:0;margin:0}.nav-category>ul{margin:5px 0 0 13px}.nav-category>ul>li+li{margin-top:9px}
 .nav-group a{text-decoration:none;overflow-wrap:anywhere;cursor:pointer;transition:none}.nav-area>a{display:block;padding:5px 7px 4px;font-size:13px;font-weight:650;line-height:1.4;color:var(--navy)}
 .nav-sub>ul>li+li{margin-top:2px}.nav-sub>ul a.nav-issue-link{display:grid;grid-template-columns:minmax(16px,max-content) minmax(0,1fr);gap:5px;padding:6px 7px;min-height:30px;font-size:13px;line-height:1.45;font-weight:400;color:#455660}
 .nav-issue-number{font-variant-numeric:tabular-nums;color:#596873;font-weight:400}.nav-issue-title{min-width:0;overflow-wrap:anywhere}
 .nav-sub>ul a.nav-issue-link[aria-current="location"]{color:var(--navy)}.nav-issue-link[aria-current="location"] .nav-issue-number{color:var(--navy)}
-.sidebar a:focus-visible,.sidebar summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .section-icon{width:18px;height:18px;flex:none;color:var(--blue);vertical-align:middle}.fold-icon{width:14px;height:14px;flex:0 0 14px;color:var(--blue)}
 .main{margin-left:var(--sidebar);padding:var(--space-24) 26px 55px;min-width:0}.chapter-head{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--navy);padding-bottom:9px;margin:0 0 16px;color:var(--navy);font-size:22px}.chapter-head .section-icon{width:23px;height:23px;color:var(--navy)}h3{font-size:16px;color:#286480;margin:16px 0 9px}h4{color:var(--navy);font-size:15px;margin:0 0 8px}
 table{table-layout:auto;margin:0}th,td{border:1px solid var(--line)}tbody th{width:112px;background:#f4f6f7;color:var(--ink);font-weight:600;text-align:left}.reader-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -839,14 +838,14 @@ table{table-layout:auto;margin:0}th,td{border:1px solid var(--line)}tbody th{wid
 .reader-panes{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0 0;padding:0 14px}.reader-panes.paired{grid-template-columns:repeat(2,minmax(0,1fr))}.pane,.pane-body{min-width:0}.pane+.pane{border-left:1px solid #b9c7d0;padding-left:14px}.pane-heading{display:flex;align-items:center;gap:7px;font-weight:650;color:var(--navy);border-bottom:1px solid #b9c7d0;padding:5px 0 8px;margin:0 0 10px;font-size:14px;line-height:1.55}
 .reader-table{margin:0 0 14px;border-left:3px solid var(--tone)}.reader-table h5{font-size:14px;margin:0;padding:9px 11px;background:var(--tint);color:var(--ink);font-weight:650;border-top:1px solid var(--line);border-right:1px solid var(--line)}.reader-table th{width:112px}.paired .reader-table th{width:92px}.reader-table td>:last-child{margin-bottom:0}.recorded-trigger{margin:5px 0 0;padding-left:20px}.recorded-trigger li+li{margin-top:3px}.problem{--tone:#a13a3a;--tint:#f7eded}.expected{--tone:#35789a;--tint:#e9f0f5}.technical{--tone:#75638c;--tint:#f0edf5}.implementation{--tone:#597486;--tint:#eaf0f3}.fix{--tone:#336f5d;--tint:#e9f2ed}.preserve{--tone:#875818;--tint:#faf5eb}.reader-table th,.reader-table td{border-left:0}
 .reader-issue.is-active .qa-heading{border-bottom-color:#b5ccdc}.reader-issue.is-active .qa-title{color:var(--navy)}.reader-issue.is-active .reader-table th,.reader-issue.is-active .reader-table td,.reader-issue.is-active .view-image,.reader-issue.is-active .view-code{background:var(--qa-fill)}
-.media-entry{padding:8px 0;overflow-wrap:anywhere}.media-entry+.media-entry{border-top:1px solid var(--line)}.image-entry{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px}.image-entry>div{flex:1 1 100px} .media-thumb{padding:0;border:0;max-width:160px;background:none}.media-thumb img{display:block;width:100%;max-width:160px;height:auto;object-fit:contain}.media-caption{margin:4px 0}.view-image{display:flex;align-items:center;gap:5px;margin-top:7px}.view-image .section-icon{width:15px;height:15px}.media-entry video{display:block;max-width:100%;height:auto}.media-entry pre{max-height:360px;overflow:auto}
+.media-entry{padding:8px 0;overflow-wrap:anywhere}.media-entry+.media-entry{border-top:1px solid var(--line)}.image-entry{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px}.image-entry>div{flex:1 1 100px} .media-thumb{padding:0;border:0;max-width:160px;background:none}.media-thumb img{display:block;width:100%;max-width:160px;height:auto;object-fit:contain}.media-caption{margin:4px 0}.view-image{display:none;align-items:center;gap:5px;margin-top:7px}.reader-viewers .view-image{display:flex}.view-image .section-icon{width:15px;height:15px}.media-entry video{display:block;max-width:100%;height:auto}.media-entry pre{max-height:360px;overflow:auto}
 dialog{max-width:min(1000px,95vw);width:max-content;max-height:94vh;border:1px solid var(--line);border-radius:5px;padding:20px;color:var(--ink);background:var(--paper)}dialog::backdrop{background:#172b4d99}.viewer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.viewer-head h2{font-size:19px;color:var(--navy);margin:0 0 5px}#viewer-image{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:10px auto;cursor:pointer}#viewer-nav{display:flex;align-items:center;justify-content:center;gap:12px}[hidden]{display:none!important}
-.code-entry+.code-entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.view-code{display:flex;align-items:center;gap:5px}.code-entry>.source-excerpt{display:none}.source-excerpt{margin:12px 0;max-width:100%;max-height:65vh;overflow:auto;white-space:pre;background:#f7f9fa;border:1px solid var(--line);padding:8px 0}.source-line{display:flex;min-width:max-content;padding:1px 12px;gap:14px;background:#fbf4e8;border-left:3px solid #875818}.line-number{min-width:4ch;text-align:right;color:var(--muted);user-select:none}.source-line code{white-space:pre;overflow-wrap:normal}.code-entry small{display:block}.view-code .section-icon{width:15px;height:15px}
+.code-entry+.code-entry{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.view-code{display:none;align-items:center;gap:5px}.reader-viewers .view-code{display:flex}.reader-viewers .code-entry>.source-excerpt{display:none}.source-excerpt{margin:12px 0;max-width:100%;max-height:65vh;overflow:auto;white-space:pre;background:#f7f9fa;border:1px solid var(--line);padding:8px 0}.source-line{display:flex;min-width:max-content;padding:1px 12px;gap:14px;background:#fbf4e8;border-left:3px solid #875818}.line-number{min-width:4ch;text-align:right;color:var(--muted);user-select:none}.source-line code{white-space:pre;overflow-wrap:normal}.code-entry small{display:block}.view-code .section-icon{width:15px;height:15px}
 @media print{.view-code{display:none!important}.code-entry>.source-excerpt{display:block;max-height:none;overflow:visible}.source-line{min-width:0}.source-line code{white-space:pre-wrap;overflow-wrap:anywhere}}
 @media(max-width:1100px){.reader-panes.paired{grid-template-columns:minmax(0,1fr)}.pane+.pane{border-left:0;padding-left:0}}
 @media(max-width:900px){:root{--sidebar:220px}.main{padding:var(--space-16)}.sheet,.mast{padding:20px}.testing-pair{grid-template-columns:1fr}}
 @media(max-width:720px){.summary-top{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-top>:nth-child(3){border-left:0}.summary-top>:nth-child(n+3){border-top:1px solid var(--line)}.reader-total,.severity-stat{padding:9px 10px;gap:5px}.testing-pair th{width:100px}}
-@media(max-width:680px){.sidebar{position:relative}.main{margin:0;padding:var(--space-12) var(--space-8) 30px}.sheet,.mast{padding:18px 12px}.reader-table th,.paired .reader-table th{width:85px}th,td{padding:8px 7px}.summary-label-col{width:68px}.summary-list .summary-text-row th{padding-left:10px;padding-right:5px}.summary-list .summary-text-row td{padding-left:7px;padding-right:10px}.reader-issue .reader-panes{padding:0 8px}}
+@media(max-width:680px){.sidebar{position:relative}.reader-enhanced .qa>summary.qa-heading{top:48px}.main{margin:0;padding:var(--space-12) var(--space-8) 30px}.sheet,.mast{padding:18px 12px}.reader-table th,.paired .reader-table th{width:85px}th,td{padding:8px 7px}.summary-label-col{width:68px}.summary-list .summary-text-row th{padding-left:10px;padding-right:5px}.summary-list .summary-text-row td{padding-left:7px;padding-right:10px}.reader-issue .reader-panes{padding:0 8px}}
 @media(max-width:480px){.categories{grid-template-columns:minmax(0,1fr)}.categories>div+div{border-left:0;border-top:1px solid var(--line)}}
 @media print{@page{size:A4;margin:14mm}body{background:white}dialog,.view-image{display:none!important}.main{margin:0;padding:0}.sheet,.mast{max-width:none;padding:0 0 14px;border:0;box-shadow:none;margin:0}.reader-panes.paired{grid-template-columns:minmax(0,1fr)}.pane+.pane{border:0;padding:0}.reader-issue .reader-panes{padding:0}.qa>summary.qa-heading{position:static;background:#fff!important;border-bottom-color:var(--line)!important;padding:10px 0}.reader-issue,.reader-issue.is-active{background:#fff!important;border-left:0!important}.reader-issue.is-active .reader-table td{background:#fff!important}.reader-issue.is-active .reader-table th{background:#f4f6f7!important}.qa:not([open])>.reader-panes{display:grid!important}h4,h5,.summary-list thead{break-after:avoid}.media-entry,.summary-entry{break-inside:avoid}.fold-icon{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
@@ -854,14 +853,31 @@ const READER_JS = String.raw`
 (() => {
 
   const nav=document.querySelector(".sidebar");
+  const toggle=document.querySelector(".reader-nav-toggle"),mobile=window.matchMedia("(max-width:680px)");
+let compact=false,mobileOpen=false;
+function syncNav(){
+  const narrow=mobile.matches,expanded=narrow?mobileOpen:!compact;
+  document.documentElement.classList.toggle("reader-compact",!narrow&&compact);
+  nav.classList.toggle("is-open",narrow&&mobileOpen);
+  const label=narrow?(expanded?"Hide contents":"Contents"):(expanded?"Collapse contents":"Expand contents");
+  toggle.setAttribute("aria-expanded",String(expanded));toggle.setAttribute("aria-label",label);toggle.title=label;toggle.querySelector("span").textContent=label;
+}
+function closeMobile(){if(!mobile.matches||!mobileOpen)return false;mobileOpen=false;syncNav();return true;}
+toggle.addEventListener("click",()=>{if(mobile.matches)mobileOpen=!mobileOpen;else compact=!compact;syncNav();});
+mobile.addEventListener("change",()=>{mobileOpen=false;syncNav();if(mobile.matches&&nav.contains(document.activeElement))toggle.focus();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&closeMobile())toggle.focus();});
+nav.querySelectorAll(".nav-group>summary").forEach(summary=>summary.addEventListener("click",event=>{
+  if(mobile.matches||!compact)return;event.preventDefault();compact=false;summary.parentElement.open=true;syncNav();
+}));
+document.documentElement.classList.add("reader-enhanced");syncNav();
   const links=[...nav.querySelectorAll("a[href^='#']")];
   const qaBlocks=[...document.querySelectorAll(".reader-issue")];
   const overview=document.getElementById("overview").closest(".sheet");
-  const anchors=[{element:overview,hash:"#overview"},...Array.from(document.querySelectorAll(".reader-group")).flatMap(group=>{
+  const anchors=[{element:overview,hash:"#overview"},{element:document.getElementById("bug-list"),hash:"#bug-list"},...Array.from(document.querySelectorAll(".reader-group")).flatMap(group=>{
     const issues=[...group.querySelectorAll(".reader-issue")];
     return issues.length?[{element:group,hash:"#"+issues[0].id},...issues.slice(1).map(issue=>({element:issue,hash:"#"+issue.id}))]:[];
   })];
-  let activeHash=null,readingHash="#overview",pointerHash=null,pendingFrame=0,pointerX=null,pointerY=null;
+  let activeHash=null,readingHash="#overview",pendingFrame=0;
   let selectedPosition=null;
   function applyNavigation(hash){
     if(hash===activeHash)return;
@@ -872,7 +888,7 @@ const READER_JS = String.raw`
     if(!active)return;
     active.setAttribute("aria-current","location");
     for(let p=active.parentElement;p&&p!==nav;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;
-    if(window.innerWidth>680){
+    if(!mobile.matches&&!compact){
       const r=active.getBoundingClientRect(),sr=nav.getBoundingClientRect();
       if(r.top<sr.top+8)nav.scrollTop+=r.top-sr.top-8;
       else if(r.bottom>sr.bottom-8)nav.scrollTop+=r.bottom-sr.bottom+8;
@@ -882,10 +898,10 @@ const READER_JS = String.raw`
     pendingFrame=0;
     if(document.querySelector("dialog[open]"))return;
     if(selectedPosition!==null&&Math.abs(window.scrollY-selectedPosition)<1){
-      applyNavigation(pointerHash||readingHash);return;
+      applyNavigation(readingHash);return;
     }
     selectedPosition=null;
-    const line=Math.min(105,window.innerHeight*.2);
+    const line=mobile.matches?80:Math.min(105,window.innerHeight*.2);
     let hash="#overview";
     for(const anchor of anchors){
       if(anchor.element.getBoundingClientRect().top>line)break;
@@ -896,31 +912,20 @@ const READER_JS = String.raw`
       const rect=last.getBoundingClientRect();
       if(rect.bottom>0&&rect.top<window.innerHeight)hash="#"+last.id;
     }
-    readingHash=hash;applyNavigation(pointerHash||readingHash);
+    readingHash=hash;applyNavigation(readingHash);
   }
   function queueReading(){if(!pendingFrame)pendingFrame=requestAnimationFrame(readingPosition);}
   function followScroll(){
     if(selectedPosition!==null&&Math.abs(window.scrollY-selectedPosition)>=1)selectedPosition=null;
-    pointerHash=null;queueReading();
+    queueReading();
   }
-  document.addEventListener("pointermove",event=>{
-    if(document.querySelector("dialog[open]")||(event.pointerType!=="mouse"&&event.pointerType!=="pen"))return;
-    if(event.clientX===pointerX&&event.clientY===pointerY)return;
-    pointerX=event.clientX;pointerY=event.clientY;
-    const issue=event.target instanceof Element?event.target.closest(".reader-issue"):null;
-    pointerHash=issue?"#"+issue.id:null;
-    applyNavigation(pointerHash||readingHash);
-  },{passive:true});
-  document.addEventListener("pointerout",event=>{
-    if(event.relatedTarget!==null||(event.pointerType!=="mouse"&&event.pointerType!=="pen"))return;
-    pointerX=null;pointerY=null;pointerHash=null;queueReading();
-  });
   function selectHash(hash,move,focus){
     const target=document.getElementById(hash.slice(1));
     if(!target)return;
-    pointerHash=null;
+    const closed=closeMobile();
     const issue=target.matches(".reader-issue")?target:target.matches(".reader-group")?target.querySelector(".reader-issue"):null;
-    if(issue){const qa=issue.querySelector("details.qa");qa.open=true;if(focus)qa.querySelector("summary").focus({preventScroll:true});}
+    if(issue){const qa=issue.querySelector("details.qa");qa.open=true;if(focus||closed)qa.querySelector("summary").focus({preventScroll:true});}
+    else if(focus||closed){target.setAttribute("tabindex","-1");target.focus({preventScroll:true});}
     readingHash=issue?"#"+issue.id:hash;
     applyNavigation(readingHash);
     if(move)target.scrollIntoView({block:"start",behavior:"auto"});
@@ -988,8 +993,9 @@ const READER_JS = String.raw`
     });
     modal.addEventListener("close",()=>queueReading());
   }
-  let printClosed=[];
-  window.addEventListener("beforeprint",()=>{printClosed=[...document.querySelectorAll("main details:not([open])")];printClosed.forEach(x=>x.open=true);});
-  window.addEventListener("afterprint",()=>{printClosed.forEach(x=>x.open=false);printClosed=[];});
+  if(typeof dialog.showModal==="function"&&typeof codeDialog.showModal==="function")document.documentElement.classList.add("reader-viewers");
+  let printClosed=null;
+  window.addEventListener("beforeprint",()=>{if(printClosed!==null)return;printClosed=[...document.querySelectorAll("main details:not([open])")];printClosed.forEach(x=>x.open=true);});
+  window.addEventListener("afterprint",()=>{if(printClosed===null)return;printClosed.forEach(x=>x.open=false);printClosed=null;});
 })();
 `;

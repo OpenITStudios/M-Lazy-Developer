@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Align continuous-reader interaction: optional compact desktop rail, narrow contents drawer, direct anchor navigation, reading-position active state independent of hover, no-script code excerpt fallback and guarded print restoration. Preserve distinct QA and Map Details navigation hierarchies, evidence, native disclosure, and Golden bytes. Regression assertions updated; browser and executable acceptance remain held.
+
 - Align continuous-reader dense table typography, cell spacing, column headers and footer styles; expose Map Details tables directly in their owning topic instead of duplicating titles inside closed disclosures. Preserve QA analysis/summary layouts, topic anchors, source-bound cells, Golden bytes and private evidence. Regression assertions updated; executable and browser acceptance remain held.
 
 - Align continuous-reader document identity, numbered Map Details navigation, shared active marker, and desktop header/content surfaces while preserving existing map version/edition semantics, QA anchors, local print/responsive overrides and Golden bytes. Regression assertions updated; browser and executable acceptance held.
