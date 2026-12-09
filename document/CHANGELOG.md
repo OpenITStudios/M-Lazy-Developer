@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Remove standalone Game Design Document Scope, Intended Use, Global Gameplay Direction and Transition/Next blocks from generated HTML. Retain input schema and semantic review; require material rules and destinations in existing owning content before handoff. Preserve Golden sample and other document readers. Regression assertions updated, not executed.
+
 - Align Game Design screen table header/label spacing and neutral requirement-group treatment with the shared reader baseline; align continuous-reader mast metadata to 14px. Preserve table roles, row data, QA-specific styling and print. Source review only; regression assertions updated, not executed.
 
 - Separate generated Game Design and internal Map Guide document identity from Overview on screen; simplify existing facts, context cards and ordinary notes into neutral compact rows. Retain page IDs, role content, renderer contracts, sidebar and existing print path. Source review only; browser and executable verification NOT_EXECUTED.

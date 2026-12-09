@@ -105,15 +105,16 @@ may warrant a separate package. The actual project authority decides.
 
 ## Stable semantic questions
 
-Overview must make the approved project context, main player experience,
-document scope and intended use **visible**, followed by Session Model,
-Target Playtime, Game Structure and the chronological journey. These four
-prose fields are not merely hidden metadata: values projected into
-`render-data.json` must preserve actual `content.md` meaning. The
-`main_systems` list carries distinct project-wide gameplay direction only
-when supported; `[]` is valid and produces no empty "Global Gameplay
-Direction" heading. Do not duplicate the journey, invent a shared mechanic,
-or confuse an Overview summary with a separate Global Development rule.
+Overview must make the approved project context and main player experience
+visible, followed by Session Model, Target Playtime, Game Structure and the
+chronological journey. Retain `document_scope`, `intended_use` and
+`main_systems` in canonical source and render data for compatibility and
+review, but do not render them as separate summary blocks. Preserve material
+audience, scope, and usage constraints in the existing context or relevant
+role section; preserve every distinct project-wide gameplay rule in its
+existing gameplay or development owner. Do not rely on the omitted fields
+as the only location of a material requirement. Do not duplicate the journey,
+invent a shared mechanic, or create global pages without source justification.
 
 Gameplay Overview keeps:
 
@@ -406,7 +407,7 @@ meaning **across existing PRD surfaces** instead of stopping at
 | Existing surface | Required consequence when source-backed |
 |---|---|
 | Gameplay end/result and `player_flow` | Distinguish who sees which success/fail/completion acknowledgement and what action or approved trigger follows it |
-| `gameplay_flow` final beat and `next_destination` | Name the approved next destination or explicit journey end; do not invent an alternate lobby or package transition |
+| `gameplay_flow` final beat and `next_destination` | Communicate the approved next destination or explicit journey end in the existing final beat when material; retain the source field for review without a separate Transition panel; do not invent an alternate lobby or package transition |
 | Level Design flow/requirements | Provide the route, exit, signposting or interaction needed for the approved return; avoid claiming teleport is always required |
 | Developer flow, result branch and reset | Specify when result finalization is eligible, what player-facing display is issued, which state is preserved/cleared, and when another start becomes allowed |
 | Package acceptance | Describe the observable result-to-destination behavior and state effect for the applicable outcome only when the expected Then is approved |

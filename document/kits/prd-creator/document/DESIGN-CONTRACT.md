@@ -90,17 +90,14 @@ page header
 → Main Experience (source-backed player-facing purpose)
 → Session Model / Target Playtime / Game Structure
 → Complete Gameplay Journey
-→ Document Scope / Intended Use
-→ Global Gameplay Direction only when substantive source-backed items exist
 → page footer
 ```
 
-Main Experience uses the existing context-block family; Document Scope and
-Intended Use use existing concise context cards. They expose already-required
-Overview content rather than creating additional gameplay rules or a second
-document. When `overview.main_systems` is empty, omit the heading and list,
-not the actual core experience or approved constraints. No extra
-document-control/status/acceptance panels are added by default.
+Main Experience uses the existing context-block family. Do not render separate
+Document Scope, Intended Use or Global Gameplay Direction blocks. Retain the
+existing input fields for source and compatibility; communicate material audience,
+scope and gameplay constraints in the existing context or owning gameplay and
+development sections. No extra document-control/status/acceptance panels.
 
 ### 02 Gameplay Flow
 
@@ -110,12 +107,11 @@ Order remains:
 page header
 → title / eyebrow / intro
 → chronological story-flow sections
-→ transition
 → Terms Used when present
 → page footer
 ```
 
-Story-flow section count is adaptive. The optional `journey-begins` introduction retains `flow-start`; any package journey retains `flow-<package-id>` even if it is first. A consolidated journey page is valid for a simple project. The title `The Journey Begins` is no longer mandatory.
+Do not render a separate Transition/Next panel. The final story beat must communicate the actual source-backed destination or journey end when material; keep the existing `next_destination` value for cross-role review. Story-flow section count is adaptive. The optional `journey-begins` introduction retains `flow-start`; any package journey retains `flow-<package-id>` even if it is first. A consolidated journey page is valid for a simple project. The title `The Journey Begins` is no longer mandatory.
 
 ### 03 Shared / Global Development (conditional)
 
@@ -333,7 +329,7 @@ The former Overview / Full Detail switch is removed. Previously stored view-mode
 
 A generated document is a readable technical specification, not a control dashboard. Screen reading uses a comfortable 16px base, long narrative lines around 72ch, and legible table/body text with clear headings. Small uppercase labels are secondary; material rules, quantities, negations and results must remain readable without zooming. Print layout retains its separately tuned A4 typography.
 
-Overview uses semantic h1 → h2 headings for Complete Gameplay Journey and, only when substantive global direction exists, Global Gameplay Direction. An omitted optional section is not a heading failure; if rendered, its heading must be h2. The existing Golden families and project data are unchanged.
+Overview uses semantic h1 → h2 headings for Complete Gameplay Journey. The separate Global Gameplay Direction block is not rendered. Keep the historical Golden sample, stable component families and project data unchanged.
 
 All generated Development, Gameplay Information, Build and Scoring/Completion tables keep their current columns and row content. Provide a concise English non-visual caption and explicit scope="col" for column headers; the two-column Gameplay Information key/value table instead uses scope="row" on each label. Browser verification must require applicable direct table headers, inspect all generated Gameplay Information rows under the current table classes, and reject missing row-header coverage rather than accepting an empty selector. Check all present Build and Development tables for visibility and usable horizontal scrolling. A single desktop Build screenshot represents the table with the most rows; it is not visual evidence for every table. These checks support screen readers without adding visible badges, buttons or repeated copy. Preserve horizontal scrolling *inside* wide tables where truly needed on narrow screens rather than shrinking text to fit.
 

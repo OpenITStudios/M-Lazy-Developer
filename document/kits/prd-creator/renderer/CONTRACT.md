@@ -54,10 +54,13 @@ validate strict projection
 ```
 
 No renderer path may recover historical aliases, infer missing meaning from another field/role, choose scoring/completion semantics, fill missing semantic content, or copy reference-project facts.
-The existing required `overview.main_experience`, `document_scope` and
-`intended_use` values are visible in Overview, not silent projection metadata.
-The optional `overview.main_systems: []` emits no empty section; actual shared
-policy pages remain independently conditional and source-backed.
+The required `overview.main_experience` remains visible in Overview.
+Retain the existing `document_scope`, `intended_use`, `main_systems` and
+`gameplay_flow.next_destination` input fields and validation. They no longer
+emit standalone reader blocks. Canonical content authors must ensure that
+material meaning is visible in the existing owning sections before delivery;
+the renderer must not invent or redistribute meaning. Actual shared policy
+pages remain independently conditional and source-backed.
 
 The same `developer.scoring` branch supports timed and untimed scoring.
 `timer_start` and `timer_stop` are both omitted when timing is not

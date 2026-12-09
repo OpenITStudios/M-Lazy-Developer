@@ -169,7 +169,7 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
         validated = run_cli(VALIDATOR, project)
         self.assertEqual(validated.returncode, 0, validated.stderr or validated.stdout)
 
-    def test_overview_keeps_required_meaning_visible_without_forced_global_direction(self) -> None:
+    def test_overview_keeps_required_meaning_visible_without_summary_blocks(self) -> None:
         data = render_data()
         data["overview"]["main_systems"] = []
         project = self.make_project(data)
@@ -181,13 +181,11 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
         for expected in (
             "Main Experience",
             "The player enters one isolated session",
-            "Document Scope",
-            "Gameplay, Level Design, Developer implementation",
-            "Intended Use",
-            "Primary production reference for Level Design and Development",
             "Complete Gameplay Journey",
         ):
             self.assertIn(expected, summary)
+        self.assertNotIn("Document Scope", summary)
+        self.assertNotIn("Intended Use", summary)
         self.assertNotIn("Global Gameplay Direction", summary)
         self.assertNotIn("summary-note-heading", summary)
         self.assertNotIn('class="summary-note"', summary)

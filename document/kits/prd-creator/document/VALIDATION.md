@@ -153,6 +153,15 @@ section and reader consequence. Preserve the Golden visual design.
 Do not block a settled design over editorial preference or add a separate
 readability score, approval or full-document review.
 
+For the streamlined Overview and Gameplay Flow, compare the retained
+`document_scope`, `intended_use`, `main_systems` and `next_destination`
+values with the visible context, owning gameplay/development sections and
+final story beats. Reject material meaning that exists only in the omitted
+summary/transition blocks, including when regenerating older render data.
+Correct the canonical content and projection at the existing owner before
+handoff. This is part of the existing Material Conservation review, not a
+new mechanical PASS claim or separate gate.
+
 For applicable structured configurations, apply the Content Contract's
 [configuration coverage check](CONTENT-CONTRACT.md#close-configuration-coverage-before-handoff-when-required)
 inside the same semantic review. Verify coverage against the actual approved

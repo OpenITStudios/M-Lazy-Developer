@@ -13,7 +13,6 @@ from shared.render_schema import (
     SpatialLayoutData,
     TechnicalTableData,
     TermData,
-    TitleDescriptionData,
 )
 
 from .core import (
@@ -101,13 +100,6 @@ def overview(data: RenderData) -> str:
         + f'<div class="facts three">{facts_html}</div>'
         + f'<h2 class="journey-heading">{i18n(bi("Complete Gameplay Journey", "Perjalanan Gameplay Lengkap"))}</h2>'
         + f'<div class="journey"{journey_style}>{journey_html}</div>'
-        + cards(
-            [
-                (bi("Document Scope", "Cakupan Dokumen"), overview_data["document_scope"]),
-                (bi("Intended Use", "Penggunaan Dokumen"), overview_data["intended_use"]),
-            ]
-        )
-        + _summary_note(overview_data["main_systems"])
     )
     context = bi(
         f"Game Design · v{document['version']}",
@@ -126,17 +118,6 @@ def overview(data: RenderData) -> str:
     )
 
 
-def _summary_note(items: list[TitleDescriptionData]) -> str:
-    if not items:
-        return ""
-    body = "".join(f"<li>{i18n(join_text(item['title'], item['description'], sep=' — '))}</li>" for item in items)
-    return (
-        '<div class="summary-note">'
-        f'<h2 class="summary-note-heading">{i18n(bi("Global Gameplay Direction", "Arah Gameplay Global"))}</h2>'
-        f'<ul class="clean-list">{body}</ul></div>'
-    )
-
-
 def _story_flow(item: GameplayFlowData) -> str:
     body = ['<div class="story-flow">']
     for beat in item["beats"]:
@@ -146,11 +127,6 @@ def _story_flow(item: GameplayFlowData) -> str:
             body.extend(f"<p>{i18n(paragraph)}</p>" for paragraph in description)
         else:
             body.append(f"<p>{i18n(description)}</p>")
-    body.append(
-        '<div class="story-transition">'
-        f"<b>{i18n(bi('Transition', 'Transisi'))}</b>"
-        f"<p>{i18n(join_text(bi('Next:', 'Berikutnya:'), item['next_destination']))}</p></div>"
-    )
     body.append("</div>")
     return "".join(body)
 

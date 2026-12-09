@@ -102,12 +102,10 @@ class ProjectDocumentContracts(unittest.TestCase):
         html = (project / "output" / "v1.0.0" / "prd.html").read_text(encoding="utf-8")
         for marker in (
             '<h2 class="journey-heading">',
-            '<h2 class="summary-note-heading">',
             '<caption class="table-caption">',
             '<th scope="col">',
             '<th scope="row" colspan="3">',
             '<th scope="row" class="info-row-label">',
-            "Global Gameplay Direction",
             "Gameplay Context",
             "Main Objective",
             "Gameplay Information",
@@ -123,10 +121,11 @@ class ProjectDocumentContracts(unittest.TestCase):
             self.assertIn(marker, html)
         for source_value in (
             "The player enters one isolated session, completes the Core Trial",
-            "Gameplay, Level Design, Developer implementation, result handling",
-            "Primary production reference for Level Design and Development",
+            "The completed state opens the exit after the result is stored once.",
         ):
             self.assertIn(source_value, html)
+        for omitted in ("Document Scope", "Intended Use", "Global Gameplay Direction", 'class="story-transition"'):
+            self.assertNotIn(omitted, html)
         # The existing machine acceptance is now visible in the same PRD HTML.
         self.assertIn('id="dev-core-acceptance"', html)
         self.assertIn("Expected Outcomes / Acceptance", html)
