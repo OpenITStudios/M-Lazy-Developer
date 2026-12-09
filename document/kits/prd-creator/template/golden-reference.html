@@ -533,8 +533,8 @@
     }
   }
 
-  /* Constrain the document to a comfortable reading width. */
-  @media(min-width:981px){
+  /* Constrain the document to the shared comfortable reading width. */
+  @media screen and (min-width:981px){
     .document-main{
       padding:24px 0 70px;
       background:#fff;
@@ -542,10 +542,10 @@
 
     .document-main .sheet{
       width:calc(100% - 48px);
-      max-width:1080px;
+      max-width:1160px;
       margin:0 auto 24px;
-      padding-left:54px;
-      padding-right:54px;
+      padding-left:30px;
+      padding-right:30px;
       box-shadow:none;
       border:1px solid var(--line);
       border-top:0;
@@ -553,12 +553,6 @@
 
     .document-main .sheet:first-child{
       border-top:1px solid var(--line);
-    }
-  }
-
-  @media(min-width:1500px){
-    .document-main .sheet{
-      max-width:1120px;
     }
   }
 
@@ -5514,9 +5508,9 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
 @media screen and (min-width:981px){
   .document-main .sheet{
     min-height:0;
-    padding-top:36px;
-    padding-bottom:44px;
-    margin-bottom:12px;
+    padding-top:24px;
+    padding-bottom:24px;
+    margin-bottom:24px;
   }
   .document-main .sheet .page-head{
     margin-bottom:18px;

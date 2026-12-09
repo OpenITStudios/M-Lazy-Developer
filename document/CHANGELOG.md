@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Align the existing Game Design desktop screen reading surface with Bug Report and Map Guide: 1160px maximum, 24px section separation and 24px vertical/30px horizontal padding. Preserve existing narrative measure, cover and role composition, table/diagram layout, mobile and print rules, original markup, icons, scripts and all data. Regression assertions authored, not executed.
+
 - Align equivalent screen typography roles in Game Design, Bug Report and Map Guide: Game Design journey/note/package headings, metadata and dense tables; Bug Report overview/testing headings; Map Guide topic summaries. Retain distinct cover, long-form and QA/code density, original layout, markup, icons, interactions and print rules. Regression assertions authored, not executed.
 
 - Align the existing Game Design sidebar (also used by the internal Map Guide source projection) to the approved desktop 252/64px reference and shared blue selection/focus colors. Retain original sidebar markup, icons, navigation/role hierarchy, mobile breakpoint, scripts and print behavior; expanded labels wrap. Existing structural regression assertions updated, not executed.
