@@ -93,7 +93,7 @@ All three document types retain Aptos / Segoe UI / Arial. The approved role-base
 ## Shared component grammar
 
 - Sidebar: identify document and map; show relevant version when known; preserve hierarchical links, stable anchors, wrapping, active/focus states and chevrons only on expandable groups. Retain existing numbering, grouping, interaction and PRD Clean Reader controls; no theme/view switch.
-- Header: document type, primary project/map name and only applicable version or revision metadata. Never conflate map version, PRD revision and tested build. Use the approved compact document identity and preserve role-specific page headers.
+- Header: document type, primary project/map name and only applicable version or revision metadata. Bug Report displays Map Version and, when different and available, Tested Version; Base Version remains internal and must not appear in the visible header. Never conflate map version, PRD revision and tested build. Use the approved compact document identity and preserve role-specific page headers.
 - Content: use clear section/subsection hierarchy and dividers. Keep related material together, with spacing driven by meaning; preserve page-based PRD and continuous readers.
 - Tables: reuse information (label/value), data (column/row) and analysis (cause/effect) patterns when appropriate. Preserve column meanings, alignment, wrapping, accessibility, density and existing approved QA table composition. Do not force every table into the same geometry.
 - Notes and disclosures: present material information directly; use existing supporting-note and optional-detail patterns. Preserve default-open/default-closed behavior, navigation and evidence/Code Viewer functions.

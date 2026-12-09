@@ -1424,7 +1424,9 @@ describe("developer reader projection handoff", () => {
     const tracker = projectClientDocumentToTracker(projectBugReportClientDocument(report,{purpose:"developer"}),registry,notes);
     const html=renderBugTrackerHtml(tracker);
     expect(html).toContain('class="developer-reader"');
-    expect(html).toContain("Map Version:");
+    expect(html).toContain("<strong>Map Version:</strong> 1.0.0");
+    expect(html).toContain("<strong>Tested Version:</strong> 1.26.32");
+    expect(html).not.toContain("<strong>Base Version:</strong>");
     expect(html).toContain("01. Overview");
     expect(html).toContain("02. Bug List");
     expect(html).not.toContain("03. Gameplay Systems");

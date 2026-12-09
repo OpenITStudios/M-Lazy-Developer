@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Remove Base Version from the visible developer Bug Report header; retain Map Version, Tested Version, internal source metadata and all other approved design elements. Regression assertions updated, not executed.
+
 - Apply the approved six-checkpoint visual reconciliation: vertical identity and fixed 252px desktop navigation across all three documents, remove desktop collapse controls/state, compact Game Design map title/revision and section hierarchy; retain source-bound overview, role pages, original icons, table/content contracts, optional disclosures, mobile navigation and evidence. Source-reviewed; executable and visual acceptance remain held.
 
 - Complete the bounded HTML interaction alignment: existing Bug Report and Map Guide mobile drawer focus entry, inert closed state and focus recovery on narrowing the viewport. Preserve Game Design navigation, disclosure/filter/viewer behavior, markup, CSS, icons and print restoration. Eight approved design alignment areas are source-integrated; browser and executable acceptance remain held. Regression assertions authored, not executed.
