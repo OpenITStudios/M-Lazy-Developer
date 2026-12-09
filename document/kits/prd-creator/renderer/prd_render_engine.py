@@ -70,7 +70,7 @@ def render_validated(
     title = txt(data["document"]["title"])
     mark = str(data["document"].get("brand_mark") or title["en"][:1] or "P").upper()
     brand_metadata = join_text(
-        data["document"]["document_type"], f"PRD Revision: {data['document']['version']}", sep=" · "
+        data["document"]["document_type"], f"Game Design Revision: {data['document']['version']}", sep=" · "
     )
     brand = (
         f'<a aria-label="{esc(title["en"])} overview" class="sidebar-brand" href="#summary">'
@@ -89,8 +89,7 @@ def render_validated(
     document = data["document"]
     namespace = slug(title["en"])
     adapter.replace_token(STORAGE_PREFIX_TOKEN, f"prd-{namespace}-", "storage-prefix template token")
-    subtitle = txt(document.get("subtitle") or "Production Specification")["en"]
-    page_title = f"{title['en']} — {subtitle}"
+    page_title = f"{title['en']} — Game Design"
     adapter.set_title(page_title)
     description = txt(document.get("description") or data["overview"]["project_context"])["en"]
     adapter.set_description(description)

@@ -110,8 +110,8 @@ def overview(data: RenderData) -> str:
         + _summary_note(overview_data["main_systems"])
     )
     context = bi(
-        f"Production Development Document · v{document['version']}",
-        f"Dokumen Pengembangan Produksi · v{document['version']}",
+        f"Game Design · v{document['version']}",
+        f"Game Design · v{document['version']}",
     )
     return page(
         "summary",

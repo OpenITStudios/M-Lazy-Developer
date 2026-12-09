@@ -225,7 +225,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
             target = deliver_report(scope, source, **options)
             self.assertEqual(target, scope / "output" / "technical-report.html")
             html = target.read_text(encoding="utf-8")
-            for text in ("Map Documentation", "Capture", "inferred", "scripts/main.js:1",
+            for text in ("Map Guide", "Capture", "inferred", "scripts/main.js:1",
                          "When does capture start?", "PARTIAL", "surface not available",
                          "&lt;script&gt;alert(1)&lt;/script&gt;", fingerprint, sha,
                          "Keep capture state per arena", "columnStart=21", "columnEnd=39",
@@ -237,10 +237,10 @@ class PrdOperatorCliContracts(unittest.TestCase):
                 self.assertIn(text, html)
             self.assertNotIn('>Technical Report</p>', html)
             self.assertNotIn(' — Technical Report</title>', html)
-            self.assertIn(' — Map Documentation</title>', html)
+            self.assertIn(' — Map Guide</title>', html)
             self.assertIn("Structural state assessment: source surface not available", html)
             self.assertIn("Release observation surface not available", html)
-            self.assertIn('data-en="Map Documentation · Map Version: Unconfirmed"', html)
+            self.assertIn('data-en="Map Guide · Map Version: Unconfirmed"', html)
             # A source route can reach a sink without establishing a win/loss rule.
             current = {**analysis, "stateClosure": {
                 "sourceRouteCoverageComplete": True, "structuralEntryStateIds": ["entry-state"],
@@ -271,13 +271,13 @@ class PrdOperatorCliContracts(unittest.TestCase):
                          "External label / no artifact source locator", "raw/released build equivalence"):
                 self.assertIn(text, current_html)
             self.assertNotIn("Release observation surface not available", current_html)
-            self.assertIn('data-en="Map Documentation · Map Version: Unconfirmed"', current_html)
-            self.assertNotIn('data-en="Map Documentation · Map Version: 1.0.1"', current_html)
+            self.assertIn('data-en="Map Guide · Map Version: Unconfirmed"', current_html)
+            self.assertNotIn('data-en="Map Guide · Map Version: 1.0.1"', current_html)
             confirmed = {**analysis, "identity": {**analysis["identity"],
                          "releaseIdentityStatus": "consistent", "releaseVersion": "1.0.1"}}
             confirmed_sha = hashlib.sha256(json.dumps(confirmed).encode("utf-8")).hexdigest()
             confirmed_html = render_report(confirmed, confirmed_sha, sha, "b" * 40)
-            self.assertIn('data-en="Map Documentation · Map Version: 1.0.1"', confirmed_html)
+            self.assertIn('data-en="Map Guide · Map Version: 1.0.1"', confirmed_html)
             self.assertNotIn("<script>alert(1)</script>", html)
             self.assertNotIn("__PRD_STORAGE_PREFIX__", html)
             before = target.read_bytes()
@@ -332,7 +332,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertIn("a{color:var(--navy)}", base_css)
             self.assertIn(".mast,.sheet,.chapter{background:var(--paper);max-width:1160px;margin:0 auto 24px;padding:24px 30px;", base_css)
             self.assertIn(".sidebar-title{font-size:20px;", base_css)
-            self.assertIn('<p class="sidebar-label">Map Documentation</p>', reader_html)
+            self.assertIn('<p class="sidebar-label">Map Guide</p>', reader_html)
             self.assertIn('<span class="version-tag">Map Version: Unconfirmed</span>', reader_html)
             self.assertIn('<span class="nav-label">01. Overview</span>', reader_html)
             self.assertIn('<a href="#chapter-overview">Section overview</a>', reader_html)
@@ -368,12 +368,12 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertNotIn('rel="stylesheet"', reader_html)
             self.assertEqual(deliver_report(scope, source, **options, reader_path=reader,
                                             expected_reader_sha=reader_sha).read_text(encoding="utf-8"), reader_html)
-            for text in ("Map Documentation", "chapter-overview", "chapter-gameplay", "Unconfirmed",
+            for text in ("Map Guide", "chapter-overview", "chapter-gameplay", "Unconfirmed",
                          "Reader &lt;script&gt; text.", "10 s", 'class="production-table technical-data-table"', "<details open>"):
                 self.assertIn(text, reader_html)
             self.assertNotIn('class="sidebar-label">Map Details</p>', reader_html)
             self.assertNotIn(' — Map Details</title>', reader_html)
-            self.assertIn(' — Map Documentation</title>', reader_html)
+            self.assertIn(' — Map Guide</title>', reader_html)
             self.assertNotIn('class="lookup"', reader_html)
             self.assertEqual(reader_html.count('<caption class="table-caption">'), 1)
             self.assertIn('<th scope="col">', reader_html)

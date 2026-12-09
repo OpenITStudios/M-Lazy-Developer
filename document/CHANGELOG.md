@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Adopt the three approved visible names Game Design, Bug Report and Map Guide. Preserve internal PRD and technical-report identifiers, exact inputs, schemas, paths, renderers, visual components and existing workflow; update visible title/revision/header strings and active naming contracts. Regression assertions authored, not executed.
+
 - Enforce strict design preservation at the existing project policy and Document Design System: explicit Must Change/Must Preserve, actual source-diff review, source-faithful preview or BLOCKED. Correct visible existing-map identity to Map Documentation in both existing routes, retaining CLI/path/schema, icons, structure and scripts. Exactly PRD, Bug Report and Map Documentation are user-facing. Regression assertions authored; executable/browser verification held.
 
 - Embed one shared dark screen palette across developer Bug Report, Map Details, PRD and the default Technical Report. Reuse the existing PRD template and screen-scoped dark component styling; keep print light, sample content, Production Assets and all existing source/evidence contracts. Replace the historical style byte lock with structural regression coverage. Browser, print and repository assertions are not executed.

@@ -2,7 +2,7 @@
 
 **M-Lazy-Developer** is a Minecraft Bedrock/Education system operated through ChatGPT Chat, with two product functions:
 
-- **Document:** Game Design (PRD, conditional Production Assets and Voice) and Report (Bug Report and Technical Report / Map Documentation).
+- **Document:** Game Design (what to build), Bug Report (what to fix), and Map Guide (how it works). Internal PRD, Production Assets/Voice and existing-map source-projection contracts remain unchanged.
 - **Map Testing:** selected-map understanding, evidence-backed testing and findings.
 
 IMPROVE SYSTEM is internal source maintenance, not a third product function. The [consolidation plan](planning/development.md#prd-creator-consolidation-2026-12-06) records the Merge integration and remaining acceptance. Source-level integration does not establish production or runtime readiness.
@@ -63,7 +63,7 @@ The domain map below locates existing owners; none replaces ChatGPT Chat as the 
 ```text
 apps/          optional CLI/report-interface source; ChatGPT Chat remains the operator
 engine/        Bedrock analysis, reasoning, validation, repair, and machine knowledge source
-document/      Game Design and Technical Report source; Bug Report presentation remains in tooling/
+document/      Game Design and Map Guide source; Bug Report presentation remains in tooling/
 docs/          durable human-facing documentation
 planning/      development, operations, and project work intent
 workspace/     working artifacts, project continuity, current reports, and derived publication

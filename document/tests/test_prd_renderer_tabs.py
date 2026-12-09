@@ -48,9 +48,12 @@ class PackageTabNavigationContracts(unittest.TestCase):
             self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
             html = output.read_text(encoding="utf-8")
             self.assertIn(
-                '<small><span class="i18n-text" data-en="Adventure Map · PRD Revision: 1.0.0">',
+                '<small><span class="i18n-text" data-en="Adventure Map · Game Design Revision: 1.0.0">',
                 html,
             )
+            self.assertIn(' — Game Design</title>', html)
+            self.assertIn('data-en="Game Design · v1.0.0"', html)
+            self.assertNotIn('PRD Revision:', html)
             nav = html.split('<nav class="sidebar-nav">', 1)[1].split("</nav>", 1)[0]
             self.assertIn('class="nav-group"', nav)
             self.assertIn('class="nav-group professional-nav"', nav)

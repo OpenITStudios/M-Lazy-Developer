@@ -150,7 +150,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
         raise ValueError("Invalid map title")
 
     overview = (
-        '<div class="cover-rule"></div><p class="eyebrow">Map Documentation</p>'
+        '<div class="cover-rule"></div><p class="eyebrow">Map Guide</p>'
         f"<h1>{i18n(title)}</h1>"
         '<p class="subtitle">Existing map — source-analysis documentation</p>'
         '<p class="lead">Source-derived observations and candidate relationships, not an approved design,'
@@ -315,7 +315,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     )
     body = "".join(page(key, f"{i:02d}", label,
         ("" if key == "summary" else f"<h1>{i18n(label)}</h1>") + section_body,
-        classes="sheet clean-visible", header="Map Documentation", brand=title, footer_title=label)
+        classes="sheet clean-visible", header="Map Guide", brand=title, footer_title=label)
         for i, (key, label, section_body) in enumerate(sections, 1))
     namespace = "technical-report-" + map_sha[:16]
     source = TEMPLATE.read_text(encoding="utf-8")
@@ -330,13 +330,13 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     adapter.set_sidebar_brand(
         f'<a aria-label="{esc(title)} overview" class="sidebar-brand" href="#summary">'
         f'<span class="brand-mark">MD</span><span class="brand-copy"><strong>{i18n(title)}</strong>'
-        f'<small>{i18n("Map Documentation · Map Version: " + version)}</small></span></a>'
+        f'<small>{i18n("Map Guide · Map Version: " + version)}</small></span></a>'
     )
     adapter.set_navigation(nav)
     adapter.set_document_main(body)
     adapter.set_glossary_assignment(script_safe_json({}))
     adapter.replace_token(STORAGE_PREFIX_TOKEN, namespace + "-", "storage-prefix template token")
-    adapter.set_title(title + " — Map Documentation")
+    adapter.set_title(title + " — Map Guide")
     adapter.set_description("Selected map source analysis; runtime and completeness not certified.")
     adapter.set_specification_version(namespace)
     adapter.inject_head(f'<meta name="map-sha256" content="{map_sha}"/>'
@@ -501,12 +501,12 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
     palette = (static / "reader-palette.css").read_text(encoding="utf-8")
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{esc(title)} — Map Documentation</title><style>{shared_style}{palette}{MAP_DETAILS_STYLE}</style></head><body>'
+            f'<title>{esc(title)} — Map Guide</title><style>{shared_style}{palette}{MAP_DETAILS_STYLE}</style></head><body>'
             '<button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="map-details-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Collapse contents</span></button>'
-            f'<aside class="sidebar" id="map-details-sidebar"><p class="sidebar-label">Map Documentation</p>'
+            f'<aside class="sidebar" id="map-details-sidebar"><p class="sidebar-label">Map Guide</p>'
             f'<div class="sidebar-title">{esc(title)}</div>{sidebar_version}'
-            f'<nav aria-label="Map Documentation">{"".join(nav)}</nav></aside><main>'
-            f'<header class="mast"><p class="sidebar-label">Map Documentation</p><h1>{esc(title)}</h1>{metadata}</header>'
+            f'<nav aria-label="Map Guide">{"".join(nav)}</nav></aside><main>'
+            f'<header class="mast"><p class="sidebar-label">Map Guide</p><h1>{esc(title)}</h1>{metadata}</header>'
             + "".join(chapters) + f'</main><script>{MAP_DETAILS_SCRIPT}</script></body></html>')
 
 

@@ -14,7 +14,7 @@ The [repository root rules](../../../AGENTS.md), [profile](../../../.agent-stand
 | Production Assets meaning | [Asset contract](production-assets/CONTRACT.md); machine state: `shared/assets.py` |
 | ElevenLabs non-dialogue SFX craft/generation | [Sound effects](production-assets/SOUND-EFFECTS.md) |
 | renderer/compositor/delivery | [Renderer contract](renderer/CONTRACT.md) |
-| Existing-map Technical Report | [Shared analysis and private report gate](../../../workspace/README.md#technical-report); `renderer/technical_report.py` |
+| Map Guide (existing-map source projection) | [Shared analysis and private report gate](../../../workspace/README.md#technical-report); `renderer/technical_report.py` |
 | Voice Requirements | [Extraction](voice/EXTRACTION.md) |
 | Voice Production / TTS-vs-Dialogue routing | [Performance writing](voice/PERFORMANCE-WRITING.md) |
 | Voice Delivery | [Voice validation](voice/VALIDATION.md) |
