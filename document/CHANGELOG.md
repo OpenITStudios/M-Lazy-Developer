@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Restore the approved developer Bug Report summary hierarchy: Total Issues appears once in its own full-width row above severity/category breakdown; Testing Information remains below. Reconcile active shared HTML guidance with the dark-screen/light-print decision and existing Map Guide table/disclosure behavior. Preserve original markup, icons, scripts, document identities and evidence; authored regression assertions not executed.
+
 - Adopt the three approved visible names Game Design, Bug Report and Map Guide. Preserve internal PRD and technical-report identifiers, exact inputs, schemas, paths, renderers, visual components and existing workflow; update visible title/revision/header strings and active naming contracts. Regression assertions authored, not executed.
 
 - Enforce strict design preservation at the existing project policy and Document Design System: explicit Must Change/Must Preserve, actual source-diff review, source-faithful preview or BLOCKED. Correct visible existing-map identity to Map Documentation in both existing routes, retaining CLI/path/schema, icons, structure and scripts. Exactly PRD, Bug Report and Map Documentation are user-facing. Regression assertions authored; executable/browser verification held.

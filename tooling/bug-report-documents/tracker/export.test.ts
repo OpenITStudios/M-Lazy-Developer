@@ -1429,6 +1429,14 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("02. Bug List");
     expect(html).not.toContain("03. Gameplay Systems");
     expect(html).toContain('class="summary-totals"');
+    expect(html.match(/<strong>Total Issues<\/strong>/g)).toHaveLength(1);
+    expect(html).toContain('<div class="summary-top"><div class="reader-total">');
+    expect(html).toContain(".summary-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));");
+    expect(html).toContain(".reader-total{grid-column:1/-1;border-bottom:1px solid var(--line)}");
+    expect(html).toContain(".reader-total+.severity-stat{border-left:0}");
+    expect(html).toContain(".summary-top>.severity-stat:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}");
+    expect(html.indexOf("<h3>Report Summary</h3>")).toBeLessThan(html.indexOf('<div class="reader-total">'));
+    expect(html.indexOf('<div class="reader-total">')).toBeLessThan(html.indexOf("<h3>Testing Information</h3>"));
     expect(html).toContain('class="severity-table summary-list minor"');
     expect(html).toContain("Overview | Page 1 / 2");
     expect(html).toContain("Bug List | Page 2 / 2");
