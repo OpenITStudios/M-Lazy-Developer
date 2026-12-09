@@ -1498,6 +1498,10 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain('class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="bug-report-sidebar"');
     expect(html).toContain('<a class="nav-list-overview" href="#bug-list">Section overview</a>');
     expect(html).toContain("function closeMobile()");
+    expect(html).toContain("nav.inert=narrow&&!mobileOpen;");
+    expect(html).toContain('if(mobileOpen)nav.querySelector("a[href],summary")?.focus();');
+    expect(html).toContain("const focusWasInside=nav.contains(document.activeElement);");
+    expect(html).toContain("if(mobile.matches&&focusWasInside)toggle.focus();");
     expect(html).toContain("summary.parentElement.open=true;syncNav()");
     expect(html).toContain("readingHash=hash;applyNavigation(readingHash)");
     expect(html).not.toContain('pointerHash');

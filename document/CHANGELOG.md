@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Complete the bounded HTML interaction alignment: existing Bug Report and Map Guide mobile drawer focus entry, inert closed state and focus recovery on narrowing the viewport. Preserve Game Design navigation, disclosure/filter/viewer behavior, markup, CSS, icons and print restoration. Eight approved design alignment areas are source-integrated; browser and executable acceptance remain held. Regression assertions authored, not executed.
+
 - Align equivalent screen chapter and disclosure icon sizes in Bug Report and Map Guide, retaining their already aligned sidebar icons, original SVG geometry and viewBoxes. Keep Game Design's numbered navigation and CSS chevrons. No added/replaced icons, registry, scripts, markup or print changes; regression assertions authored, not executed.
 
 - Align equivalent Game Design production/score table screen cell padding and column-header treatment with the existing shared reader standards; align Map Guide alternating screen rows to the neutral soft surface. Preserve original tables, requirement/scoring/QA semantics, row labels, column widths, evidence, captions, filters, scroll regions, mobile/print declarations and all non-style source. Regression assertions authored, not executed.

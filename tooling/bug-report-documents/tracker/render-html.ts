@@ -886,12 +886,22 @@ function syncNav(){
   const narrow=mobile.matches,expanded=narrow?mobileOpen:!compact;
   document.documentElement.classList.toggle("reader-compact",!narrow&&compact);
   nav.classList.toggle("is-open",narrow&&mobileOpen);
+  nav.inert=narrow&&!mobileOpen;
   const label=narrow?(expanded?"Hide contents":"Contents"):(expanded?"Collapse contents":"Expand contents");
   toggle.setAttribute("aria-expanded",String(expanded));toggle.setAttribute("aria-label",label);toggle.title=label;toggle.querySelector("span").textContent=label;
 }
 function closeMobile(){if(!mobile.matches||!mobileOpen)return false;mobileOpen=false;syncNav();return true;}
-toggle.addEventListener("click",()=>{if(mobile.matches)mobileOpen=!mobileOpen;else compact=!compact;syncNav();});
-mobile.addEventListener("change",()=>{mobileOpen=false;syncNav();if(mobile.matches&&nav.contains(document.activeElement))toggle.focus();});
+toggle.addEventListener("click",()=>{
+  if(mobile.matches){
+    mobileOpen=!mobileOpen;syncNav();
+    if(mobileOpen)nav.querySelector("a[href],summary")?.focus();
+  }else{compact=!compact;syncNav();}
+});
+mobile.addEventListener("change",()=>{
+  const focusWasInside=nav.contains(document.activeElement);
+  mobileOpen=false;syncNav();
+  if(mobile.matches&&focusWasInside)toggle.focus();
+});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&closeMobile())toggle.focus();});
 nav.querySelectorAll(".nav-group>summary").forEach(summary=>summary.addEventListener("click",event=>{
   if(mobile.matches||!compact)return;event.preventDefault();compact=false;summary.parentElement.open=true;syncNav();
