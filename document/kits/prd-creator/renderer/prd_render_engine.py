@@ -62,6 +62,7 @@ def render_validated(
     adapter = TemplateAdapter(source)
     adapter.require_once(STORAGE_PREFIX_TOKEN, "storage-prefix template token")
     adapter.set_document_languages(languages)
+    adapter.apply_reader_palette()
 
     pages = [overview(data)] + flow_pages(data) + package_pages(data) + global_pages(data)
     nav = navigation(data)

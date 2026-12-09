@@ -1,0 +1,8 @@
+/* Single shared screen palette. Each reader retains its light print baseline. */
+@media screen{
+  :root{
+    color-scheme:dark;
+    --ink:#dce3eb;--navy:#c6def1;--blue:#83b9e4;--line:#303c48;--soft:#202b35;--paper:#1c242d;
+    --muted:#a0adb9;--canvas:#11161c;--sidebar-bg:#161d25;--active-nav:#253647;
+  }
+}

@@ -44,14 +44,20 @@
 .pa-voice-details{border-top:1px solid var(--line);padding-top:7px;color:var(--navy)}
 .pa-voice-details summary{cursor:pointer;font-size:.73rem;font-weight:800;color:var(--blue)}
 .pa-voice-details .pa-build-meta{margin-top:9px}
-body.theme-dark .pa-voice-meaning{background:#1d2f37}
-body.theme-dark .pa-voice-meaning p,body.theme-dark .pa-voice-required,
-body.theme-dark .pa-voice-guardrails,body.theme-dark .pa-voice-context,
-body.theme-dark .pa-voice-context b,body.theme-dark .pa-voice-meaning>b{color:#e8eff3}
-body.theme-dark .pa-build-row,body.theme-dark .pa-row-voice{background:#17262d}
-body.theme-dark .pa-build-meta-row{color:#c8d7dc}
-body.theme-dark .pa-row-voice .voice-script-display,body.theme-dark .pa-content{background:#1d2f37;color:#e8eff3}
-body.theme-dark .pa-type-audio{background:#3b2c13;color:#ffd284}
+@media screen{
+  body.theme-dark .pa-voice-meaning,body.theme-dark .pa-row-voice .voice-script-display,body.theme-dark .pa-content{background:var(--soft);color:var(--ink)}
+  body.theme-dark .pa-voice-meaning p,body.theme-dark .pa-voice-required,body.theme-dark .pa-voice-guardrails,body.theme-dark .pa-voice-context,body.theme-dark .pa-voice-context b,body.theme-dark .pa-voice-meaning>b{color:var(--ink)}
+  body.theme-dark .pa-build-list,body.theme-dark .pa-build-row,body.theme-dark .pa-row-voice{border-color:var(--line)}
+  body.theme-dark .pa-build-row,body.theme-dark .pa-row-voice{background:var(--paper)}
+  body.theme-dark .pa-build-meta-row{color:var(--muted)}
+  body.theme-dark .pa-copy-button{background:var(--active-nav);color:var(--navy);border-color:var(--line)}
+  body.theme-dark .pa-copy-button.is-copy-failed{background:#842d36;color:#fff}
+  body.theme-dark .pa-type-audio,body.theme-dark .voice-performance-tag{background:#382e22;color:#e9c28a}
+  body.theme-dark .pa-audio-prompt .pa-exact-head>span{color:#e9c28a}
+  body.theme-dark .pa-type-ui-text{background:var(--active-nav);color:var(--blue)}
+  body.theme-dark .pa-type-model{background:#23372f;color:#9bd4ba}
+  body.theme-dark .pa-type-item,body.theme-dark .pa-type-particle{background:#302a3c;color:#cbb5e9}
+}
 @media print{.pa-copy-button{display:none!important}}
 
 /* Production Assets: large enough to scan and copy; preserve compact print. */

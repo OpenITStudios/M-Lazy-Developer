@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Embed one shared dark screen palette across developer Bug Report, Map Details, PRD and the default Technical Report. Reuse the existing PRD template and screen-scoped dark component styling; keep print light, sample content, Production Assets and all existing source/evidence contracts. Replace the historical style byte lock with structural regression coverage. Browser, print and repository assertions are not executed.
+
 - Consolidate visual authority into Document Design System; retain the PRD template and historical Golden regression reference without a separate visual approval or permanent byte lock. Preserve domain-specific semantic, evidence and publication gates. Shared dark reader source integration remains in progress; executable and browser proof held.
 
 - Adopt the approved dark-by-default screen direction without changing document layout or behavior. Source-integrate the shared palette in developer Bug Report and Map Details, retain light print and original evidence, and author regression assertions. PRD/default Technical Report Golden promotion and browser/print/repository acceptance remain held.

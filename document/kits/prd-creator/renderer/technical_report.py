@@ -321,6 +321,7 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     source = TEMPLATE.read_text(encoding="utf-8")
     adapter = TemplateAdapter.prepare_reference_shell(source, namespace=namespace, runtime_token=STORAGE_PREFIX_TOKEN)
     adapter.set_document_languages(["en"])
+    adapter.apply_reader_palette()
     # A release label is usable only when the bound analysis declares consistent identity.
     # Do not substitute an artifact ID, filename, pack version or engine revision.
     release = identity.get("releaseVersion")
@@ -495,10 +496,12 @@ def render_map_details(analysis: dict[str, Any], content: dict[str, Any],
                         f'<svg class="category-icon" viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>'
                         f'{index:02d}. {esc(label)}</h2>' + "".join(bodies)
                         + f'<footer>{esc(title)} · {esc(version)} · {index:02d} / {len(groups):02d} — {esc(label)}</footer></section>')
-    shared_style = (Path(__file__).resolve().parent / "static" / "reader-base.css").read_text(encoding="utf-8")
+    static = Path(__file__).resolve().parent / "static"
+    shared_style = (static / "reader-base.css").read_text(encoding="utf-8")
+    palette = (static / "reader-palette.css").read_text(encoding="utf-8")
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{esc(title)} — Map Details</title><style>{shared_style}{MAP_DETAILS_STYLE}</style></head><body>'
+            f'<title>{esc(title)} — Map Details</title><style>{shared_style}{palette}{MAP_DETAILS_STYLE}</style></head><body>'
             '<button class="reader-nav-toggle" type="button" aria-expanded="true" aria-controls="map-details-sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg><span>Collapse contents</span></button>'
             f'<aside class="sidebar" id="map-details-sidebar"><p class="sidebar-label">Map Details</p>'
             f'<div class="sidebar-title">{esc(title)}</div>{sidebar_version}'

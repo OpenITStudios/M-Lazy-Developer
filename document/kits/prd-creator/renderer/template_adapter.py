@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from .core import esc
 
@@ -14,7 +15,7 @@ SPEC_VERSION_META_RE = re.compile(r'<meta\s+content="[^"]*"\s+name="specificatio
 GLOSSARY_ASSIGN_RE = re.compile(r"const glossary = .*?;\n\s*const tooltip =", re.S)
 HTML_TAG_RE = re.compile(r"<html\b[^>]*>", re.I)
 
-# Legacy identifiers are quarantined here because the approved Golden shell is byte-locked.
+# Legacy identifiers are quarantined here to preserve the existing reference-project markers.
 # Generic renderer modules must not depend on reference-project vocabulary.
 _REFERENCE_SPEC_MARKER = "aftershock-v0.2"
 _REFERENCE_META_NAMES = (
@@ -29,7 +30,7 @@ _REFERENCE_STORAGE_KEYS = {
 
 
 class TemplateAdapter:
-    """The one mutation boundary for the byte-locked Golden HTML shell."""
+    """The one projection boundary for the existing PRD HTML template."""
 
     def __init__(self, source: str) -> None:
         self.source = source
@@ -97,6 +98,14 @@ class TemplateAdapter:
         language_value = ",".join(languages)
         updated = opening[:-1] + f' data-document-languages="{esc(language_value)}">'
         self.source = self.source[: matches[0].start()] + updated + self.source[matches[0].end() :]
+
+    def apply_reader_palette(self) -> None:
+        """Embed the shared screen palette; print remains light without script."""
+        marker = '<body class="view-professional">'
+        self.require_once(marker, "reader body marker")
+        self.source = self.source.replace(marker, '<body class="view-professional theme-dark">', 1)
+        palette = (Path(__file__).resolve().parent / "static" / "reader-palette.css").read_text(encoding="utf-8")
+        self.inject_head(f'<style id="document-reader-palette">{palette}</style>')
 
     def set_sidebar_brand(self, html: str) -> None:
         self.replace_regex_once(SIDEBAR_BRAND_RE, html, "sidebar brand marker")

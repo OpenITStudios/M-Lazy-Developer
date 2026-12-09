@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -9,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "kits" / "prd-creator"
 GOLDEN = KIT / "template" / "golden-reference.html"
 RETIRED_RUNTIME = KIT / "template" / "runtime-template.html"
-APPROVED_GIT_BLOB = "44778ec63e9a7d5c8210e0cfcc85eccf0119d228"
 PACKAGES = ("docks", "quarry", "ascent", "beacon", "relay", "ending")
 GLOBAL_PAGES = ("development-overview", "shared-systems", "shared-data-reset", "phase-development")
 
@@ -169,13 +167,16 @@ class GoldenReferenceArtifactTests(unittest.TestCase):
         self.assertEqual(html.count('class="outcome quarry-note-grid"'), 16)
         self.assertEqual(html.count('class="terms-used-collapsible"'), 17)
 
-    def test_canonical_golden_is_exact_approved_artifact(self) -> None:
+    def test_single_runtime_template_and_screen_dark_contract(self) -> None:
         golden = GOLDEN.read_bytes()
         self.assertFalse(RETIRED_RUNTIME.exists())
         self.assertNotIn(b"__PRD_STORAGE_PREFIX__", golden)
 
-        digest = hashlib.sha1(f"blob {len(golden)}\0".encode("ascii") + golden).hexdigest()
-        self.assertEqual(digest, APPROVED_GIT_BLOB)
+        self.assertIn(b"@media screen{body.theme-dark", golden)
+        self.assertIn(b'<body class="view-professional">', golden)
+        palette = (KIT / "renderer/static/reader-palette.css").read_text(encoding="utf-8")
+        self.assertIn("color-scheme:dark;", palette)
+        self.assertIn("--canvas:#11161c", palette)
 
 
 if __name__ == "__main__":

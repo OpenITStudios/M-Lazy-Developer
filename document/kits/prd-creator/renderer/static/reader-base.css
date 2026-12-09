@@ -47,13 +47,8 @@ a{color:var(--navy)}
 footer{color:var(--muted);text-align:right;border-top:1px solid var(--line);padding-top:10px;margin-top:22px;font-size:12px}
 summary{cursor:pointer}
 a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
-/* Screen-only palette; the existing light tokens remain the print baseline. */
+/* Shared screen component colors; palette comes from reader-palette.css. */
 @media screen{
-  :root{
-    color-scheme:dark;
-    --ink:#dce3eb;--navy:#c6def1;--blue:#83b9e4;--line:#303c48;--soft:#202b35;--paper:#1c242d;
-    --muted:#a0adb9;--canvas:#11161c;--sidebar-bg:#161d25;--active-nav:#253647;
-  }
   .version-tag,thead th{background:var(--active-nav)}
 }
 @media print{.sidebar,.reader-nav-toggle{display:none!important}h2,h3,summary{break-after:avoid}tr{break-inside:avoid}}

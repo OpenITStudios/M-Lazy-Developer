@@ -1445,8 +1445,10 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("<style>" + baseCss);
     expect(html.match(/\*\{box-sizing:border-box\}/g)).toHaveLength(1);
     expect(baseCss).toContain("--muted:#596873;--canvas:#f3f5f7;--sidebar-bg:#f7f9fa;--active-nav:#e1edf6");
-    expect(baseCss).toContain("@media screen{\n  :root{\n    color-scheme:dark;");
-    expect(baseCss).toContain("--muted:#a0adb9;--canvas:#11161c;--sidebar-bg:#161d25;--active-nav:#253647");
+    const palette = readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-palette.css", import.meta.url), "utf8");
+    expect(html).toContain("<style>" + baseCss + palette);
+    expect(palette).toContain("@media screen{\n  :root{\n    color-scheme:dark;");
+    expect(palette).toContain("--muted:#a0adb9;--canvas:#11161c;--sidebar-bg:#161d25;--active-nav:#253647");
     expect(baseCss).toContain(".version-tag,thead th{background:var(--active-nav)}");
     expect(html).toContain(".blocker,.problem{--tone:#f0a6a6;--tint:#39262b}");
     expect(html).toContain(".reader-issue.is-active{--qa-fill:var(--soft);--qa-accent:var(--blue)}");
