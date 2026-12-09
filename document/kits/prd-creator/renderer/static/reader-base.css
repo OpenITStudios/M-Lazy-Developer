@@ -1,5 +1,6 @@
 :root{
   --ink:#26343d;--navy:#173c56;--blue:#35789a;--line:#d8dee1;--soft:#f4f6f6;--paper:#fff;
+  --muted:#596873;--canvas:#f3f5f7;--sidebar-bg:#f7f9fa;--active-nav:#e1edf6;
   --font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55;
   --sidebar:252px;
   --space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px;

@@ -343,13 +343,13 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
 # The semantic author selects and reviews facts against the bound analysis
 # and original artifact; the renderer only composes escaped text and tables.
 MAP_DETAILS_STYLE = """
-:root{--muted:#6c7880;--font:system-ui,sans-serif;--body-size:15px;--body-line-height:1.6}
-html{scroll-padding-top:24px}body{background:#e9e7e2;overflow-wrap:break-word}
+:root{--body-size:15px;--body-line-height:1.6}
+html{scroll-padding-top:24px}body{background:var(--canvas);overflow-wrap:break-word}
 a{text-decoration:none}
-.sidebar{background:#f7f8f8;overflow:auto;padding:24px 16px}
+.sidebar{background:var(--sidebar-bg);overflow:auto;padding:24px 16px}
 .sidebar strong{display:block;color:var(--navy);font-size:16px}.sidebar small{color:var(--muted)}.mobile-toggle{display:none}
 .nav-group{padding:8px 0}.nav-group a{display:block;padding:5px 8px;margin-left:14px;font-size:13px}
-.nav-group a[aria-current="location"]{background:#e0ebf1;font-weight:700}
+.nav-group a[aria-current="location"]{background:var(--active-nav);font-weight:700}
 main{margin-left:var(--sidebar);padding:var(--space-24) var(--space-24) 48px;min-width:0}.mast,.chapter{max-width:1060px;margin:0 auto 20px;padding:32px 44px;box-shadow:0 5px 20px #26343d10}
 .mast{border-top:4px solid var(--blue)}.eyebrow{color:var(--blue);font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
 h1,h2,h3,h4{color:var(--navy);line-height:1.3}h1{margin:4px 0 12px;font-size:clamp(1.9rem,3.7vw,3rem)}h2{font-size:26px;margin:0 0 16px;border-bottom:2px solid var(--navy);padding-bottom:12px}h3{font-size:20px;margin:0}h4{font-size:16px;margin:0}p{margin:0 0 12px;max-width:85ch}

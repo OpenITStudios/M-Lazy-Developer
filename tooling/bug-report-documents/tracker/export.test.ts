@@ -1444,7 +1444,8 @@ describe("developer reader projection handoff", () => {
     const baseCss = readFileSync(new URL("../../../document/kits/prd-creator/renderer/static/reader-base.css", import.meta.url), "utf8");
     expect(html).toContain("<style>" + baseCss);
     expect(html.match(/\*\{box-sizing:border-box\}/g)).toHaveLength(1);
-    expect(html).toContain("--muted:#596873");
+    expect(baseCss).toContain("--muted:#596873;--canvas:#f3f5f7;--sidebar-bg:#f7f9fa;--active-nav:#e1edf6");
+    expect(html).toContain(".sidebar{overflow-y:auto;background:var(--sidebar-bg);");
     expect(baseCss).toContain('--font:"Aptos","Segoe UI",Arial,sans-serif;--body-size:14px;--body-line-height:1.55');
     expect(baseCss).toContain("--sidebar:252px");
     expect(baseCss).toContain("a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}");
@@ -1472,7 +1473,7 @@ describe("developer reader projection handoff", () => {
     expect(baseCss).toContain(".nav-group{border-top:1px solid var(--line)}");
     expect(baseCss).toContain("@media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}");
     expect(html).toContain("@media(max-width:680px){.sidebar{position:relative}");
-    expect(html).toContain('.sidebar a[aria-current="location"],.nav-sub>ul a.nav-issue-link[aria-current="location"]{background:#e1edf6');
+    expect(html).toContain('.sidebar a[aria-current="location"],.nav-sub>ul a.nav-issue-link[aria-current="location"]{background:var(--active-nav)');
     expect(baseCss).toContain("details[open]>summary>.fold-icon,details[open]>summary>.chevron{transform:rotate(90deg)}");
     expect(html.match(/transform:rotate\(90deg\)/g)).toHaveLength(1);
     expect(html).toContain('viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/>');
