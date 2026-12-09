@@ -47,6 +47,10 @@ class PackageTabNavigationContracts(unittest.TestCase):
             rendered = run_cli(RENDERER, project / "work" / "render-data.json", output)
             self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
             html = output.read_text(encoding="utf-8")
+            self.assertIn(
+                '<small><span class="i18n-text" data-en="Adventure Map · PRD Revision: 1.0.0">',
+                html,
+            )
             nav = html.split('<nav class="sidebar-nav">', 1)[1].split("</nav>", 1)[0]
             self.assertIn('class="nav-group"', nav)
             self.assertIn('class="nav-group professional-nav"', nav)

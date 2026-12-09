@@ -394,7 +394,7 @@ The renderer may make only bounded project-specific runtime changes required for
 
 - remove sample identity metadata in generated output;
 - namespace localStorage keys;
-- bind project title/description/version metadata;
+- bind project title/description/version metadata, including the PRD revision in the existing generated sidebar brand metadata (separate from map release identity);
 - replace navigation and document main content;
 - replace glossary data;
 - bind source/render freshness metadata;

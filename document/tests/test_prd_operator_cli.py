@@ -237,6 +237,7 @@ class PrdOperatorCliContracts(unittest.TestCase):
                 self.assertIn(text, html)
             self.assertIn("Structural state assessment: source surface not available", html)
             self.assertIn("Release observation surface not available", html)
+            self.assertIn('data-en="Technical Report · Map Version: Unconfirmed"', html)
             # A source route can reach a sink without establishing a win/loss rule.
             current = {**analysis, "stateClosure": {
                 "sourceRouteCoverageComplete": True, "structuralEntryStateIds": ["entry-state"],
@@ -248,7 +249,8 @@ class PrdOperatorCliContracts(unittest.TestCase):
                     "reasons": ["No explicit win/loss exit is proved."],
                 }],
             }}
-            current["identity"] = {**analysis["identity"], "releaseIdentityStatus": "conflict"}
+            current["identity"] = {**analysis["identity"], "releaseIdentityStatus": "conflict",
+                                   "releaseVersion": "1.0.1"}
             current["releaseObservations"] = [
                 {"component": "artifact-filename", "releaseVersion": "1.0.1"},
                 {"component": "levelname.txt", "releaseVersion": "1.0.2",
@@ -266,6 +268,13 @@ class PrdOperatorCliContracts(unittest.TestCase):
                          "External label / no artifact source locator", "raw/released build equivalence"):
                 self.assertIn(text, current_html)
             self.assertNotIn("Release observation surface not available", current_html)
+            self.assertIn('data-en="Technical Report · Map Version: Unconfirmed"', current_html)
+            self.assertNotIn('data-en="Technical Report · Map Version: 1.0.1"', current_html)
+            confirmed = {**analysis, "identity": {**analysis["identity"],
+                         "releaseIdentityStatus": "consistent", "releaseVersion": "1.0.1"}}
+            confirmed_sha = hashlib.sha256(json.dumps(confirmed).encode("utf-8")).hexdigest()
+            confirmed_html = render_report(confirmed, confirmed_sha, sha, "b" * 40)
+            self.assertIn('data-en="Technical Report · Map Version: 1.0.1"', confirmed_html)
             self.assertNotIn("<script>alert(1)</script>", html)
             self.assertNotIn("__PRD_STORAGE_PREFIX__", html)
             before = target.read_bytes()

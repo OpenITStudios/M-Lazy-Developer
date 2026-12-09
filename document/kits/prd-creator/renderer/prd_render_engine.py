@@ -9,7 +9,7 @@ from typing import Any
 from shared.localization import document_languages
 from shared.render_schema import OPEN_RE, RenderData, validated_render_data
 
-from .core import esc, i18n, slug, txt
+from .core import esc, i18n, join_text, slug, txt
 from .pages import flow_pages, global_pages, glossary, navigation, overview, package_pages
 from .technical import runtime_needed, technical_reader_script
 from .template_adapter import TemplateAdapter
@@ -68,11 +68,14 @@ def render_validated(
 
     title = txt(data["document"]["title"])
     mark = str(data["document"].get("brand_mark") or title["en"][:1] or "P").upper()
+    brand_metadata = join_text(
+        data["document"]["document_type"], f"PRD Revision: {data['document']['version']}", sep=" · "
+    )
     brand = (
         f'<a aria-label="{esc(title["en"])} overview" class="sidebar-brand" href="#summary">'
         f'<span class="brand-mark">{i18n(mark)}</span>'
         f'<span class="brand-copy"><strong>{i18n(title)}</strong>'
-        f"<small>{i18n(data['document']['document_type'])}</small></span></a>"
+        f"<small>{i18n(brand_metadata)}</small></span></a>"
     )
     adapter.set_sidebar_brand(brand)
     adapter.set_navigation(nav)

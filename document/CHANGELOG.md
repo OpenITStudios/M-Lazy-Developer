@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Align generated Golden sidebar identity with the shared document direction: expose PRD revision and source-bound Technical Report map version (Unconfirmed when identity is not consistent). Preserve the approved Golden artifact, navigation, projection and acceptance contracts. Regression assertions authored, not executed. Further Golden visual alignment remains held pending its existing visual and integration proof.
+
 - Align continuous-reader interaction: optional compact desktop rail, narrow contents drawer, direct anchor navigation, reading-position active state independent of hover, no-script code excerpt fallback and guarded print restoration. Preserve distinct QA and Map Details navigation hierarchies, evidence, native disclosure, and Golden bytes. Regression assertions updated; browser and executable acceptance remain held.
 
 - Align continuous-reader dense table typography, cell spacing, column headers and footer styles; expose Map Details tables directly in their owning topic instead of duplicating titles inside closed disclosures. Preserve QA analysis/summary layouts, topic anchors, source-bound cells, Golden bytes and private evidence. Regression assertions updated; executable and browser acceptance remain held.

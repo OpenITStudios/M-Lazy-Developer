@@ -321,10 +321,15 @@ def render_report(analysis: dict[str, Any], analysis_sha: str, map_sha: str, sou
     source = TEMPLATE.read_text(encoding="utf-8")
     adapter = TemplateAdapter.prepare_reference_shell(source, namespace=namespace, runtime_token=STORAGE_PREFIX_TOKEN)
     adapter.set_document_languages(["en"])
+    # A release label is usable only when the bound analysis declares consistent identity.
+    # Do not substitute an artifact ID, filename, pack version or engine revision.
+    release = identity.get("releaseVersion")
+    version = (release.strip() if identity.get("releaseIdentityStatus") == "consistent"
+               and isinstance(release, str) and release.strip() else "Unconfirmed")
     adapter.set_sidebar_brand(
         f'<a aria-label="{esc(title)} overview" class="sidebar-brand" href="#summary">'
         f'<span class="brand-mark">TR</span><span class="brand-copy"><strong>{i18n(title)}</strong>'
-        '<small>Technical Report</small></span></a>'
+        f'<small>{i18n("Technical Report · Map Version: " + version)}</small></span></a>'
     )
     adapter.set_navigation(nav)
     adapter.set_document_main(body)
