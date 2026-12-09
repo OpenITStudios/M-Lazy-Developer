@@ -319,15 +319,15 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertIn('<span class="version-tag">Map Version: Unconfirmed</span>', reader_html)
             self.assertIn('<span class="nav-label">01. Overview</span>', reader_html)
             self.assertIn('<a href="#chapter-overview">Section overview</a>', reader_html)
-            self.assertIn("footer{color:var(--muted)}", base_css)
             self.assertIn("summary{cursor:pointer}", base_css)
             self.assertIn(".mast{border-top:4px solid var(--navy)}", base_css)
             self.assertIn(".topic summary{list-style:none;color:var(--navy);display:flex;align-items:center;gap:8px;font-weight:700}", reader_html)
-            self.assertIn("footer{text-align:right;border-top:1px solid var(--line);padding-top:10px;margin-top:22px;font-size:12px}", reader_html)
-            self.assertIn("table{width:100%;border-collapse:collapse;text-align:left}", base_css)
-            self.assertIn("th,td{vertical-align:top}", base_css)
-            self.assertIn(".production-table-wrap{max-width:100%;overflow-x:auto}table{font-size:14px;line-height:1.5;overflow-wrap:anywhere}", reader_html)
-            self.assertIn("th,td{padding:9px 10px;border-bottom:1px solid var(--line)}", reader_html)
+            self.assertIn("footer{color:var(--muted);text-align:right;border-top:1px solid var(--line);padding-top:10px;margin-top:22px;font-size:12px}", base_css)
+            self.assertIn("table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;line-height:1.55}", base_css)
+            self.assertIn("th,td{vertical-align:top;padding:10px 11px;overflow-wrap:anywhere;word-break:normal}", base_css)
+            self.assertIn("thead th{background:#e4edf3;color:var(--navy);font-weight:650}", base_css)
+            self.assertIn(".production-table-wrap{max-width:100%;overflow-x:auto;margin:12px 0}", reader_html)
+            self.assertIn("th,td{border-bottom:1px solid var(--line)}", reader_html)
             self.assertIn(".sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);border-right:1px solid var(--line)}", base_css)
             self.assertIn(".nav-group{border-top:1px solid var(--line);padding:4px 0}", base_css)
             self.assertIn("@media(max-width:680px){.sidebar{width:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}}", base_css)
@@ -346,8 +346,11 @@ class PrdOperatorCliContracts(unittest.TestCase):
             self.assertEqual(deliver_report(scope, source, **options, reader_path=reader,
                                             expected_reader_sha=reader_sha).read_text(encoding="utf-8"), reader_html)
             for text in ("Map Details", "chapter-overview", "chapter-gameplay", "Unconfirmed",
-                         "Reader &lt;script&gt; text.", "10 s", 'class="lookup"', "<details open>"):
+                         "Reader &lt;script&gt; text.", "10 s", 'class="production-table technical-data-table"', "<details open>"):
                 self.assertIn(text, reader_html)
+            self.assertNotIn('class="lookup"', reader_html)
+            self.assertEqual(reader_html.count('<caption class="table-caption">'), 1)
+            self.assertIn('<th scope="col">', reader_html)
             for text in ("private:fixture", "chapter-admin", "Evidence register", fingerprint, sha, "Reader <script>"):
                 self.assertNotIn(text, reader_html)
             # The private CLI receipt binds the selected inputs and output
