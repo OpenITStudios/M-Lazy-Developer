@@ -1482,7 +1482,8 @@ describe("developer reader projection handoff", () => {
     expect(html).toContain("readingHash=hash;applyNavigation(readingHash)");
     expect(html).not.toContain('pointerHash');
     expect(html).not.toContain('addEventListener("pointermove"');
-    expect(html).toContain(".reader-viewers .code-entry>.source-excerpt{display:none}");
+    expect(html).toContain("@media screen{.reader-viewers .code-entry>.source-excerpt{display:none}}");
+    expect(html).toContain("@media print{.view-code{display:none!important}.code-entry>.source-excerpt{display:block;max-height:none;overflow:visible}");
     expect(html).toContain('if(printClosed!==null)return;');
     expect(baseCss).toContain('.sidebar a[aria-current="location"]{background:var(--active-nav);color:var(--navy);box-shadow:inset 3px 0 var(--blue)}');
     expect(html).toContain('.nav-sub>ul a.nav-issue-link[aria-current="location"]{color:var(--navy)}');
