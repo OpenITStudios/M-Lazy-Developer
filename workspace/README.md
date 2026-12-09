@@ -95,7 +95,11 @@ python document/tools/prd.py --production deliver workspace/projects/<project-id
 
 Use the matching level package only if the project record identifies that level uniquely. Build only absent/stale Golden output, and deliver only through the existing acceptance validator. The build's temporary staging remains inside its authorized output version directory. Do not pass arbitrary external output paths; separate browser screenshot evidence requires separate authorization. A selected workspace mount, executable source and supported Python dependencies must actually be available. This is a source-level route, not an executed migration, project creation or blanket write authorization. No project directories are created speculatively.
 
-## Technical Report
+## Map Documentation
+
+<a id="technical-report"></a>
+
+The historical `technical-report` CLI action and private filename remain compatibility identifiers for Map Documentation, not an additional document type. The reader-facing output uses the approved Map Documentation presentation; the default source projection is internal to the same responsibility.
 
 Existing-map documentation is a derived source projection, not a design requirement, QA finding, or second canonical project state. Use the explicitly selected map or level and its current artifact fingerprint; a pre-build project cannot produce this report. Retain the exact full Map Analysis bytes in an authorized private source location or scratch workspace; the report references their SHA-256 and does not duplicate the full analysis store. Use the existing shared permission evaluator with subject `document`, action `technical-report`, resource `workspace` for the exact identity read and `output/technical-report.html` read/write. The evaluator returns `ask`, not a grant; verify actual user authority and the selected private storage before any write.
 

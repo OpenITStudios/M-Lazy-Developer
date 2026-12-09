@@ -13,11 +13,13 @@ One visual authority for PRD, Bug Report and Map Documentation: this Document De
 
 ## Ownership and scope
 
+Exactly three user-facing types: **PRD, Bug Report, Map Documentation**. The historical `technical-report` command, `technical_report.py`, `render_map_details`, output filename and internal source-projection route are implementation identifiers, not a fourth document type. Both existing-map presentation paths use Map Documentation as their visible identity; use the approved reader presentation for reader-facing preview, not an additional raw-projection preview. Preserve existing command/path/hash compatibility.
+
 | Document | Content authority | Existing presentation owner |
 | --- | --- | --- |
 | PRD | Approved requirements and render data (design intent) | [PRD Golden design contract](../../document/kits/prd-creator/document/DESIGN-CONTRACT.md), [renderer contract](../../document/kits/prd-creator/renderer/CONTRACT.md) |
 | Bug Report | Approved Bug Report V2 and exact attributed evidence | [Developer document contract](../../engine/packages/bug-report/DOCUMENT.md), [tracker renderer](../../tooling/bug-report-documents/tracker/render-html.ts) |
-| Map Documentation | Exact bound existing-map analysis and reviewed reader content (not approved intent or native gameplay proof) | [Map Details / Technical Report renderer](../../document/kits/prd-creator/renderer/technical_report.py), [workspace contract](../../workspace/README.md#technical-report) |
+| Map Documentation | Exact bound existing-map analysis and reviewed reader content (not approved intent or native gameplay proof) | [Map Documentation renderer](../../document/kits/prd-creator/renderer/technical_report.py), [workspace contract](../../workspace/README.md#technical-report) |
 
 The existing readers are comparative and regression references. The historical PRD Golden is a regression example and the existing runtime template, not a second visual authority or approval gate. Preserve PRD-specific page/role navigation and Production Assets, Bug Report issue/evidence presentation and Map Documentation topic structure. The default tester tracker, mutable retest workspace and isolated Report System Next remain independent consumers; do not silently migrate them.
 
@@ -37,7 +39,7 @@ Work: unified-document-design. Baseline Merge `fedeb7f494dc9c282e883b8f98bc80d85
 | Interaction | Direct anchor navigation and stable reading/selection state distinct from hover; essential content visible, optional detail collapsible; scoped filters only when useful, native controls and offline/no-script readability; preserve viewer attribution, focus and full print content with restoration. PRD Clean Reader stays a single view, not restored theme/view switches. |
 | Writing / evidence | Follow the adopted technical-document standard and existing domain copy/content contracts; concise specific reader-first terms, preserve quantities, exceptions, provenance and role-local actionability. Design intent, source-observed implementation and runtime observations remain distinct. Reuse structured-document reading; no additional fact store. |
 
-Implement approved shared changes at the smallest existing owner and all affected consumers, including the default Technical Report. One visual decision and one proportional review; no separate Golden promotion. Keep the legacy tester presentation, isolated Report System Next, existing data contracts and saved outputs independent. Source integration may proceed under existing holds; visual/browser, executable and production evidence remain separate.
+Implement approved shared changes at the smallest existing owner and all affected consumers, including the internal existing-map source projection. One visual decision and one proportional review; no separate Golden promotion. Keep the legacy tester presentation, isolated Report System Next, existing data contracts and saved outputs independent. Source integration may proceed under existing holds; visual/browser, executable and production evidence remain separate.
 
 ## Approved dark reader direction — 2026-12-09
 
@@ -71,7 +73,7 @@ Keep document-specific values where not part of the authorized alignment slice (
 
 ## Shared component grammar
 
-- Sidebar: identify document and map; show relevant version when known; preserve hierarchical links, stable anchors, wrapping, active/focus states and chevrons only on expandable groups. Retain existing numbering, grouping, interaction and PRD view/theme controls.
+- Sidebar: identify document and map; show relevant version when known; preserve hierarchical links, stable anchors, wrapping, active/focus states and chevrons only on expandable groups. Retain existing numbering, grouping, interaction and PRD Clean Reader controls; no theme/view switch.
 - Header: document type, primary project/map name and only applicable version or revision metadata. Never conflate map version, PRD revision and tested build. Preserve approved cover and page header layout.
 - Content: use clear section/subsection hierarchy and dividers. Keep related material together, with spacing driven by meaning; preserve page-based PRD and continuous readers.
 - Tables: reuse information (label/value), data (column/row) and analysis (cause/effect) patterns when appropriate. Preserve column meanings, alignment, wrapping, accessibility, density and existing approved QA table composition. Do not force every table into the same geometry.
@@ -126,7 +128,7 @@ Retain specialized QA padding, severity/analysis tints, row labels, summary over
 
 The two continuous readers share the desktop sidebar shell (fixed positioning, inset, width token and border), navigation group divider, and the common 680px narrow-layout width/border reset through `reader-base.css`. The developer Bug Report retains its automatic 900px/220px width and issue/group hierarchy; Map Details retains its topic hierarchy. Both add an optional 64px compact desktop rail and a 680px-or-narrower drawer, with the original non-script narrow layout retained. The continuous readers now share sidebar identity classes, group summary geometry, version tag, and inset active marker; Map Details uses numbered section labels and its existing semantic section icons. Nested QA grouping and topic links stay local. Native disclosure state and anchor navigation remain owned by the existing markup and scripts; shared CSS controls the compact/mobile shell, not domain content.
 
-PRD and the default Technical Report retain their existing page/navigation controls and layout. The generated sidebar projects the PRD revision or source-bound map version (Unconfirmed when inconsistent). Keep the document-specific navigation; a common sidebar template/controller is not justified.
+PRD and the internal Map Documentation source projection retain their existing page/navigation controls and layout. The generated sidebar projects the PRD revision or source-bound map version (Unconfirmed when inconsistent). Keep the document-specific navigation; a common sidebar template/controller is not justified.
 
 ## Icon system
 
@@ -172,11 +174,13 @@ Use the existing validation owner for the selected document. The shared validati
 
 Keep these checks distinct: identity and matching bytes establish binding, not semantic correctness; structural checks establish the checked contract, not browser or Minecraft runtime behavior. Actual approval and permission remain independent. For Map Details, a nonempty sourceRefs list does not authenticate the cited source. For Bug Report, approved issue coverage is not a full native test. Preserve the existing PRD acceptance statuses and QA proof requirements. For an ordinary document-reading question, do not initiate production validation merely for reassurance.
 
-PRD, Technical Report and Map Details use the existing Python delivery owner for exact staged HTML publication/readback, in addition to their existing input and acceptance checks. Bug Report retains its existing pair publisher and verifies exact bytes. A mismatch fails the operation; this is readback verification, not rollback, concurrent-writer exclusion or a semantic/visual certification. See [shared document delivery and versioning](project-lifecycle.md#shared-document-delivery-and-versioning). Do not create a universal HTML validator or embed private evidence in rendered output for validation convenience.
+PRD and both internal Map Documentation paths use the existing Python delivery owner for exact staged HTML publication/readback, in addition to their existing input and acceptance checks. Bug Report retains its existing pair publisher and verifies exact bytes. A mismatch fails the operation; this is readback verification, not rollback, concurrent-writer exclusion or a semantic/visual certification. See [shared document delivery and versioning](project-lifecycle.md#shared-document-delivery-and-versioning). Do not create a universal HTML validator or embed private evidence in rendered output for validation convenience.
 
 Use the [adopted technical-document standard](../../.agent-standard/core/technical-documentation.md) for actual output review where authorized. Preserve the current test/CI holds and report actual proof, including NOT_EXECUTED for held checks.
 
 ## Change and acceptance
+
+Apply the mandatory [Strict design preservation restriction](../../.agent-standard/project-policy.md#strict-design-preservation--mandatory-for-every-system-change-and-preview). In a color-only update, Must Change is palette/contrast/semantic color; Must Preserve is the accepted document types, original SVG/icons, names, hierarchy, layout, spacing, typography, navigation, controls, component markup, evidence and interaction. Compare the actual source delta and affected consumers before commit/delivery; fail closed on unexplained deviations. Existing-document previews must use actual renderer/export output or exact approved source-owned HTML, never a manually reconstructed substitute. No fourth document or reinterpreted icon set. Do not use the earlier reconstructed preview artifacts as design authority.
 
 1. Pin selected source and exact approved references; compare actual matching definitions and all relevant consumers, including packaging and source-snapshot delivery.
 2. Extract only genuinely identical rules/assets with a material reuse benefit. Preserve selector scope, order, cascade, themes, markup, anchors, data and interactions; if sharing creates more coupling than it removes, retain the document-specific owner.
