@@ -187,8 +187,8 @@
 
   /* Collapsible document sidebar */
   :root{
-    --sidebar-expanded:274px;
-    --sidebar-collapsed:70px;
+    --sidebar-expanded:252px;
+    --sidebar-collapsed:64px;
   }
   body{
     --sidebar-width:var(--sidebar-expanded);
@@ -395,14 +395,14 @@
     pointer-events:none;
   }
   body.sidebar-collapsed .sidebar-head{
-    padding-left:16px;
+    padding-left:12px;
   }
   body.sidebar-collapsed .sidebar-brand{
     flex:0 0 38px;
   }
   body.sidebar-collapsed .sidebar-toggle{
     position:absolute;
-    left:18px;
+    left:15px;
     top:58px;
     width:34px;
     background:var(--navy);
@@ -3255,10 +3255,24 @@
 
   @media screen{body.theme-dark .nav-link.is-active,
   body.theme-dark .nav-group.has-active > .nav-group-toggle,
+  body.theme-dark .nav-submenu a.is-active,
+  body.theme-dark .phase-nav-main.is-active,
   body.theme-dark .phase-nav-item.is-current > .phase-nav-main,
   body.theme-dark .phase-page-link.is-active{
     background:var(--active-nav) !important;
-    color:#fff !important;
+    color:var(--navy) !important;
+    box-shadow:inset 3px 0 0 var(--blue) !important;
+    border-left-color:transparent;
+  }
+  body.theme-dark .nav-link:not(.is-active):hover,
+  body.theme-dark .nav-group:not(.has-active) > .nav-group-toggle:hover,
+  body.theme-dark .nav-submenu a:not(.is-active):hover{
+    border-left-color:transparent;
+  }
+  body.theme-dark .phase-page-link.is-active b{
+    color:var(--canvas) !important;
+    background:var(--blue) !important;
+    border-color:var(--blue) !important;
   }}
 
   @media screen{body.theme-dark .phase-nav-item.is-current{
@@ -5483,13 +5497,15 @@ html[data-document-languages="id"] .doc-sidebar > .sidebar-settings{display:none
 /* Desktop reader refinement: use fewer expanded branches and legible navigation. */
 @media screen and (min-width:981px){
   .doc-sidebar .nav-copy{font-size:.9rem;line-height:1.4}
+  body:not(.sidebar-collapsed) .doc-sidebar .nav-copy{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+  .doc-sidebar .brand-copy{overflow-wrap:anywhere}
   .doc-sidebar .nav-index{font-size:.74rem}
   .doc-sidebar .nav-submenu > a{font-size:.86rem;line-height:1.48;min-height:38px}
   .doc-sidebar .phase-nav-main > span{font-size:.88rem!important;line-height:1.42}
   .doc-sidebar .phase-nav-main > small{font-size:.77rem!important;line-height:1.42}
   .doc-sidebar .phase-page-link{font-size:.86rem!important;line-height:1.45}
   .doc-sidebar .phase-page-link > span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
-  .doc-sidebar .nav-submenu a:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+  .doc-sidebar .nav-submenu a:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
   .document-main .production-table,.document-main .score-table{font-size:.94rem}
   .document-main .production-table td,.document-main .score-table td{line-height:1.62}
 }

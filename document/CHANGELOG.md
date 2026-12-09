@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Align the existing Game Design sidebar (also used by the internal Map Guide source projection) to the approved desktop 252/64px reference and shared blue selection/focus colors. Retain original sidebar markup, icons, navigation/role hierarchy, mobile breakpoint, scripts and print behavior; expanded labels wrap. Existing structural regression assertions updated, not executed.
+
 - Restore the approved developer Bug Report summary hierarchy: Total Issues appears once in its own full-width row above severity/category breakdown; Testing Information remains below. Reconcile active shared HTML guidance with the dark-screen/light-print decision and existing Map Guide table/disclosure behavior. Preserve original markup, icons, scripts, document identities and evidence; authored regression assertions not executed.
 
 - Adopt the three approved visible names Game Design, Bug Report and Map Guide. Preserve internal PRD and technical-report identifiers, exact inputs, schemas, paths, renderers, visual components and existing workflow; update visible title/revision/header strings and active naming contracts. Regression assertions authored, not executed.

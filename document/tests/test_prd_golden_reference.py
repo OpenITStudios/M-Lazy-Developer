@@ -173,6 +173,13 @@ class GoldenReferenceArtifactTests(unittest.TestCase):
         self.assertNotIn(b"__PRD_STORAGE_PREFIX__", golden)
 
         self.assertIn(b"@media screen{body.theme-dark", golden)
+        self.assertIn(b"--sidebar-expanded:252px;", golden)
+        self.assertIn(b"--sidebar-collapsed:64px;", golden)
+        self.assertIn(b"box-shadow:inset 3px 0 0 var(--blue) !important;", golden)
+        self.assertIn(b"body.theme-dark .phase-page-link.is-active b", golden)
+        self.assertIn(b"body:not(.sidebar-collapsed) .doc-sidebar .nav-copy{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}", golden)
+        self.assertIn(b".doc-sidebar .brand-copy{overflow-wrap:anywhere}", golden)
+        self.assertIn(b"width:min(300px,86vw) !important;", golden)
         self.assertIn(b'<body class="view-professional">', golden)
         palette = (KIT / "renderer/static/reader-palette.css").read_text(encoding="utf-8")
         self.assertIn("color-scheme:dark;", palette)
