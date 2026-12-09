@@ -39,5 +39,6 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offs
 /* Shared screen component colors; palette comes from reader-palette.css. */
 @media screen{
   .version-tag,thead th{background:var(--active-nav)}
+  .mast p:not(.sidebar-label){font-size:14px}
 }
 @media print{.sidebar,.reader-nav-toggle{display:none!important}h2,h3,summary{break-after:avoid}tr{break-inside:avoid}}
