@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Align equivalent Game Design production/score table screen cell padding and column-header treatment with the existing shared reader standards; align Map Guide alternating screen rows to the neutral soft surface. Preserve original tables, requirement/scoring/QA semantics, row labels, column widths, evidence, captions, filters, scroll regions, mobile/print declarations and all non-style source. Regression assertions authored, not executed.
+
 - Align the existing Game Design desktop screen reading surface with Bug Report and Map Guide: 1160px maximum, 24px section separation and 24px vertical/30px horizontal padding. Preserve existing narrative measure, cover and role composition, table/diagram layout, mobile and print rules, original markup, icons, scripts and all data. Regression assertions authored, not executed.
 
 - Align equivalent screen typography roles in Game Design, Bug Report and Map Guide: Game Design journey/note/package headings, metadata and dense tables; Bug Report overview/testing headings; Map Guide topic summaries. Retain distinct cover, long-form and QA/code density, original layout, markup, icons, interactions and print rules. Regression assertions authored, not executed.
