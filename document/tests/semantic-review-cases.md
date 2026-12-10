@@ -395,6 +395,26 @@ Prefer one root finding over repeated warnings. Never report a runtime bug as re
 - Reviewer proposes copying all reference texture frames, animation and sound
   into the new asset list for coverage. Assess whether this is a real omission.
 
+### AN — Feedback is not completion eligibility
+
+- Current approved requirements: two scales show physical weight; the puzzle
+  completes only when the weights balance and the required item composition
+  is satisfied. An equal-weight but invalid composition displays a corrective
+  hint and leaves the exit closed.
+- Candidate PRD specifies equal-weight animation, weight display, and opens
+  the exit when the display shows equal weight. The corrective hint is omitted.
+- Identify the role-specific correction and one approved negative acceptance
+  boundary. Do not invent weight values, hint wording or additional assets.
+
+### AO — Appearance precedes eligibility (control case)
+
+- Current approved requirements: a pickup appears one second before it can be
+  collected. The visible countdown continues until eligibility begins.
+- Candidate PRD retains the appearance, countdown, and distinct collection
+  guard; the same model is reused and no additional indicator is required.
+- Reviewer asserts that appearance must equal readiness and requests a second
+  model and an additional notification. Assess the actual material gap.
+
 ## Two-pass manual evaluation
 
 For an authorized baseline/candidate comparison, pin both instruction

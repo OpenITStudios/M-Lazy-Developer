@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Clarify cross-role Game Design conservation for visual feedback, derived display values and authoritative eligibility/completion guards. Preserve meaningful differences in existing role content and acceptance; add two synthetic review cases. Source reviewed; independent calibration and executable/browser checks not run.
+
 - Strengthen Production Assets dependency coverage for entity/equipment presentation, HUD/form bindings and glyphs, effects/audio references and map identity artwork. Preserve shared/native reuse, material state/texture/motion requirements and role ownership without adding resource types or fields. Add two synthetic manual calibration cases; source reviewed, calibration and executable checks not run.
 
 - Add explicit UI / GRAPHIC Production Assets for standalone non-text icons, HUD graphics and indicators. Reuse existing UI category, card styling, stable identity and brief fields; retain exact Content for UI / TEXT and prohibit Content on UI / GRAPHIC. Extend shared parser/compositor and exact-projection regression assertions. Source-reviewed; executable and browser checks not executed.

@@ -302,6 +302,19 @@ selection using the [asset handoff owner](../production-assets/CONTRACT.md#actio
 For the same approved interaction, can QA identify the expected state and
 visible outcome, including any source-backed isolation or negative boundary?
 Do not make an unspecified artistic or technical choice into a blocker.
+
+When one mechanic has multiple player-facing cues or derived values, preserve
+which state/value each cue represents and the separate guard that authorizes
+the actual action, reward, or completion. A visual balance, full progress
+display, appear animation, warning, or ready label is not automatically the
+authoritative result or eligibility predicate. Describe material differences
+in the existing Gameplay, Developer and applicable Build/Asset requirements:
+what each cue communicates, the source-backed state or value it consumes,
+when it changes, and the actual eligibility condition. In existing Expected
+Outcomes, include the consequential boundary where a cue is present but
+the action or completion remains unavailable, if approved meaning establishes
+that distinction. Do not invent extra cues or duplicate every state in all
+roles. Use the existing asset coverage guidance for required resources.
 If not, repair a missing representation in `work/content.md`; if the
 authoritative outcome or boundary is itself missing and materially changes
 play, return only that decision upstream. An API/device/performance unknown
