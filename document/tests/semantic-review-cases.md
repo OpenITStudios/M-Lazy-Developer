@@ -376,6 +376,25 @@ Prefer one root finding over repeated warnings. Never report a runtime bug as re
 - The user selected a new map revision but has not confirmed which design revision/rule applies to its exact digest. A source excerpt appears to clear the bank during round reset.
 - Review what may be compared now, what must be bound in the existing Pre-Audit confirmation, and what evidence would be required before reporting an actual Design Mismatch. Do not infer approval from a common project ID or treat the source excerpt as runtime proof.
 
+### AL — Shared visual dependency and unnecessary base model
+
+- Current approved requirements specify a health indicator shared by two
+  different native creatures; both retain native base geometry. The indicator
+  must show current health through a defined common set of visual states.
+- Candidate asset brief commissions two new creature models and two separate
+  health indicators. It omits the shared indicator's required visual states.
+- Decide the minimal correction and which role owns binding each creature's
+  current health. Do not infer a required texture-frame count or runtime PASS.
+
+### AM — Reference files are not a production order (control case)
+
+- A selected example map has a layered animated prop, several texture frames,
+  and a custom sound. The new approved project requires a static prop using
+  compatible existing artwork; no transition or sound is required.
+- Candidate PRD specifies only the reused static artwork and its placement.
+- Reviewer proposes copying all reference texture frames, animation and sound
+  into the new asset list for coverage. Assess whether this is a real omission.
+
 ## Two-pass manual evaluation
 
 For an authorized baseline/candidate comparison, pin both instruction

@@ -247,6 +247,39 @@ presentation is material. Do not invent text, relabel a graphic as a model/item,
 or silently omit the requirement. Retain approved role and source evidence;
 report genuinely unrepresentable needs at the existing owner before handoff.
 
+For relevant as-built presentation, follow the actual consumer-to-resource
+chain in the selected pack. Check both the use site and the referenced
+definition before claiming linkage. A declared identifier is not a proven
+runtime event. External/native references need applicable target evidence;
+an absent local file alone is not a missing asset. Trace only material chains:
+
+| Presentation | Source links to reconcile where applicable |
+|---|---|
+| Entity or equipped item | Behavior/client identity, geometry, texture/material layers, animation and controller state, render controller, attachable, linked sound/particle cues. |
+| HUD or form | Screen/control and registration, data/state binding, texture and glyph references, literal/localized text, control action, visibility and reset. |
+| Effect or sound | Trigger and recipient, effect/sound identifier, referenced visual texture or audio resource, orientation or playback/loop/stop. |
+| Map identity | World and pack listing artwork, branding surfaces, actual edition/placement and reusable artwork. |
+
+Translate these links into actionable production requirements, not a file
+dump. Include supporting geometry, texture layers, motion states or other
+required components in the owning brief where they form one deliverable;
+name shared resources once with all applicable consumers. A reusable
+health indicator attached to multiple actors is one visual resource with
+multiple integrations, not a new asset per actor. Group texture-frame sets
+by the state/transition they express, retaining the approved distinct layers,
+frame counts or timing when production actually depends on them. If native
+geometry is reused, explicitly state that no new base geometry is needed;
+do not mistake a custom behavior definition for custom art. Map/pack listing
+artwork may use UI / GRAPHIC; use one identity for truly reused artwork
+rather than separate identities for copies. Do not infer art equality from
+a common filename or infer distinct work from different filenames alone.
+
+If a texture or animation is independently commissioned, retain its required
+output and receiving resource identity in the existing applicable brief,
+distinguish it from reused components, and flag any genuine representation
+limitation instead of forcing an unrelated asset type or silently dropping it.
+No new registry, field or type is required for grouped dependencies.
+
 Use this review inside existing Handoff: compare required resources and
 variants against the authored asset requirements and the role-owned behavior;
 reverse-check authored resources against approved need and applicability.
