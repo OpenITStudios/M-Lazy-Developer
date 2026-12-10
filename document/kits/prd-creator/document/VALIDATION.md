@@ -323,6 +323,17 @@ scenario lists, hashes or `PRD-TRACE` locations.
 
 Verify changed/regenerated scope retains every resolved material condition, value, exception, recovery rule, result behavior, technical constraint, and role-owned requirement.
 
+Apply the Content Contract's bidirectional review and, when relevant, the
+[Production Assets reference-map resource coverage](../production-assets/CONTRACT.md#reference-map-resource-coverage)
+within this same acceptance. Compare approved needs to authored content and
+resource briefs, then check authored claims against approved evidence.
+Include consequential UI/HUD states, graphical distinctions, runtime/asset
+interfaces, variants and actual reuse. Reference-map observations alone do
+not approve a requirement. A material unrepresented need is not complete
+because the parser accepts the other resources; a source-unresolved concern
+must not be mislabeled as a confirmed omission. Keep the existing acceptance
+labels, role ownership and exact revision bindings.
+
 ```text
 Material Conservation: PASS | FAIL
 ```

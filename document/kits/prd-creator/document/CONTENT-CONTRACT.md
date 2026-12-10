@@ -457,6 +457,26 @@ PRD. Missing authoritative decisions return to Project Requirements; missing
 representation of approved meaning is repaired in `work/content.md`.
 Different wording alone is not a contradiction.
 
+When an existing map is explicitly selected as a reference, use the
+[shared Map Analysis](../../../../docs/analysis/README.md#shared-map-analysis)
+and its existing source investigation before authoring. Compare the reference's
+actual interactions, shared and local systems, conditions, effects, quantities,
+feedback and recovery against the intended project scope. A reference establishes
+observed implementation, not approval to reproduce it. Preserve evidence limits
+and variant applicability; do not copy defects, unused resources, or unrelated
+reference mechanics into a new design.
+
+Within the existing semantic review, reconcile both directions: from every
+material approved rule to its actionable owning content, and from the content
+back to the supporting approved requirement. Check non-sequential and concurrent
+mechanics as independent rules, including consequential interactions between
+them; do not force them into Player Flow. Use the existing role and group
+surfaces. Include the necessary production resources and their interfaces via
+the [Production Assets coverage guidance](../production-assets/CONTRACT.md#reference-map-resource-coverage).
+Report missing authoritative decisions, missing source evidence, omitted
+approved content and representation limitations distinctly. Reuse the existing
+Handoff review; no extra deliverable, schema, stage, or automated semantic PASS.
+
 When a source activates lifecycle or recovery behavior, apply the
 [source-activated lifecycle reconciliation](reasoning/BEHAVIOR.md#source-activated-lifecycle-and-state-ownership-reconciliation)
 once from entry/start through result and the relevant reset/re-entry

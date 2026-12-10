@@ -189,6 +189,56 @@ For actual required non-Voice resources, derive the brief from the same approved
 2. **Specify:** Apply only the relevant brief guidance below and [actionable resource handoff](#actionable-resource-handoff) for unique deliverables, variants, placement, trigger and role ownership. Do not duplicate gameplay logic in the brief.
 3. **Review:** Can the creator and receiving roles act without guessing material function, constraints or gameplay? Repair missing representation locally; return material choices to Project Requirements. Use existing Handoff, not a separate asset review gate. A specification does not prove actual asset or in-game quality.
 
+### Reference-map resource coverage
+
+When an existing map is selected to inform design, reuse Shared Map Analysis
+and inspect the exact artifact's applicable pack definitions and references.
+Follow material gameplay events and feedback to the actual presentation
+resources, then reverse-check relevant resource families for overlooked
+production needs. Distinguish declared, referenced, source-linked, unresolved
+and runtime-observed evidence; a file or registration alone does not prove use.
+Separate active world packs from development copies and keep edition/variant
+scope. Consolidate duplicate files, frames, reusable resources and placements
+into actual production deliverables; never infer required asset count from
+file count.
+
+Use these conditional discovery prompts, not a universal asset checklist:
+
+| Resource family | Coverage questions |
+|---|---|
+| UI and HUD | Which screens, menus, forms, persistent or temporary HUD panels, controls and feedback are required? Which role/state sees each, which values update, and when is it hidden or cleared? |
+| Icons and information graphics | Which status, item, team, action, navigation or result distinctions need custom artwork, glyphs, bars, indicators or texture variants? Which are shared, and which require distinct production? |
+| Models, items and environment | Which custom entities, props, equipment, interaction objects, branding or in-world signage need resources? Which textures, geometry, poses or scale/orientation are necessary to produce them? |
+| Motion and effects | Which animation states, transitions, particles or visual cues communicate an actual action, state, area or outcome? Which supporting variants and cleanup are required? |
+| Sound and voice | Which events require SFX, ambience, warnings, music or spoken guidance? Distinguish timing, recipient, loop/stop and approved language/content where relevant. |
+| Existing/native resources | Which needs are already met by compatible approved resources or native UI/world affordances? Which bindings or assets remain unverified? |
+
+For a new map, apply only prompts motivated by the approved player journey,
+mechanics, presentation needs and target constraints. A reference-map asset
+can motivate a proposal, not an automatic requirement. A necessary production
+implication must follow from approved meaning; otherwise resolve material
+choices upstream. Keep actual creator outputs under existing Owner/Moment/AST
+or Voice identity, Builder placement in Level Design, and trigger, audience,
+state selection, timing and cleanup in Developer. Keep role-local information
+actionable without repeating the entire asset brief. Do not turn dependencies,
+engine configuration or every texture frame into standalone resources.
+
+The current UI / TEXT grammar requires literal Content. Where actual approved
+text exists, describe its associated graphics in the applicable existing brief
+and preserve the exact text. A standalone graphics-only UI resource with no
+literal text exposes a representation limitation: do not invent text, relabel
+it as a model/item, or silently omit the requirement. Retain the approved
+need with its role and source evidence, flag the Production Assets projection
+gap, and resolve it at the existing contract/parser/renderer owner before
+claiming a complete handoff. Do not add unsupported resource types or fields.
+
+Use this review inside existing Handoff: compare required resources and
+variants against the authored asset requirements and the role-owned behavior;
+reverse-check authored resources against approved need and applicability.
+Report only material omissions, unsupported additions, contradictions or
+unrepresentable needs. No new asset registry, mandatory inventory document,
+new workflow, or independent proof claim.
+
 ### Brief quality by resource type
 
 Use the current Function and applicable brief/Content fields; the questions

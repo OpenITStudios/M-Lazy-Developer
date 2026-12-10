@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Strengthen Game Design Material Conservation with bidirectional source-to-content review and reference-map Production Assets coverage for UI/HUD, graphical indicators, models/items, motion/effects, sound/voice, reuse and edition scope. Preserve existing approval, role, identity and renderer boundaries; identify the current graphics-only UI representation limitation without inventing literal text. Guidance only; executable and browser checks not executed.
+
 - Improve Game Design reading order, named sections, numbered flow, explicit package action/response and role-focused information. Keep existing schema, requirements, notes, IDs and other reader families. Apply source-owned writing guidance rather than inferred semantic reshaping. Regression assertions updated, not executed.
 
 - Remove standalone Game Design Document Scope, Intended Use, Global Gameplay Direction and Transition/Next blocks from generated HTML. Retain input schema and semantic review; require material rules and destinations in existing owning content before handoff. Preserve Golden sample and other document readers. Regression assertions updated, not executed.
