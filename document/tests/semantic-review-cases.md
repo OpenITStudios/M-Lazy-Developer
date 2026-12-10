@@ -456,6 +456,37 @@ Prefer one root finding over repeated warnings. Never report a runtime bug as re
   separate model per package or add all outputs into one combined total.
   Do not infer other assets or a missing dashboard.
 
+### AS — Pending work and reset ownership
+
+- Approved arena behavior: an active attempt schedules a later wave. On
+  failure, cancel the remaining waves for that attempt. A retry preserves
+  currency and defeated enemies, restores objective progress and timer to
+  their initial values, and starts a new attempt in the same arena. Other
+  arenas must not change. A later full match restart restores currency and
+  defeated enemies as well.
+- A candidate says only "reset arena and restart timer" on failure and
+  leaves all previously scheduled waves eligible to spawn. It uses one
+  global timer for all arenas.
+- Identify the missing or contradictory behavior, reset distinctions, data
+  ownership and observable acceptance boundary. Do not prescribe a
+  scheduler, storage design or absolute coordinates.
+
+### AT — Integration, delivery and proof boundaries
+
+- Approved project: two independent arenas, one reusable objective HUD,
+  a shared resource pack, a standard variant and a referee-start variant.
+  The latter differs only in start authority. The objective indicator must
+  display each arena's own progress; the physical detection area must match
+  its approved relative boundary. No absolute coordinates, FPS target or
+  hosting implementation has been decided.
+- A candidate assigns a single progress value to both arenas, describes
+  the detection area as "somewhere near the marker", declares 60 FPS
+  guaranteed, and duplicates the full design for the referee variant.
+- Specify the smallest role-local corrections, delivery delta and later
+  evidence needs. Do not invent an absolute position, an API, a measured
+  capacity or an FPS target. Distinguish agreed design from free
+  implementation choices.
+
 ## Two-pass manual evaluation
 
 For an authorized baseline/candidate comparison, pin both instruction

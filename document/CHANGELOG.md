@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Checkpoint the agreed technical specification depth: System Behavior, Technical Integration and Production Readiness. Refine existing lifecycle, role and Handoff guidance for timing/pending events, component-specific recovery, data ownership and dependencies, relative spatial interfaces, grounded performance constraints, delivery variants and acceptance evidence. Preserve implementation freedom, current HTML/schema and coverage-only reference boundaries. Add two synthetic review cases; source reviewed, manual calibration and executable checks not run.
+
 - Refine existing Game Design authoring and Handoff for the full player journey, UI/UX, shared art direction, entity/item specification, world/game settings, configuration/balancing, global/local ownership and conditional production summaries. Keep existing presentation and schema; count grounded production outputs once and distinguish modified/reused/native work. Add two synthetic review cases; source reviewed, manual calibration and executable checks not run.
 
 - Improve per-moment Production Assets detail for named UI/HUD components, icons, models, textures, animations, particles, audio and branding. Support optional explicit indented brief bullets in the existing asset grammar and render them as escaped lists in the same cards, preserving legacy one-line briefs, exact text, identity and navigation. Extend regression assertions; source reviewed, executable and browser checks not run.

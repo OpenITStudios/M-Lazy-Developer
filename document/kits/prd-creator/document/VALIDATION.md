@@ -202,6 +202,17 @@ its category-specific quantities, distribution and new/modified/reuse/native
 distinctions against the owning detail; reject double-counted shared outputs
 or unsupported totals. Do not require an additional summary or review gate.
 
+For implementation readiness, reconcile the applicable Developer and
+Building role procedures: actual state transitions and guards, timing and
+pending work, per-component recovery, data ownership/lifetime, dependent
+system inputs and outputs, and spatial interaction boundaries. A generic
+"reset", "integrate" or "handle error" is insufficient when different
+approved outcomes matter. Preserve the existing representation and review
+only activated requirements. An already-defined design must be represented;
+a missing material decision returns to Project Requirements; an artistic or
+implementation choice that does not alter required behavior remains free.
+These distinctions are reasoning decisions, not new approval states.
+
 Review one normal journey and only consequential boundaries established
 by the actual project (for example capacity, readiness, disconnect or
 simultaneous endings). A clear no-finding case does not justify another
@@ -248,7 +259,14 @@ When gameplay relies on an edition-specific API, school device input,
 multiplayer hosting or a stated capacity, identify the exact unverified
 dependency and the subsequent implementation check needed. This is an
 acceptance *plan*, not evidence that the future map passed on those
-devices or with those players. Keep the scenario selection limited
+devices or with those players. Where relevant, check the approved performance
+requirements and the specific future proof for concurrent sessions, active
+entity/world loading, update/effect load and resource cleanup. Confirm the
+declared delivery variants, required packs or equivalent resources,
+target-specific prerequisites and distribution scope against the approved
+design; do not count packaging or resource availability as verified until
+there is an appropriate later implementation check. A missing material
+release constraint must be resolved upstream, not invented. Keep the scenario selection limited
 to the real mechanisms and consequential boundaries.
 
 For a downstream QA consumer, preserve any applicable scenario in the existing

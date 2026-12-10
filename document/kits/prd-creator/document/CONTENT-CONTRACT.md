@@ -270,7 +270,7 @@ hypothetical mechanics, redundant notes or repeated definitions.
 
 #### Role-specific authoring procedures
 
-Use the applicable [Building](../../../.agents/skills/prd-map-design-specification/references/building.md) or [Development](../../../.agents/skills/prd-map-design-specification/references/development.md) reference as the canonical role procedure. Both use one approved design and produce content under this contract; neither defines separate gameplay or a parallel deliverable. For linked work use the following handoff check once; single-role work needs only its applicable outcome and acceptance.
+Use the applicable [Building](../../../.agents/skills/prd-map-design-specification/references/building.md) or [Development](../../../.agents/skills/prd-map-design-specification/references/development.md) reference as the canonical role procedure. Both use one approved design and produce content under this contract; neither defines separate gameplay or a parallel deliverable. Apply the Development procedure's conditional technical integration and production readiness detail to actual dependencies, performance constraints and delivery scope. Apply Building to required spatial interfaces. Preserve explicit conditions, unresolved material choices and implementation freedom using existing requirement decisions. For linked work use the following handoff check once; single-role work needs only its applicable outcome and acceptance.
 
 #### Implementation-ready Builder/Developer handoff (source-activated)
 

@@ -135,6 +135,36 @@ only one arena's state. A round reset does not inherently clear an
 already-recorded result; reconnect does not inherently resume a prior
 attempt; and a disconnect is not automatically an explicit Leave Match.
 
+For an actual multi-state system, resolve the entry condition, allowed
+behavior, prohibited actions where material, and exit condition of each
+relevant state. Use a compact transition table in the existing Developer
+technical surface if it makes the approved behavior easier to implement;
+simple rules need no state table. For independently important events,
+distinguish actor, trigger, eligibility guard, scope, effect, feedback and
+result. Specify the response to a rejected or repeated action only where
+the rule requires it.
+
+For timed or concurrent behavior, identify the event that starts each
+clock, applicable delays/intervals, overlap, ordering and termination.
+Distinguish a scheduled event from a currently eligible event. Where a
+terminal transition or reset invalidates pending waves, delayed rewards,
+animations, callbacks or other work, specify the approved cancellation,
+completion or non-effect requirement and its scope. Do not leave an old
+attempt's pending effect eligible to mutate a new attempt contrary to
+approved isolation. If consequential timing, precedence or interruption
+policy remains undecided, resolve that root choice upstream; do not invent
+an execution order, scheduler or locking mechanism.
+
+For actual retry, restart, leave, reconnect, override or other recovery
+paths, compare the affected components separately: assignment, location,
+health/equipment, inventory/currency, entity/objective progress, timers,
+world changes, pending effects, and recorded result where applicable.
+Specify which are restored, retained, removed, recreated or otherwise
+changed, by which event and for which owner. A compact reset comparison
+may use existing technical tables when multiple paths differ. Do not
+assume every reset clears everything or require the same recovery policy
+for unrelated events.
+
 When two terminal events can affect the same result, distinguish
 approved precedence from an unresolved material decision. Do **not**
 assume an observed race, a database transaction, automatic deduplication,

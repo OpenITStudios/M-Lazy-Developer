@@ -24,4 +24,17 @@ Both roles use the same approved requirements and player journey. Do not indepen
    For a purely decorative requirement, stop at its actual visual/build intent;
    no runtime audit or invented dimensions are necessary.
 
+For an actual spatial interaction or multi-area layout, make the physical
+contract usable by both Builder and Developer: area function and capacity,
+relative location, orientation, dimensions/bounds when settled, entry/exit
+and routes, spawn facing and required clearance, trigger-zone extent and
+interaction access, and relevant separation/reset boundaries. Identify the
+same named area/object in the Developer requirement, including any material
+distinction between the visible marker and the actual detection boundary.
+Use the [quantitative and spatial handoff](../../../../kits/prd-creator/document/CONTENT-CONTRACT.md#quantitative-and-spatial-handoff-when-required)
+for approved coordinate or instance-transform data only. Conceptual
+layouts use relative relationships and functional constraints; no copied
+sample coordinates, fabricated dimensions or claimed physical validation.
+Do not require a coordinate table for a map that has not been built.
+
 For linked work, reconcile the [Builder/Developer interface](../../../../kits/prd-creator/document/CONTENT-CONTRACT.md#implementation-ready-builderdeveloper-handoff-source-activated) once; single-role work needs only its applicable outcome and acceptance. Use the existing content grammar for actual canonical authoring. Stop at the requested scope; no runtime proof from a specification.
