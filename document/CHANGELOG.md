@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Consolidate Game Design production coverage into the five existing role responsibilities and enforce coverage-only sample boundaries from intake through Handoff. Discover missing requirement categories without importing sample coordinates, tuning, mechanics, code or actual artwork into new designs/previews. Preserve existing schema, renderer, visual design and approval gates. Add one synthetic review case; source reviewed, calibration and executable checks not run.
+
 - Clarify cross-role Game Design conservation for visual feedback, derived display values and authoritative eligibility/completion guards. Preserve meaningful differences in existing role content and acceptance; add two synthetic review cases. Source reviewed; independent calibration and executable/browser checks not run.
 
 - Strengthen Production Assets dependency coverage for entity/equipment presentation, HUD/form bindings and glyphs, effects/audio references and map identity artwork. Preserve shared/native reuse, material state/texture/motion requirements and role ownership without adding resource types or fields. Add two synthetic manual calibration cases; source reviewed, calibration and executable checks not run.

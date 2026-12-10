@@ -160,15 +160,27 @@ For multi-system maps, group related requirements under the system that
 actually owns their behavior; do not repeat the same rule under every
 role merely to fill space.
 
-| Design question | Existing canonical PRD responsibility |
+### Production coverage by jobdesk
+
+Use these five existing responsibilities as conditional discovery prompts,
+not mandatory sections, an asset checklist, or a new workflow. Start from
+the new project's approved objective and journey. Check the needs each
+receiving role must resolve, including supporting systems; omit irrelevant
+concerns and avoid repeating complete mechanics across roles.
+
+| Existing responsibility | Required information where applicable |
 |---|---|
-| Who uses the map, under what relevant constraints? | Overview; source authority remains with [Project Requirements](../intake/SOURCE-INTAKE.md) |
-| What happens from entry through result/return? | Gameplay Flow and the owning Gameplay package |
-| What does the player do, see and achieve? | Gameplay |
-| What world/layout/interaction enables that experience? | Level Design |
-| Who owns session, player, team, arena or result state? | Developer |
-| What happens on important failure, interruption or authorized override? | Relevant Gameplay / Level Design / Developer owners |
-| What is the expected outcome used to accept that design? | Package acceptance and PRD Handoff |
+| Gameplay | Objective, player/team roles and capacity, player journey, mechanics and interaction rules, levels/waves/progression, time and balancing, resources and rewards, win/fail/completion, retry/recovery, required player feedback. Explain what happens, not the code. |
+| Level Design | Theme/environment, functional areas and layout, relevant size/capacity, routes and access, gameplay objects and interactions, spawn/checkpoint locations, boundaries and arena separation, environmental states, signage and visual guidance. Specify relative placement and grounded design dimensions; leave absolute world coordinates to implementation unless the current project explicitly requires them. |
+| Developer | Session/arena ownership, lifecycle, players/teams/roles/permissions, mechanics and guards, entity/item behavior, configuration and balancing, progression, score/results, UI/HUD data and visibility, asset activation, persistence, recovery/reset and admin controls. State required behavior and interfaces without prescribing an unnecessary architecture, API or source-file layout. |
+| Production Assets | Required creator outputs, function, visual/audio specification, relevant variants, quantities, size/duration and reuse, using the [existing asset contract](../production-assets/CONTRACT.md#reference-map-resource-coverage). Specify what must be produced, not a copy of sample files. |
+| Expected Outcomes | Specific inspectable results for relevant gameplay, spatial/build, systems, balancing, UI/HUD, visual/audio, multiplayer, recovery and results. Use actual approved conditions, including consequential rejected/alternative paths; do not invent tests or report a runtime PASS. |
+
+Overview and Gameplay Flow retain their existing orientation and journey
+roles. Derive all five responsibilities from the same approved meaning.
+Keep each rule at its semantic owner; include the role-local action or
+interface where required by another role. If a material need is undecided,
+resolve it upstream rather than silently omitting it or copying a reference.
 
 For each consequential requirement, compare **source authority, actor, trigger,
 guard, scope, effect, observable result and recovery** across its owning
@@ -470,14 +482,15 @@ PRD. Missing authoritative decisions return to Project Requirements; missing
 representation of approved meaning is repaired in `work/content.md`.
 Different wording alone is not a contradiction.
 
-When an existing map is explicitly selected as a reference, use the
-[shared Map Analysis](../../../../docs/analysis/README.md#shared-map-analysis)
-and its existing source investigation before authoring. Compare the reference's
-actual interactions, shared and local systems, conditions, effects, quantities,
-feedback and recovery against the intended project scope. A reference establishes
-observed implementation, not approval to reproduce it. Preserve evidence limits
-and variant applicability; do not copy defects, unused resources, or unrelated
-reference mechanics into a new design.
+When an existing map is explicitly selected as a reference, apply the
+[coverage-only reference boundary](../intake/SOURCE-INTAKE.md#coverage-only-map-references)
+and reuse [Shared Map Analysis](../../../../docs/analysis/README.md#shared-map-analysis)
+where applicable. Generalize observed interactions, system dependencies,
+feedback, recovery and production needs into questions for the five existing
+responsibilities. Answers must come from the current project's authority;
+do not copy sample coordinates, values, mechanics, code or actual assets
+into design or preview content without specific authorized applicability.
+A new map does not need an existing world or reference analysis.
 
 Within the existing semantic review, reconcile both directions: from every
 material approved rule to its actionable owning content, and from the content

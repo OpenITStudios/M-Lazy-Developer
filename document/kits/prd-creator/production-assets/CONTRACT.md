@@ -209,11 +209,14 @@ For actual required non-Voice resources, derive the brief from the same approved
 
 ### Reference-map resource coverage
 
-When an existing map is selected to inform design, reuse Shared Map Analysis
-and inspect the exact artifact's applicable pack definitions and references.
-Follow material gameplay events and feedback to the actual presentation
-resources, then reverse-check relevant resource families for overlooked
-production needs. Distinguish declared, referenced, source-linked, unresolved
+When an existing map is selected to inform design, apply the
+[coverage-only reference boundary](../intake/SOURCE-INTAKE.md#coverage-only-map-references).
+Reuse Shared Map Analysis and inspect applicable pack definitions and references
+only as needed to discover overlooked production questions. Follow material
+gameplay events and feedback to presentation resources, then reverse-check
+relevant resource families. Do not embed actual reference artwork, icons,
+textures or audio in a new design or preview, or import sample counts and
+variants as requirements, unless specifically authorized for that project. Distinguish declared, referenced, source-linked, unresolved
 and runtime-observed evidence; a file or registration alone does not prove use.
 Separate active world packs from development copies and keep edition/variant
 scope. Consolidate duplicate files, frames, reusable resources and placements
@@ -226,9 +229,10 @@ Use these conditional discovery prompts, not a universal asset checklist:
 |---|---|
 | UI and HUD | Which screens, menus, forms, persistent or temporary HUD panels, controls and feedback are required? Which role/state sees each, which values update, and when is it hidden or cleared? |
 | Icons and information graphics | Which status, item, team, action, navigation or result distinctions need custom artwork, glyphs, bars, indicators or texture variants? Which are shared, and which require distinct production? |
-| Models, items and environment | Which custom entities, props, equipment, interaction objects, branding or in-world signage need resources? Which textures, geometry, poses or scale/orientation are necessary to produce them? |
+| Models, items and environment | Which characters, entities, weapons, equipment, props, interaction objects or signage need resources? Which geometry, texture/material/glow layers, skins, scale or orientations are necessary? |
 | Motion and effects | Which animation states, transitions, particles or visual cues communicate an actual action, state, area or outcome? Which supporting variants and cleanup are required? |
-| Sound and voice | Which events require SFX, ambience, warnings, music or spoken guidance? Distinguish timing, recipient, loop/stop and approved language/content where relevant. |
+| Sound and voice | Which interactions, combat, warnings, success/failure, background music, environmental ambience, narration, instructions, announcements or dialogue are needed? Distinguish timing, recipient, loop/stop and approved language/content where relevant. |
+| Branding | Which new map logo, thumbnail, pack icon or banner is required, and which artwork is legitimately reusable? |
 | Existing/native resources | Which needs are already met by compatible approved resources or native UI/world affordances? Which bindings or assets remain unverified? |
 
 For a new map, apply only prompts motivated by the approved player journey,
@@ -260,8 +264,9 @@ an absent local file alone is not a missing asset. Trace only material chains:
 | Effect or sound | Trigger and recipient, effect/sound identifier, referenced visual texture or audio resource, orientation or playback/loop/stop. |
 | Map identity | World and pack listing artwork, branding surfaces, actual edition/placement and reusable artwork. |
 
-Translate these links into actionable production requirements, not a file
-dump. Include supporting geometry, texture layers, motion states or other
+Use these links to discover possible dependencies. Translate only the
+current project's approved needs or necessary production implications into
+actionable requirements, not a file dump or an as-built inventory. Include supporting geometry, texture layers, motion states or other
 required components in the owning brief where they form one deliverable;
 name shared resources once with all applicable consumers. A reusable
 health indicator attached to multiple actors is one visual resource with
@@ -311,7 +316,10 @@ Asset ID to connect the approved gameplay moment to the asset creator's work.
 The Function explains the triggering moment and player-facing purpose; the
 applicable brief or exact Content specifies what to produce. Preserve
 approved dimensions, counts, variants, orientation, visual/audio constraints
-and required text where relevant. Keep runtime event/guard, target ownership,
+and required text where relevant. State the asset name, function and required
+production output clearly; distinguish unique output quantities from variants
+and placements. Include size/duration only when relevant and grounded. Keep
+the existing brief/Content grammar; no extra required fields. Keep runtime event/guard, target ownership,
 visibility/activation, cleanup and reuse rules with Developer; keep the
 required in-world location or affordance with Level Design. Link the same
 named resource/AST identity when roles must coordinate. Do not specify a

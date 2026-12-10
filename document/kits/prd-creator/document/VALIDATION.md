@@ -325,8 +325,14 @@ Verify changed/regenerated scope retains every resolved material condition, valu
 
 Apply the Content Contract's bidirectional review and, when relevant, the
 [Production Assets reference-map resource coverage](../production-assets/CONTRACT.md#reference-map-resource-coverage)
-within this same acceptance. Compare approved needs to authored content and
-resource briefs, then check authored claims against approved evidence.
+within this same acceptance. Use the
+[production coverage by jobdesk](CONTENT-CONTRACT.md#production-coverage-by-jobdesk)
+to check relevant needs across all five responsibilities without imposing
+extra sections. Compare approved needs to authored content and resource
+briefs, then check authored claims against approved evidence. For coverage-only
+examples, reject transferred sample coordinates, values, mechanics, source
+identifiers and actual artwork in design or preview content unless separately
+authorized for the current project. Do not mistake their omission for a defect.
 Include consequential UI/HUD states, graphical distinctions, runtime/asset
 interfaces, variants and actual reuse. Reference-map observations alone do
 not approve a requirement. A material unrepresented need is not complete

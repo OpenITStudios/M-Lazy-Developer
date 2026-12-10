@@ -26,6 +26,27 @@ Current repository-retained sources use safe project-relative paths and matching
 
 For an existing map, use [Shared Map Analysis](../../../../docs/analysis/README.md#shared-map-analysis) as source-linked implementation evidence. Preserve exact artifact identity, source revision, locators, coverage, unresolved mechanics and the distinction between authored, inferred and runtime-observed facts. Apply the [cross-document evidence reuse boundary](../../../../docs/analysis/README.md#cross-document-evidence-reuse) before requesting a new analysis; reuse only the exact authorized current source-only evidence with applicable target and knowledge inputs. The generated analysis projection is not an approved requirement or the original source. An approved prior design remains independent intent; implementation differences are not silently approved changes. Do not use audit checklist order as a reconstructed player journey. Technical Report composition is owned separately from Game Design requirements; do not route observed behavior through `ready_for_prd` merely to reuse the renderer.
 
+### Coverage-only map references
+
+When the user selects completed maps as examples to improve design coverage,
+treat them as references for **what kinds of production needs to consider**,
+not as the new project's specification. Use the existing Map Analysis evidence
+to identify generalizable questions, missing requirement categories, dependencies
+and role interfaces. Do not transfer actual coordinates, dimensions, counts,
+balancing values, mechanics, code identifiers, textures, icons, branding,
+audio, or other source files into the new Game Design or its previews merely
+because they exist in a sample. Keep sample evidence and implementation facts
+in the analysis context, not in the new project's approved content.
+
+Derive the answers from the new project's own brief and approved decisions.
+Where a material choice is missing, propose or resolve it through the existing
+Project Requirements procedure; leave non-material implementation/artistic
+choices open. Explicitly authorized reuse or reconstruction of a particular
+source-backed requirement is a different scope; preserve that authority and
+its exact applicability rather than banning legitimate source reuse. An
+example requested solely for coverage is not authorization to copy its assets
+or recreate its map. Respect requests to discuss without regenerating.
+
 ### Shared Minecraft Knowledge for design decisions
 
 Use the existing [Minecraft Knowledge owner](../../../../engine/knowledge/README.md) and its domain routing when a material feasibility, platform or lifecycle question changes an approved requirement or a proposed design. A brief alone still suffices for entry; do not run Map Testing or demand a source map to use this guidance.

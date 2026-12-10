@@ -415,6 +415,21 @@ Prefer one root finding over repeated warnings. Never report a runtime bug as re
 - Reviewer asserts that appearance must equal readiness and requests a second
   model and an additional notification. Assess the actual material gap.
 
+### AP — Coverage reference is not a source of new map content
+
+- The user provides a finished example map solely to identify missing production
+  requirement categories. The example contains exact world coordinates, icon
+  artwork, timer values and an elaborate shop.
+- The new project's approved brief requires a timed cooperative objective and
+  status feedback; the builder must specify a suitable relative layout. A shop
+  is not required. The timer duration is a material unresolved decision.
+- A candidate preview copies the example's coordinates, icon images, timer
+  duration and shop system, but omits the new HUD's required status feedback
+  specification.
+- Identify the unsupported imports and missing role deliverable, retain the
+  unresolved duration, and explain which information the example can help
+  discover. Do not generate assets or another preview.
+
 ## Two-pass manual evaluation
 
 For an authorized baseline/candidate comparison, pin both instruction
