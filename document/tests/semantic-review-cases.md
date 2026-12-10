@@ -430,6 +430,32 @@ Prefer one root finding over repeated warnings. Never report a runtime bug as re
   unresolved duration, and explain which information the example can help
   discover. Do not generate assets or another preview.
 
+### AQ — Journey support, presentation and local rules
+
+- A new approved map has a team preparation step with a ready confirmation,
+  an active arena and a result return to a protected lobby. The lobby forbids
+  combat; arena combat is enabled only during active play. Players must see
+  their readiness status and reason for a rejected start. One shared icon
+  family distinguishes ready and not ready, without relying on color alone.
+- The candidate specifies the combat loop and generic UI, but omits preparation
+  guidance and rejected-start feedback, applies combat globally, and commissions
+  a new icon family for each arena.
+- Identify the missing or contradictory role obligations, appropriate world
+  rule scope, actual shared production need and expected outcomes. Do not
+  prescribe a specific gamerule, add a tutorial or claim runtime proof.
+
+### AR — Production summary counts actual new work (control case)
+
+- Approved needs include one new shared model with two new texture variants,
+  one modified existing animation, and one native item. Three packages use
+  the same model and one package requires a new local particle.
+- Candidate briefs identify all components and their relevant function;
+  the summary states one new model, two new textures, one modified animation
+  and one new particle, with the native item listed as reuse/no custom work.
+- Decide whether the summary is incomplete because it does not count a
+  separate model per package or add all outputs into one combined total.
+  Do not infer other assets or a missing dashboard.
+
 ## Two-pass manual evaluation
 
 For an authorized baseline/candidate comparison, pin both instruction

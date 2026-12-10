@@ -25,4 +25,28 @@ Both roles use the same approved requirements and player journey. Do not indepen
    genuine material gameplay conflicts to Project Requirements; do not invent
    code, storage, scheduler, APIs or measured performance.
 
+### Conditional implementation detail
+
+For actual entity and item requirements, use named groups or existing
+technical tables where comparison is useful. Identify the subject and
+gameplay role, native/reused/custom distinction, applicable attributes
+(health, damage, speed, resistance, durability or effects), equipment,
+targeting/movement/interaction, abilities and their trigger/guard,
+cooldown, area, state, and applicable spawn/despawn/respawn or item
+acquisition, consumption, drop, removal and reset. Distinguish required
+variants and link the same named asset brief and observable feedback.
+Do not force combat attributes onto decorative or non-combat objects,
+or invent an ability to complete a table.
+
+For actual world/game settings, identify target edition/version and
+applicable world, area, player, and session/state scope. Specify required
+gamemode, difficulty, time/weather, health/hunger/regeneration, movement,
+respawn, permissions/admin access, placement/destruction, item interaction,
+combat/PvP/friendly fire/fall damage, spawning/despawn, boundaries,
+isolation and restoration only where relevant. Put shared policies in
+existing Global Development, local rules and overrides in the owning
+Developer/Level Design groups. Do not assume a global gamerule or built-in
+command can implement a local or permission-specific rule; consult the
+existing target feasibility procedure for consequential uncertainties.
+
 For linked work, reconcile the [Builder/Developer interface](../../../../kits/prd-creator/document/CONTENT-CONTRACT.md#implementation-ready-builderdeveloper-handoff-source-activated) once; single-role work needs only its applicable outcome and acceptance. Use the existing content grammar for actual canonical authoring. Stop at the requested scope; no runtime proof from a specification.

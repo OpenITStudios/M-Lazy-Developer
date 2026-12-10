@@ -112,9 +112,24 @@ Journey is a short chronological summary, not a second full flow. Retain
 `document_scope`, `intended_use` and `main_systems` in canonical source and
 render data for compatibility and review; material scope, audience and shared
 rules must appear in their existing owning sections. Do not invent values.
+Include the approved global visual/audio direction concisely in existing
+Game Concept when material: theme and identity, form/detail, color and
+status language, materials, lighting/atmosphere, motion/effects, UI/icon,
+audio and branding direction. Do not restore a separate global direction
+block. Level Design and Production Assets refine only their actual local
+requirements; Developer binds required presentation to the correct state.
+Keep aesthetic choices open unless approved or needed to preserve function.
 
 Gameplay Flow owns the player-facing chronological stages; author the action,
 game response and material conditions together, without inventing stage fields.
+Review the whole relevant player journey: introduction, entry/lobby, tutorial,
+preparation/readiness, active gameplay, transitions, results and return/replay
+or end. These are discovery prompts, not mandatory stages. For each actual
+stage, identify the player action, necessary guidance, feedback and next
+action/destination. Derive supporting build, runtime, UI/HUD, icon, text,
+effect and audio needs where applicable; do not invent a separate tutorial,
+lobby or return mechanic. Check consequential alternative paths using the
+existing [experience coherence review](reasoning/BEHAVIOR.md#source-activated-experience-coherence).
 Gameplay Overview owns the package's objective/context, gameplay time, start,
 end, fail, scoring or completion criteria, purpose and result. Keep distinct
 package Player Flow actions and responses; do not repeat the full narrative.
@@ -172,7 +187,7 @@ concerns and avoid repeating complete mechanics across roles.
 |---|---|
 | Gameplay | Objective, player/team roles and capacity, player journey, mechanics and interaction rules, levels/waves/progression, time and balancing, resources and rewards, win/fail/completion, retry/recovery, required player feedback. Explain what happens, not the code. |
 | Level Design | Theme/environment, functional areas and layout, relevant size/capacity, routes and access, gameplay objects and interactions, spawn/checkpoint locations, boundaries and arena separation, environmental states, signage and visual guidance. Specify relative placement and grounded design dimensions; leave absolute world coordinates to implementation unless the current project explicitly requires them. |
-| Developer | Session/arena ownership, lifecycle, players/teams/roles/permissions, mechanics and guards, entity/item behavior, configuration and balancing, progression, score/results, UI/HUD data and visibility, asset activation, persistence, recovery/reset and admin controls. State required behavior and interfaces without prescribing an unnecessary architecture, API or source-file layout. |
+| Developer | Session/arena ownership, lifecycle, players/teams/roles/permissions, mechanics and guards, entity/item behavior, configuration and balancing, progression, score/results, UI/HUD data and visibility, asset activation, persistence, recovery/reset, admin controls and world/game settings. Apply the existing [Development procedure](../../../.agents/skills/prd-map-design-specification/references/development.md) for actionable object and environment specifications. State required behavior and interfaces without prescribing an unnecessary architecture, API or source-file layout. |
 | Production Assets | Required creator outputs, function, visual/audio specification, relevant variants, quantities, size/duration and reuse, using the [existing asset contract](../production-assets/CONTRACT.md#reference-map-resource-coverage). Specify what must be produced, not a copy of sample files. |
 | Expected Outcomes | Specific inspectable results for relevant gameplay, spatial/build, systems, balancing, UI/HUD, visual/audio, multiplayer, recovery and results. Use actual approved conditions, including consequential rejected/alternative paths; do not invent tests or report a runtime PASS. |
 
@@ -201,7 +216,10 @@ location or title of a PRD section:
   local requirement.
 - **State owner** remains separate from **rule applicability**: a policy
   may apply to every arena while the live match, timer, inventory or result
-  remains owned by each arena/player independently.
+  remains owned by each arena/player independently. Distinguish reusable
+  implementation/configuration and artwork from live runtime instances;
+  specify actual player, team, arena, round or global ownership and the
+  applicable override, including restoration at exit/reset where needed.
 - **Limited sharing** is not automatic global behavior. Use only the
   approved subset of existing package IDs; do not infer another
   package's involvement from a similarly named event or section.
@@ -836,7 +854,9 @@ For a source-backed matrix or spatial configuration, identify its actual
 dimensions and valid combinations from approved sources, not from a generic
 checklist. For each independently required configuration, confirm that a
 reader can resolve the exact value or the approved derivation, including
-exceptions. A shared baseline plus an explicit transform is sufficient only
+exceptions. Check applicable session capacity, time, progression, entity
+attributes and spawn distribution, equipment, economy, scoring, scaling and
+recovery configuration. A shared baseline plus an explicit transform is sufficient only
 when it resolves every applicable instance. Distinguish inactive,
 not applicable, unknown and intentionally zero values; never treat missing
 entries as zero or assume an unspecified route is assigned.

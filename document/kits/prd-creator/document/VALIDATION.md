@@ -193,6 +193,15 @@ the approved policy rather than silently filling the gap.
 
 For applicable Production Assets, compare the asset creator's brief, Builder's placement, Developer's triggering and QA's observable result against the same approved interaction. Missing required resources or contradictory interfaces are material findings; unspecified artistic or technical choices that do not alter approved behavior remain implementation freedom. Verify only the relevant resource and role boundaries, not a generic asset inventory.
 
+Review the actual journey from entry/guidance through result/continuation,
+not only the core mechanic. Apply the existing role procedures to necessary
+entity/item and world/settings details, check that scope and overrides remain
+consistent, and reconcile relevant UI/HUD feedback and art direction against
+the approved state. Where a production summary is supplied, reconcile
+its category-specific quantities, distribution and new/modified/reuse/native
+distinctions against the owning detail; reject double-counted shared outputs
+or unsupported totals. Do not require an additional summary or review gate.
+
 Review one normal journey and only consequential boundaries established
 by the actual project (for example capacity, readiness, disconnect or
 simultaneous endings). A clear no-finding case does not justify another

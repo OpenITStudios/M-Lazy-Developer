@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Refine existing Game Design authoring and Handoff for the full player journey, UI/UX, shared art direction, entity/item specification, world/game settings, configuration/balancing, global/local ownership and conditional production summaries. Keep existing presentation and schema; count grounded production outputs once and distinguish modified/reused/native work. Add two synthetic review cases; source reviewed, manual calibration and executable checks not run.
+
 - Improve per-moment Production Assets detail for named UI/HUD components, icons, models, textures, animations, particles, audio and branding. Support optional explicit indented brief bullets in the existing asset grammar and render them as escaped lists in the same cards, preserving legacy one-line briefs, exact text, identity and navigation. Extend regression assertions; source reviewed, executable and browser checks not run.
 
 - Consolidate Game Design production coverage into the five existing role responsibilities and enforce coverage-only sample boundaries from intake through Handoff. Discover missing requirement categories without importing sample coordinates, tuning, mechanics, code or actual artwork into new designs/previews. Preserve existing schema, renderer, visual design and approval gates. Add one synthetic review case; source reviewed, calibration and executable checks not run.

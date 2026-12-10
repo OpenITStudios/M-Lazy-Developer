@@ -311,8 +311,8 @@ guide detail, not mandatory fields:
 
 | Production need | What the creator must be able to identify |
 |---|---|
-| UI | Each required screen/form, named controls, information hierarchy, approved text, relevant normal/disabled/error/result states and navigation. |
-| HUD | Each panel/indicator, displayed information and format, relative placement where necessary, visible states, and required graphic/text components. Developer owns data updates and show/hide guards. |
+| UI | Each required screen/form and its purpose, entry/exit/navigation, named controls and input/selection/confirmation, information hierarchy, approved text and relevant default/selected/disabled/success/error/result states. |
+| HUD | Each panel/indicator, displayed information and format, relative placement and priority where necessary, visible states, navigation/objective markers and required graphic/text components. Developer owns data updates and show/hide guards. |
 | Icon / graphic | Each required symbol or distinct state, communicated meaning, necessary visual distinction, variant set, and exact unique-output quantity if settled. Do not copy reference artwork or invent colors or resolution. |
 | Model / item | Named geometry or reused base, required parts, appearance, interaction affordance, and relevant scale/orientation. |
 | Texture | Name each required texture layer or variant family and its purpose; distinguish new artwork from reuse. |
@@ -321,14 +321,44 @@ guide detail, not mandatory fields:
 | Audio | Distinguish required SFX, music/ambience and Voice; name the cue, event, audible character and required onset/loop/stop or script scope. |
 | Branding | Identify each required new logo, thumbnail, pack icon or banner, its intended usage and reusable artwork. |
 
+Apply the approved common art direction from Game Concept to the actual
+environment, model, texture, animation, particle, UI/icon, audio and branding
+requirements. Specify only necessary local deviations. Across a meaningful
+gameplay state, check that visible/audible distinctions communicate the same
+meaning without conflicting with the authoritative runtime guard. For required
+interfaces, consider legibility, contrast, distinguishable symbols and relevant
+input constraints; avoid redundant notifications, obstructive HUD or effects.
+Do not require a new graphic, color palette, sound or animation for every state.
+Keep interface navigation/feedback behavior and validation in Developer;
+presentation detail and exact approved text remain here.
+
 For known work volume, state output counts next to their owning components.
 Distinguish unique deliverables, variant outputs, runtime instances and
 placements; do not add unlike quantities or infer counts from source files.
-An optional concise count statement may be included in the owning brief
-when it helps production; do not create an automatic asset dashboard or
-duplicate shared totals. Never invent missing material quantities merely
-to make a list look complete. Return consequential unresolved choices to
-Project Requirements. Preserve artistic/technical freedom elsewhere.
+
+### Production scope summary (conditional)
+
+When a compact overview would materially help production planning, summarize
+Builder areas/objects, Developer mechanics/integrations and QA expectations in
+their existing role overview or requirement groups. For asset work, state
+category-specific quantities and variants in the owning briefs; use an existing
+appropriate overview/technical table if a cross-package distribution comparison
+is needed. Shared outputs belong to their existing shared owner and are counted
+once, even when several packages or instances consume them. Separate new,
+modified, reused and native resources; reused/native resources are not new
+production output. Count actual named variants only where independently
+produced; a composite model, its textures and its animations are different
+units, not a combined total. Summaries are derived from the current details,
+never independent requirement authority.
+
+When a complete count is not supported by the existing briefs, do not
+invent an aggregate or equate asset IDs/files with output counts. Show known
+quantities with their scope and identify unresolved material quantities through
+Project Requirements. Prefer the smallest existing representation, with no
+new mandatory page, dashboard, count widget, manifest, parser or schema.
+If a meaningful comparison cannot be represented, report that limitation
+rather than create an inaccurate total. Preserve artistic/technical freedom
+elsewhere.
 
 ### Brief quality by resource type
 
