@@ -24,6 +24,7 @@ Supported visible types:
 MODEL
 ITEM
 UI / TEXT
+UI / GRAPHIC
 AUDIO
 PARTICLE
 ```
@@ -146,6 +147,23 @@ mandatory and renders as **Player Text**; do not author a `Player Text:`
 field. Preserve approved literal text and any explicitly required dynamic
 value or variant; the runtime condition and recipient belong to Developer.
 
+### UI / GRAPHIC
+
+Use this explicit type for a standalone visual UI/HUD deliverable without
+literal player text: icon, status marker, meter, bar, graphical navigation
+or other non-text information artwork. It uses the same Owner/Moment/AST
+identity and UI & Information category. Function and one production brief
+(Visual Brief or Asset Brief) are required; Content must be absent. Size is
+optional where approved. The renderer shows the brief without a Player Text
+panel and uses the existing UI visual treatment.
+
+For mixed text and graphics within one deliverable, retain UI / TEXT with
+exact Content and the applicable visual brief. Do not split a mixed resource
+or add separate IDs merely to satisfy type labels. For purely dynamic
+graphics, describe the required visual states and value representation in
+the brief; event/data binding, recipients, timing and cleanup remain with
+Developer.
+
 ### AUDIO — non-dialogue
 
 ```text
@@ -223,14 +241,11 @@ state selection, timing and cleanup in Developer. Keep role-local information
 actionable without repeating the entire asset brief. Do not turn dependencies,
 engine configuration or every texture frame into standalone resources.
 
-The current UI / TEXT grammar requires literal Content. Where actual approved
-text exists, describe its associated graphics in the applicable existing brief
-and preserve the exact text. A standalone graphics-only UI resource with no
-literal text exposes a representation limitation: do not invent text, relabel
-it as a model/item, or silently omit the requirement. Retain the approved
-need with its role and source evidence, flag the Production Assets projection
-gap, and resolve it at the existing contract/parser/renderer owner before
-claiming a complete handoff. Do not add unsupported resource types or fields.
+Use UI / GRAPHIC for required standalone non-text UI artwork and UI / TEXT
+for actual approved literal text, with a visual brief when its graphical
+presentation is material. Do not invent text, relabel a graphic as a model/item,
+or silently omit the requirement. Retain approved role and source evidence;
+report genuinely unrepresentable needs at the existing owner before handoff.
 
 Use this review inside existing Handoff: compare required resources and
 variants against the authored asset requirements and the role-owned behavior;
@@ -244,7 +259,7 @@ new workflow, or independent proof claim.
 Use the current Function and applicable brief/Content fields; the questions
 below are conditional authoring guidance, not mandatory new metadata.
 
-See [Asset / Visual](../../../.agents/skills/prd-map-design-specification/references/asset/visual.md#brief-quality-by-resource-type) for MODEL/ITEM, UI/TEXT and PARTICLE. For non-dialogue AUDIO:
+See [Asset / Visual](../../../.agents/skills/prd-map-design-specification/references/asset/visual.md#brief-quality-by-resource-type) for MODEL/ITEM, UI/TEXT, UI/GRAPHIC and PARTICLE. For non-dialogue AUDIO:
 
 | Existing type | Actionable production brief |
 |---|---|
@@ -293,7 +308,7 @@ Use exactly one applicable brief field per resource when a brief is needed:
 Visual Brief for visual resources, Audio Brief for non-dialogue AUDIO, or
 the existing generic Asset Brief spelling. Do not supply multiple brief
 fields or use an incompatible brief type. UI / TEXT requires a nonblank
-fenced Content block. Preserve its exact logical text, including intentional
+fenced Content block; UI / GRAPHIC requires a brief and no Content block. Preserve exact logical text, including intentional
 spaces and blank lines; the fence delimiters are not content. A duplicate
 Content block is invalid even if the first is empty. Approved Size remains
 visible independently of whether an optional brief is present.
@@ -323,12 +338,12 @@ Unknown, duplicate or competing brief fields fail instead of being silently igno
 
 ```text
 3D Models                     → MODEL | ITEM
-UI & Information              → UI / TEXT
+UI & Information              → UI / TEXT | UI / GRAPHIC
 Audio                         → AUDIO
 Visual Effects & Presentation → PARTICLE
 ```
 
-`UI / TEXT` requires exact Content. MODEL/ITEM/PARTICLE/non-dialogue AUDIO require a production brief. Optional Size is used only when an approved value exists.
+`UI / TEXT` requires exact Content (the existing default). `UI / GRAPHIC` requires an explicit type, a production brief, and no Content block. MODEL/ITEM/PARTICLE/non-dialogue AUDIO require a production brief. Optional Size is used only when an approved value exists.
 
 ## HTML presentation
 

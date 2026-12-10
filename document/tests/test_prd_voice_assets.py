@@ -80,6 +80,17 @@ Visual Brief: Brief ring of particles around the trial console after valid compl
 """
 
 
+GRAPHIC_BLOCK = """#### Objective State Graphic
+ID: AST-SHARED-OBJECTIVE-GRAPHIC
+Moment ID: MOM-SHARED-JOURNEY
+Moment: During the Journey
+Type: UI / GRAPHIC
+Function: Distinguishes active and completed objective states.
+Visual Brief: Two distinct state icons; no literal text.
+
+"""
+
+
 class ProjectHtmlProductionAssets(unittest.TestCase):
     def make_project(
         self,
@@ -311,6 +322,56 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
         page = self.production_page(output.read_text(encoding="utf-8"), "production-assets-global-shared")
         self.assertIn("<b>Size</b><span>2 blocks</span>", page)
         self.assertIn(">\n  OBJECTIVE UPDATED  </pre>", page)
+
+    def test_graphics_only_ui_preserves_brief_and_legacy_text(self) -> None:
+        asset_text = ASSETS.replace("#### Objective HUD", GRAPHIC_BLOCK + "#### Objective HUD", 1)
+        project = self.make_project(include_voice=False, include_assets=True, asset_text=asset_text)
+        output = project / "output" / "v1.0.0" / "prd.html"
+        rendered = run_cli(RENDERER, project / "work" / "render-data.json", output)
+        self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
+        html = output.read_text(encoding="utf-8")
+        page = self.production_page(html, "production-assets-global-shared")
+        self.assertIn('class="pa-type pa-type-ui-text">UI / GRAPHIC</span>', page)
+        self.assertIn("AST-SHARED-OBJECTIVE-GRAPHIC", page)
+        self.assertIn("Two distinct state icons; no literal text.", page)
+        self.assertEqual(page.count("<span>Player Text</span>"), 1)
+        self.assertIn("OBJECTIVE UPDATED", page)
+        valid = run_cli(VALIDATOR, project)
+        self.assertEqual(valid.returncode, 0, valid.stderr or valid.stdout)
+
+        output.write_text(html.replace("Two distinct state icons; no literal text.", "Altered graphic brief.", 1),
+                          encoding="utf-8")
+        invalid = run_cli(VALIDATOR, project)
+        self.assertEqual(invalid.returncode, 1, invalid.stderr or invalid.stdout)
+        self.assertIn("PRD_HTML_ASSET_EXTENSION_DRIFT", invalid.stdout)
+
+    def test_graphics_only_ui_rejects_missing_brief_and_content(self) -> None:
+        for block, expected in (
+            (GRAPHIC_BLOCK.replace("Visual Brief: Two distinct state icons; no literal text.\n", ""),
+             "requires a production brief"),
+            (GRAPHIC_BLOCK + "Content:\n```text\nLabel\n```\n\n",
+             "must not supply Content"),
+            (GRAPHIC_BLOCK + "Content:\n```text\n```\n\n",
+             "must not supply Content"),
+        ):
+            with self.subTest(expected=expected, block=block):
+                asset_text = ASSETS.replace("#### Objective HUD", block + "#### Objective HUD", 1)
+                rendered, _ = self.render(self.make_project(
+                    include_voice=False, include_assets=True, asset_text=asset_text
+                ))
+                self.assertEqual(rendered.returncode, 2)
+                self.assertIn(expected, rendered.stderr)
+
+    def test_text_ui_still_requires_exact_content_with_visual_brief(self) -> None:
+        asset_text = ASSETS.replace(
+            "Content:\n```text\nOBJECTIVE UPDATED\n```",
+            "Visual Brief: Objective panel.", 1,
+        )
+        rendered, _ = self.render(self.make_project(
+            include_voice=False, include_assets=True, asset_text=asset_text
+        ))
+        self.assertEqual(rendered.returncode, 2)
+        self.assertIn("requires exact Content", rendered.stderr)
 
     def test_renderer_rejects_duplicate_asset_id(self) -> None:
         duplicate = ASSETS.replace("AST-CORE-HOLOGRAM", "AST-CORE-CONSOLE")

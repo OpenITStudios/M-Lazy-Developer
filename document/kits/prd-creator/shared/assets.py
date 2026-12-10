@@ -14,7 +14,7 @@ ASSET_CATEGORIES = (
 )
 CATEGORY_TYPE = {
     "3D Models": {"MODEL", "ITEM"},
-    "UI & Information": {"UI / TEXT"},
+    "UI & Information": {"UI / TEXT", "UI / GRAPHIC"},
     "Audio": {"AUDIO"},
     "Visual Effects & Presentation": {"PARTICLE"},
 }
@@ -365,7 +365,13 @@ def parse_asset_requirements(path: Path) -> AssetRequirements:
                     f"UI / TEXT Production Asset {asset_id} requires exact Content",
                     field="Content",
                 )
-            if type_label in {"MODEL", "ITEM", "PARTICLE", "AUDIO"} and not brief:
+            if type_label == "UI / GRAPHIC" and content_line is not None:
+                raise _error(
+                    path, content_line, "ASSET_CONTENT_NOT_ALLOWED",
+                    f"UI / GRAPHIC Production Asset {asset_id} must not supply Content; use UI / TEXT for exact player text",
+                    field="Content",
+                )
+            if type_label in {"MODEL", "ITEM", "UI / GRAPHIC", "PARTICLE", "AUDIO"} and not brief:
                 raise _error(
                     path, entry_line, "ASSET_BRIEF_MISSING", f"Production Asset {asset_id} requires a production brief"
                 )

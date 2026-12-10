@@ -29,7 +29,7 @@ from .production_assets import (
 )
 from .template_adapter import TemplateAdapter
 
-TYPE_PRIORITY = {"MODEL": 10, "ITEM": 20, "UI / TEXT": 30, "AUDIO": 40, "PARTICLE": 50}
+TYPE_PRIORITY = {"MODEL": 10, "ITEM": 20, "UI / TEXT": 30, "UI / GRAPHIC": 30, "AUDIO": 40, "PARTICLE": 50}
 
 
 @dataclass(frozen=True)
@@ -274,7 +274,7 @@ def _build_item_html(item: ProductionItem) -> str:
                 '<div class="pa-build-meta-row"><b>Size</b><span>' + esc(item.size) + "</span></div>"
             )
         focus = f'<div class="pa-build-meta">{meta}</div>{exact}'
-    type_class = "pa-type-" + slug(item.type_label)
+    type_class = "pa-type-ui-text" if item.type_label == "UI / GRAPHIC" else "pa-type-" + slug(item.type_label)
     cls = "pa-row pa-row-voice" if item.is_voice else "pa-build-row pa-row"
     return (
         f'<article class="{cls}" id="{esc(item.item_id)}"><div class="pa-build-head">'
