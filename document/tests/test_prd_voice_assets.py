@@ -373,6 +373,67 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
         self.assertEqual(rendered.returncode, 2)
         self.assertIn("requires exact Content", rendered.stderr)
 
+    def test_production_brief_details_render_without_changing_exact_text(self) -> None:
+        asset_text = ASSETS.replace(
+            "Function: Shows the current objective during the journey.\nContent:",
+            "Function: Shows the current objective during the journey.\n"
+            "Visual Brief: One objective panel.\n"
+            "  - HUD: Current objective & status.\n"
+            "  - Icon: Distinct active and completed states.\n"
+            "  - Graphic: Show <completed> as literal brief text.\nContent:",
+            1,
+        )
+        project = self.make_project(include_voice=False, include_assets=True, asset_text=asset_text)
+        output = project / "output" / "v1.0.0" / "prd.html"
+        rendered = run_cli(RENDERER, project / "work" / "render-data.json", output)
+        self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
+        html = output.read_text(encoding="utf-8")
+        page = self.production_page(html, "production-assets-global-shared")
+        self.assertIn("<b>Visual Brief</b><span>One objective panel.</span>", page)
+        self.assertIn(
+            "<ul><li>HUD: Current objective &amp; status.</li>"
+            "<li>Icon: Distinct active and completed states.</li>"
+            "<li>Graphic: Show &lt;completed&gt; as literal brief text.</li></ul>",
+            page,
+        )
+        self.assertIn(">\nOBJECTIVE UPDATED</pre>", page)
+        valid = run_cli(VALIDATOR, project)
+        self.assertEqual(valid.returncode, 0, valid.stderr or valid.stdout)
+        output.write_text(html.replace("Icon: Distinct active and completed states.",
+                                       "Icon: Altered state.", 1), encoding="utf-8")
+        invalid = run_cli(VALIDATOR, project)
+        self.assertEqual(invalid.returncode, 1, invalid.stderr or invalid.stdout)
+        self.assertIn("PRD_HTML_ASSET_EXTENSION_DRIFT", invalid.stdout)
+
+    def test_production_brief_details_reject_empty_or_misplaced_bullets(self) -> None:
+        for asset_text, expected in (
+            (ASSETS.replace("Size: 2 × 1 × 2 blocks", "  -\nSize: 2 × 1 × 2 blocks", 1),
+             "Empty production brief detail"),
+            (ASSETS.replace("Size: 2 × 1 × 2 blocks", "Size: 2 × 1 × 2 blocks\n  - Orphan detail", 1),
+             "Unrecognized Production Asset line"),
+        ):
+            with self.subTest(expected=expected):
+                rendered, _ = self.render(self.make_project(
+                    include_voice=False, include_assets=True, asset_text=asset_text
+                ))
+                self.assertEqual(rendered.returncode, 2)
+                self.assertIn(expected, rendered.stderr)
+
+    def test_production_brief_can_contain_only_detail_bullets(self) -> None:
+        asset_text = ASSETS.replace(
+            "Visual Brief: Compact trial console with one clear interaction face and a completion light on the same object.",
+            "Visual Brief:\n  - Model: One console.\n  - Texture: Completion light.",
+            1,
+        )
+        rendered, output = self.render(self.make_project(
+            include_voice=False, include_assets=True, asset_text=asset_text
+        ))
+        self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
+        page = self.production_page(output.read_text(encoding="utf-8"), "production-assets-core")
+        self.assertIn("<b>Visual Brief</b><ul><li>Model: One console.</li>"
+                      "<li>Texture: Completion light.</li></ul>", page)
+        self.assertIn("<b>Size</b><span>2 × 1 × 2 blocks</span>", page)
+
     def test_renderer_rejects_duplicate_asset_id(self) -> None:
         duplicate = ASSETS.replace("AST-CORE-HOLOGRAM", "AST-CORE-CONSOLE")
         rendered, _ = self.render(self.make_project(include_voice=False, include_assets=True, asset_text=duplicate))

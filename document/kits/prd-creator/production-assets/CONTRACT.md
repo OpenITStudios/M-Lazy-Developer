@@ -292,6 +292,44 @@ Report only material omissions, unsupported additions, contradictions or
 unrepresentable needs. No new asset registry, mandatory inventory document,
 new workflow, or independent proof claim.
 
+### Readable production detail per gameplay moment
+
+Within each existing owner and gameplay moment, list the actual named
+deliverables. Make the kind of work immediately recognizable in the asset
+name and, for a composite deliverable, in its brief detail lines. Keep
+existing types and authoring categories; do not create empty sections or
+additional entries solely to separate every component. Group components
+that must be produced together and reference genuinely shared resources
+rather than charging the same work to each moment.
+
+Use a concise Function and a brief with a short summary and, when several
+independently actionable requirements exist, named detail bullets. Write
+each bullet as a concrete output/component followed by the requirement,
+applicable state/variant, and known quantity or constraint. A single
+simple resource may retain a one-line brief. These conditional prompts
+guide detail, not mandatory fields:
+
+| Production need | What the creator must be able to identify |
+|---|---|
+| UI | Each required screen/form, named controls, information hierarchy, approved text, relevant normal/disabled/error/result states and navigation. |
+| HUD | Each panel/indicator, displayed information and format, relative placement where necessary, visible states, and required graphic/text components. Developer owns data updates and show/hide guards. |
+| Icon / graphic | Each required symbol or distinct state, communicated meaning, necessary visual distinction, variant set, and exact unique-output quantity if settled. Do not copy reference artwork or invent colors or resolution. |
+| Model / item | Named geometry or reused base, required parts, appearance, interaction affordance, and relevant scale/orientation. |
+| Texture | Name each required texture layer or variant family and its purpose; distinguish new artwork from reuse. |
+| Animation | Name each necessary motion/state or transition, distinguish one-shot from looping motion, and state timing or poses only if required. Developer owns activation and state selection. |
+| Particle | Name each required effect, its purpose, visual form/motion, relevant area, direction, onset/duration and readability constraints. Keep actual trigger and damage/eligibility separate. |
+| Audio | Distinguish required SFX, music/ambience and Voice; name the cue, event, audible character and required onset/loop/stop or script scope. |
+| Branding | Identify each required new logo, thumbnail, pack icon or banner, its intended usage and reusable artwork. |
+
+For known work volume, state output counts next to their owning components.
+Distinguish unique deliverables, variant outputs, runtime instances and
+placements; do not add unlike quantities or infer counts from source files.
+An optional concise count statement may be included in the owning brief
+when it helps production; do not create an automatic asset dashboard or
+duplicate shared totals. Never invent missing material quantities merely
+to make a list look complete. Return consequential unresolved choices to
+Project Requirements. Preserve artistic/technical freedom elsewhere.
+
 ### Brief quality by resource type
 
 Use the current Function and applicable brief/Content fields; the questions
@@ -347,7 +385,12 @@ Requirements; otherwise leave artistic/implementation freedom intact.
 
 Use exactly one applicable brief field per resource when a brief is needed:
 Visual Brief for visual resources, Audio Brief for non-dialogue AUDIO, or
-the existing generic Asset Brief spelling. Do not supply multiple brief
+the existing generic Asset Brief spelling. A brief accepts its existing
+single-line text or immediately following detail bullets, each beginning
+with exactly two spaces and `- `. The inline summary may be empty if
+nonblank detail bullets follow. Bullets belong only to that brief, must
+be contiguous and nonblank, and render as an escaped readable list in the
+existing brief block. This does not add fields or change Content fences. Do not supply multiple brief
 fields or use an incompatible brief type. UI / TEXT requires a nonblank
 fenced Content block; UI / GRAPHIC requires a brief and no Content block. Preserve exact logical text, including intentional
 spaces and blank lines; the fence delimiters are not content. A duplicate
@@ -370,7 +413,10 @@ Moment ID: MOM-TRIAL-ACTIVATION
 Moment: Trial Activation
 Type: MODEL
 Function: Gives the player the required trial interaction point.
-Visual Brief: Build the approved console form with the readable interaction surface.
+Visual Brief: Build the approved console form with a readable interaction surface.
+  - Model: One console with an accessible interaction face.
+  - Texture: Distinct idle and completed indicator appearances.
+  - Animation: One completion transition, if required by the approved interaction.
 ````
 
 Unknown, duplicate or competing brief fields fail instead of being silently ignored. Generated non-Voice resource cards expose the existing AST identity for handoff; no new resource field is required.

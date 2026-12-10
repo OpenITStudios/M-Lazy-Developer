@@ -188,6 +188,13 @@ voice-production-sha256
 
 Preparation may present unresolved Voice selection as `Voice selection pending`. `voice_delivery_ready` must not publish unresolved cast selection/profile.
 
+Non-Voice production briefs retain the existing single-line representation.
+Explicit indented detail bullets parsed by the asset owner render as an
+escaped list in the same brief block. Preserve authored ordering and text;
+do not infer component labels, quantities or variants, or alter literal
+Content and Voice projection. No new page, navigation group, or count widget
+is introduced.
+
 Production Assets CSS/JavaScript live under `renderer/static/` and are inlined during rendering.
 
 ## One project HTML

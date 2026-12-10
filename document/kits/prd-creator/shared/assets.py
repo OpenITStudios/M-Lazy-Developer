@@ -260,6 +260,25 @@ def parse_asset_requirements(path: Path) -> AssetRequirements:
                             f"Duplicate Production Asset field {key}: {title}",
                             field=key,
                         )
+                    if key in {"Asset Brief", "Visual Brief", "Audio Brief"}:
+                        # Optional contiguous, indented detail bullets belong to this brief.
+                        # Other metadata and literal Content retain their existing grammar.
+                        details: list[str] = []
+                        while i + 1 < len(lines):
+                            detail_line = lines[i + 1].rstrip()
+                            if detail_line != "  -" and not detail_line.startswith("  - "):
+                                break
+                            detail = detail_line[3:].strip()
+                            if not detail:
+                                raise _error(
+                                    path, i + 2, "ASSET_BRIEF_DETAIL_EMPTY",
+                                    f"Empty production brief detail for {title}",
+                                    field=key,
+                                )
+                            details.append("- " + detail)
+                            i += 1
+                        if details:
+                            value = "\n".join([value, *details])
                     fields[key] = value
                     field_lines[key] = meta_line
                 elif meta.strip():

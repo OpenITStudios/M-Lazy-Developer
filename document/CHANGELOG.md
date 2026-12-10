@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Improve per-moment Production Assets detail for named UI/HUD components, icons, models, textures, animations, particles, audio and branding. Support optional explicit indented brief bullets in the existing asset grammar and render them as escaped lists in the same cards, preserving legacy one-line briefs, exact text, identity and navigation. Extend regression assertions; source reviewed, executable and browser checks not run.
+
 - Consolidate Game Design production coverage into the five existing role responsibilities and enforce coverage-only sample boundaries from intake through Handoff. Discover missing requirement categories without importing sample coordinates, tuning, mechanics, code or actual artwork into new designs/previews. Preserve existing schema, renderer, visual design and approval gates. Add one synthetic review case; source reviewed, calibration and executable checks not run.
 
 - Clarify cross-role Game Design conservation for visual feedback, derived display values and authoritative eligibility/completion guards. Preserve meaningful differences in existing role content and acceptance; add two synthetic review cases. Source reviewed; independent calibration and executable/browser checks not run.

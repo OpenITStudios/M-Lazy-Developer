@@ -333,6 +333,11 @@ briefs, then check authored claims against approved evidence. For coverage-only
 examples, reject transferred sample coordinates, values, mechanics, source
 identifiers and actual artwork in design or preview content unless separately
 authorized for the current project. Do not mistake their omission for a defect.
+Review the [per-moment production detail](../production-assets/CONTRACT.md#readable-production-detail-per-gameplay-moment):
+the receiving creator must be able to identify the concrete outputs,
+components, variants and known quantities without interpreting a generic
+asset name or dense prose. Check only applicable needs; do not require
+all categories, fabricate detail or duplicate shared resources.
 Include consequential UI/HUD states, graphical distinctions, runtime/asset
 interfaces, variants and actual reuse. Reference-map observations alone do
 not approve a requirement. A material unrepresented need is not complete

@@ -265,9 +265,12 @@ def _build_item_html(item: ProductionItem) -> str:
         meta += '<div class="pa-build-meta-row"><b>Asset ID</b><span>' + esc(item.asset_id) + "</span></div>"
         if item.asset_brief:
             brief_label = "Audio Brief" if item.type_label == "AUDIO" else "Visual Brief"
+            summary, *details = item.asset_brief.split("\n")
+            brief_html = f"<span>{esc(summary)}</span>" if summary else ""
+            if details:
+                brief_html += "<ul>" + "".join(f"<li>{esc(detail[2:])}</li>" for detail in details) + "</ul>"
             meta += (
-                '<div class="pa-build-meta-row"><b>' + brief_label + "</b><span>" + esc(item.asset_brief)
-                + "</span></div>"
+                '<div class="pa-build-meta-row"><b>' + brief_label + "</b>" + brief_html + "</div>"
             )
         if item.size:
             meta += (
