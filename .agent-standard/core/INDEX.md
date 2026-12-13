@@ -43,4 +43,4 @@ Use this table directly; no category selection or extra routing step is required
 
 Keep detailed rules at their owner; other files reference them rather than create a second procedure. SOP owns sequence and completion; routing owns intent/owner; security owns action authorization; engineering owns causal diagnosis and method choice; evidence owns research sufficiency and claims; context owns checkpoint contents/events; handoff owns cross-owner transfer and save-state interpretation; commit continuity owns history; tools own transport recovery; evaluation owns measured improvement.
 
-Static parity proves **file identity** only. Agent hosts must actually load the correct instruction set; Codex/OpenCode behavioral parity remains separately evaluated.
+Static parity proves **file identity** only. Agent hosts must actually load the correct instruction set; behavioral parity across hosts remains separately evaluated.

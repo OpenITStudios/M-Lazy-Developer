@@ -98,7 +98,7 @@ Use one neutral divider before the final heading. If the status heading states t
 - Distinguish **DONE**, **SOURCE_ONLY**, **NOT_EXECUTED**, **BLOCKED**, **UNKNOWN** and **PROPOSED** with plain explanations. Never imply a source commit passed localtest.
 - If a caveat changes the user's next action, include it **near the claim it qualifies**. Do not bury it in a long footer or repeat it in several sections.
 - Source-derived claims remain traceable. Cite when relevant, but do not clutter each everyday sentence with redundant references.
-- Never invent missing percentages, testing results, savings in reading time, or diagram steps. Report unknowns briefly.
+- Never invent missing percentages, testing results, savings in reading time, or diagram steps. Report unknowns briefly. If reporting progress across sectors or stages, name exactly what the numerator and denominator represent (e.g. source changes reviewed in 9 of 11 selected sectors). Distinguish change coverage from accepted quality, executed verification and remaining work. Do not render a completion percentage when the total scope is open-ended or unresolved; use concrete completed items and known gaps instead. A source milestone does not establish overall system readiness.
 - A user who wants more detail can request it; an essential safety, permission or evidence fact **must not** be hidden behind such a request.
 
 ## Internal pre-send check — not shown as a checklist to the user

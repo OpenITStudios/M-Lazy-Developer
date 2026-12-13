@@ -46,12 +46,12 @@ The context owner (`context-and-session-continuity.md`) defines the packet, even
 
 | Save state | What is actually known | Permitted recovery action |
 | --- | --- | --- |
-| `PERSISTED` | Authorized write acknowledged and destination read back at an identified revision | Re-pin current HEAD and reconcile changes |
+| `PERSISTED` | Authorized write acknowledged and actual destination read back at an identified revision; applies only to that destination | Re-pin current HEAD and reconcile changes; verify accessibility on a receiving surface |
 | `UNSAVED` | Copyable handoff only; no durable receipt | Treat as clue; verify source and material decisions |
 | `UNKNOWN_OUTCOME` | Possible effect, unconfirmed acknowledgment/state | Inspect actual destination before retry |
-| `STALE` | Later relevant changes conflict with recorded revision/claims | Prefer current source/owner; resolve without rewriting history |
+| `STALE` | Later relevant changes conflict with recorded revision/claims | Prefer current source for implementation facts and reconcile accepted requirements with the current owner; do not silently supersede decisions or rewrite history |
 
-**For a lost acknowledgment or concurrent update, reread the actual remote state before any retry; do not force-push or blindly overwrite.** Use the existing `SAVE_STATE` and evidence pointer, not another status owner. A checkpoint is not new authority; do not duplicate sensitive content.
+**For a lost acknowledgment or concurrent update, reread the actual remote state before any retry; do not force-push or blindly overwrite.** Use the existing `SAVE_STATE` and evidence pointer, not another status owner. A checkpoint is not new authority; do not duplicate sensitive content. A local-only PERSISTED receipt is not a remote receipt; use UNSAVED for the missing receiving-surface handoff under the context owner's destination-scoped rule.
 
 ## Interrupted or ambiguous side effects
 

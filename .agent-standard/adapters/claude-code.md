@@ -32,7 +32,7 @@ Claude Code has hooks, including `SessionStart` and `PreToolUse`, that can enfor
 
 ## Verification
 
-Use the shared workflow and target repository profile. Run checks only when permitted and when this executor can provide the needed evidence. Record the actual revision, command and outcome.
+Use the same Understand → Solve → Verify → Close workflow, not a host-specific workflow. Apply the actual repository's `AGENTS.md`, profile and applicable local/nested rules. For material decisions, read only the relevant existing core owner (context recovery, contract-boundary diagnosis, tool selection, or SOP completion). Use `.agent-standard/core/tool-contracts-and-reliability.md` for structured-tool preference and GUI authorization; use native controls only where available and authorized. Do not import Codex hooks, Goal behavior, configuration, or model settings into this host. Verify actual affected source and preserve unrelated work. Run checks only when permitted and when this executor can provide the needed evidence; record actual revision, command and outcome.
 
 ## Official documentation (checked 2026-11-13)
 
