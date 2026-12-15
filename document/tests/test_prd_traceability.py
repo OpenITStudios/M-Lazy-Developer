@@ -497,6 +497,45 @@ class RequirementTraceContracts(unittest.TestCase):
         self.assertEqual(mechanical["status"], report["status"])
         self.assertEqual(mechanical["review_cases"], [])
 
+    def test_review_keeps_introductory_journey_and_named_package_context(self) -> None:
+        project = self.make_project()
+        data = json.loads((project / "work/render-data.json").read_text(encoding="utf-8"))
+        intro, flow = data["gameplay_flow"]
+        overview = data["overview"]
+        package = data["packages"][0]
+        full = assess(project)
+        limited = assess(project, package_id="core")
+        focused = operator.focused_trace_payload(limited, requirement_id=None, package_id="core")
+        for report in (full, focused):
+            shared = report["shared_review_context"]
+            self.assertEqual(shared["introductory_gameplay_flow"], [intro])
+            for key in ("project_context", "main_experience", "document_scope", "intended_use"):
+                self.assertEqual(shared["overview_" + key], overview[key])
+            case = report["review_cases"][0]
+            self.assertEqual(case["package_title"], package["title"])
+            self.assertEqual(case["package_label"], package["package_label"])
+            for key in ("title", "eyebrow", "narrative_context", "beats", "next_destination"):
+                self.assertEqual(case["compare"]["gameplay_flow." + key], flow[key])
+            self.assertFalse(shared["semantic_verified"])
+            self.assertFalse(report["semantic_verified"])
+
+        # A valid package-only journey has no invented introductory flow.
+        data["gameplay_flow"] = [flow]
+        write_render_data(project, data)
+        without_intro = assess(project, package_id="core")
+        self.assertEqual(without_intro["shared_review_context"]["introductory_gameplay_flow"], [])
+        self.assertEqual(without_intro["review_cases"][0]["gameplay_flow_link"], "matched_by_id")
+
+        # Duplicate identities must not be silently resolved in a read-only review.
+        data["gameplay_flow"] = [intro, {**intro, "title": "Ambiguous intro"}, flow, {**flow}]
+        write_render_data(project, data)
+        ambiguous = assess(project, package_id="core")
+        self.assertEqual(ambiguous["shared_review_context"]["introductory_gameplay_flow"], data["gameplay_flow"][:2])
+        case = ambiguous["review_cases"][0]
+        self.assertEqual(case["gameplay_flow_link"], "ambiguous_id")
+        self.assertIsNone(case["compare"]["gameplay_flow.narrative_context"])
+        self.assertEqual(case["semantic_status"], "NOT_VERIFIED")
+
     def test_review_exposes_current_technical_tables_without_semantic_pass(self) -> None:
         project = self.make_project()
         data = json.loads((project / "work/render-data.json").read_text(encoding="utf-8"))

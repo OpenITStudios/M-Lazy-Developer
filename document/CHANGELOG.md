@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Keep introductory Gameplay Flow and Overview intent in the existing shared trace context, and expose exact named package/flow narrative context in focused cross-role review. Preserve source IDs, optional/ambiguous flow boundaries and current approval/projection checks; no semantic PASS or rendering change. Clarify reader task review for source-backed entry, choice and return continuity. Source assertions authored, not run.
+
 - Preserve complete Gameplay Flow chronology when narrative is supplied for only some packages; reuse the exact HTML projection plan for page-set validation, retaining canonical content, navigation and asset checks. Add source regression cases for sparse narratives and one reconstruction per valid HTML validation. Keep the frozen quality brief and independent evaluation protocol; tests and efficiency measurements remain held.
 
 - Clarify local Expected System Result versus package-wide Expected Outcomes / Acceptance, preserving every authored expectation and placing the single package list beside development requirements/technical data. Extend existing read-only cross-role trace with optional Voice Requirements by exact owner/moment/voice IDs and focused package/shared selection; distinguish absent/invalid/available source from unchecked Voice binding and readiness. No new schema, acceptance gate, script generation, publication or runtime claim. Source regression cases authored, not run.

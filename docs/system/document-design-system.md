@@ -213,6 +213,16 @@ owns the complete hierarchy and grouping rules; do not duplicate them here.
   the exact candidate revision and use the same released input stage as
   baseline. Independent semantic quality and authoring-effort results are
   NOT_MEASURED.
+- **Cross-role semantic source checkpoint:** review of the frozen mixed-mode
+  brief against the existing contracts found a focused trace coverage gap:
+  introductory journey and retained Overview intent were not available in
+  the shared review context, and package narrative context was omitted.
+  The existing trace now exposes these exact source-projected fields once
+  at their applicable owner, with named package/flow context; no inferred
+  destination, extra document, dependency claim or semantic PASS.
+  The existing role-review tasks explicitly include entry/choice/return
+  continuity where relevant. Regression assertions authored, NOT_EXECUTED;
+  independent benchmark remains NOT_MEASURED.
 - **Next evidence unit:** compare independent authoring/review calibration when
   authorized; measure missed obligations, false blockers, unnecessary
   repetition and authoring effort separately. Compare actual renderer

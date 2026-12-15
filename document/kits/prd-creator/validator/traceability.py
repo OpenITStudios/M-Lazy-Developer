@@ -318,6 +318,8 @@ def _review_cases(
         result.append(
             {
                 "package_id": package.get("id"),
+                "package_title": package.get("title"),
+                "package_label": package.get("package_label"),
                 "gameplay_flow_link": link_status,
                 "semantic_status": "NOT_VERIFIED",
                 "result_mode": mode,
@@ -332,6 +334,9 @@ def _review_cases(
                     "gameplay.blocked_or_fail_condition": gameplay.get("blocked_or_fail_condition"),
                     "gameplay.result": gameplay.get("result"),
                     "gameplay.player_flow": gameplay.get("player_flow"),
+                    "gameplay_flow.title": flow.get("title") if flow is not None else None,
+                    "gameplay_flow.eyebrow": flow.get("eyebrow") if flow is not None else None,
+                    "gameplay_flow.narrative_context": flow.get("narrative_context") if flow is not None else None,
                     "gameplay_flow.beats": beats,
                     "gameplay_flow.final_beat": final_beat,
                     "gameplay_flow.next_destination": flow.get("next_destination") if flow is not None else None,
@@ -365,8 +370,10 @@ def _review_cases(
                     "Compare matching parameter identity, unit, scope/profile, condition and exception across "
                     "the relevant summaries, requirements, technical tables, result model and notes. Different numbers for "
                     "different scopes are not automatically contradictory; use actual source authority.",
-                    "Where source-backed, do entry/readiness, the Gameplay start guard, "
-                    "Level Design route/cues and Developer state ownership agree?",
+                    "Where source-backed, follow entry from the shared introductory journey into "
+                    "the applicable package: do the actual choices, entry/readiness, Gameplay start guard, "
+                    "Level Design route/cues and Developer state ownership agree? "
+                    "Do not treat alternative activities as consecutive stages or infer a route from title similarity.",
                     "For the same result owner, do approved end/fail/expiry guards, "
                     "any material overlap precedence, result cardinality and the "
                     "scored/completion-only branch agree? Do Developer duplicate_prevention, "
@@ -388,9 +395,16 @@ def _review_cases(
     overview = data.get("overview")
     return result, {
         "scope": "project_context_only_not_dependency_proof",
+        "overview_project_context": overview.get("project_context") if isinstance(overview, dict) else None,
+        "overview_main_experience": overview.get("main_experience") if isinstance(overview, dict) else None,
+        "overview_document_scope": overview.get("document_scope") if isinstance(overview, dict) else None,
+        "overview_intended_use": overview.get("intended_use") if isinstance(overview, dict) else None,
         "overview_facts": overview.get("facts") if isinstance(overview, dict) else None,
         "overview_main_systems": overview.get("main_systems") if isinstance(overview, dict) else None,
         "overview_journey": overview.get("journey") if isinstance(overview, dict) else None,
+        # Keep raw matching introductory sources once; no invented intro or
+        # resolution of duplicate IDs. The schema owner decides structural validity.
+        "introductory_gameplay_flow": flow_by_id.get("journey-begins", []),
         "global_development": data.get("global_development"),
         "production_assets": _asset_review(project, data),
         "voice_requirements": _voice_requirement_review(project, data),

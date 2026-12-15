@@ -22,6 +22,14 @@ demand unapproved exact values or count missing source decisions as producer
 omissions. A readable visual summary is not proof of exact implementation
 values or physical clearance. Use the existing finding and receipt format.
 
+**Journey continuity (within existing tasks):** When the selected task depends
+on a shared entry, mode choice or handoff to another location, reconstruct that
+actual route from its entry conditions through the chosen interaction to the
+applicable outcome and next destination. Compare the released source's
+alternative paths, rejected entry and state scope when relevant; do not treat
+parallel activities as consecutive or require a separate introduction for every
+package. Use the same task limit and finding/receipt format.
+
 **Cross-role interface (when source-backed):** After both independent notes
 are frozen, compare one consequential shared interaction from their actual
 reviewed tasks. Verify that the Builder's route/affordance can support the
