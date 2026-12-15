@@ -161,3 +161,55 @@
     width: 36%;
   }
 }
+
+/* Game Design screen: neutral surfaces, readable labels and functional icons. */
+.reader-icon { width: 1.15em; height: 1.15em; flex: 0 0 auto; vertical-align: middle; }
+.reader-nav-icon { display: inline-flex; flex: 0 0 1.25rem; width: 1.25rem; align-items: center; }
+.reader-production-label { display: flex; align-items: center; gap: .5rem; }
+.acceptance-expectations { margin-top: 1.5rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.reader-outcomes { margin: .75rem 0 0; padding-inline-start: 1.35rem; }
+.reader-outcomes li { padding-inline-start: .3rem; margin-bottom: .75rem; line-height: 1.65; }
+@media screen {
+  :root {
+    --ink:#ececec; --navy:#f0f0f0; --blue:#bdbdbd; --line:#414141; --soft:#2d2d2d;
+    --paper:#212121; --muted:#b5b5b5; --canvas:#212121; --sidebar-bg:#181818; --active-nav:#363636;
+  }
+  body.theme-dark .doc-sidebar :is(.nav-link,.nav-group-toggle,.nav-submenu a,.phase-nav-main) {
+    color: var(--ink) !important;
+  }
+  body.theme-dark .doc-sidebar :is(.nav-link,.nav-group-toggle,.nav-submenu a):hover {
+    background: var(--soft) !important; color: var(--navy) !important;
+  }
+  body.theme-dark .doc-sidebar :is(.nav-submenu,.phase-nav-item,.phase-page-list) { border-color: var(--line); }
+  body.theme-dark .document-main :is(.summary-note,.review-note,.data-integration-box,.acceptance,.formula-line,.story-transition) {
+    background: var(--soft); border-color: var(--line); color: var(--ink);
+  }
+  body.theme-dark .document-main :is(.summary-note strong,.review-note b,.data-integration-box h4,.story-flow .story-transition p,.phase-context-grid b,.journey small,.flow b,.phase-divider-number) { color: var(--ink); }
+  body.theme-dark .document-main .phase-context-grid article:nth-child(n) { border-top-color: var(--line); }
+  body.theme-dark .document-main .pa-build-head { gap: .25rem; }
+  body.theme-dark .document-main .pa-build-head h4 { display: flex; gap: .55rem; align-items: center; font-size: 1.05rem; }
+  body.theme-dark .document-main .pa-build-head .pa-type {
+    background: transparent; color: var(--muted); padding: 0; font-weight: 500; letter-spacing: .02em;
+  }
+  body.theme-dark .document-main .pa-build-row, body.theme-dark .document-main .pa-row-voice { padding: 1rem 0; }
+  body.theme-dark .document-main .reader-asset-moment { margin: .35rem 0 .45rem; }
+  body.theme-dark .document-main .pa-function { color: var(--ink); }
+  body.theme-dark .document-main .pa-build-meta-row b { text-transform: none; font-weight: 650; letter-spacing: normal; }
+  body.theme-dark .document-main .pa-content { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; font-weight: 500; }
+  body.theme-dark .document-main .pa-exact-head > span { text-transform: none; color: var(--muted); font-size: .8rem; font-weight: 600; }
+  body.theme-dark .document-main .pa-copy-button { display: inline-flex; align-items: center; gap: .4rem; text-transform: none; border-radius: 7px; font-weight: 600; }
+  body.theme-dark .document-main .pa-copy-button:hover { background: var(--soft); }
+  body.theme-dark .document-main .pa-copy-button.is-copy-failed { background: #842d36; color: #fff; }
+  body.theme-dark .document-main .reader-outcomes { max-width: 90ch; }
+  :is(.nav-link,.nav-group-toggle,.nav-submenu a,.pa-copy-button):focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+}
+@media screen {
+  body.theme-dark .doc-sidebar :is(.sidebar-head,.view-mode-panel,.view-mode-control) { border-color: var(--line); }
+  body.theme-dark .doc-sidebar .view-mode-control { background: var(--soft); }
+  body.theme-dark .doc-sidebar .view-mode-slider { background: var(--ink); }
+  body.theme-dark .doc-sidebar .view-mode-option { color: var(--muted); }
+  body.theme-dark .doc-sidebar .view-mode-option.is-active { color: var(--canvas); }
+  body.theme-dark .document-main :is(.fact b,.page-head span,.fact span,.page-foot span,.quiet,.lead,.section-intro) { color: var(--muted); }
+  body.theme-dark .document-main :is(.facts,.fact + .fact) { border-color: var(--line); }
+  body.theme-dark .document-main :is(.summary-note li,.summary-note p,.review-note,.acceptance li) { color: var(--ink); }
+}

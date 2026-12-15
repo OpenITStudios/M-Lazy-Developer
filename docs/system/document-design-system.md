@@ -190,6 +190,16 @@ owns the complete hierarchy and grouping rules; do not duplicate them here.
   browser audit now checks named table header coverage and the actual
   Overview heading structure. Source and authored assertions only; no
   executable or visual acceptance is implied.
+- **Reader visual correction:** Game Design screen uses neutral charcoal surfaces,
+  grayscale text and functional outline icons for the navigation, asset types
+  and copying. Do not show redundant matching section titles, asset IDs as
+  reader labels, internal process/disclaimer text or decorative warning styles
+  for ordinary design outcomes. Stable IDs remain in source/HTML attributes;
+  real production requirements, sizes, exact player text and source-bound
+  expected outcomes remain visible. Expected Outcomes uses a single-column
+  list without test-status semantics. The Game Design-only palette supersedes
+  the shared screen palette for this reader; Map Guide, Bug Report and light
+  print remain outside the correction.
 - **Production handoff integration:** local system results remain next to
   their requirements under Expected System Result. The full package
   acceptance list is preserved once beside development requirements and

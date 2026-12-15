@@ -225,7 +225,9 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
         self.assertIn("Objective HUD", shared_page)
         self.assertIn('data-moment-id="MOM-SHARED-JOURNEY"', shared_page)
         self.assertIn("Trial Console", core_page)
-        self.assertIn("<b>Asset ID</b><span>AST-CORE-CONSOLE</span>", core_page)
+        self.assertIn('data-asset-id="AST-CORE-CONSOLE"', core_page)
+        self.assertNotIn("<b>Asset ID</b>", core_page)
+        self.assertIn('<svg class="reader-icon"', core_page)
         self.assertIn("Trial Hologram", core_page)
         self.assertIn("Trial Completion Reveal", core_page)
         self.assertIn('data-moment-id="MOM-CORE-ENTRY"', core_page)
@@ -395,7 +397,7 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
         self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
         html = output.read_text(encoding="utf-8")
         page = self.production_page(html, "production-assets-global-shared")
-        self.assertIn("<b>Visual Brief</b><span>One objective panel.</span>", page)
+        self.assertIn("<b>Requirements</b><span>One objective panel.</span>", page)
         self.assertIn(
             "<ul><li>HUD: Current objective &amp; status.</li>"
             "<li>Icon: Distinct active and completed states.</li>"
@@ -436,7 +438,7 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
         ))
         self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
         page = self.production_page(output.read_text(encoding="utf-8"), "production-assets-core")
-        self.assertIn("<b>Visual Brief</b><ul><li>Model: One console.</li>"
+        self.assertIn("<b>Requirements</b><ul><li>Model: One console.</li>"
                       "<li>Texture: Completion light.</li></ul>", page)
         self.assertIn("<b>Size</b><span>2 × 1 × 2 blocks</span>", page)
 

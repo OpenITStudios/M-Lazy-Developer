@@ -19,7 +19,7 @@ from shared.voice import (
 )
 
 from .core import bi, esc, i18n, slug, txt
-from .pages import ReaderPage, reader_page
+from .pages import ReaderPage, reader_icon, reader_page
 from .production_assets import (
     SCRIPT_MARKER,
     STYLE_MARKER,
@@ -85,7 +85,7 @@ def _asset_entries(section: AssetSection | None) -> list[AssetEntry]:
 def _copy_button(target_id: str, label: str) -> str:
     return (
         f'<button class="pa-copy-button" data-pa-copy="{esc(target_id)}" type="button">'
-        f'<span class="pa-copy-label" aria-live="polite">{esc(label)}</span></button>'
+        f'{reader_icon("copy")}<span class="pa-copy-label" aria-live="polite">{esc(label)}</span></button>'
     )
 
 
@@ -177,6 +177,8 @@ def _item_sort_key(item: ProductionItem) -> tuple[int, int, str]:
 def _reader_section_title(meta: SectionPresentation) -> str:
     label = txt(meta.package_label)["en"].strip()
     name = meta.title.strip()
+    if label.casefold() == name.casefold():
+        return name
     if label.casefold().startswith("objective"):
         short_name = re.sub(r"^The\s+", "", name, flags=re.I)
         return f"{label} · {short_name}"
@@ -262,9 +264,9 @@ def _build_item_html(item: ProductionItem) -> str:
             '</div>'
         )
     else:
-        meta += '<div class="pa-build-meta-row"><b>Asset ID</b><span>' + esc(item.asset_id) + "</span></div>"
+        meta = '<div class="pa-build-meta-row pa-function">' + esc(item.function_text) + "</div>"
         if item.asset_brief:
-            brief_label = "Audio Brief" if item.type_label == "AUDIO" else "Visual Brief"
+            brief_label = "Requirements"
             summary, *details = item.asset_brief.split("\n")
             brief_html = f"<span>{esc(summary)}</span>" if summary else ""
             if details:
@@ -279,9 +281,12 @@ def _build_item_html(item: ProductionItem) -> str:
         focus = f'<div class="pa-build-meta">{meta}</div>{exact}'
     type_class = "pa-type-ui-text" if item.type_label == "UI / GRAPHIC" else "pa-type-" + slug(item.type_label)
     cls = "pa-row pa-row-voice" if item.is_voice else "pa-build-row pa-row"
+    icon = {"MODEL": "assets", "ITEM": "item", "UI / TEXT": "ui",
+            "UI / GRAPHIC": "ui", "AUDIO": "audio", "PARTICLE": "particle"}[item.type_label]
+    asset_identity = f' data-asset-id="{esc(item.asset_id)}"' if not item.is_voice else ""
     return (
-        f'<article class="{cls}" id="{esc(item.item_id)}" data-moment-id="{esc(item.moment_id)}"><div class="pa-build-head">'
-        f'<span class="pa-type {type_class}">{esc(item.type_label)}</span><h4>{esc(item.title)}</h4></div>'
+        f'<article class="{cls}" id="{esc(item.item_id)}" data-moment-id="{esc(item.moment_id)}"{asset_identity}><div class="pa-build-head">'
+        f'<h4>{reader_icon(icon)}{esc(item.title)}</h4><span class="pa-type {type_class}">{esc(item.type_label)}</span></div>'
         f'<p class="reader-asset-moment">{esc(item.moment)}</p>{focus}</article>'
     )
 

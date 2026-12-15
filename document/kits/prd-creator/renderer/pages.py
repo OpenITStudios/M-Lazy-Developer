@@ -40,6 +40,30 @@ from .core import (
 from .spatial import spatial_html
 from .technical import technical_html
 
+# Decorative icons accompany explicit text labels; never replace accessible names.
+_READER_ICONS = {
+    "overview": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    "gameplay": '<rect x="3" y="7" width="18" height="10" rx="4"/><path d="M7 12h4M9 10v4M16 11h.01M18 13h.01"/>',
+    "production": '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+    "map": '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/>',
+    "assets": '<path d="m12 3 9 5v8l-9 5-9-5V8l9-5Zm0 10v8M3 8l9 5 9-5"/>',
+    "development": '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',
+    "ui": '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+    "audio": '<path d="M3 9h4l5-4v14l-5-4H3V9Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+    "particle": '<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/>',
+    "item": '<path d="m12 3 8 5-8 13L4 8l8-5ZM4 8h16"/>',
+    "copy": '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+}
+
+
+def reader_icon(name: str) -> str:
+    return (
+        '<svg class="reader-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" '
+        'aria-hidden="true" focusable="false">' + _READER_ICONS[name] + '</svg>'
+    )
+
+
 GOLDEN_GLOBAL_TITLES = {
     "development-overview": bi("Development Overview", "Development Overview"),
     "game-system": bi("Game System", "Game System"),
@@ -349,10 +373,9 @@ def _acceptance_section(package: PackageData) -> str:
     package_id = esc(str(package["id"]))
     items = "".join(f"<li>{i18n(expectation)}</li>" for expectation in package["acceptance"])
     return (
-        f'<div id="dev-{package_id}-acceptance" class="acceptance-expectations summary-note">'
-        '<h3 class="package-section-heading">Package Expected Outcomes / Acceptance</h3>'
-        '<p class="section-intro">Package design expectations; not implementation or test evidence.</p>'
-        f'<ol class="clean-list">{items}</ol></div>'
+        f'<div id="dev-{package_id}-acceptance" class="acceptance-expectations">'
+        '<h3 class="package-section-heading">Expected Outcomes</h3>'
+        f'<ol class="reader-outcomes">{items}</ol></div>'
     )
 
 
@@ -640,17 +663,15 @@ def navigation(pages: list[ReaderPage]) -> str:
     """One directly reachable link per page, in document reading order."""
     summary = (
         '<a class="nav-link" data-target="summary" href="#summary">'
-        '<span class="nav-index" data-full-index="01" data-overview-index="01">01</span>'
+        f'<span class="reader-nav-icon">{reader_icon("overview")}</span>'
         f'<span class="nav-copy">{i18n(DOMAIN_LABELS["overview"])}</span></a>'
     )
 
-    def group(index: str, title: Any, inner: str, *, professional: bool = False) -> str:
+    def group(icon: str, title: Any, inner: str, *, professional: bool = False) -> str:
         classes = "nav-group professional-nav" if professional else "nav-group"
-        overview_index = "" if professional else index
         return (
             f'<div class="{classes}"><button aria-expanded="false" class="nav-group-toggle" type="button">'
-            f'<span class="nav-index" data-full-index="{index}" data-overview-index="{overview_index}">'
-            f'{i18n(index)}</span><span class="nav-copy">{i18n(title)}</span>'
+            f'<span class="reader-nav-icon">{reader_icon(icon)}</span><span class="nav-copy">{i18n(title)}</span>'
             '<span aria-hidden="true" class="group-chevron"></span></button>'
             f'<div class="nav-submenu">{inner}</div></div>'
         )
@@ -669,7 +690,7 @@ def navigation(pages: list[ReaderPage]) -> str:
                 result.append(f'<a class="reader-subsection-link" href="#{anchor}">Expected Outcomes</a>')
         return "".join(result)
 
-    gameplay = group("02", DOMAIN_LABELS["gameplay"], links("gameplay"))
+    gameplay = group("gameplay", DOMAIN_LABELS["gameplay"], links("gameplay"))
     sections = []
     for domain, label in (
         ("map", bi("A. Map Design", "A. Desain Map")),
@@ -679,7 +700,7 @@ def navigation(pages: list[ReaderPage]) -> str:
         children = links(domain)
         if children:
             sections.append(
-                f'<div class="reader-production-label">{i18n(label)}</div>' + children
+                f'<div class="reader-production-label">{reader_icon(domain)}{i18n(label)}</div>' + children
             )
-    production = group("03", bi("Production", "Produksi"), "".join(sections), professional=True)
+    production = group("production", bi("Production", "Produksi"), "".join(sections), professional=True)
     return summary + gameplay + production

@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Refine the Game Design reader with neutral charcoal dark surfaces, functional outline navigation and asset icons, deduplicated matching section headings, hidden machine asset IDs, clear Requirements and copy controls, and a neutral one-column Expected Outcomes list without internal process commentary. Source identities, material requirements, exact text, other readers and print palette remain intact. Relay Vault mechanical preview built and delivered in ChatGPT; browser visual review and regression tests remain held.
+
 - Document ChatGPT-native Game Design preview support on Python 3.12 with the existing PyYAML lock. Actual Relay Vault build and mechanical preview delivery passed on Python 3.12.16 / PyYAML 6.0.3 at Merge `b4d5708`; no renderer, schema, dependency pin or Python 3.11 development-verifier change. Browser inspection unavailable and full regression, Voice and native checks remain held.
 
 - Keep introductory Gameplay Flow and Overview intent in the existing shared trace context, and expose exact named package/flow narrative context in focused cross-role review. Preserve source IDs, optional/ambiguous flow boundaries and current approval/projection checks; no semantic PASS or rendering change. Clarify reader task review for source-backed entry, choice and return continuity. Source assertions authored, not run.

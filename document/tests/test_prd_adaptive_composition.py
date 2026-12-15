@@ -209,7 +209,9 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
         self.assertIn("Expected System Result", developer)
         self.assertIn("Gameplay Function", level)
         self.assertIn(local_result, developer)
-        self.assertIn("Package Expected Outcomes / Acceptance", developer)
+        self.assertIn('<h3 class="package-section-heading">Expected Outcomes</h3>', developer)
+        self.assertNotIn("Package design expectations; not implementation or test evidence.", developer)
+        self.assertIn('<ol class="reader-outcomes">', developer)
         self.assertLess(developer.index(local_result), developer.index('id="dev-core-acceptance"'))
         self.assertLess(developer.index('id="dev-core-acceptance"'), developer.index("Important Development Notes"))
         for expectation in package["acceptance"]:

@@ -93,6 +93,7 @@ class PrdHierarchyContracts(unittest.TestCase):
                 nav = html.split('<nav class="sidebar-nav">', 1)[1].split("</nav>", 1)[0]
                 self.assertEqual(sections, expected)
                 self.assertEqual(re.findall(r'data-target="([^"]+)"', nav), expected)
+                self.assertIn('<svg class="reader-icon"', nav)
 
     def test_single_shared_category_can_omit_irrelevant_flow_and_notes(self) -> None:
         data = render_data()
