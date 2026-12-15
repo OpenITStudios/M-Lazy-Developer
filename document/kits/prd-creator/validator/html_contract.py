@@ -183,7 +183,6 @@ def document_composition_errors(data: dict[str, Any], facts: HtmlFacts) -> list[
             "quarry-development-flow",
             "quarry-development-table",
             "quarry-score-summary",
-            "acceptance-expectations",
         }
         if package["developer"].get("notes"):
             developer_required.add("quarry-note-grid")

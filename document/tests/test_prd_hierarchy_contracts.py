@@ -65,7 +65,7 @@ class PrdHierarchyContracts(unittest.TestCase):
             ],
         )
         self.assertIn('id="dev-core-acceptance"', html)
-        self.assertIn('href="#dev-core-acceptance"', html)
+        self.assertNotIn('href="#dev-core-acceptance"', html)
         self.assertNotIn('id="flow-start"', html)
         self.assertNotIn('id="development-overview"', html)
 

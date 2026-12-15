@@ -182,7 +182,7 @@ def page(
     footer_title: Any = "",
     identity: str = "",
     reader_domain: str = "",
-    reader_number: str = "",
+    reader_heading: str = "",
 ) -> str:
     attrs = [f'class="{esc(classes)}"']
     if clean_target:
@@ -206,14 +206,15 @@ def page(
         f'<span class="footer-code">{i18n(code)}</span></div>'
     )
     if reader_domain:
-        footer = (
-            f'<div class="page-foot"><span class="footer-title">{i18n(footer_copy)}</span>'
-            f'<span class="footer-code">{i18n(reader_number)}</span></div>'
-        )
+        footer = ""
     content = (
         f'{identity}<div class="overview-content">{body}{footer}</div>'
         if identity else body + footer
     )
+    if reader_domain:
+        if reader_heading:
+            attrs.append('data-reader-start="true"')
+        return f'<section {" ".join(attrs)}>{reader_heading}{content}</section>'
     return (
         f'<section {" ".join(attrs)}><div class="page-head">'
         f"<strong>{i18n(header_value)}</strong><span>{i18n(context)}</span></div>{content}</section>"

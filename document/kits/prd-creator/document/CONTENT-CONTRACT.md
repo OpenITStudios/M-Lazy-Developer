@@ -102,18 +102,18 @@ earlier development work. Render only source-justified content.
   interfaces. Distinguish approved behavior from implementation freedom.
   Do not split a consequential transition or configuration across unrelated
   tables or repeat the full gameplay policy.
-- **Expected Outcomes:** retain the existing package acceptance obligations,
-  and write the applicable observable result with its owning mechanic or
-  production requirement. Use existing local `result`, `reset_result` and
-  result-model fields for role-local outcomes; the package `acceptance`
-  list retains cross-system and negative-boundary obligations. The current
-  schema has no per-row acceptance reference: do not infer one from titles
-  or prose similarity, or drop an acceptance statement because it appears
-  related. The reader exposes the local Expected System Result in its row
-  and the full package acceptance once beside the owning development
-  requirements, spatial layouts and technical tables. Do not create a
-  fourth top-level section or repeat the acceptance list in each role.
-  This is presentation and authoring, not automatic approval or QA.
+- **System behavior and internal acceptance:** write direct declarative
+  requirements (condition, guard, state, effect and recovery) in the owning
+  Game Development requirement, result, completion or reset row. Keep
+  `package.acceptance` as an internal trace of the exact approved rule text
+  already stated in those rows; never write a separate reader-facing QA
+  section or use Given/When/Then test-case phrasing in the PRD. The
+  renderer reuses exact rendered text only, not inferred semantic equivalence
+  or title similarity. Legacy unmatched obligations remain visible in the
+  development table until reconciled by an author. New authoring and
+  semantic review must resolve every unmatched rule in its actual owner.
+  Retain the exact source, acceptance and handoff bindings; no QA evidence
+  is claimed.
 
 Use the existing representation grammar according to the reader task:
 short prose for concept/rule, flow for ordered actions, branching or
@@ -230,7 +230,7 @@ Developer communicates runtime responsibility, lifecycle, implementation require
 
 Each package acceptance item is an approved design expectation whose material
 meaning must first appear in Project Requirements and substantive `content.md`.
-The renderer displays that existing list inside the owning Developer page.
+The renderer preserves each obligation in its owning development requirement or, for unreconciled legacy input, in additional system requirements; do not write a separate QA list in the reader.
 A populated list or matching SHA does not prove semantic equivalence or QA PASS.
 
 ## Source-activated map system design contract
@@ -377,7 +377,7 @@ The following table identifies the **role-local implementation consequences**:
 | Map Design (existing `level_design` owner) | The spaces, boundaries, cues and interaction placement needed to make that approved behavior possible |
 | Asset Design (existing Production Assets owner, only when required) | Concrete visual/audio resources, components and states needed to communicate the approved behavior; exact Content and existing Voice rules remain at their owners |
 | Game Development (existing `developer` / shared owner) | The event/guard, state/resource owner, transitions, once-only result, cleanup, interruption and recovery behavior that the rule actually requires |
-| Package acceptance | A source-grounded observable Given/When/Then where the approved Then is known; otherwise return that material decision to Project Requirements |
+| Package acceptance (internal) | Exact approved declarative behavior already stated in an owning development requirement; unresolved material decisions return to Project Requirements |
 
 Do not force a rule into every responsibility when only one actually owns it.
 Preserve the *same* quantities, state scope, timing, exclusions and result
@@ -808,7 +808,7 @@ Choose the simplest existing representation that communicates the meaning:
 | Scoring / Completion / Reset | What is counted, retained or cleared? | Preserve the unit, owner, eligibility, result and applicable exception together; keep actual result modes distinct. |
 | Notes / Terms Used | What extra context affects this task? | Put object-/mechanic-specific exceptions and configuration beside their owning rule at authoring time. Retain genuinely cross-cutting notes and needed definitions; never drop or automatically assign old notes by text similarity. |
 | Global Development | Which actual systems apply to multiple packages? | Use source-backed system names in existing requirement group headings. State applicability once, retain stable category navigation, and explain only local exceptions within the affected package. |
-| Expected Outcomes / Acceptance | What should QA observe? | State starting condition, event and expected visible/state result using the existing acceptance list. Do not claim a test passed. |
+| Internal acceptance trace | Is every consequential rule retained? | Reuse exact approved behavior already present in an owning requirement. QA can derive test cases separately; do not present scenarios in the Game Design reader. |
 
 ### Information economy
 

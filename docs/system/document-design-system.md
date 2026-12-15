@@ -190,6 +190,16 @@ owns the complete hierarchy and grouping rules; do not duplicate them here.
   browser audit now checks named table header coverage and the actual
   Overview heading structure. Source and authored assertions only; no
   executable or visual acceptance is implied.
+- **Continuous Game Design correction (latest):** one HTML digital reader only;
+  no print variant, logical page numbering, page header/footer or repeated
+  matching package subtitle. Show an icon and domain heading once per
+  Gameplay Flow and Production discipline, with a single section boundary.
+  Stable section IDs and navigation preserved. No standalone Expected Outcomes
+  heading or QA scenarios: author direct rules at the owning system and retain
+  the exact internal acceptance trace. Legacy unmatched clauses remain in
+  the Development Requirements table pending semantic reconciliation.
+  Supersedes conflicting Game Design footer, A4/print and acceptance-list
+  decisions above/below; Map Guide and Bug Report unchanged.
 - **Reader visual correction:** Game Design screen uses neutral charcoal surfaces,
   grayscale text and functional outline icons for the navigation, asset types
   and copying. Do not show redundant matching section titles, asset IDs as

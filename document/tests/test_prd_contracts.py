@@ -134,7 +134,7 @@ class ProjectDocumentContracts(unittest.TestCase):
             self.assertNotIn(omitted, html)
         # The existing machine acceptance is now visible in the same PRD HTML.
         self.assertIn('id="dev-core-acceptance"', html)
-        self.assertIn("Expected Outcomes / Acceptance", html)
+        self.assertNotIn("Expected Outcomes / Acceptance", html)
         self.assertIn("Valid completion stores one Fixture Score and opens the exit.", html)
         self.assertIn("Timer Start", html)
         self.assertIn("Timer Stop", html)
@@ -492,7 +492,7 @@ class ProjectDocumentContracts(unittest.TestCase):
             self.assertNotIn(forbidden, developer_page)
         self.assertIn("No-Score Condition", developer_page)
         self.assertIn("Duplicate Prevention", developer_page)
-        self.assertIn("Expected Outcomes / Acceptance", developer_page)
+        self.assertNotIn("Expected Outcomes / Acceptance", developer_page)
         validated = self.validate(project)
         self.assertEqual(validated.returncode, 0, validated.stderr or validated.stdout)
 
@@ -518,7 +518,7 @@ class ProjectDocumentContracts(unittest.TestCase):
         developer_page = html.split('id="dev-core-developer"', 1)[1].split("</section>", 1)[0]
         self.assertNotIn("Telemetry / Export", developer_page)
         self.assertIn("Recorded Data", developer_page)
-        self.assertIn("Expected Outcomes / Acceptance", developer_page)
+        self.assertNotIn("Expected Outcomes / Acceptance", developer_page)
         validated = self.validate(project)
         self.assertEqual(validated.returncode, 0, validated.stderr or validated.stdout)
 

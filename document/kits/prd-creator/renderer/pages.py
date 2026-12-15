@@ -112,15 +112,20 @@ class ReaderPage:
             return join_text(value, bi("Rules & Player Flow", "Aturan & Alur Player"), sep=" — ")
         return value
 
-    def render(self, index: int, total: int) -> str:
+    def render(self, starts_domain: bool) -> str:
         options = dict(self.options)
-        options["header"] = DOMAIN_LABELS[self.domain]
-        options["footer_title"] = (
-            DOMAIN_LABELS[self.domain] if self.domain == "overview"
-            else join_text(DOMAIN_LABELS[self.domain], self.label, sep=" / ")
-        )
+        header = ""
+        if starts_domain and self.domain != "overview":
+            label = DOMAIN_LABELS[self.domain]
+            # Production breadcrumb is needed only when entering a new discipline.
+            production = '<span class="reader-domain-parent">Production</span>' if self.domain in {"map", "assets", "development"} else ""
+            title = txt(label)["en"].removeprefix("Production / ")
+            header = (
+                '<header class="reader-domain-heading">' + production
+                + f'<h2>{reader_icon(self.domain)}{esc(title)}</h2></header>'
+            )
         return page(self.pid, self.code, self.title, self.body, **options,
-                    reader_domain=self.domain, reader_number=f"Page {index:02d} / {total:02d}")
+                    reader_domain=self.domain, reader_heading=header)
 
 
 def reader_page(pid: str, code: str, title: Any, body: str, **options: Any) -> ReaderPage:
@@ -337,7 +342,7 @@ def global_pages(data: RenderData) -> list[ReaderPage]:
                 [
                     bi("Setup", "Setup"),
                     bi("Development Requirements", "Kebutuhan Pengembangan"),
-                    bi("Expected System Result", "Hasil Sistem yang Diharapkan"),
+                    bi("System Result", "Hasil Sistem"),
                 ],
                 _development_requirement_rows(item["requirements"]),
                 "quarry-dev-table",
@@ -366,17 +371,6 @@ def global_pages(data: RenderData) -> list[ReaderPage]:
             )
         )
     return pages
-
-
-def _acceptance_section(package: PackageData) -> str:
-    """Expose existing approved expected outcomes, not a new QA truth source."""
-    package_id = esc(str(package["id"]))
-    items = "".join(f"<li>{i18n(expectation)}</li>" for expectation in package["acceptance"])
-    return (
-        f'<div id="dev-{package_id}-acceptance" class="acceptance-expectations">'
-        '<h3 class="package-section-heading">Expected Outcomes</h3>'
-        f'<ol class="reader-outcomes">{items}</ol></div>'
-    )
 
 
 def _gameplay_info_rows(package: PackageData) -> list[str]:
@@ -425,7 +419,7 @@ def _level_requirement_rows(groups: list[LevelRequirementGroupData]) -> list[str
     return rows
 
 
-def _developer_requirement_rows(developer: DeveloperData) -> list[str]:
+def _developer_requirement_rows(developer: DeveloperData, package_rules: list[Any]) -> list[str]:
     rows = _development_requirement_rows(developer["requirements"])
     scoring = developer.get("scoring")
     if scoring is not None:
@@ -451,7 +445,34 @@ def _developer_requirement_rows(developer: DeveloperData) -> list[str]:
         f"<tr>{_requirement_label(bi('Reset', 'Reset'))}"
         f"<td>{cell_html(developer['reset'])}</td><td>{cell_html(developer['reset_result'])}</td></tr>"
     )
+    # Reuse exact authored rule text only. Never infer ownership from similar prose.
+    represented = "".join(
+        cell_html(item["details"]) + cell_html(item["result"])
+        for group in developer["requirements"] for item in group["items"]
+    )
+    represented += cell_html(developer["reset"]) + cell_html(developer["reset_result"])
+    if scoring is not None:
+        represented += score_html(scoring) + cell_html(scoring["final_result_relationship"])
+    else:
+        represented += completion_html(completion) + cell_html(completion["handoff_result"])
+    unmatched = [rule for rule in package_rules if i18n(rule) not in represented]
+    if unmatched:
+        # Existing projects may have unassigned obligations. Preserve them in the
+        # system requirement table until explicit authoring reconciliation.
+        rows.append(
+            f"<tr>{_requirement_label(bi('Additional system requirements', 'Kebutuhan sistem tambahan'))}"
+            f"<td>{cell_html(unmatched)}</td><td></td></tr>"
+        )
     return rows
+
+
+def _package_title(title: Any, label: Any) -> str:
+    subtitle = (
+        f'<p class="development-package-subtitle">{i18n(label)}</p>'
+        if txt(title)["en"].strip().casefold() != txt(label)["en"].strip().casefold()
+        else ""
+    )
+    return f'<h2 class="development-package-title">{i18n(title)}</h2>' + subtitle
 
 
 def package_pages(data: RenderData) -> list[ReaderPage]:
@@ -467,8 +488,7 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
         developer = package["developer"]
 
         gameplay_body = (
-            f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
-            f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
+            _package_title(package_title, package_label)
             + cards(
                 [(bi("Objective", "Tujuan"), join_text(gameplay["main_objective"], gameplay["context"]))]
             )
@@ -504,8 +524,7 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
         )
 
         level_body = (
-            f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
-            f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
+            _package_title(package_title, package_label)
             + context_block(bi("Design Overview", "Gambaran Desain"), level["overview"])
             + heading(bi("Map Design Flow", "Alur Desain Map"))
             + flow_cards(level["flow"], "quarry-design-flow")
@@ -548,25 +567,25 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
         )
 
         developer_body = (
-            f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
-            f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
+            _package_title(package_title, package_label)
             + context_block(bi("System Overview", "Gambaran Sistem"), developer["overview"])
             + heading(bi("System Flow", "Alur Sistem"))
             + flow_cards(developer["flow"], "quarry-development-flow")
             + heading(bi("Development Requirements", "Kebutuhan Pengembangan"))
+            + f'<div id="dev-{esc(package_id)}-acceptance">'
             + production_table(
                 [
                     bi("Setup", "Setup"),
                     bi("Development Requirements", "Kebutuhan Pengembangan"),
-                    bi("Expected System Result", "Hasil Sistem yang Diharapkan"),
+                    bi("System Result", "Hasil Sistem"),
                 ],
-                _developer_requirement_rows(developer),
+                _developer_requirement_rows(developer, package["acceptance"]),
                 "quarry-development-table",
                 caption=bi("Development Requirements", "Kebutuhan Pengembangan"),
             )
+            + "</div>"
             + _spatial_layouts(developer.get("spatial_layouts", []))
             + _technical_tables(developer.get("technical_tables", []))
-            + _acceptance_section(package)
             + (
                 heading(bi("Important Development Notes", "Catatan Pengembangan Penting"))
                 + note_grid(developer["notes"])
@@ -656,7 +675,8 @@ def reader_pages(data: RenderData, assets: list[ReaderPage] | None = None) -> li
 
 
 def render_reader_pages(pages: list[ReaderPage]) -> list[str]:
-    return [p.render(index, len(pages)) for index, p in enumerate(pages, 1)]
+    return [p.render(index == 0 or pages[index - 1].domain != p.domain)
+            for index, p in enumerate(pages)]
 
 
 def navigation(pages: list[ReaderPage]) -> str:
@@ -685,9 +705,6 @@ def navigation(pages: list[ReaderPage]) -> str:
             label = (f'<span class="production-assets-objective-name">{esc(txt(p.label)["en"])}</span>'
                      if domain == "assets" else i18n(p.label))
             result.append(f'<a data-target="{target}" href="#{target}">{label}</a>')
-            if p.options.get("role") == "developer":
-                anchor = esc(p.options["phase"] + "-acceptance")
-                result.append(f'<a class="reader-subsection-link" href="#{anchor}">Expected Outcomes</a>')
         return "".join(result)
 
     gameplay = group("gameplay", DOMAIN_LABELS["gameplay"], links("gameplay"))

@@ -196,7 +196,7 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
         local_result = "Only the active attempt opens its local exit."
         package["developer"]["requirements"][0]["items"][0]["result"] = local_result
         package["acceptance"] = [
-            "A completed attempt opens its assigned exit.",
+            local_result,
             "Retry leaves another arena unchanged.",
         ]
         project = self.make_project(data)
@@ -206,18 +206,18 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
         html = html_path.read_text(encoding="utf-8")
         developer = section_html(html, "dev-core-developer")
         level = section_html(html, "dev-core-level")
-        self.assertIn("Expected System Result", developer)
+        self.assertIn("System Result", developer)
         self.assertIn("Gameplay Function", level)
         self.assertIn(local_result, developer)
-        self.assertIn('<h3 class="package-section-heading">Expected Outcomes</h3>', developer)
+        self.assertNotIn('<h3 class="package-section-heading">Expected Outcomes</h3>', developer)
         self.assertNotIn("Package design expectations; not implementation or test evidence.", developer)
-        self.assertIn('<ol class="reader-outcomes">', developer)
-        self.assertLess(developer.index(local_result), developer.index('id="dev-core-acceptance"'))
+        self.assertIn("Additional system requirements", developer)
+        self.assertLess(developer.index('id="dev-core-acceptance"'), developer.index(local_result))
         self.assertLess(developer.index('id="dev-core-acceptance"'), developer.index("Important Development Notes"))
         for expectation in package["acceptance"]:
             self.assertEqual(developer.count(f">{expectation}</span>"), 1)
             self.assertNotIn(expectation, level)
-        self.assertIn('href="#dev-core-acceptance"', html)
+        self.assertNotIn('href="#dev-core-acceptance"', html)
         self.assertEqual(run_cli(VALIDATOR, project).returncode, 0)
 
     def test_optional_package_notes_do_not_leave_empty_headings_or_block_validation(self) -> None:
@@ -239,7 +239,7 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
         self.assertNotIn("quarry-note-grid", developer_page)
         self.assertIn("Build Requirements", level_page)
         self.assertIn("Development Requirements", developer_page)
-        self.assertIn("Expected Outcomes / Acceptance", developer_page)
+        self.assertNotIn("Expected Outcomes / Acceptance", developer_page)
 
         validated = run_cli(VALIDATOR, project)
         self.assertEqual(validated.returncode, 0, validated.stderr or validated.stdout)

@@ -119,14 +119,16 @@ When current approval and projection bindings agree, `trace` also projects **exp
 
 ## Integrated semantic readiness
 
-For each package, compare the visible Expected Outcomes with approved
-Project Requirements and actual substantive `content.md`; render-data
-contents and hashes cannot authenticate the policy. Confirm the physical Map Design interface, Asset Design deliverable/communication,
-Game Development state/guard/local Expected System Result, and package expected
-outcomes are consistent. Compare a local result with the package acceptance list
-by approved meaning, scope and actual interfaces, not by similar wording; the
-current package list has no per-row reference. Do not auto-distribute it or
-infer acceptance from row placement. Shared/global pages must be justified by actual project
+For each package, compare the internal acceptance clauses with approved
+Project Requirements, substantive `content.md` and the reader's owning
+Game Development requirement, completion or reset row. Confirm Map Design
+interfaces, Asset Design deliverables and state/guard/results preserve
+the approved meaning. New authoring must have each acceptance clause as
+exact direct requirement text in the owning row, not as a QA scenario.
+No matching by similar prose or automatic semantic equivalence; any
+legacy unmatched clause remains visible in additional system requirements
+until the author reconciles it. HTML checks remain mechanical; review the
+actual owner, approved meaning and scope separately. Shared/global pages must be justified by actual project
 scope, not filled from the Golden sample. Missing global pages alone are not
 a failure. HTML projection checks remain mechanical, not semantic review.
 
@@ -231,9 +233,7 @@ implementation test, load benchmark or device PASS.
 ### Critical scenario acceptance and design-vs-runtime proof
 
 For a material requirement affecting completion, permissions, player
-ownership, scoring or recovery, state an expected outcome as a concise
-`Given / When / Then` **only if** approved source meaning establishes
-the Then. Include the trigger, scope, visible result and state effect.
+ownership, scoring or recovery, state the approved condition, scope, visible result and state effect as a direct requirement, with exact acceptance text retained internally. QA may later derive a Given/When/Then scenario; the PRD does not show it.
 If the expected result is still unknown, return one root decision to
 Project Requirements rather than fabricating an acceptance criterion.
 
@@ -279,9 +279,7 @@ release constraint must be resolved upstream, not invented. Keep the scenario se
 to the real mechanisms and consequential boundaries.
 
 For a downstream QA consumer, preserve any applicable scenario in the existing
-package acceptance/Developer responsibility: **Given** an approved starting
-scope/state, **When** the stated player/operator event occurs, **Then** the
-approved visible result and state effect are expected. Identify the proof
+package acceptance/Developer responsibility as direct behavior with the approved starting scope, player/operator event, visible result and state effect. Derive Given/When/Then only in separate downstream QA work, not in the Game Design reader. Identify the proof
 needed later (for example confirmed action, map state or visible feedback)
 without claiming it was collected. This may inform a separately authorized
 map-aware Probe contract but does not generate one, execute tests, import

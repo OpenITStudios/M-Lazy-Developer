@@ -37,11 +37,12 @@ class ReaderNavigationContracts(unittest.TestCase):
             self.assertIn("Rules &amp; Player Flow", nav)
             main = html.split('<main class="document-main">', 1)[1].split("</main>", 1)[0]
             self.assertNotIn('class="section-tabs package-tabs"', main)
-            pages = re.findall(r'<section\\b[^>]*data-reader-domain=', main)
+            pages = re.findall(r'<section[^>]*data-reader-domain=', main)
             total = len(pages)
             self.assertGreater(total, 0)
-            self.assertIn(f'Page 01 / {total:02d}', main)
-            self.assertIn(f'Page {total:02d} / {total:02d}', main)
+            self.assertNotIn('class="page-foot"', main)
+            self.assertNotIn('class="page-head"', main)
+            self.assertEqual(main.count('class="reader-domain-heading"'), 3)
 
     def test_renderer_projects_golden_sidebar_groups_and_package_roles(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -81,9 +82,9 @@ class ReaderNavigationContracts(unittest.TestCase):
                 "dev-core-developer",
             ):
                 self.assertIn(f'data-target="{target}"', nav)
-            # Role links target pages; QA links target a subsection within Developer.
+            # Role links target sections; the internal trace fragment remains addressable.
             destinations = set(re.findall(r'\bid="([^"]+)"', html))
-            self.assertIn('href="#dev-core-acceptance"', nav)
+            self.assertNotIn('href="#dev-core-acceptance"', nav)
             self.assertIn('id="dev-core-acceptance"', html)
             for target in re.findall(r'href="#([^"]+)"', nav):
                 self.assertIn(target, destinations)

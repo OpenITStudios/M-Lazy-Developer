@@ -7,42 +7,6 @@
   color: var(--navy);
   overflow-wrap: anywhere;
 }
-.sidebar-nav .reader-subsection-link {
-  padding-inline-start: 1.75rem;
-  font-size: .8rem;
-}
-.document-main .sheet[data-reader-domain] .page-head {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: .35rem 1rem;
-  overflow-wrap: anywhere;
-}
-.document-main .sheet[data-reader-domain] .page-foot {
-  display: flex !important;
-  position: static;
-  justify-content: flex-end !important;
-  align-items: baseline !important;
-  flex-wrap: wrap;
-  gap: .35rem 1rem !important;
-  margin-top: 1.75rem;
-  padding-top: .65rem;
-  border-top: 1px solid var(--line);
-  text-align: end;
-  font-size: .75rem;
-}
-.document-main .sheet[data-reader-domain] .footer-title {
-  min-width: 0;
-  white-space: normal !important;
-  overflow: visible !important;
-  overflow-wrap: anywhere;
-  letter-spacing: normal;
-}
-.document-main .sheet[data-reader-domain] .footer-title::after { content: none; }
-.document-main .sheet[data-reader-domain] .footer-code {
-  white-space: nowrap;
-  border-inline-start: 1px solid var(--line) !important;
-  padding-inline-start: .65rem !important;
-}
 .production-assets-page .reader-asset-moment {
   margin: .25rem 0 .75rem;
   color: var(--muted);
@@ -51,10 +15,6 @@
 }
 @media screen and (max-width: 600px) {
   .document-main .sheet[data-reader-domain] { min-width: 0; overflow-wrap: anywhere; }
-  .document-main .sheet[data-reader-domain] .page-foot { justify-content: flex-start !important; text-align: start; }
-}
-@media print {
-  .document-main .sheet[data-reader-domain] .page-foot { break-inside: avoid; }
 }
 
 /* Named requirements: the identity cell is a real row header, not an ordinal. */
@@ -166,9 +126,6 @@
 .reader-icon { width: 1.15em; height: 1.15em; flex: 0 0 auto; vertical-align: middle; }
 .reader-nav-icon { display: inline-flex; flex: 0 0 1.25rem; width: 1.25rem; align-items: center; }
 .reader-production-label { display: flex; align-items: center; gap: .5rem; }
-.acceptance-expectations { margin-top: 1.5rem; padding-top: .8rem; border-top: 1px solid var(--line); }
-.reader-outcomes { margin: .75rem 0 0; padding-inline-start: 1.35rem; }
-.reader-outcomes li { padding-inline-start: .3rem; margin-bottom: .75rem; line-height: 1.65; }
 @media screen {
   :root {
     --ink:#ececec; --navy:#f0f0f0; --blue:#bdbdbd; --line:#414141; --soft:#2d2d2d;
@@ -200,7 +157,6 @@
   body.theme-dark .document-main .pa-copy-button { display: inline-flex; align-items: center; gap: .4rem; text-transform: none; border-radius: 7px; font-weight: 600; }
   body.theme-dark .document-main .pa-copy-button:hover { background: var(--soft); }
   body.theme-dark .document-main .pa-copy-button.is-copy-failed { background: #842d36; color: #fff; }
-  body.theme-dark .document-main .reader-outcomes { max-width: 90ch; }
   :is(.nav-link,.nav-group-toggle,.nav-submenu a,.pa-copy-button):focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 }
 @media screen {
@@ -212,4 +168,33 @@
   body.theme-dark .document-main :is(.fact b,.page-head span,.fact span,.page-foot span,.quiet,.lead,.section-intro) { color: var(--muted); }
   body.theme-dark .document-main :is(.facts,.fact + .fact) { border-color: var(--line); }
   body.theme-dark .document-main :is(.summary-note li,.summary-note p,.review-note,.acceptance li) { color: var(--ink); }
+}
+
+
+/* One continuous digital reader. Section IDs continue to drive navigation. */
+@media screen {
+  .document-main > section.sheet[data-reader-domain] {
+    min-height: 0; padding-block: 1.5rem; margin-block: 0;
+    scroll-margin-top: 1rem; border: 0; box-shadow: none;
+  }
+  .document-main > section.sheet[data-reader-domain][data-reader-start="true"] {
+    padding-top: 1.75rem; margin-top: .5rem; border-top: 1px solid var(--line);
+  }
+  .document-main .reader-domain-heading { margin-bottom: 1.25rem; }
+  .document-main .reader-domain-parent {
+    display: block; margin-bottom: .4rem; font-size: .85rem;
+    font-weight: 600; color: var(--muted);
+  }
+  .document-main .sheet[data-reader-domain] .reader-domain-heading h2 {
+    display: flex; align-items: center; gap: .65rem; font-size: 1.65rem;
+    line-height: 1.3; margin: 0; padding: 0; border: 0; letter-spacing: -.025em;
+  }
+  .document-main .sheet[data-reader-domain] .development-package-title {
+    font-size: 1.25rem; line-height: 1.4; margin: 0 0 .65rem; padding: 0; border: 0;
+  }
+  .document-main .sheet[data-reader-domain] .development-package-subtitle {
+    margin: 0 0 .75rem; padding: 0;
+  }
+  .document-main .sheet[data-reader-domain] .section-context { margin-top: .75rem; }
+  .document-main .sheet[data-reader-domain] .pa-shell h2 { font-size: 1.25rem; line-height: 1.4; }
 }

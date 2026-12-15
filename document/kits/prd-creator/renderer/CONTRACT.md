@@ -153,9 +153,7 @@ package, and zero to four justified shared pages after the packages.
 An optional `journey-begins` retains `flow-start`; a package journey retains
 `flow-<id>` even if first. No empty page/section or dangling navigation.
 
-Existing `package.acceptance` entries are rendered as Expected Outcomes within
-the Developer page with a native QA anchor. This is design intent, not a
-claim of executed Minecraft runtime QA. The existing page/DOM grammar and content projection are retained.
+The existing `package.acceptance` list remains internal. Exact text already projected in a development requirement, completion or reset row is not repeated; unmatched legacy obligations remain as additional system requirements in that same table. The historic acceptance fragment targets the requirements table without a separate sidebar entry. Authoring and semantic review reconcile legacy clauses at their owning system; no semantic inference or QA proof.
 Generated document ordinals are not workflow names.
 
 ## Production Assets composition
@@ -199,7 +197,7 @@ Production Assets CSS/JavaScript live under `renderer/static/` and are inlined d
 
 ## One project HTML
 
-`output/v<document.version>/prd.html` remains the single human-facing project document. The approved visual navigation shows Overview, Gameplay Flow, and Production (Map Design / Asset Design / Game Development). Page order and sidebar use the same ReaderPage plan. Logical footer numbering includes present optional Asset Design pages; no physical print pagination is implied.
+`output/v<document.version>/prd.html` remains the single human-facing project document. The approved visual navigation shows Overview, Gameplay Flow, and Production (Map Design / Asset Design / Game Development). Page order and sidebar use the same ReaderPage plan. A single continuous digital reader has one domain heading per transition, no page header/footer or logical page numbers, and no separate print deliverable.
 
 Asset Design may not rewrite accepted PRD-core meaning/page identity; logical footer positions may change when optional pages are present. Exact validation compares the entire ordered page and navigation projection and inlined reader resources.
 

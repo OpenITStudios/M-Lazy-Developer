@@ -22,7 +22,7 @@ Use the existing `template/golden-reference.html` as the single runtime template
 
 ## Single desktop format
 
-Deliver one English HTML PRD. Full HD (1920 × 1080 CSS pixels at 100% scale) is the representative desktop review target, not a fixed-height canvas. Use existing continuous reading, responsive compatibility and light print. Preserve semantic completeness and mechanical validation.
+Deliver one English HTML PRD. Full HD (1920 × 1080 CSS pixels at 100% scale) is the representative desktop review target, not a fixed-height canvas. Use a single continuous digital reader with responsive compatibility; no separate print variant, logical page footer or numbering. Preserve semantic completeness and mechanical validation.
 
 ## Shared design changes
 
@@ -99,7 +99,6 @@ document identity
 → Game Concept
 → Game Information (Game Type, Session Model, Target Playtime, Game Structure)
 → Gameplay Journey
-→ page footer
 ```
 
 Game Concept presents the existing project context and main experience together.
@@ -136,7 +135,7 @@ System Flow, Requirements and Notes components. Empty subsections
 are omitted; a single global page needs no tab strip.
 
 Development Requirements columns:
-`Setup | Development Requirements | Expected System Result`
+`Setup | Development Requirements | System Result`
 
 ### Gameplay Overview
 
@@ -202,7 +201,6 @@ package title + subtitle
 → System Flow
 → Development Requirements
 → Spatial Layout / Technical Tables when supplied
-→ Package Expected Outcomes / Acceptance
 → Important Development Notes and Terms Used when applicable
 ```
 
@@ -211,10 +209,10 @@ The approved Golden sample has no dedicated role-specific glossary here. The cur
 Development Requirements columns remain:
 
 ```text
-Setup | Development Requirements | Expected System Result
+Setup | Development Requirements | System Result
 ```
 
-Development Flow has source-driven steps. Important Development Notes are optional: when no substantive notes exist, omit both the heading and grid. Local Expected System Result cells preserve the result of each system requirement. Package Expected Outcomes remain present from the existing package acceptance list.
+Development Flow has source-driven steps. Important Development Notes are optional: when no substantive notes exist, omit both the heading and grid. Local System Result cells preserve the result of each system requirement. Package acceptance is internal; each direct rule belongs in its owning development requirement.
 
 The Developer scoring/completion component family is universal, but its
 subcontent reflects the actual approved result rules: timer start/stop appear
@@ -224,15 +222,16 @@ duplicate prevention, player-facing feedback and applicable reset remain
 visible. Do not show empty timer/export labels or add a separate document
 for different game scenarios.
 
-### Package Expected Outcomes / Acceptance
+### System behavior and internal acceptance
 
-Display the existing source-backed `package.acceptance` list once on the owning
-Game Development page, after requirements and related spatial/technical data
-and before notes/Terms Used, with a native `#dev-<package-id>-acceptance` anchor.
-Local system outcomes remain beside the requirement in the Expected System
-Result column. The current list has no per-row reference; do not guess links,
-remove source obligations or duplicate it across roles. The list is not a new
-page, source of meaning, approval or evidence of completed testing.
+Use direct declarative requirements in the owning Game Development system
+row. Keep exact canonical acceptance clauses in the source for trace and
+review; do not show a separate Expected Outcomes heading or navigation item.
+An exact occurrence in the existing development requirements, completion or
+reset table satisfies the display obligation. Legacy unmatched clauses
+remain in the same table as additional system requirements until reviewed
+and reconciled, never silently removed or rewritten. Retain the internal
+`#dev-<package-id>-acceptance` fragment at the requirements table.
 
 ## Optional technical data tables
 
@@ -378,9 +377,9 @@ Desktop sidebar links, package labels and wide requirement tables use readable t
 
 Production Assets Copy reports "Copied" only on confirmed clipboard success. If both the modern API and legacy fallback fail, it visibly says "Copy failed" and returns to the original label; copied source bytes are never changed. No new toolbar, mode, search, export or document-schema feature is introduced.
 
-## Desktop reading versus A4 print framing
+## Continuous digital reading
 
-Desktop screen reading is content-driven, not forced into A4-height sheets. Retain each section's modest page header for orientation and show compact logical page-position footers in normal flow on screen and print. Page numbers count logical pages including assets, not physical sheets. Preserve A4 size, stable page IDs, source values and semantic table columns. Game Design uses available desktop width with a restrained prose measure and a 200px reference for simple label/value layouts; retain local scrolling for genuinely wide technical tables.
+Game Design is one continuous HTML reader, not paginated sheets or a separate print version. Use one icon and domain heading on entering Gameplay Flow or a Production discipline; retain the actual subsection names without duplicate title or footer chrome. Stable section IDs remain navigation targets; preserve source values and semantic table columns. Game Design uses available desktop width with a restrained prose measure and a 200px reference for simple label/value layouts; retain local scrolling for genuinely wide technical tables.
 
 Named requirement rows use scoped row headers and retain explicit source codes without inventing row ordinals. Requirement group rows use a full-span header for their existing group title (including a single Map Design group). Visual grouping remains quiet and readable, while desktop row hover may aid tracking across multi-column tables. This is a presentation/semantic correction, not an added requirement field or an alternate card layout. Use the existing group disclosure runtime with one direct sidebar destination per page; do not add another expansion engine.
 
