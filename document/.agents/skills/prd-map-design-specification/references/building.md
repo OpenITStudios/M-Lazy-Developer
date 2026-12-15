@@ -1,11 +1,11 @@
-# Building
+# Map Design — Building
 
-Conditional SubSkill of [Map Design Specification](../SKILL.md). Use for spatial and level specification, not actual world construction.
+Conditional SubSkill of [Map Design Specification](../SKILL.md). Use for area-first spatial and construction specification, not actual world construction. The existing Level Design data owner remains unchanged.
 
 
 Both roles use the same approved requirements and player journey. Do not independently approve gameplay or impose implementation choices. These are authoring procedures, not new stages, files or runtime work.
 
-**Building & Level Design** (when space, placement or player movement matters):
+**Area-first authoring** (when space, placement or player movement matters):
 
 1. Recover the approved objective, player route, capacity/scale constraints,
    existing layout references and required interactions. Separate functional
@@ -19,10 +19,17 @@ Both roles use the same approved requirements and player journey. Do not indepen
    most consequential reachable boundary using [spatial reasoning](../../../../kits/prd-creator/document/reasoning/CAPABILITIES.md#spatial--level-design).
    Retain necessary access, clearance, navigation or readability constraints;
    do not claim measured clearance or playability from a conceptual layout.
-4. In the existing Level Design surface, state what the Builder must provide,
-   where it belongs relative to approved areas, and the inspectable result.
-   For a purely decorative requirement, stop at its actual visual/build intent;
-   no runtime audit or invented dimensions are necessary.
+4. Group work by actual named area/structure. Keep the applicable layout,
+   build, object placement, route and access constraints beside that area;
+   do not scatter the same physical deliverable into unrelated category
+   lists. Use existing named Level Design groups to implement this
+   organization within the current package projection. A shared structure
+   has one specification and local bindings only when its identity/scope
+   is approved; identically named structures in different packages may be
+   distinct. Separate an independent spatial zone from an area label.
+   State what the Builder must provide, where it belongs and the inspectable
+   result. For a purely decorative requirement, stop at actual visual/build
+   intent; no runtime audit or invented dimensions are necessary.
 
 For an actual spatial interaction or multi-area layout, make the physical
 contract usable by both Builder and Developer: area function and capacity,

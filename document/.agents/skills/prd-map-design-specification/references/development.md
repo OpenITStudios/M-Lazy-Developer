@@ -1,11 +1,11 @@
-# Development
+# Game Development
 
-Conditional SubSkill of [Map Design Specification](../SKILL.md). Use for Minecraft gameplay runtime specification, not source changes to the toolkit or actual map implementation.
+Conditional SubSkill of [Map Design Specification](../SKILL.md). Use for system-first Minecraft runtime specification, not source changes to the toolkit or actual map implementation. Existing Developer and Global Development data owners remain unchanged.
 
 
 Both roles use the same approved requirements and player journey. Do not independently approve gameplay or impose implementation choices. These are authoring procedures, not new stages, files or runtime work.
 
-**Map Development Specification** (when a mechanic needs runtime behavior):
+**System-first authoring** (when a mechanic needs runtime behavior):
 
 1. Recover the approved player/operator action, guard, effect, relevant
    quantities and expected outcome. Distinguish rule applicability from the
@@ -17,9 +17,17 @@ Both roles use the same approved requirements and player journey. Do not indepen
    shared configuration from per-player/team/arena/session state. Preserve
    source-backed scaling, exceptions and timing reference. Implementation
    choices that do not alter approved behavior remain the Developer's freedom.
-4. In the existing Developer surface, state the recognized event/guard,
-   affected state/resource, result/feedback and applicable recovery. Where a
-   material feature depends on the target edition/version, use the existing
+4. Group by the actual coherent runtime system and keep its applicable
+   requirements, behavior, configuration, interfaces and recovery together.
+   Use existing named Developer/shared groups; preserve package identity
+   and only reference genuinely shared rules with grounded applicability.
+   Do not merge same-named mechanics or state by display title. A local
+   override must remain beside its actual system/instance. State the
+   recognized event/guard, affected state/resource, result/feedback and
+   applicable recovery. Reference the actual named Map Design affordance
+   and Asset Design output where used; record only necessary runtime
+   binding/activation, not duplicated production briefs. Where a material
+   feature depends on the target edition/version, use the existing
    [feasibility procedure](../../../../kits/prd-creator/document/reasoning/CAPABILITIES.md#minecraft-edition--version-feasibility).
    An unverified implementation detail is not proof of a defect. Return
    genuine material gameplay conflicts to Project Requirements; do not invent

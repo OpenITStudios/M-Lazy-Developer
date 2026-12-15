@@ -327,22 +327,55 @@ mechanics or force review for simple settled rules with no material concern.
 
 ### Single-pass cross-role derivation
 
-Do not write separate Gameplay, Level Design and Developer drafts by
-independently reinterpreting the same brief. Start from the **current
-approved material rules** and their existing REQ/SRC authority; group
-them by affected package and by actual shared/global owner. For each
-consequential event or state change, establish the approved trigger, guard,
-scope, outcome and exception once in working context, then derive only the
-role-specific implementation consequences:
+Do not write independent Gameplay Flow, Map Design, Asset Design and
+Game Development drafts by reinterpreting the same brief. Start from the
+**current approved material rules** and their existing REQ/SRC authority.
+Use [the approved reader organization](#approved-responsibility-oriented-organization)
+inside this same derivation, with current projection compatibility:
+
+1. Recover the complete actual player journey first: follow each applicable
+   entry, preparation, action, result and next destination. Record normal
+   sequence, repeated loop, alternative branches and source-backed
+   exceptions without turning alternatives into consecutive actions.
+   A core loop in Overview or a flow beat may summarize, but cannot be
+   the sole location of an independently actionable material rule.
+2. For each consequential interaction, settle its actor, event, guard,
+   applicability, owned state, outcome and exception once in working
+   context. Retain its approved package/REQ relationship; distinguish
+   a shared policy, shared resource, physical instance and live state.
+3. Derive the local work below only for affected responsibilities. Group
+   physical work by actual area, assets by actual deliverable (Visual /
+   Audio), runtime work by actual owning system. Use a common recognizable
+   name and existing identities to connect these local interfaces.
+   A name match is not scope or identity proof. If two packages use the
+   same location or asset, consolidate only when source establishes the
+   shared owner; keep distinct conditions, placements, state and outcomes.
+   In the current package-shaped projection use its supported named groups
+   and grounded owner references. Do not flatten or change package IDs to
+   simulate the new reader topology.
+4. Read the resulting obligation from its recipient's point of view:
+   can the player understand the rule, the Builder find the area and
+   affordance, the Asset Creator identify a concrete output, and the
+   Developer identify the required system behavior and integration?
+   Keep every consequential expected result with its owning requirement,
+   including rejected/alternative paths when decided. Preserve the
+   existing package acceptance list/bindings during projection.
+   If the source is silent on a material outcome, route only that root
+   choice to Project Requirements; do not invent a technical default.
+
+Keep this derivation temporary and within canonical authoring; it is not
+a new intermediate register, separate stage or extra mandatory review.
+The following table identifies the **role-local implementation consequences**:
 
 | Owner | Include only the actionable consequence |
 |---|---|
 | Gameplay | What the player can do, when it starts/stops, and what feedback/result the player sees |
-| Level Design | The spaces, boundaries, cues and interaction placement needed to make that approved behavior possible |
-| Developer | The event/guard, state/resource owner, transitions, once-only result, cleanup, interruption and recovery behavior that the rule actually requires |
+| Map Design (existing `level_design` owner) | The spaces, boundaries, cues and interaction placement needed to make that approved behavior possible |
+| Asset Design (existing Production Assets owner, only when required) | Concrete visual/audio resources, components and states needed to communicate the approved behavior; exact Content and existing Voice rules remain at their owners |
+| Game Development (existing `developer` / shared owner) | The event/guard, state/resource owner, transitions, once-only result, cleanup, interruption and recovery behavior that the rule actually requires |
 | Package acceptance | A source-grounded observable Given/When/Then where the approved Then is known; otherwise return that material decision to Project Requirements |
 
-Do not force a rule into all three roles when only one actually owns it.
+Do not force a rule into every responsibility when only one actually owns it.
 Preserve the *same* quantities, state scope, timing, exclusions and result
 across every relevant role; use meaningful role verbs rather than copying
 the same paragraph three times. Do not fill empty Golden cards with
@@ -860,12 +893,23 @@ PRD first; do not fill gaps from remembered source material.
 
 - **New reader:** identify the player, objective, core sequence, relevant
   restriction and result from Overview/Gameplay Flow.
-- **Builder:** find the owning group and reconstruct the space, route,
-  interaction affordance and visible cue.
-- **Developer:** reconstruct trigger, guard, state owner, effect, result and
-  relevant recovery/reset from the owning group.
-- **QA / Asset Creator, when applicable:** locate the observable acceptance
-  or actual resource brief, with its approved conditions and role interface.
+- **Builder:** find the actual area or structure in Map Design and
+  reconstruct the space, route, interaction affordance and visible cue.
+- **Asset Creator (when required):** identify each actionable Visual/Audio
+  deliverable, required components, states, reuse or independent outputs
+  and relevant role interface. A reference must resolve to the actual
+  shared resource, not simply a matching label.
+- **Developer:** find the owning Game Development system and reconstruct
+  trigger, guard, state owner, effect, result, integration and relevant
+  recovery/reset.
+- **QA (when applicable):** locate the observable acceptance for the
+  same approved interaction and its material normal/negative boundary.
+  Use the current package acceptance binding; no measured implementation
+  result follows from a design expectation.
+
+Use the current valid projection while the new reader layout is pending.
+A package-shaped page alone is not a semantic defect; losing a role-local
+constraint, scope, branch, actual deliverable or approved outcome is.
 
 Then compare these reconstructed obligations with the current approved source.
 Could two reasonable readers implement materially different player-visible

@@ -33,24 +33,22 @@ work/render-data.json
 ## Design-to-specification responsibility
 
 This flow **writes the design for a map that may not exist yet**. The
-approved model is made actionable in existing PRD surfaces:
+approved model is made actionable through the [responsibility-oriented
+content contract](../../kits/prd-creator/document/CONTENT-CONTRACT.md#approved-responsibility-oriented-organization).
+Understand Overview and the complete Gameplay Flow before deriving the
+three Production domains: Map Design, Asset Design, and Game Development.
+Use the existing [single-pass derivation](../../kits/prd-creator/document/CONTENT-CONTRACT.md#single-pass-cross-role-derivation);
+all consequential interactions use the same scope, approved outcome and
+applicable exception. Actual blocks/scripts/runtime test results are not
+required. Retain canonical package acceptance and applicable shared/global
+policies; no extra document or independently chosen gameplay per role.
 
-| PRD surface | Responsibility |
-|---|---|
-| Overview | Experience, audience, relevant constraints and scope |
-| Gameplay Flow | End-to-end player journey and gameplay loop |
-| Gameplay | Objectives, actions, conditions and visible results |
-| Level Design | Space, routes, affordances and build requirements |
-| Developer | Event guards, state ownership, result/reset/recovery behavior |
-| Expected Outcomes | Approved package acceptance visible beside Developer details; not Minecraft runtime proof |
-
-Follow the [semantic content contract](../../kits/prd-creator/document/CONTENT-CONTRACT.md).
-Each material system should be coherent across its owning roles, with the
-same approved actor, trigger, scope, outcome and relevant exception.
-Details may be written and grouped; gameplay policy may not be fabricated
-to fill a field. Actual blocks/scripts/runtime test results are not required.
-
-New PRD composition preserves one or more justified journey pages, the three established role pages per gameplay package, and only real shared/global policy pages. The canonical Golden shell is retained; no page may be invented solely to match a reference count.
+**Current renderer compatibility:** the source still projects justified
+journey pages, three role pages per gameplay package, real shared/global
+pages, and conditional Production Assets. The approved reader organization
+does not authorize invented render fields or manual HTML restructuring.
+Retain the canonical Golden shell and strict existing schema until its
+integration changes the affected consumers.
 
 ## Authoring rule
 

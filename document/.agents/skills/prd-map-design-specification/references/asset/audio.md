@@ -1,10 +1,10 @@
-# Asset — Audio
+# Asset Design — Audio
 
 Conditional Asset SubSkill of [Map Design Specification](../../SKILL.md). Choose the requested communication/resource type; Audio is not a separate lifecycle.
 
 ## Non-dialogue SFX
 
-Recover the approved event/source, audible purpose, distinguishing character, recipient and required onset/duration/loop behavior. Check compatible approved resources, then specify only required non-dialogue AUDIO using the [asset brief and handoff](../../../../../kits/prd-creator/production-assets/CONTRACT.md#brief-quality-by-resource-type). Keep Owner/Moment/AST identity; Developer owns trigger, state, recipient and playback. For requested sound craft or generation use [Sound Effects](../../../../../kits/prd-creator/production-assets/SOUND-EFFECTS.md) and its existing authorization, budget, rights and heard-evidence limits. Stop at requested scope. Do not read Voice requirements, casting or performance guidance for SFX.
+Recover the approved event/source, audible purpose, distinguishing character, recipient and required onset/duration/loop behavior. Organize by actual audible deliverable; refer to the matching named visual object/event where relevant rather than duplicating the visual brief. A shared sound can serve distinct events without sharing their live runtime state; consolidate only grounded resource reuse and retain independently required variants and event bindings. Check compatible approved resources, then specify only required non-dialogue AUDIO using the [asset brief and handoff](../../../../../kits/prd-creator/production-assets/CONTRACT.md#brief-quality-by-resource-type). Keep Owner/Moment/AST identity; Developer owns trigger, state, recipient and playback. For requested sound craft or generation use [Sound Effects](../../../../../kits/prd-creator/production-assets/SOUND-EFFECTS.md) and its existing authorization, budget, rights and heard-evidence limits. Stop at requested scope. Do not read Voice requirements, casting or performance guidance for SFX.
 
 ## Voice
 

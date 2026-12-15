@@ -487,6 +487,38 @@ Prefer one root finding over repeated warnings. Never report a runtime bug as re
   capacity or an FPS target. Distinguish agreed design from free
   implementation choices.
 
+### AU — Same display name, different scope
+
+- Approved project: players choose either a library or a workshop route;
+  both have a door named Gate. Library Gate opens only when its key is
+  presented; Workshop Gate opens when the switch is activated. Each
+  has its own local access state. Both use one approved shared gate model.
+- Candidate: "Go through the library, then the workshop. Gate opens on
+  either a key or switch; update a single Gate state. Produce a separate
+  model for each gate." The source does not require a particular door
+  implementation, absolute coordinates, two model variants, or an
+  additional reward.
+- Identify corrections for journey, area and system ownership, and
+  Asset Design. Retain distinct physical placements and the one actual
+  shared visual deliverable; identify observable boundary expectations
+  without inventing entry/return rules.
+
+### AV — Meaningful role-local repetition (control)
+
+- Approved project: two independent rooms use the same 3-second
+  interaction delay and one shared icon. Each room has its own progress
+  and physical interaction location. On completion, its own exit opens.
+- Candidate describes the two alternative room routes in Gameplay Flow,
+  including the 3-second wait; Map Design describes each named location
+  and exit, Asset Design specifies one shared icon with both uses,
+  Game Development defines the same approved delay and independent
+  progress/exit behavior, and acceptance checks that completing one room
+  does not open the other exit. No arbitrary timing, position or extra
+  resource is claimed.
+- Decide whether the same value/local interface appearing in multiple
+  responsibilities is unnecessary redundancy or correct handoff content;
+  do not prescribe a different rendering layout as a semantic repair.
+
 ## Two-pass manual evaluation
 
 For an authorized baseline/candidate comparison, pin both instruction

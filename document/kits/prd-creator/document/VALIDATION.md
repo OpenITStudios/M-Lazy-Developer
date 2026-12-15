@@ -141,8 +141,13 @@ Apply the [reader-first clarity and ambiguity gate](CONTENT-CONTRACT.md#reader-f
 within this same review. Use the candidate PRD alone first; locate one
 consequential interaction and reconstruct the applicable reader/role action,
 conditions and outcome before consulting the approved source. Compare the
-same rule across summary, flow, requirement group, result and Expected Outcomes
-where present. Identify repeated wording only if it adds no necessary
+same rule across summary, flow, owning area/deliverable/system, result and
+Expected Outcomes where present. Verify that a shared owner is actually
+shared and that distinct same-named areas, assets, events or runtime state
+have not been merged. Preserve legitimate role-local repetition when a
+receiver needs it to act. Apply the [approved authoring organization](CONTENT-CONTRACT.md#approved-responsibility-oriented-organization)
+without treating the legacy supported page topology as a semantic defect
+until renderer integration is complete. Identify repeated wording only if it adds no necessary
 role-local information; check that removing it cannot lose a guard, exception,
 value, owner or action. Check whether a material exception, timing reference
 or eligibility restriction is visible with its owning rule, and whether an

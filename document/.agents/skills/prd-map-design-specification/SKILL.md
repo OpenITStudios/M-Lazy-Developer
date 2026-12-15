@@ -64,7 +64,7 @@ Use [Game/System Design](../../../kits/prd-creator/intake/SOURCE-INTAKE.md#pre-b
 
 ### 3. Specify the approved design
 
-Use [single-pass cross-role derivation](../../../kits/prd-creator/document/CONTENT-CONTRACT.md#single-pass-cross-role-derivation) and only relevant [Owners](#owners). One approved interaction, scope and outcome; canonical content before strict projection. Apply the [writing and representation guidance](../../../kits/prd-creator/document/CONTENT-CONTRACT.md#writing) while composing, not as a separate polish pass. Keep reasoning temporary. Use the artifact gate for actual build/preview.
+Use the [approved Game Design organization](../../../kits/prd-creator/document/CONTENT-CONTRACT.md#approved-responsibility-oriented-organization) through [single-pass cross-role derivation](../../../kits/prd-creator/document/CONTENT-CONTRACT.md#single-pass-cross-role-derivation) and only relevant [Owners](#owners). Complete the applicable player journey first, then derive only the local production obligations by area, deliverable and system. Reuse the same approved interaction, scope and outcome; canonical content before strict projection. Retain current machine compatibility until the renderer integration is verified; do not invent fields, merge identities or hand-edit a reader to imitate the target. Apply the [writing and representation guidance](../../../kits/prd-creator/document/CONTENT-CONTRACT.md#writing) while composing, not as a separate polish pass. Keep reasoning temporary. Use the artifact gate for actual build/preview.
 
 ### Judgment rules
 
@@ -80,10 +80,10 @@ The Main Skill owns orchestration, Game & System Design, integration and Handoff
 
 | Scope | Reference | Apply when |
 |---|---|---|
-| Development | [development](references/development.md) | Gameplay runtime behavior, state, event, result or recovery needs specification |
-| Building | [building](references/building.md) | Space, navigation, placement or physical interaction needs specification |
-| Asset / Visual | [visual](references/asset/visual.md) | Actual required model/item, UI/text or particle needs a brief |
-| Asset / Audio | [audio](references/asset/audio.md) | Actual required SFX or justified Voice communication/performance |
+| Map Design | [building](references/building.md) | Space, navigation, placement or physical interaction needs specification |
+| Asset Design / Visual | [visual](references/asset/visual.md) | Actual required model/item, UI/text or particle needs a brief |
+| Asset Design / Audio | [audio](references/asset/audio.md) | Actual required SFX or justified Voice communication/performance |
+| Game Development | [development](references/development.md) | Gameplay runtime behavior, state, event, result or recovery needs specification |
 
 Open only the relevant reference and its missing contract sections. A direct owner is sufficient for a bounded correction. All use the same approved requirement and interaction; reconcile only affected interfaces. Voice remains downstream of current accepted Handoff; asset classification does not change lifecycle.
 

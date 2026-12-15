@@ -28,8 +28,11 @@ current Project Requirements revision
 Evaluate the **specification**, not a non-existent implemented map.
 A valid schema, current hashes and render success prove mechanical
 document integrity only. Semantic readiness depends on source-to-design
-fidelity, complete material decisions, actionable Gameplay / Level Design /
-Developer responsibilities and non-contradictory results.
+fidelity, a complete player journey, actionable applicable Map Design,
+Asset Design and Game Development responsibilities, and consistent observable
+results. Use [the approved reader organization](../../kits/prd-creator/document/CONTENT-CONTRACT.md#approved-responsibility-oriented-organization)
+and current executable projection boundary; retain exact package acceptance
+and resource bindings.
 
 Design acceptance does **not** imply working Minecraft gameplay, tested
 server capacity, stable performance or successful classroom sessions.
