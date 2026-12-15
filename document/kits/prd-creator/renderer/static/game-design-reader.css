@@ -38,7 +38,6 @@
   letter-spacing: normal;
 }
 .document-main .sheet[data-reader-domain] .footer-title::after { content: none; }
-.document-main .sheet[data-reader-domain] .footer-title::after { content: none; }
 .document-main .sheet[data-reader-domain] .footer-code {
   white-space: nowrap;
   border-inline-start: 1px solid var(--line) !important;
@@ -56,4 +55,109 @@
 }
 @media print {
   .document-main .sheet[data-reader-domain] .page-foot { break-inside: avoid; }
+}
+
+/* Named requirements: the identity cell is a real row header, not an ordinal. */
+.document-main .sheet[data-reader-domain] .production-table > tbody > tr > .reader-requirement-label,
+.document-main .sheet[data-reader-domain] .quarry-overview-table > tbody > tr > .info-row-label {
+  border: 1px solid var(--line);
+  vertical-align: top;
+  text-align: left;
+  font-size: inherit;
+  font-weight: 650;
+  line-height: 1.5;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--navy);
+  background: var(--paper);
+}
+.document-main .sheet[data-reader-domain] .production-table > tbody > .quarry-child-row > .reader-requirement-label {
+  padding-inline-start: 24px;
+  background: var(--soft);
+}
+.document-main .sheet[data-reader-domain] .production-table > tbody > .quarry-child-row > td:nth-child(2) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.document-main .sheet[data-reader-domain] .reader-requirement-label small {
+  display: block;
+  margin-top: 4px;
+  font-size: .8em;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--muted);
+}
+.document-main .sheet[data-reader-domain] .production-table > tbody > .quarry-group-row > th {
+  background: var(--soft) !important;
+  color: var(--navy);
+}
+.document-main .sheet[data-reader-domain] .quarry-dev-table > tbody > tr > td:nth-child(2) {
+  width: auto;
+}
+.document-main .sheet[data-reader-domain] .quarry-build-table > thead > tr > th:nth-child(1) { width: 19%; }
+.document-main .sheet[data-reader-domain] .quarry-build-table > thead > tr > th:nth-child(2) { width: 14%; }
+.document-main .sheet[data-reader-domain] .quarry-build-table > thead > tr > th:nth-child(3) { width: auto; }
+.document-main .sheet[data-reader-domain] .quarry-build-table > thead > tr > th:nth-child(4) { width: 23%; }
+.document-main .sheet[data-reader-domain] :is(.quarry-dev-table,.quarry-development-table) > thead > tr > th:nth-child(1) { width: 19%; }
+.document-main .sheet[data-reader-domain] :is(.quarry-dev-table,.quarry-development-table) > thead > tr > th:nth-child(2) { width: auto; }
+.document-main .sheet[data-reader-domain] :is(.quarry-dev-table,.quarry-development-table) > thead > tr > th:nth-child(3) { width: 28%; }
+.document-main .sheet[data-reader-domain] .production-table > tbody > tr > :is(td,th),
+.document-main .sheet[data-reader-domain] .production-table > thead > tr > th {
+  overflow-wrap: anywhere;
+}
+
+/* Keep prose readable and use the available width for source-backed tables. */
+@media screen {
+  .document-main .sheet[data-reader-domain] .quarry-overview-table > tbody > tr > .info-row-label,
+  .document-main .sheet[data-reader-domain] .quarry-overview-table > thead > tr > th:first-child {
+    width: 200px;
+  }
+  .document-main .sheet[data-reader-domain] .quarry-overview-table > tbody > tr > .info-row-label {
+    background: var(--soft);
+    padding: 10px 11px;
+  }
+  .document-main .sheet[data-reader-domain] .quarry-overview-table { min-width: 0; }
+  .document-main .sheet[data-reader-domain] .role-step p,
+  .document-main .sheet[data-reader-domain] .section-intro,
+  .document-main .sheet[data-reader-domain] .section-context p { max-width: 72ch; }
+  .document-main .sheet[data-reader-domain] .section-context {
+    padding-inline: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .document-main .sheet[data-reader-domain] .page-head > span:last-child {
+    max-width: 100%;
+    text-align: start;
+  }
+  .document-main .sheet[data-reader-domain] .pa-build-meta-row { font-size: 14px; line-height: 1.55; }
+  .document-main .sheet[data-reader-domain] .pa-build-meta-row b { font-size: 12px; line-height: 1.45; }
+  .document-main .sheet[data-reader-domain] .pa-build-head h4 { font-size: 16px; }
+  .document-main .sheet[data-reader-domain] .pa-content { font-size: 14px; overflow-wrap: anywhere; }
+}
+@media screen and (min-width: 981px) {
+  .document-main .sheet[data-reader-domain] {
+    width: calc(100% - 48px);
+    max-width: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .document-main #summary[data-reader-domain] > :is(.document-identity,.overview-content) {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .document-main #summary[data-reader-domain] > .document-identity {
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 0;
+  }
+  .document-main .sheet[data-reader-domain] .facts.three > .fact {
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 600px) {
+  .document-main .sheet[data-reader-domain] .quarry-overview-table > tbody > tr > .info-row-label,
+  .document-main .sheet[data-reader-domain] .quarry-overview-table > thead > tr > th:first-child {
+    width: 36%;
+  }
 }

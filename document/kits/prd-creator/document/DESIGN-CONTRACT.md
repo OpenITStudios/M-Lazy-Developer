@@ -135,8 +135,8 @@ not an inferred new taxonomy. A retained page uses its existing Overview,
 System Flow, Requirements and Notes components. Empty subsections
 are omitted; a single global page needs no tab strip.
 
-Development Requirements columns stay:
-`No. | Setup | Development Requirements | System Result`
+Development Requirements columns:
+`Setup | Development Requirements | System Result`
 
 ### Gameplay Overview
 
@@ -144,7 +144,6 @@ Order remains:
 
 ```text
 package title + subtitle
-→ Gameplay Overview / Level Design / Developer tabs
 → Objective (existing objective and gameplay context)
 → Gameplay Information (including actual result)
 → Player Flow (explicit Player Action and Game Response)
@@ -188,7 +187,7 @@ The approved Golden sample has no dedicated role-specific glossary here. The cur
 Build Requirements columns remain:
 
 ```text
-No. | Object | Area Size | Build and Visual Requirements | Gameplay Function
+Object | Area Size | Build and Visual Requirements | Gameplay Function
 ```
 
 Design Flow has source-driven steps. Important Build Notes are optional: when no substantive notes exist, omit both the heading and grid instead of leaving an empty section or inventing filler.
@@ -212,7 +211,7 @@ The approved Golden sample has no dedicated role-specific glossary here. The cur
 Development Requirements columns remain:
 
 ```text
-No. | Setup | Development Requirements | Gameplay Function
+Setup | Development Requirements | Gameplay Function
 ```
 
 Development Flow has source-driven steps. Important Development Notes are optional: when no substantive notes exist, omit both the heading and grid. Expected Outcomes remain present from the existing package acceptance list.
@@ -237,7 +236,7 @@ For approved comparable configurations that cannot be read efficiently as
 ordinary requirement rows, reuse the existing production-table and section
 heading families within the owning Level Design, Developer or Global
 Development page. Place named tables after that page's requirements and
-before notes. Keep the original requirement columns and stable page IDs.
+before notes. Keep the semantic requirement columns and stable page IDs.
 Use actual parameter labels and units, a caption, scoped column headers,
 and the existing scroll wrapper. One table represents one coherent comparison
 or dataset. Display only supplied cells; do not infer missing values. Omit
@@ -345,7 +344,7 @@ A generated document is a readable technical specification, not a control dashbo
 
 Overview uses semantic h1 → h2 (Overview) → h3 (Game Concept, Game Information, Gameplay Journey) headings. The separate Global Gameplay Direction block is not rendered. Keep the historical Golden sample, stable component families and project data unchanged.
 
-All generated Development, Gameplay Information, Build and Scoring/Completion tables keep their current columns and row content. Provide a concise English non-visual caption and explicit scope="col" for column headers; the two-column Gameplay Information key/value table instead uses scope="row" on each label. Browser verification must require applicable direct table headers, inspect all generated Gameplay Information rows under the current table classes, and reject missing row-header coverage rather than accepting an empty selector. Check all present Build and Development tables for visibility and usable horizontal scrolling. A single desktop Build screenshot represents the table with the most rows; it is not visual evidence for every table. These checks support screen readers without adding visible badges, buttons or repeated copy. Preserve horizontal scrolling *inside* wide tables where truly needed on narrow screens rather than shrinking text to fit.
+Generated Development and Build tables retain all source content but omit the redundant generated ordinal column. Explicit source `code` values remain with their named row; group headings span the full table, and child objects are visually indented. Gameplay Information and Scoring/Completion retain their semantic columns and values. Provide a concise English non-visual caption and explicit scope="col" for column headers; the two-column Gameplay Information key/value table instead uses scope="row" on each label. Browser verification must require applicable direct table headers, inspect all generated Gameplay Information rows under the current table classes, and reject missing row-header coverage rather than accepting an empty selector. Check all present Build and Development tables for visibility and usable horizontal scrolling. A single desktop Build screenshot represents the table with the most rows; it is not visual evidence for every table. These checks support screen readers without adding visible badges, buttons or repeated copy. Preserve horizontal scrolling *inside* wide tables where truly needed on narrow screens rather than shrinking text to fit.
 
 New global visual controls are not part of this change. Minimize clutter by improving existing reading surfaces, not inventing reader settings, new schemas or layout profiles. For contextual technical disclosures, check whole-document horizontal overflow with the panels open as well as closed at the Full HD target; wide data may scroll within its own table wrapper, not widen the page.
 
@@ -377,9 +376,9 @@ Production Assets Copy reports "Copied" only on confirmed clipboard success. If 
 
 ## Desktop reading versus A4 print framing
 
-Desktop screen reading is content-driven, not forced into A4-height sheets. Retain each section's modest page header for orientation and show compact logical page-position footers in normal flow on screen and print. Page numbers count logical pages including assets, not physical sheets. Preserve A4 size, stable page IDs, source values and existing table columns.
+Desktop screen reading is content-driven, not forced into A4-height sheets. Retain each section's modest page header for orientation and show compact logical page-position footers in normal flow on screen and print. Page numbers count logical pages including assets, not physical sheets. Preserve A4 size, stable page IDs, source values and semantic table columns. Game Design uses available desktop width with a restrained prose measure and a 200px reference for simple label/value layouts; retain local scrolling for genuinely wide technical tables.
 
-Requirement group rows use a scoped row header for their existing group title. Visual grouping remains quiet and readable, while desktop row hover may aid tracking across multi-column tables. This is a presentation/semantic correction, not an added requirement field or an alternate card layout. Use the existing group disclosure runtime with one direct sidebar destination per page; do not add another expansion engine.
+Named requirement rows use scoped row headers and retain explicit source codes without inventing row ordinals. Requirement group rows use a full-span header for their existing group title (including a single Map Design group). Visual grouping remains quiet and readable, while desktop row hover may aid tracking across multi-column tables. This is a presentation/semantic correction, not an added requirement field or an alternate card layout. Use the existing group disclosure runtime with one direct sidebar destination per page; do not add another expansion engine.
 
 ## Reader-facing density and spatial graphics
 

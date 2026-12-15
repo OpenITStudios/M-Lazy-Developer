@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Refine the Game Design-only reader layout: remove generated requirement-row ordinals while preserving explicit codes, named groups and nested objects; use semantic row headers, full desktop width, compact label/value tables and more readable asset specification text. Align browser and source regression expectations with actual Overview heading structure and named requirement table coverage. Golden reference, Map Guide, Bug Report, source schema and delivery bindings unchanged. Tests and visual review held.
+
 - Integrate responsibility-oriented Game Design reader page planning, sidebar, localized section context, logical page numbering and Visual/Audio deliverables. Validate the entire ordered HTML projection including optional assets and reader CSS. Preserve source and fragment IDs; adapt source-level regression expectations. Browser layout, rendering, automated tests and independent usability checks remain held.
 
 - Align the existing Game Design authoring procedure, role references, production foundation and Handoff semantic review with the approved journey-first / area-first / deliverable-first / system-first hierarchy. Derive local obligations once from the same source; protect actual shared identities, distinct scope and necessary role-local repetition. Add two synthetic manual semantic-review contrasts (authored, not run). No schema, mechanical validator, renderer, template or production output change.

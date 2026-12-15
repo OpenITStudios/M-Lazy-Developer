@@ -149,6 +149,47 @@ class AdaptiveSemanticCompositionContracts(unittest.TestCase):
         validated = run_cli(VALIDATOR, project)
         self.assertEqual(validated.returncode, 0, validated.stderr or validated.stdout)
 
+    def test_named_requirements_remove_generated_ordinals_but_preserve_source_codes(self) -> None:
+        data = render_data()
+        package = data["packages"][0]
+        group = package["level_design"]["requirements"][0]
+        item = group["items"][0]
+        item["code"] = "AREA-07"
+        item["children"] = [{
+            "code": "OBJ-02", "object": "Access marker",
+            "area_size": "1 block", "build_and_visual": "Use the approved marker.",
+            "gameplay_function": "Shows the exit.",
+        }]
+        package["developer"]["requirements"][0]["items"][0]["code"] = "SYS-09"
+        data["global_development"][0]["requirements"][0]["items"][0]["code"] = "SHARED-03"
+        project = self.make_project(data)
+        html_path = project / "output" / "v1.0.0" / "prd.html"
+        rendered = run_cli(RENDERER, project / "work" / "render-data.json", html_path)
+        self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
+        html = html_path.read_text(encoding="utf-8")
+        level = section_html(html, "dev-core-level")
+        developer = section_html(html, "dev-core-developer")
+        shared = section_html(html, "development-overview")
+
+        for page, codes, columns in (
+            (level, ("AREA-07", "OBJ-02"), 4),
+            (developer, ("SYS-09",), 3),
+            (shared, ("SHARED-03",), 3),
+        ):
+            self.assertNotIn('data-en="No."', page)
+            self.assertIn(f'<tr class="quarry-group-row"><th scope="row" colspan="{columns}">', page)
+            self.assertEqual(page.count('class="reader-source-code"'), len(codes))
+            for code in codes:
+                self.assertIn(f'data-en="{code}"', page)
+            self.assertIn('<th scope="row" class="reader-requirement-label">', page)
+        self.assertIn('class="quarry-child-row"', level)
+        self.assertIn("Primary gameplay area", level)
+        self.assertIn("Shows the exit.", level)
+        self.assertIn("Scoring Setup", developer)
+        self.assertIn("Reset Setup", developer)
+        validated = run_cli(VALIDATOR, project)
+        self.assertEqual(validated.returncode, 0, validated.stderr or validated.stdout)
+
     def test_optional_package_notes_do_not_leave_empty_headings_or_block_validation(self) -> None:
         data = render_data()
         package = data["packages"][0]

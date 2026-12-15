@@ -156,7 +156,7 @@ def overview(data: RenderData) -> ReaderPage:
         + f'<p>{i18n(overview_data["main_experience"])}</p>'
         + heading(bi("Game Information", "Informasi Game"))
         + f'<div class="facts three">{facts_html}</div>'
-        + f'<h3 class="package-section-heading">{i18n(bi("Gameplay Journey", "Perjalanan Gameplay"))}</h3>'
+        + f'<h3 class="package-section-heading gameplay-journey-heading">{i18n(bi("Gameplay Journey", "Perjalanan Gameplay"))}</h3>'
         + f'<div class="journey"{journey_style}>{journey_html}</div>'
     )
     context = bi(
@@ -244,17 +244,30 @@ def global_page_id(item: GlobalDevelopmentData) -> str:
     return GOLDEN_GLOBAL_PAGE_IDS[item["id"]]
 
 
+def _requirement_group(title: Any, columns: int) -> str:
+    return (
+        f'<tr class="quarry-group-row">'
+        f'<th scope="row" colspan="{columns}"><b>{i18n(title)}</b></th></tr>'
+    )
+
+
+def _requirement_label(title: Any, code: Any = None, subtitle: Any = None) -> str:
+    """Keep explicit source codes, never invent display ordinals for named items."""
+    label = f"<b>{i18n(title)}</b>"
+    if present(code):
+        label += f'<small class="reader-source-code">{i18n(code)}</small>'
+    if present(subtitle):
+        label += f"<small>{i18n(subtitle)}</small>"
+    return f'<th scope="row" class="reader-requirement-label">{label}</th>'
+
+
 def _development_requirement_rows(groups: list[DevelopmentRequirementGroupData]) -> list[str]:
     rows: list[str] = []
-    for group_index, group in enumerate(groups, 1):
-        rows.append(
-            f'<tr class="quarry-group-row"><td><b>{group_index}</b></td>'
-            f'<th scope="row" colspan="3"><b>{i18n(group["title"])}</b></th></tr>'
-        )
-        for item_index, item in enumerate(group["items"]):
-            code = item.get("code") or chr(65 + item_index)
+    for group in groups:
+        rows.append(_requirement_group(group["title"], 3))
+        for item in group["items"]:
             rows.append(
-                f"<tr><td><b>{i18n(code)}</b></td><td><b>{i18n(item['title'])}</b></td>"
+                f"<tr>{_requirement_label(item['title'], item.get('code'))}"
                 f"<td>{cell_html(item['details'])}</td><td>{cell_html(item['result'])}</td></tr>"
             )
     return rows
@@ -298,7 +311,6 @@ def global_pages(data: RenderData) -> list[ReaderPage]:
             body += heading(bi("Development Requirements", "Kebutuhan Pengembangan"))
             body += production_table(
                 [
-                    bi("No.", "No."),
                     bi("Setup", "Setup"),
                     bi("Development Requirements", "Kebutuhan Pengembangan"),
                     bi("System Result", "Hasil Sistem"),
@@ -370,32 +382,19 @@ def _gameplay_info_rows(package: PackageData) -> list[str]:
 
 def _level_requirement_rows(groups: list[LevelRequirementGroupData]) -> list[str]:
     rows: list[str] = []
-    number = 1
-    multiple_groups = len(groups) > 1
-    for group_index, group in enumerate(groups, 1):
-        if multiple_groups:
-            rows.append(
-                f'<tr class="quarry-group-row"><td><b>{group_index}</b></td>'
-                f'<th scope="row" colspan="4"><b>{i18n(group["title"])}</b></th></tr>'
-            )
+    for group in groups:
+        rows.append(_requirement_group(group["title"], 4))
         for item in group["items"]:
-            code = item.get("code") or number
-            number += 1
-            subtitle = item.get("subtitle") or (group["title"] if not multiple_groups else "")
-            object_cell = f"<b>{i18n(item['object'])}</b>"
-            if present(subtitle):
-                object_cell += f"<small>{i18n(subtitle)}</small>"
+            label = _requirement_label(item["object"], item.get("code"), item.get("subtitle"))
             rows.append(
-                f"<tr><td><b>{i18n(code)}</b></td><td>{object_cell}</td>"
-                f"<td>{cell_html(item['area_size'])}</td>"
+                f"<tr>{label}<td>{cell_html(item['area_size'])}</td>"
                 f"<td>{cell_html(item['build_and_visual'])}</td>"
                 f"<td>{cell_html(item['gameplay_function'])}</td></tr>"
             )
-            for child_index, child in enumerate(item.get("children", [])):
-                child_code = child.get("code") or chr(65 + child_index)
+            for child in item.get("children", []):
+                child_label = _requirement_label(child["object"], child.get("code"))
                 rows.append(
-                    f'<tr class="quarry-child-row"><td><b>{i18n(child_code)}</b></td>'
-                    f"<td><b>{i18n(child['object'])}</b></td>"
+                    f'<tr class="quarry-child-row">{child_label}'
                     f"<td>{cell_html(child['area_size'])}</td>"
                     f"<td>{cell_html(child['build_and_visual'])}</td>"
                     f"<td>{cell_html(child['gameplay_function'])}</td></tr>"
@@ -405,41 +404,28 @@ def _level_requirement_rows(groups: list[LevelRequirementGroupData]) -> list[str
 
 def _developer_requirement_rows(developer: DeveloperData) -> list[str]:
     rows = _development_requirement_rows(developer["requirements"])
-    group_number = len(developer["requirements"]) + 1
-
     scoring = developer.get("scoring")
     if scoring is not None:
+        rows.append(_requirement_group(bi("Scoring Setup", "Setup Scoring"), 3))
         rows.append(
-            f'<tr class="quarry-group-row"><td><b>{group_number}</b></td>'
-            f'<th scope="row" colspan="3"><b>{i18n(bi("Scoring Setup", "Setup Scoring"))}</b></th></tr>'
-        )
-        rows.append(
-            f"<tr><td><b>A</b></td><td><b>{i18n(scoring['score_name'])}</b></td>"
+            f"<tr>{_requirement_label(scoring['score_name'])}"
             f"<td>{score_html(scoring)}</td>"
             f"<td>{cell_html(scoring['final_result_relationship'])}</td></tr>"
         )
-        group_number += 1
     else:
         completion = developer.get("completion_data")
         if completion is None:
             raise ValueError("validated completion-only developer is missing completion_data")
+        rows.append(_requirement_group(bi("Completion and Data", "Completion dan Data"), 3))
         rows.append(
-            f'<tr class="quarry-group-row"><td><b>{group_number}</b></td>'
-            f'<th scope="row" colspan="3"><b>{i18n(bi("Completion and Data", "Completion dan Data"))}</b></th></tr>'
-        )
-        rows.append(
-            f"<tr><td><b>A</b></td><td><b>{i18n(completion['completion_name'])}</b></td>"
+            f"<tr>{_requirement_label(completion['completion_name'])}"
             f"<td>{completion_html(completion)}</td>"
             f"<td>{cell_html(completion['handoff_result'])}</td></tr>"
         )
-        group_number += 1
 
+    rows.append(_requirement_group(bi("Reset Setup", "Setup Reset"), 3))
     rows.append(
-        f'<tr class="quarry-group-row"><td><b>{group_number}</b></td>'
-        f'<th scope="row" colspan="3"><b>{i18n(bi("Reset Setup", "Setup Reset"))}</b></th></tr>'
-    )
-    rows.append(
-        f"<tr><td><b>A</b></td><td><b>{i18n(bi('Reset', 'Reset'))}</b></td>"
+        f"<tr>{_requirement_label(bi('Reset', 'Reset'))}"
         f"<td>{cell_html(developer['reset'])}</td><td>{cell_html(developer['reset_result'])}</td></tr>"
     )
     return rows
@@ -504,7 +490,6 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
             + heading(bi("Build Requirements", "Kebutuhan Build"))
             + production_table(
                 [
-                    bi("No.", "No."),
                     bi("Object", "Objek"),
                     bi("Area Size", "Ukuran Area"),
                     bi("Build and Visual Requirements", "Kebutuhan Build dan Visual"),
@@ -548,7 +533,6 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
             + heading(bi("Development Requirements", "Kebutuhan Pengembangan"))
             + production_table(
                 [
-                    bi("No.", "No."),
                     bi("Setup", "Setup"),
                     bi("Development Requirements", "Kebutuhan Pengembangan"),
                     bi("Gameplay Function", "Fungsi Gameplay"),

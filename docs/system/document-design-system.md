@@ -143,7 +143,7 @@ Apply the same receiving-role test throughout the document: group Builder requir
 ## Approved Game Design responsibility-oriented hierarchy — 2026-12-15
 
 **Work:** unified-document-design — Game Design responsibility-oriented hierarchy.
-**State:** DESIGN_APPROVED / SOURCE_IMPLEMENTATION_AUTHORIZED / READER_STRUCTURE_CHECKPOINT.
+**State:** DESIGN_APPROVED / SOURCE_IMPLEMENTATION_AUTHORIZED / READER_LAYOUT_CHECKPOINT.
 Baseline Merge `8c3aaede71ce703e05104ca240313288fd6bc156`. The maintainer
 approved the new reader hierarchy, naming, and organization per receiving
 responsibility, followed by explicit authorization to integrate in Merge.
@@ -178,11 +178,23 @@ owns the complete hierarchy and grouping rules; do not duplicate them here.
   Bug Report remain unchanged. Existing package acceptance remains on the
   relevant developer page. Source-level regression expectations are updated;
   executable tests and visual review have not run.
-- **Next source unit:** refine dense table/content layout, meaningful row
-  numbering and grouping; verify role-local content and acceptance placement
-  against real source-backed examples without introducing new schema.
-  Compare renderer-derived desktop, narrow and print output when authorized.
-  No visual PASS or new template is implied by this checkpoint.
+- **Reader layout integration:** the Game Design-only scoped reader style
+  removes the desktop width cap and redundant outer framing, keeps prose
+  at a readable measure, and prioritizes technical table width. Named
+  Build/Development rows use row headers without synthetic ordinals;
+  authored codes, explicit subtitles, group names, and child objects
+  remain visible. Simple label/value tables use the approved 200px desktop
+  reference and wrap at smaller widths. Preserve meaningful flow steps,
+  scoring/configuration values, resource identity and existing table
+  content. Asset text uses the existing reader typography floors. The
+  browser audit now checks named table header coverage and the actual
+  Overview heading structure. Source and authored assertions only; no
+  executable or visual acceptance is implied.
+- **Next source unit:** review material grouping and Expected Outcomes
+  against approved source-backed examples and assess authoring efficiency
+  without introducing a new schema or document pipeline. Compare actual
+  renderer-derived desktop/narrow/print output only when authorized;
+  independent visual and semantic calibration remains NOT_EXECUTED.
 
 ## Visual standards
 

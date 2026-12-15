@@ -40,7 +40,10 @@ class ReaderDomDecisionContracts(unittest.TestCase):
             "sheetCount": 4,
             "language": "en",
             "currentSidebarLocationCount": 1,
-            "journeyHeadingTag": "H2",
+            "overviewHeadingTag": "H2",
+            "journeyHeadingTag": "H3",
+            "namedRequirementTableCount": 2,
+            "invalidNamedRequirementTables": 0,
             "summaryDirectionPresent": False,
             "summaryDirectionHeadingTag": "",
             "gameplayInfoTableCount": 1,
@@ -54,15 +57,23 @@ class ReaderDomDecisionContracts(unittest.TestCase):
             "viewportHeight": 1080,
         }
 
-    def test_optional_direction_heading_may_be_absent_but_not_malformed(self) -> None:
+    def test_overview_hierarchy_and_retired_direction_block(self) -> None:
         dom = self.valid_dom()
         self.assertEqual(_dom_errors(dom, "fixture"), [])
-        for tag in ("", "H3"):
-            with self.subTest(tag=tag):
-                observed = {**dom, "summaryDirectionPresent": True, "summaryDirectionHeadingTag": tag}
-                self.assertTrue(any("heading hierarchy" in error for error in _dom_errors(observed, "fixture")))
-        observed = {**dom, "summaryDirectionPresent": True, "summaryDirectionHeadingTag": "H2"}
-        self.assertEqual(_dom_errors(observed, "fixture"), [])
+        for change in (
+            {"overviewHeadingTag": "H3"},
+            {"journeyHeadingTag": "H2"},
+            {"summaryDirectionPresent": True, "summaryDirectionHeadingTag": "H3"},
+        ):
+            with self.subTest(change=change):
+                self.assertTrue(any("heading hierarchy" in error for error in _dom_errors({**dom, **change}, "fixture")))
+
+    def test_named_requirements_cannot_pass_without_coverage(self) -> None:
+        dom = self.valid_dom()
+        for change in ({"namedRequirementTableCount": 0}, {"invalidNamedRequirementTables": 1}):
+            with self.subTest(change=change):
+                self.assertTrue(any("named requirement table" in error
+                    for error in _dom_errors({**dom, **change}, "fixture")))
 
     def test_full_hd_is_the_only_visual_target(self) -> None:
         self.assertEqual(_dom_errors(self.valid_dom(), "fixture"), [])
@@ -156,9 +167,12 @@ class PrdBrowserVerificationContracts(unittest.TestCase):
             self.assertTrue(result["dom"]["screenFooterVisible"])
             self.assertEqual(result["dom"]["invalidReaderFooters"], [])
             self.assertLessEqual(result["dom"]["screenSheetMinHeightPx"], 1)
-            self.assertEqual(result["dom"]["journeyHeadingTag"], "H2")
-            self.assertEqual(result["dom"]["summaryDirectionHeadingTag"], "H2")
-            self.assertTrue(result["dom"]["summaryDirectionPresent"])
+            self.assertEqual(result["dom"]["overviewHeadingTag"], "H2")
+            self.assertEqual(result["dom"]["journeyHeadingTag"], "H3")
+            self.assertEqual(result["dom"]["summaryDirectionHeadingTag"], "")
+            self.assertFalse(result["dom"]["summaryDirectionPresent"])
+            self.assertGreaterEqual(result["dom"]["namedRequirementTableCount"], 2)
+            self.assertEqual(result["dom"]["invalidNamedRequirementTables"], 0)
             self.assertGreaterEqual(result["dom"]["readingFontSizePx"], 16)
             self.assertGreaterEqual(result["dom"]["tableFontSizePx"], 14)
             self.assertGreaterEqual(result["dom"]["tableHeaderFontSizePx"], 12)

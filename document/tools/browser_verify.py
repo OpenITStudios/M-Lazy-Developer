@@ -158,8 +158,25 @@ const invalidReaderFooters = readerSheets.filter((section, index) => {
   return !footer || getComputedStyle(footer).display === 'none' || number !== expected;
 }).map(section => section.id);
 const screenSheetMinHeightPx = mainSheet ? Number.parseFloat(getComputedStyle(mainSheet).minHeight) : 0;
-const invalidGroupRowHeaders = [...document.querySelectorAll('.document-main .production-table tr.quarry-group-row')]
-  .filter(row => !row.querySelector('th[scope="row"][colspan]')).length;
+const namedRequirementTables = [...document.querySelectorAll(
+  '.document-main [data-reader-domain] :is(.quarry-build-table,.quarry-dev-table,.quarry-development-table)'
+)];
+let invalidGroupRowHeaders = 0;
+let invalidNamedRequirementTables = 0;
+for (const table of namedRequirementTables) {
+  const expected = table.classList.contains('quarry-build-table') ? 4 : 3;
+  const headers = [...table.querySelectorAll(':scope > thead > tr > th')];
+  const rows = [...table.querySelectorAll(':scope > tbody > tr')];
+  const named = rows.filter(row => !row.classList.contains('quarry-group-row'));
+  if (headers.length !== expected || headers.some(th => th.textContent.trim() === 'No.')
+      || !named.length || named.some(row => row.cells.length !== expected
+          || !row.cells[0]?.matches('th.reader-requirement-label[scope="row"]'))) {
+    invalidNamedRequirementTables++;
+  }
+  invalidGroupRowHeaders += rows.filter(row => row.classList.contains('quarry-group-row')
+    && (row.cells.length !== 1 || !row.cells[0].matches('th[scope="row"]')
+        || row.cells[0].colSpan !== expected)).length;
+}
 const repeatedGlossaryButtons = [...document.querySelectorAll('section.sheet')].flatMap(section => {
   const seen = new Set();
   return [...section.querySelectorAll('.glossary-term[data-glossary-key]')]
@@ -201,7 +218,8 @@ const invalidSidebarCurrent = currentSidebarLinks.length !== 1
 const readingFontSizePx = mainSheet ? Number.parseFloat(getComputedStyle(mainSheet).fontSize) : 0;
 const tableFontSizePx = requirementTable ? Number.parseFloat(getComputedStyle(requirementTable).fontSize) : 0;
 const tableHeaderFontSizePx = tableHeader ? Number.parseFloat(getComputedStyle(tableHeader).fontSize) : 0;
-const journeyHeadingTag = document.querySelector('#summary .journey-heading')?.tagName || '';
+const overviewHeadingTag = document.querySelector('#summary .overview-heading')?.tagName || '';
+const journeyHeadingTag = document.querySelector('#summary .gameplay-journey-heading')?.tagName || '';
 const summaryDirectionHeadingTag = document.querySelector('#summary .summary-note-heading')?.tagName || '';
 const summaryDirectionPresent = Boolean(
   document.querySelector('#summary .summary-note, #summary .summary-note-heading')
@@ -230,6 +248,8 @@ return {
   invalidReaderFooters,
   screenSheetMinHeightPx,
   invalidGroupRowHeaders,
+  namedRequirementTableCount: namedRequirementTables.length,
+  invalidNamedRequirementTables,
   repeatedGlossaryButtons,
   languageControlCount,
   alternateTextAttributes,
@@ -244,6 +264,7 @@ return {
   readingFontSizePx,
   tableFontSizePx,
   tableHeaderFontSizePx,
+  overviewHeadingTag,
   journeyHeadingTag,
   summaryDirectionHeadingTag,
   summaryDirectionPresent,
@@ -453,6 +474,8 @@ def _dom_errors(dom: dict[str, Any], label: str) -> list[str]:
         errors.append(f"{label}: empty localized text nodes: {dom['emptyI18n']}")
     if dom.get("repeatedGlossaryButtons"):
         errors.append(f"{label}: repeated interactive glossary terms: {dom['repeatedGlossaryButtons'][:5]}")
+    if int(dom.get("namedRequirementTableCount") or 0) < 2 or int(dom.get("invalidNamedRequirementTables") or 0):
+        errors.append(f"{label}: named requirement table headers or row coverage are invalid")
     if int(dom.get("invalidGroupRowHeaders") or 0):
         errors.append(f"{label}: grouped requirement rows have no semantic row heading")
     if (dom.get("viewportWidth"), dom.get("viewportHeight")) != DESKTOP_VIEWPORT:
@@ -481,10 +504,9 @@ def _dom_errors(dom: dict[str, Any], label: str) -> list[str]:
         errors.append(f"{label}: sidebar does not mark exactly one valid current location")
     direction_present = dom.get("summaryDirectionPresent")
     direction_tag = dom.get("summaryDirectionHeadingTag")
-    if dom.get("journeyHeadingTag") != "H2" or (
-        (direction_present is not False or direction_tag) and direction_tag != "H2"
-    ):
-        errors.append(f"{label}: Overview heading hierarchy is not h1 followed by h2 sections")
+    if (dom.get("overviewHeadingTag") != "H2" or dom.get("journeyHeadingTag") != "H3"
+            or direction_present is not False or direction_tag):
+        errors.append(f"{label}: Overview heading hierarchy or retired direction block is invalid")
     if float(dom.get("readingFontSizePx") or 0) < 16:
         errors.append(f"{label}: document body text is below the 16px reading floor")
     if float(dom.get("tableFontSizePx") or 0) < 14:
