@@ -28,9 +28,22 @@ Deliver one English HTML PRD. Full HD (1920 × 1080 CSS pixels at 100% scale) is
 
 Use the Document Design System change process once. An explicit user visual decision plus authorized source scope permits coherent source integration across affected readers. Compare representative affected pages, including dense roles, Production Assets and Technical Report for shared theme/shell changes, when actual browser verification is permitted. No separate Golden approval or promotion; no visual PASS from source review or authored assertions. Existing project semantic, material conservation, handoff, asset and proof gates remain unchanged. Do not add new layouts, controls or templates outside the authorized change.
 
-## Fixed design system
+## Approved reader organization — integration target
 
-The following remain stable unless explicitly redesigned:
+Use the [responsibility-oriented content hierarchy](CONTENT-CONTRACT.md#approved-responsibility-oriented-organization)
+as the approved target, with existing reader components and one runtime
+template. The [Document Design System checkpoint](../../../../docs/system/document-design-system.md#approved-game-design-responsibility-oriented-hierarchy--2026-12-15)
+owns the presentation delta and current integration status. This design
+supersedes the prior package-first and jobdesk-numbering direction for
+Game Design only. Preserve source IDs, meaningful content and links;
+determine grouping from approved source, never heading-name similarity.
+Do not claim the current renderer already implements the target.
+
+## Fixed design system — current renderer compatibility
+
+The following describe current executable source/DOM constraints until
+the approved hierarchy and its consumers are coherently integrated.
+They are not a conflicting authoring target:
 
 - PRD-core component families, with page presence and reading order driven by source-backed content;
 - section/page naming for 01 Overview, 02 Gameplay Flow and 03 Development;

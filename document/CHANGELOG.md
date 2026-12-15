@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Establish the approved responsibility-oriented Game Design hierarchy (Overview, Gameplay Flow, Production: Map Design / Asset Design / Game Development). Define journey-first, area-first, deliverable-first and system-first authoring; conserve package and resource identities, source bindings and applicable Expected Outcomes. Record the pending renderer/validator integration boundary and supersede conflicting historical reader organization only. Source guidance checkpoint; no schema, renderer, template or executable validation change.
+
 - Checkpoint the agreed technical specification depth: System Behavior, Technical Integration and Production Readiness. Refine existing lifecycle, role and Handoff guidance for timing/pending events, component-specific recovery, data ownership and dependencies, relative spatial interfaces, grounded performance constraints, delivery variants and acceptance evidence. Preserve implementation freedom, current HTML/schema and coverage-only reference boundaries. Add two synthetic review cases; source reviewed, manual calibration and executable checks not run.
 
 - Refine existing Game Design authoring and Handoff for the full player journey, UI/UX, shared art direction, entity/item specification, world/game settings, configuration/balancing, global/local ownership and conditional production summaries. Keep existing presentation and schema; count grounded production outputs once and distinguish modified/reused/native work. Add two synthetic review cases; source reviewed, manual calibration and executable checks not run.

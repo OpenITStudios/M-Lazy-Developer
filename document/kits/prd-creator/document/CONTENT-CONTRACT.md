@@ -42,32 +42,111 @@ Do not reintroduce incidental as-built evidence intentionally excluded by Projec
 
 ## Semantic document family
 
-**One map project produces one cohesive PRD under one universal content
-contract.** Map type, player count, number of arenas and gameplay complexity
-determine which actual rules are documented, not which PRD schema, template,
-workflow, role split or validation standard is used. No simple-map PRD or
-multi-arena PRD variant exists. Reuse the same Overview, Gameplay Flow,
-Gameplay, Level Design, Developer and Expected Outcomes responsibilities;
-include shared/global detail only when the project genuinely requires it.
-Never multiply PRDs, invent filler, or omit independently actionable rules
-to fit an example scenario.
+**One map project produces one cohesive Game Design under one universal
+content contract.** Map type, player count, arena count and gameplay
+complexity determine the actual rules, not a new genre template, schema
+or workflow. Game Design specifies approved intent before implementation;
+it is not an existing-map guide or a test result.
 
-The generated PRD retains its approved document structure and ordinals. These ordinals are presentation order, not workflow names.
+### Approved responsibility-oriented organization
 
-```text
-Overview
-Gameplay Journey / Gameplay Flow
-Gameplay Packages: Gameplay, Level Design, Developer and Expected Outcomes
-Shared / Global Development when justified
-Production Assets when present
-```
+This is the maintainer-approved target for the reader and authoring
+organization, not a new project workflow or a claim that the current
+renderer already presents it. The [presentation contract](DESIGN-CONTRACT.md)
+records the compatibility boundary until integration is complete.
 
-For `N` packages, `F` justified journey pages and `G` justified shared pages, the core contains `1 + F + 3N + G` pages. `F` is at least one; `G` may be zero. Omitted pages never permit loss of approved rules.
+| Reader section | Organization | Primary responsibility |
+|---|---|---|
+| 01. Overview | Concept-first | Game Concept, Game Information and a concise Core Gameplay Loop (orientation, not a duplicate full journey). |
+| 02. Gameplay Flow | Journey-first | The complete applicable player journey from entry to terminal result and next destination; player-facing rules, progression, alternatives and feedback. |
+| 03. Production / A. Map Design | Area-first | Physical map construction, spatial relationships, objects, placement and boundaries. |
+| 03. Production / B. Asset Design | Deliverable-first | Concrete visual and audio outputs, their coupled components, constraints, variants and reuse. |
+| 03. Production / C. Game Development | System-first | Runtime behavior, configuration, state, integration, results and recovery. |
+
+Overview, Gameplay Flow, and Production are the three top-level
+responsibilities. Map Design, Asset Design, and Game Development are
+the three Production domains in that reading order. Use the exact
+reader-facing names above; Builder, Asset Creator and Developer identify
+people or responsibilities, not peer section titles. The domains do not
+impose staffing, mandatory empty sections or a sequential production
+schedule. Map and asset work can be parallel where dependencies permit;
+Game Development specifies integration with both, without prohibiting
+earlier development work. Render only source-justified content.
+
+- **Gameplay Flow:** derive the actual chronological journey. Preparation,
+  Game Start, Active Gameplay, Game End and Results & Transition are
+  conditional discovery prompts, not required stages. Keep branches,
+  recurrent loops, multi-mode and level-specific differences explicit;
+  do not linearize alternatives. For each actual stage, use Objective,
+  Player Flow and Mechanics & Rules only when they add meaning. Consider
+  actor, action, condition, response, outcome and applicable exception
+  together; these are internal reasoning prompts, not mandatory fields.
+  Put material player-facing values and rules here, not only in Production.
+- **Map Design:** group by actual named area or shared construction
+  deliverable. Within that group describe applicable Area & Layout, Build
+  Requirements, Objects & Placement, and Boundaries & Access. Keep the
+  local spatial need actionable, with dimensions/coordinates only where
+  warranted by approved source. Distinguish fixed requirements, legitimate
+  creative freedom, and materially open decisions; use existing authority
+  outcomes, not new machine states.
+- **Asset Design:** separate Visual Assets and Audio Assets; group
+  deliverables by the actual model, interface, object, cue or resource,
+  not a mandatory sequence of asset types. Preserve related components,
+  known counts, states, variants, constraints, exact player text and
+  existing Voice ownership. Specify new/modified/reused resources only
+  when grounded; count unique outputs separately from placements and
+  runtime instances. Use [the asset contract](../production-assets/CONTRACT.md).
+- **Game Development:** group by actual coherent runtime system; include
+  applicable System Requirements, Mechanics & Behavior, Configuration &
+  Balancing, System Integration, and Reset & Recovery with that system.
+  Define state owners, guards, effects, scoped parameter exceptions and
+  interfaces. Distinguish approved behavior from implementation freedom.
+  Do not split a consequential transition or configuration across unrelated
+  tables or repeat the full gameplay policy.
+- **Expected Outcomes:** retain the existing package acceptance obligations,
+  but locate each observable expectation beside its owning mechanic or
+  production requirement. Do not create a fourth top-level section or
+  repeat an independent acceptance list in the reader. Preserve all
+  canonical acceptance identities and material conditions; this is
+  presentation/authoring organization, not automatic approval or QA.
+
+Use the existing representation grammar according to the reader task:
+short prose for concept/rule, flow for ordered actions, branching or
+recurrent paths when meaningful, lists for independent constraints,
+tables for comparable attributes/configuration, grounded diagrams for
+spatial relationships and exact formula/example for computed values.
+Do not add visualization or new schema merely to satisfy a format
+checklist. Keep each independently actionable requirement at its
+primary owner; repeat only the same approved value or local interface
+needed for a receiving role to act without guessing. One player-facing
+decision may have several distinct production consequences.
+
+### Existing machine compatibility
+
+The current projection retains `overview`, `gameplay_flow`, `packages`
+(with `gameplay`, `level_design`, `developer`, `acceptance`),
+`global_development`, and conditional Production Assets / Voice owners.
+These identifiers, REQ/SRC scopes, source/acceptance hashes, and the
+existing page/anchor IDs are independent of the approved reader organization.
+A gameplay package remains a semantic unit even when its role content is
+read in different Production domains. Do not merge requirements or
+resources across packages based on display-name similarity. Treat genuinely
+shared requirements as one owner with grounded applicability and references;
+distinct package conditions and live state remain distinct.
+
+Until the source integration changes the actual renderer and its affected
+consumers, the generated core still contains `1 + F + 3N + G` pages for
+`N` packages, `F` justified journey pages (at least one) and `G` justified
+shared pages (possibly zero), plus applicable Production Assets. Continue
+using its strict supported grammar and existing validation; do not
+hand-patch HTML, invent schema fields, or represent the current output
+as the target layout. Omitted pages never permit loss of approved rules.
 
 ## Package and requirement grouping
 
-A gameplay package is a reader-facing unit of production, not a category
-for every mechanic. Derive its boundary from the approved player journey,
+A gameplay package is a canonical semantic unit linking gameplay, production
+responsibilities and acceptance, not a forced reader-facing production chapter
+or a category for every mechanic. Derive its boundary from the approved player journey,
 objective, distinct outcome and real build/runtime responsibility. A level,
 wave, difficulty profile, entity tier, shop, timer, checkpoint or arena
 instance does not by itself justify another package.
@@ -93,8 +172,8 @@ reference to the owning rule when a reader needs shared detail.
 
 **Boundary check:** can the reader identify the correct package, mechanic,
 role and expected result from its title and first read? If splitting adds
-three near-duplicate role pages without a distinct obligation, keep a
-named group in the existing package. If merging hides a separate objective
+near-duplicate role content without a distinct obligation, keep a named
+group in the existing package. If merging hides a separate objective
 or outcome, separate the justified unit. Do not change previously accepted
 package IDs or split existing deliverables for aesthetics alone.
 
@@ -177,8 +256,9 @@ role merely to fill space.
 
 ### Production coverage by jobdesk
 
-Use these five existing responsibilities as conditional discovery prompts,
-not mandatory sections, an asset checklist, or a new workflow. Start from
+Use these five existing semantic responsibilities as conditional discovery prompts,
+not five peer reader sections, an asset checklist, or a new workflow. Their
+mapping to the approved reader hierarchy is defined in [organization above](#approved-responsibility-oriented-organization). Start from
 the new project's approved objective and journey. Check the needs each
 receiving role must resolve, including supporting systems; omit irrelevant
 concerns and avoid repeating complete mechanics across roles.

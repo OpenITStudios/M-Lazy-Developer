@@ -74,7 +74,18 @@ Voice uses its canonical `VO-...` ID. Renaming display titles must not change st
 
 ## Reader-first organization
 
-Production Assets follows project journey ownership and natural gameplay moments:
+The [approved Game Design organization](../document/CONTENT-CONTRACT.md#approved-responsibility-oriented-organization)
+places Asset Design inside Production, separately from Map Design and
+Game Development. For authoring, use actual named deliverables within
+Visual Assets and Audio Assets; keep coupled components together, retain
+separate independently actionable outputs, and reference a genuinely
+shared resource from its primary owner. Do not infer equivalence from
+display labels or collapse distinct Owner, Moment, AST or VO identities.
+Voice remains under its existing approved production and delivery contracts.
+
+**Current renderer compatibility:** Production Assets still follows project
+journey ownership and natural gameplay moments in its generated pages
+until the approved reader organization is integrated:
 
 ```text
 Production Assets

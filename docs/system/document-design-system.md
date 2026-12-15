@@ -138,7 +138,51 @@ Apply the same receiving-role test throughout the document: group Builder requir
 
 **Compact header/footer follow-up:** The maintainer approved the adjacent, left-aligned jobdesk title/subtitle and compact single-line page footer at Merge `a9a053acd383cd34b2e6013e9849d7f76efad127` and requested saving the decision. The subsequently generated compact illustrative HTML was archived privately at the maintainer's request: [Signal_Relay_Game_Design_Compact_Preview.html](https://drive.google.com/file/d/1YAfcF2GZ5U4leAIXfDh1V-VGG1sDEyDE/view?usp=drivesdk), under `Workspace-Github/UI-UX Preview/M-Lazy-Developer/`, 84,255 bytes, SHA-256 `4cbdbc9e1cb8be26611ab17dccc1e75c39181dcd97c47bed04dd8fdc2d1857d2`. Drive metadata readback matched the local file SHA-256 and size and confirmed owner-only access. This reference preserves the latest approved design direction; it is illustrative, not production renderer output, browser acceptance or authority to implement. The HTML itself remains outside Git; prior archived references are retained.
 
-**Next:** STOP at this saved design checkpoint. On separately authorized implementation, reconcile actual component owners and affected consumers, apply only the approved Game Design delta, preserve existing semantic/technical checkpoint `f2dedba10defa6ab4db1f8eeb3316851f1641ea0`, and compare actual renderer output with the design decisions. Include dense assets and technical tables, the approved role/group order, separate Visual and Audio, deliverable-first grouping of coupled components, one owner for shared resources, preservation of independently required outputs and absence of empty groups and redundant repeated requirements, jobdesk/subcategory ordinals, absence of redundant row numbering, meaningful configuration and sequence numbers, peer heading consistency, adjacent left-aligned jobdesk title/subtitle, compact right-aligned footer with one divider and correct logical page path/current/total, navigation and responsive/print checks when permitted. No renderer, schema, CSS, HTML generation, browser, repository test, CI or production change in this checkpoint.
+**Historical next (superseded by the 2026-12-15 hierarchy checkpoint below):** STOP at this saved design checkpoint. On separately authorized implementation, reconcile actual component owners and affected consumers, apply only the approved Game Design delta, preserve existing semantic/technical checkpoint `f2dedba10defa6ab4db1f8eeb3316851f1641ea0`, and compare actual renderer output with the design decisions. Include dense assets and technical tables, the approved role/group order, separate Visual and Audio, deliverable-first grouping of coupled components, one owner for shared resources, preservation of independently required outputs and absence of empty groups and redundant repeated requirements, jobdesk/subcategory ordinals, absence of redundant row numbering, meaningful configuration and sequence numbers, peer heading consistency, adjacent left-aligned jobdesk title/subtitle, compact right-aligned footer with one divider and correct logical page path/current/total, navigation and responsive/print checks when permitted. No renderer, schema, CSS, HTML generation, browser, repository test, CI or production change in this checkpoint.
+
+## Approved Game Design responsibility-oriented hierarchy — 2026-12-15
+
+**Work:** unified-document-design — Game Design responsibility-oriented hierarchy.
+**State:** DESIGN_APPROVED / SOURCE_IMPLEMENTATION_AUTHORIZED / CONTRACT_CHECKPOINT.
+Baseline Merge `8c3aaede71ce703e05104ca240313288fd6bc156`. The maintainer
+approved the new reader hierarchy, naming, and organization per receiving
+responsibility, followed by explicit authorization to integrate in Merge.
+The [semantic content contract](../../document/kits/prd-creator/document/CONTENT-CONTRACT.md#approved-responsibility-oriented-organization)
+owns the complete hierarchy and grouping rules; do not duplicate them here.
+
+- Sidebar and reading order: `01. Overview` → `02. Gameplay Flow` →
+  `03. Production`, containing `A. Map Design`, `B. Asset Design`,
+  `C. Game Development` in that order. Full gameplay comes before
+  production. Existing package/state/resource identities do not become
+  display ordinals; do not recreate a package-first set of peer jobdesk
+  pages in the sidebar. Preserve semantic icons and accessible navigation.
+- Within Production, present area-first map requirements, deliverable-first
+  visual/audio specifications, and system-first development requirements.
+  Keep relevant Expected Outcomes with the owning behavior or production
+  requirement. Preserve canonical package acceptance; no extra reader
+  document, forced empty heading or repeated standalone acceptance list.
+- Supersedes the preceding 2026-12-11 checkpoint **only** for reader
+  hierarchy, package-first organization, peer jobdesk labels/ordinals,
+  and acceptance placement. Retain all nonconflicting approved visual
+  decisions (flat full-width layout, compact headings/footer, meaningful
+  numbering, typography, palette, responsive/print requirements) and
+  semantic/technical depth. The archived compact preview remains a
+  historical reference for those visual decisions, not evidence of this
+  new hierarchy.
+- **Current source boundary:** the legacy renderer, strict schema,
+  validators, template, CSS and asset/Voice composition are unchanged in
+  this checkpoint. Existing runtime layout remains a compatibility
+  contract until integrated; do not claim generated output matches the
+  new target. Preserve Map Guide and Bug Report.
+- **Next source unit:** reconcile role references and authoring consumers
+  with the approved organization, then integrate the existing projection,
+  HTML/navigation, Production Assets composition, footer/page plan and
+  validation consumers. Retain stable IDs and existing acceptance and
+  SHA bindings. A material representation gap must be demonstrated from
+  current source before introducing any schema/identity change. No new
+  template, workflow, truth store, or data migration by default. Compare
+  actual renderer output when authorized and available; executable,
+  browser and independent semantic quality proof remain NOT_EXECUTED.
 
 ## Visual standards
 
