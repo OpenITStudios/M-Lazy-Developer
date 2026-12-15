@@ -11,7 +11,7 @@ approved Project Requirements revision
 → DESIGN-CONTRACT
 → exact Golden shell through TemplateAdapter
 → PRD core HTML
-→ optional Production Assets composition through the same TemplateAdapter
+→ optional Asset Design projection in the same ordered reader plan and TemplateAdapter
 → atomic versioned HTML delivery
 ```
 
@@ -166,8 +166,8 @@ accepted PRD Owner topology
 + optional work/voice-requirements.md
 + optional work/voice-production.md
 → merge by Owner ID + Moment ID
-→ deterministic resource ordering
-→ Production Assets pages
+→ deterministic Visual / Audio deliverable ordering (Moment ID kept on each item)
+→ Asset Design pages within Production
 ```
 
 Identity hierarchy:
@@ -199,9 +199,9 @@ Production Assets CSS/JavaScript live under `renderer/static/` and are inlined d
 
 ## One project HTML
 
-`output/v<document.version>/prd.html` remains the single human-facing project document. The approved visual navigation may show numbered section ordinals such as Overview, Gameplay Flow, Development, and Production Assets. Those ordinals do not define workflow terminology.
+`output/v<document.version>/prd.html` remains the single human-facing project document. The approved visual navigation shows Overview, Gameplay Flow, and Production (Map Design / Asset Design / Game Development). Page order and sidebar use the same ReaderPage plan. Logical footer numbering includes present optional Asset Design pages; no physical print pagination is implied.
 
-Production Assets may not rewrite accepted PRD-core meaning/page identity.
+Asset Design may not rewrite accepted PRD-core meaning/page identity; logical footer positions may change when optional pages are present. Exact validation compares the entire ordered page and navigation projection and inlined reader resources.
 
 ## Versioned delivery
 

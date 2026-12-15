@@ -10,7 +10,8 @@ from shared.localization import document_languages
 from shared.render_schema import OPEN_RE, RenderData, validated_render_data
 
 from .core import sidebar_identity, slug, txt
-from .pages import flow_pages, global_pages, glossary, navigation, overview, package_pages
+from .pages import glossary, navigation, reader_pages, reader_style, render_reader_pages
+from .production_assets_compositor import projected_pages, inject_asset_resources
 from .technical import runtime_needed, technical_reader_script
 from .template_adapter import TemplateAdapter
 
@@ -57,15 +58,21 @@ def render(template: Path, render_data: Path, output: Path) -> None:
 
 
 def render_validated(
-    source: str, data: RenderData, languages: list[str], render_data_sha: str, output: Path
+    source: str, data: RenderData, languages: list[str], render_data_sha: str, output: Path,
+    *, asset_source: Path | None = None,
 ) -> None:
     adapter = TemplateAdapter(source)
     adapter.require_once(STORAGE_PREFIX_TOKEN, "storage-prefix template token")
     adapter.set_document_languages(languages)
     adapter.apply_reader_palette()
 
-    pages = [overview(data)] + flow_pages(data) + package_pages(data) + global_pages(data)
-    nav = navigation(data)
+    assets = projected_pages(data, asset_source) if asset_source is not None else []
+    plan = reader_pages(data, assets)
+    pages = render_reader_pages(plan)
+    nav = navigation(plan)
+    adapter.inject_head(reader_style())
+    if assets and asset_source is not None:
+        inject_asset_resources(adapter, asset_source)
 
     title = txt(data["document"]["title"])
     adapter.set_sidebar_brand(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -232,7 +233,7 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
         self.assertIn("BEGIN THE CORE TRIAL", core_page)
         self.assertIn("voice-prompt-vo-end-01", core_page)
 
-    def test_04_does_not_change_protected_core_pages(self) -> None:
+    def test_04_preserves_core_content_except_logical_page_numbers(self) -> None:
         baseline_result, baseline_output = self.render(self.make_project(include_voice=False, include_assets=False))
         completed_result, completed_output = self.render(self.make_project(include_voice=True, include_assets=True))
         self.assertEqual(baseline_result.returncode, 0, baseline_result.stderr or baseline_result.stdout)
@@ -252,8 +253,8 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
             "dev-core-developer",
         ):
             self.assertEqual(
-                self.section_page(baseline_html, page_id),
-                self.section_page(completed_html, page_id),
+                re.sub(r'Page \d+ / \d+', 'Page N/N', self.section_page(baseline_html, page_id)),
+                re.sub(r'Page \d+ / \d+', 'Page N/N', self.section_page(completed_html, page_id)),
             )
 
     def test_voice_and_asset_html_are_validated_against_the_same_projection(self) -> None:
@@ -279,7 +280,12 @@ class ProjectHtmlProductionAssets(unittest.TestCase):
         self.assertIn('id="production-assets-script"', html)
         self.assertIn('aria-live="polite"', html)
         self.assertIn('Copy failed', html)
-        self.assertIn('class="nav-group professional-nav production-assets-nav"', html)
+        nav = html.split('<nav class="sidebar-nav">', 1)[1].split('</nav>', 1)[0]
+        self.assertIn('B. Asset Design', nav)
+        self.assertLess(nav.index('A. Map Design'), nav.index('B. Asset Design'))
+        self.assertLess(nav.index('B. Asset Design'), nav.index('C. Game Development'))
+        self.assertLess(html.index('id="dev-core-level"'), html.index('id="production-assets-core"'))
+        self.assertLess(html.index('id="production-assets-core"'), html.index('id="dev-core-developer"'))
         self.assertIn("Trial Console", html)
         self.assertNotIn('class="pa-row pa-row-voice"', html)
 

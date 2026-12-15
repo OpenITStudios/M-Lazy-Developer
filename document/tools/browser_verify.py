@@ -150,6 +150,13 @@ const emptyI18n = i18nNodes.filter(node => !(node.textContent || '').trim()).len
 const mainSheet = document.querySelector('.document-main .sheet');
 const printFooter = mainSheet?.querySelector('.page-foot');
 const screenFooterVisible = printFooter ? getComputedStyle(printFooter).display !== 'none' : false;
+const readerSheets = [...document.querySelectorAll('.document-main > section[data-reader-domain]')];
+const invalidReaderFooters = readerSheets.filter((section, index) => {
+  const footer = section.querySelector('.page-foot');
+  const number = footer?.querySelector('.footer-code')?.textContent.trim();
+  const expected = `Page ${String(index + 1).padStart(2, '0')} / ${String(readerSheets.length).padStart(2, '0')}`;
+  return !footer || getComputedStyle(footer).display === 'none' || number !== expected;
+}).map(section => section.id);
 const screenSheetMinHeightPx = mainSheet ? Number.parseFloat(getComputedStyle(mainSheet).minHeight) : 0;
 const invalidGroupRowHeaders = [...document.querySelectorAll('.document-main .production-table tr.quarry-group-row')]
   .filter(row => !row.querySelector('th[scope="row"][colspan]')).length;
@@ -220,6 +227,7 @@ return {
   i18nNodeCount: i18nNodes.length,
   emptyI18n,
   screenFooterVisible,
+  invalidReaderFooters,
   screenSheetMinHeightPx,
   invalidGroupRowHeaders,
   repeatedGlossaryButtons,
@@ -449,8 +457,8 @@ def _dom_errors(dom: dict[str, Any], label: str) -> list[str]:
         errors.append(f"{label}: grouped requirement rows have no semantic row heading")
     if (dom.get("viewportWidth"), dom.get("viewportHeight")) != DESKTOP_VIEWPORT:
         errors.append(f"{label}: actual viewport is not 1920x1080")
-    if dom.get("screenFooterVisible"):
-        errors.append(f"{label}: repeated page footers are visible in desktop reading mode")
+    if not dom.get("screenFooterVisible") or dom.get("invalidReaderFooters"):
+        errors.append(f"{label}: logical reader footers missing or out of order")
     if float(dom.get("screenSheetMinHeightPx") or 0) > 1:
         errors.append(f"{label}: desktop sheet still enforces a fixed page minimum height")
     if dom.get("language") != "en":

@@ -37,21 +37,19 @@ owns the presentation delta and current integration status. This design
 supersedes the prior package-first and jobdesk-numbering direction for
 Game Design only. Preserve source IDs, meaningful content and links;
 determine grouping from approved source, never heading-name similarity.
-Do not claim the current renderer already implements the target.
+The current reader implements the responsibility-ordered page plan; fine-grained content and visual calibration remain pending.
 
 ## Fixed design system — current renderer compatibility
 
-The following describe current executable source/DOM constraints until
-the approved hierarchy and its consumers are coherently integrated.
-They are not a conflicting authoring target:
+The following component constraints remain after the responsibility-oriented page-plan integration:
 
 - PRD-core component families, with page presence and reading order driven by source-backed content;
-- section/page naming for 01 Overview, 02 Gameplay Flow and 03 Development;
+- section/page naming for 01 Overview, 02 Gameplay Flow and 03 Production (Map Design / Asset Design / Game Development);
 - stable retained page IDs and navigation-group names (with optional pages and an in-page QA link);
 - page header/footer, typography, spacing and interaction language;
 - Overview fact component and its three named semantic facts;
 - Gameplay Overview's three context-card roles;
-- Gameplay Information's six named rows;
+- Gameplay Information's source-backed named rows;
 - Build Requirements and Development Requirements table column meanings;
 - Terms Used placement;
 - Golden component families and DOM vocabulary used by CSS/runtime;
@@ -121,7 +119,7 @@ final destination in the final beat when material and retain the source field
 for review. Terms Used remains optional. Stable flow IDs and adaptive stage
 counts are unchanged.
 
-### 03 Shared / Global Development (conditional)
+### 03 Production / C. Shared / Global Development (conditional)
 
 Source-justified categories may appear in this order:
 
@@ -177,7 +175,6 @@ Order remains:
 
 ```text
 package title + subtitle
-→ package tabs
 → Design Overview
 → Level Design Flow
 → Spatial Layout when supplied
@@ -202,7 +199,6 @@ Order remains:
 
 ```text
 package title + subtitle
-→ package tabs
 → System Overview
 → System Flow
 → Development Requirements
@@ -241,7 +237,7 @@ For approved comparable configurations that cannot be read efficiently as
 ordinary requirement rows, reuse the existing production-table and section
 heading families within the owning Level Design, Developer or Global
 Development page. Place named tables after that page's requirements and
-before notes. Keep the original requirement columns and page order unchanged.
+before notes. Keep the original requirement columns and stable page IDs.
 Use actual parameter labels and units, a caption, scoped column headers,
 and the existing scroll wrapper. One table represents one coherent comparison
 or dataset. Display only supplied cells; do not infer missing values. Omit
@@ -337,7 +333,7 @@ This does not authorize arbitrary new visual component types.
 
 ## Reader-first navigation and responsive journey
 
-Generated navigation retains Overview, grouped Gameplay Flow and grouped Development, but shows package Gameplay / Level Design / Developer before optional shared categories. The QA subsection link must not compete with page-level `aria-current` tracking. Absent pages create no empty menu items or dangling anchors; all content remains in one reader, not another display mode.
+Generated navigation shows Overview, grouped Gameplay Flow (narrative and rules in journey order), and grouped Production (Map Design, optional Asset Design, Game Development). Shared systems follow local development pages. Each page has one direct sidebar destination. The QA subsection link must not compete with page-level `aria-current` tracking. Absent pages create no empty menu items or dangling anchors; all content remains in one reader, not another display mode.
 
 Complete Gameplay Journey has adaptive child cardinality. Render data may supply a bounded CSS custom property for desktop track count and a count marker; the Golden CSS must determine actual responsive grid tracks. Never inline grid-template-columns, which defeats media rules.
 
@@ -361,9 +357,9 @@ This is a bounded accessibility repair, not a second navigation system, new cont
 
 ## Clean Reader controls
 
-The approved reader has one complete view. No theme, reader-mode or language switch appears in the Golden shell. Navigation, contextual package tabs and the mobile Menu action remain because they provide access to document content. Desktop sidebar is fixed open at 252px; no Collapse Contents control or compact state. The shared vertical document identity and compact 28px map title supersede the oversized cover and horizontal brand mark. Every future generated document is English-only, regardless of the source brief language.
+The approved reader has one complete view. No theme, reader-mode or language switch appears in the Golden shell. Direct sidebar navigation and the mobile Menu action remain; repeated package tabs are retired in the Game Design reader. Desktop sidebar is fixed open at 252px; no Collapse Contents control or compact state. The shared vertical document identity and compact 28px map title supersede the oversized cover and horizontal brand mark. Every future generated document is English-only, regardless of the source brief language.
 
-Removing controls must never remove, reorder or hide Gameplay, Level Design, Developer, Scoring or Production Assets meaning. TemplateAdapter retains the existing section/navigation binding only; generated pages contain English text without Indonesian metadata or runtime language switching.
+Removing controls must never remove or hide Gameplay, Map Design, Game Development, Scoring or Asset Design meaning. TemplateAdapter retains the existing section/navigation binding only; generated pages contain English text without Indonesian metadata or runtime language switching.
 
 ## English-only output
 
@@ -381,9 +377,9 @@ Production Assets Copy reports "Copied" only on confirmed clipboard success. If 
 
 ## Desktop reading versus A4 print framing
 
-Desktop screen reading is content-driven, not forced into A4-height sheets. Retain each section's modest page header for orientation but hide repeated printer-style footers on screen. Do not hide footers in print media; A4 page size, accepted page order, page IDs, source values and existing table columns remain unchanged.
+Desktop screen reading is content-driven, not forced into A4-height sheets. Retain each section's modest page header for orientation and show compact logical page-position footers in normal flow on screen and print. Page numbers count logical pages including assets, not physical sheets. Preserve A4 size, stable page IDs, source values and existing table columns.
 
-Requirement group rows use a scoped row header for their existing group title. Visual grouping remains quiet and readable, while desktop row hover may aid tracking across multi-column tables. This is a presentation/semantic correction, not an added requirement field or an alternate card layout. Retain the existing behavior where only the current gameplay package exposes its role navigation; do not add another expansion engine.
+Requirement group rows use a scoped row header for their existing group title. Visual grouping remains quiet and readable, while desktop row hover may aid tracking across multi-column tables. This is a presentation/semantic correction, not an added requirement field or an alternate card layout. Use the existing group disclosure runtime with one direct sidebar destination per page; do not add another expansion engine.
 
 ## Reader-facing density and spatial graphics
 

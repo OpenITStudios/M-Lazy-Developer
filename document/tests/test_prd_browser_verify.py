@@ -44,7 +44,9 @@ class ReaderDomDecisionContracts(unittest.TestCase):
             "summaryDirectionPresent": False,
             "summaryDirectionHeadingTag": "",
             "gameplayInfoTableCount": 1,
-            "gameplayInfoRowCount": 6,
+            "gameplayInfoRowCount": 7,
+            "screenFooterVisible": True,
+            "invalidReaderFooters": [],
             "readingFontSizePx": 16,
             "tableFontSizePx": 14,
             "tableHeaderFontSizePx": 12,
@@ -146,12 +148,13 @@ class PrdBrowserVerificationContracts(unittest.TestCase):
             self.assertEqual(result["dom"]["uncaptionedTables"], 0)
             self.assertEqual(result["dom"]["invalidInfoRowHeaders"], 0)
             self.assertEqual(result["dom"]["gameplayInfoTableCount"], len(data["packages"]))
-            self.assertEqual(result["dom"]["gameplayInfoRowCount"], 6 * len(data["packages"]))
+            self.assertEqual(result["dom"]["gameplayInfoRowCount"], 7 * len(data["packages"]))
             self.assertEqual(result["dom"]["emptyGameplayInfoTables"], 0)
             self.assertEqual(result["dom"]["currentSidebarLocationCount"], 1)
             self.assertFalse(result["dom"]["invalidSidebarCurrent"])
             self.assertEqual(result["dom"]["invalidGroupRowHeaders"], 0)
-            self.assertFalse(result["dom"]["screenFooterVisible"])
+            self.assertTrue(result["dom"]["screenFooterVisible"])
+            self.assertEqual(result["dom"]["invalidReaderFooters"], [])
             self.assertLessEqual(result["dom"]["screenSheetMinHeightPx"], 1)
             self.assertEqual(result["dom"]["journeyHeadingTag"], "H2")
             self.assertEqual(result["dom"]["summaryDirectionHeadingTag"], "H2")

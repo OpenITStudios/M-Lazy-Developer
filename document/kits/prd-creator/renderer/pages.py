@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 from shared.render_schema import (
     DeveloperData,
@@ -32,7 +34,6 @@ from .core import (
     production_table,
     score_html,
     sequence,
-    tabs,
     terms,
     txt,
 )
@@ -53,11 +54,58 @@ GOLDEN_GLOBAL_PAGE_IDS = {
     "gameplay-development": "phase-development",
 }
 
-PackageTab = Literal["requirement", "level", "developer"]
+DOMAIN_LABELS = {
+    "overview": bi("Overview", "Gambaran Umum"),
+    "gameplay": bi("Gameplay Flow", "Alur Gameplay"),
+    "map": bi("Production / Map Design", "Produksi / Desain Map"),
+    "assets": bi("Production / Asset Design", "Produksi / Desain Aset"),
+    "development": bi("Production / Game Development", "Produksi / Pengembangan Game"),
+}
+ROLE_DOMAINS = {
+    "": "overview", "gameplay-flow": "gameplay", "gameplay-overview": "gameplay",
+    "level-design": "map", "production-assets": "assets",
+    "developer": "development", "developer-overview": "development",
+}
 
 
-def _package_tabs(package_id: str, active: PackageTab) -> str:
-    return tabs(package_id, active)
+@dataclass
+class ReaderPage:
+    """Presentation-only page; source identities stay unchanged."""
+    pid: str
+    code: str
+    title: Any
+    body: str
+    options: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def domain(self) -> str:
+        return ROLE_DOMAINS[self.options.get("role", "")]
+
+    @property
+    def label(self) -> Any:
+        value = self.options.get("context") or self.title
+        if self.options.get("role") == "gameplay-overview":
+            return join_text(value, bi("Rules & Player Flow", "Aturan & Alur Player"), sep=" — ")
+        return value
+
+    def render(self, index: int, total: int) -> str:
+        options = dict(self.options)
+        options["header"] = DOMAIN_LABELS[self.domain]
+        options["footer_title"] = (
+            DOMAIN_LABELS[self.domain] if self.domain == "overview"
+            else join_text(DOMAIN_LABELS[self.domain], self.label, sep=" / ")
+        )
+        return page(self.pid, self.code, self.title, self.body, **options,
+                    reader_domain=self.domain, reader_number=f"Page {index:02d} / {total:02d}")
+
+
+def reader_page(pid: str, code: str, title: Any, body: str, **options: Any) -> ReaderPage:
+    return ReaderPage(pid, code, title, body, options)
+
+
+def reader_style() -> str:
+    css = (Path(__file__).parent / "static" / "game-design-reader.css").read_text(encoding="utf-8")
+    return '<style id="game-design-reader-style">' + css + '</style>'
 
 
 def heading(value: Any) -> str:
@@ -72,7 +120,7 @@ def _spatial_layouts(layouts: list[SpatialLayoutData]) -> str:
     return "".join(heading(layout["title"]) + spatial_html(layout) for layout in layouts)
 
 
-def overview(data: RenderData) -> str:
+def overview(data: RenderData) -> ReaderPage:
     document = data["document"]
     overview_data = data["overview"]
     brand = document.get("brand") or document["title"]
@@ -115,7 +163,7 @@ def overview(data: RenderData) -> str:
         f"Game Design · v{document['version']}",
         f"Game Design · v{document['version']}",
     )
-    return page(
+    return reader_page(
         "summary",
         "01",
         bi("Overview", "Gambaran Umum"),
@@ -150,8 +198,8 @@ def flow_phase(item: GameplayFlowData, index: int) -> str:
     return "dev-flow" if item["id"] == "journey-begins" else f"dev-{item['id']}"
 
 
-def flow_pages(data: RenderData) -> list[str]:
-    pages: list[str] = []
+def flow_pages(data: RenderData) -> list[ReaderPage]:
+    pages: list[ReaderPage] = []
     brand = data["document"].get("brand") or data["document"]["title"]
     packages = {package["id"]: package for package in data["packages"]}
 
@@ -167,7 +215,7 @@ def flow_pages(data: RenderData) -> list[str]:
         visible_terms = package.get("terms", []) if package is not None else item.get("terms", [])
         body += terms(visible_terms, f"{page_id}-terms-used-details", glossary_enabled=True)
         pages.append(
-            page(
+            reader_page(
                 page_id,
                 f"02{chr(65 + index)}",
                 item["title"],
@@ -194,28 +242,6 @@ def _golden_global_title(item: GlobalDevelopmentData) -> Any:
 
 def global_page_id(item: GlobalDevelopmentData) -> str:
     return GOLDEN_GLOBAL_PAGE_IDS[item["id"]]
-
-
-def _global_tabs(items: list[GlobalDevelopmentData], active_id: str) -> str:
-    if len(items) <= 1:
-        return ""
-    links = []
-    for index, item in enumerate(items, 1):
-        target = global_page_id(item)
-        active = item["id"] == active_id
-        active_class = " is-active" if active else ""
-        current = ' aria-current="page"' if active else ""
-        title = _golden_global_title(item)
-        links.append(
-            f'<a aria-label="Open {esc(txt(title)["en"])}" class="section-tab section-tab-link{active_class}" '
-            f'data-section-target="{esc(target)}" href="#{esc(target)}"{current}>'
-            f"<b>{i18n(str(index))}</b><span>{i18n(title)}</span></a>"
-        )
-    return (
-        '<div aria-label="Development section navigation" class="section-tabs package-tabs">'
-        + "".join(links)
-        + "</div>"
-    )
 
 
 def _development_requirement_rows(groups: list[DevelopmentRequirementGroupData]) -> list[str]:
@@ -253,8 +279,8 @@ def _global_terms(items: list[GlobalDevelopmentData]) -> list[TermData]:
     return _dedupe_terms(output)
 
 
-def global_pages(data: RenderData) -> list[str]:
-    pages: list[str] = []
+def global_pages(data: RenderData) -> list[ReaderPage]:
+    pages: list[ReaderPage] = []
     items = data["global_development"]
     brand = data["document"].get("brand") or data["document"]["title"]
     for index, item in enumerate(items):
@@ -263,7 +289,6 @@ def global_pages(data: RenderData) -> list[str]:
         body = (
             f'<h2 class="development-package-title">{i18n(title)}</h2>'
             f'<p class="development-package-subtitle">{i18n(item.get("subtitle") or bi("Project-wide development", "Pengembangan tingkat project"))}</p>'
-            + _global_tabs(items, item["id"])
             + context_block(join_text(title, bi("Overview", "Gambaran Umum")), item["overview"])
         )
         if item["flow"]:
@@ -289,7 +314,7 @@ def global_pages(data: RenderData) -> list[str]:
             body += note_grid(item["notes"])
         body += terms(item.get("terms", []), f"{page_id}-terms-used-details", glossary_enabled=True)
         pages.append(
-            page(
+            reader_page(
                 page_id,
                 f"03{chr(65 + index)}",
                 title,
@@ -420,8 +445,8 @@ def _developer_requirement_rows(developer: DeveloperData) -> list[str]:
     return rows
 
 
-def package_pages(data: RenderData) -> list[str]:
-    pages: list[str] = []
+def package_pages(data: RenderData) -> list[ReaderPage]:
+    pages: list[ReaderPage] = []
     packages = data["packages"]
     brand = data["document"].get("brand") or data["document"]["title"]
     for package_index, package in enumerate(packages, 1):
@@ -431,12 +456,10 @@ def package_pages(data: RenderData) -> list[str]:
         gameplay = package["gameplay"]
         level = package["level_design"]
         developer = package["developer"]
-        package_tabs = _package_tabs(package_id, "requirement")
 
         gameplay_body = (
             f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
             f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
-            + package_tabs
             + cards(
                 [(bi("Objective", "Tujuan"), join_text(gameplay["main_objective"], gameplay["context"]))]
             )
@@ -456,7 +479,7 @@ def package_pages(data: RenderData) -> list[str]:
             )
         )
         pages.append(
-            page(
+            reader_page(
                 f"dev-{package_id}-requirement",
                 f"03{package_index}A",
                 package_label,
@@ -467,16 +490,15 @@ def package_pages(data: RenderData) -> list[str]:
                 brand=brand,
                 phase=f"dev-{package_id}",
                 role="gameplay-overview",
-                classes="sheet professional-only quarry-package-page phase-package-page role-gameplay-overview glossary-enabled-page",
+                classes="sheet clean-visible quarry-package-page phase-package-page role-gameplay-overview glossary-enabled-page",
             )
         )
 
         level_body = (
             f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
             f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
-            + _package_tabs(package_id, "level")
             + context_block(bi("Design Overview", "Gambaran Desain"), level["overview"])
-            + heading(bi("Level Design Flow", "Alur Level Design"))
+            + heading(bi("Map Design Flow", "Alur Desain Map"))
             + flow_cards(level["flow"], "quarry-design-flow")
             + _spatial_layouts(level.get("spatial_layouts", []))
             + heading(bi("Build Requirements", "Kebutuhan Build"))
@@ -502,7 +524,7 @@ def package_pages(data: RenderData) -> list[str]:
             + terms(package.get("terms", []), f"dev-{package_id}-level-terms-used-details", glossary_enabled=True)
         )
         pages.append(
-            page(
+            reader_page(
                 f"dev-{package_id}-level",
                 f"03{package_index}B",
                 package_label,
@@ -520,7 +542,6 @@ def package_pages(data: RenderData) -> list[str]:
         developer_body = (
             f'<h2 class="development-package-title">{i18n(package_title)}</h2>'
             f'<p class="development-package-subtitle">{i18n(package_label)}</p>'
-            + _package_tabs(package_id, "developer")
             + context_block(bi("System Overview", "Gambaran Sistem"), developer["overview"])
             + heading(bi("System Flow", "Alur Sistem"))
             + flow_cards(developer["flow"], "quarry-development-flow")
@@ -552,7 +573,7 @@ def package_pages(data: RenderData) -> list[str]:
             + _acceptance_section(package)
         )
         pages.append(
-            page(
+            reader_page(
                 f"dev-{package_id}-developer",
                 f"03{package_index}C",
                 package_label,
@@ -603,12 +624,35 @@ def glossary(data: RenderData) -> dict[str, list[dict[str, Any]]]:
     return result
 
 
-def navigation(data: RenderData) -> str:
-    """Project the approved Golden sidebar hierarchy for the current project."""
+def reader_pages(data: RenderData, assets: list[ReaderPage] | None = None) -> list[ReaderPage]:
+    packages = package_pages(data)
+    rules = {p.options["phase"]: p for p in packages if p.domain == "gameplay"}
+    journey: list[ReaderPage] = []
+    for flow in flow_pages(data):
+        journey.append(flow)
+        matching = rules.pop(flow.options["phase"], None)
+        if matching is not None:
+            journey.append(matching)
+    journey.extend(rules.values())
+    return [
+        overview(data), *journey,
+        *(p for p in packages if p.domain == "map"),
+        *(assets or []),
+        *(p for p in packages if p.domain == "development"),
+        *global_pages(data),
+    ]
+
+
+def render_reader_pages(pages: list[ReaderPage]) -> list[str]:
+    return [p.render(index, len(pages)) for index, p in enumerate(pages, 1)]
+
+
+def navigation(pages: list[ReaderPage]) -> str:
+    """One directly reachable link per page, in document reading order."""
     summary = (
         '<a class="nav-link" data-target="summary" href="#summary">'
-        f'<span class="nav-index" data-full-index="01" data-overview-index="01">{i18n("01")}</span>'
-        f'<span class="nav-copy">{i18n(bi("Overview", "Gambaran Umum"))}</span></a>'
+        '<span class="nav-index" data-full-index="01" data-overview-index="01">01</span>'
+        f'<span class="nav-copy">{i18n(DOMAIN_LABELS["overview"])}</span></a>'
     )
 
     def group(index: str, title: Any, inner: str, *, professional: bool = False) -> str:
@@ -619,54 +663,34 @@ def navigation(data: RenderData) -> str:
             f'<span class="nav-index" data-full-index="{index}" data-overview-index="{overview_index}">'
             f'{i18n(index)}</span><span class="nav-copy">{i18n(title)}</span>'
             '<span aria-hidden="true" class="group-chevron"></span></button>'
-            + inner + "</div>"
+            f'<div class="nav-submenu">{inner}</div></div>'
         )
 
-    gameplay_links = "".join(
-        f'<a data-target="{esc(flow_page_id(item, index))}" href="#{esc(flow_page_id(item, index))}">'
-        f'{i18n(item["title"])}</a>'
-        for index, item in enumerate(data["gameplay_flow"])
-    )
-    gameplay = group(
-        "02", bi("Gameplay Flow", "Alur Gameplay"),
-        f'<div class="nav-submenu">{gameplay_links}</div>',
-    )
+    def links(domain: str) -> str:
+        result = []
+        for p in pages:
+            if p.domain != domain:
+                continue
+            target = esc(p.pid)
+            label = (f'<span class="production-assets-objective-name">{esc(txt(p.label)["en"])}</span>'
+                     if domain == "assets" else i18n(p.label))
+            result.append(f'<a data-target="{target}" href="#{target}">{label}</a>')
+            if p.options.get("role") == "developer":
+                anchor = esc(p.options["phase"] + "-acceptance")
+                result.append(f'<a class="reader-subsection-link" href="#{anchor}">Expected Outcomes</a>')
+        return "".join(result)
 
-    global_links = "".join(
-        f'<a data-target="{esc(global_page_id(item))}" href="#{esc(global_page_id(item))}">'
-        f'{i18n(_golden_global_title(item))}</a>'
-        for item in data["global_development"]
-    )
-    phases: list[str] = []
-    for index, package in enumerate(data["packages"], 1):
-        phase = f'dev-{package["id"]}'
-        target = f"{phase}-requirement"
-        role_links = "".join(
-            f'<a class="phase-page-link professional-nav-item" data-phase-page-link="{esc(phase)}" '
-            f'data-target="{esc(phase + "-" + suffix)}" href="#{esc(phase + "-" + suffix)}">'
-            f'<span>{i18n(label)}</span></a>'
-            for suffix, label in (
-                ("requirement", bi("Gameplay Overview", "Gambaran Gameplay")),
-                ("level", bi("Level Design", "Desain Level")),
-                ("developer", bi("Developer", "Developer")),
+    gameplay = group("02", DOMAIN_LABELS["gameplay"], links("gameplay"))
+    sections = []
+    for domain, label in (
+        ("map", bi("A. Map Design", "A. Desain Map")),
+        ("assets", bi("B. Asset Design", "B. Desain Aset")),
+        ("development", bi("C. Game Development", "C. Pengembangan Game")),
+    ):
+        children = links(domain)
+        if children:
+            sections.append(
+                f'<div class="reader-production-label">{i18n(label)}</div>' + children
             )
-        )
-        # Native subsection anchor: no fake standalone QA page or duplicate data-target.
-        role_links += (
-            f'<a class="phase-page-link professional-nav-item" '
-            f'href="#{esc(phase)}-acceptance"><span>Expected Outcomes</span></a>'
-        )
-        phases.append(
-            f'<div class="phase-nav-item" data-phase-nav="{esc(phase)}">'
-            f'<a class="phase-nav-main" data-phase-link="{esc(phase)}" '
-            f'data-section-code="{index + 3:02d}" data-target="{esc(target)}" href="#{esc(target)}">'
-            f'<span>{i18n(package["title"])}</span><small>{i18n(package["package_label"])}</small></a>'
-            f'<div class="phase-page-list">{role_links}</div></div>'
-        )
-    development = group(
-        "03", bi("Development", "Pengembangan"),
-        f'<div class="nav-submenu phase-navigation">{"".join(phases)}</div>'
-        + (f'<div class="nav-submenu">{global_links}</div>' if global_links else ""),
-        professional=True,
-    )
-    return summary + gameplay + development
+    production = group("03", bi("Production", "Produksi"), "".join(sections), professional=True)
+    return summary + gameplay + production

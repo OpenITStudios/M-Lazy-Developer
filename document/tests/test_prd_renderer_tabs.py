@@ -23,8 +23,8 @@ def run_cli(*args: Path | str) -> subprocess.CompletedProcess[str]:
     )
 
 
-class PackageTabNavigationContracts(unittest.TestCase):
-    def test_gameplay_overview_marks_current_package_tab(self) -> None:
+class ReaderNavigationContracts(unittest.TestCase):
+    def test_gameplay_rules_have_one_sidebar_destination(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp)
             write_base_project(project)
@@ -32,12 +32,16 @@ class PackageTabNavigationContracts(unittest.TestCase):
             rendered = run_cli(RENDERER, project / "work" / "render-data.json", output)
             self.assertEqual(rendered.returncode, 0, rendered.stderr or rendered.stdout)
             html = output.read_text(encoding="utf-8")
-            self.assertIn(
-                'class="section-tab section-tab-link is-active" '
-                'data-section-target="dev-core-requirement" '
-                'href="#dev-core-requirement" aria-current="page"',
-                html,
-            )
+            nav = html.split('<nav class="sidebar-nav">', 1)[1].split("</nav>", 1)[0]
+            self.assertEqual(nav.count('data-target="dev-core-requirement"'), 1)
+            self.assertIn("Rules &amp; Player Flow", nav)
+            main = html.split('<main class="document-main">', 1)[1].split("</main>", 1)[0]
+            self.assertNotIn('class="section-tabs package-tabs"', main)
+            pages = re.findall(r'<section\\b[^>]*data-reader-domain=', main)
+            total = len(pages)
+            self.assertGreater(total, 0)
+            self.assertIn(f'Page 01 / {total:02d}', main)
+            self.assertIn(f'Page {total:02d} / {total:02d}', main)
 
     def test_renderer_projects_golden_sidebar_groups_and_package_roles(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -64,8 +68,12 @@ class PackageTabNavigationContracts(unittest.TestCase):
             self.assertIn('class="nav-group professional-nav"', nav)
             self.assertNotIn('class="nav-group is-open', nav)
             self.assertEqual(nav.count('aria-expanded="false" class="nav-group-toggle"'), 2)
-            self.assertIn('class="nav-submenu phase-navigation"', nav)
-            self.assertIn('data-phase-nav="dev-core"', nav)
+            self.assertIn('class="reader-production-label"', nav)
+            self.assertIn('A. Map Design', nav)
+            self.assertIn('C. Game Development', nav)
+            self.assertNotIn('B. Asset Design', nav)
+            self.assertLess(nav.index('data-target="dev-core-requirement"'), nav.index('data-target="dev-core-level"'))
+            self.assertLess(nav.index('data-target="dev-core-level"'), nav.index('data-target="dev-core-developer"'))
             for target in (
                 "summary", "flow-start", "flow-core",
                 "development-overview", "shared-systems", "shared-data-reset",

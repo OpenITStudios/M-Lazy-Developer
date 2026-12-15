@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,7 +18,8 @@ from shared.voice import (
     selected_voice,
 )
 
-from .core import bi, esc, i18n, page, slug, txt
+from .core import bi, esc, i18n, slug, txt
+from .pages import ReaderPage, reader_page
 from .production_assets import (
     SCRIPT_MARKER,
     STYLE_MARKER,
@@ -280,30 +280,31 @@ def _build_item_html(item: ProductionItem) -> str:
     type_class = "pa-type-ui-text" if item.type_label == "UI / GRAPHIC" else "pa-type-" + slug(item.type_label)
     cls = "pa-row pa-row-voice" if item.is_voice else "pa-build-row pa-row"
     return (
-        f'<article class="{cls}" id="{esc(item.item_id)}"><div class="pa-build-head">'
+        f'<article class="{cls}" id="{esc(item.item_id)}" data-moment-id="{esc(item.moment_id)}"><div class="pa-build-head">'
         f'<span class="pa-type {type_class}">{esc(item.type_label)}</span><h4>{esc(item.title)}</h4></div>'
-        f'{focus}</article>'
+        f'<p class="reader-asset-moment">{esc(item.moment)}</p>{focus}</article>'
     )
 
 
-def _moment_html(items: list[ProductionItem]) -> str:
-    grouped: dict[str, list[ProductionItem]] = {}
+def _deliverables_html(items: list[ProductionItem]) -> str:
+    titles: dict[str, str] = {}
     for item in items:
-        grouped.setdefault(item.moment_id, []).append(item)
-    moment_ids = sorted(grouped, key=lambda key: min(item.moment_order for item in grouped[key]))
-    out: list[str] = []
-    for index, moment_id in enumerate(moment_ids, 1):
-        moment_items = grouped[moment_id]
-        titles = {item.moment for item in moment_items}
-        if len(titles) != 1:
-            raise ValueError(f"Moment ID {moment_id} has conflicting display titles")
-        moment = next(iter(titles))
-        children = "".join(_build_item_html(item) for item in sorted(moment_items, key=_item_sort_key))
-        out.append(
-            '<div class="pa-moment" data-moment-id="' + esc(moment_id) + '"><div class="pa-moment-head">'
-            f'<span>{index:02d}</span><h3>{esc(moment)}</h3></div><div class="pa-build-list">{children}</div></div>'
-        )
-    return "".join(out)
+        if item.moment_id in titles and titles[item.moment_id] != item.moment:
+            raise ValueError(f"Moment ID {item.moment_id} has conflicting display titles")
+        titles[item.moment_id] = item.moment
+    sections = []
+    for label, audio in (("Visual", False), ("Audio", True)):
+        group = [item for item in items if (item.is_voice or item.type_label == "AUDIO") == audio]
+        if group:
+            children = "".join(
+                _build_item_html(item)
+                for item in sorted(group, key=lambda item: (item.moment_order, _item_sort_key(item)))
+            )
+            sections.append(
+                f'<div class="pa-moment"><div class="pa-moment-head"><h3>{label}</h3></div>'
+                f'<div class="pa-build-list">{children}</div></div>'
+            )
+    return "".join(sections)
 
 
 def _voice_owner_map(voice_doc: VoiceProduction) -> dict[str, Any]:
@@ -334,20 +335,19 @@ def _assert_delivery_voice_cast(work: Path, voice_doc: VoiceProduction | None) -
         )
 
 
-def _pages_and_nav(
+def _asset_pages(
     render_data: dict[str, Any],
     assets: AssetRequirements | None,
     voice_doc: VoiceProduction | None,
     requirements_path: Path,
-) -> tuple[str, str]:
+) -> list[ReaderPage]:
     asset_map = {section.owner_id: section for section in (assets.sections if assets else ())}
     voice_map = _voice_owner_map(voice_doc) if voice_doc else {}
     owners = set(asset_map) | set(voice_map)
     requirements = parse_requirements(requirements_path) if voice_doc else {}
     requirement_owners = _requirements_by_owner(requirements)
     brand = render_data["document"].get("brand") or render_data["document"]["title"]
-    pages: list[str] = []
-    links: list[str] = []
+    pages: list[ReaderPage] = []
 
     for owner_id in ordered_owner_ids(render_data, owners):
         meta = _presentation(render_data, owner_id)
@@ -371,10 +371,10 @@ def _pages_and_nav(
             continue
         body = (
             '<header class="pa-shell">'
-            f'<h2>{esc(_reader_section_title(meta))}</h2></header><div class="pa-moments">{_moment_html(items)}</div>'
+            f'<h2>{esc(_reader_section_title(meta))}</h2></header><div class="pa-moments">{_deliverables_html(items)}</div>'
         )
         pages.append(
-            page(
+            reader_page(
                 meta.page_id,
                 f"PA-{len(pages) + 1:02d}",
                 bi("Production Assets", "Aset Produksi"),
@@ -387,29 +387,14 @@ def _pages_and_nav(
                 classes="sheet professional-only production-assets-page",
             )
         )
-        links.append(
-            f'<a data-target="{meta.page_id}" href="#{meta.page_id}">'
-            f'<span class="production-assets-objective-name">{esc(meta.title)}</span>'
-            f"<small>{i18n(meta.package_label)}</small></a>"
-        )
-
     if not pages:
         raise ValueError("Production Assets contain no renderable accepted sections")
-    nav = (
-        '<div class="nav-group professional-nav production-assets-nav">'
-        '<button aria-expanded="false" class="nav-group-toggle" type="button">'
-        '<span aria-hidden="true" class="nav-index" data-full-index="" data-overview-index=""></span>'
-        f'<span class="nav-copy">{i18n(bi("Production Assets", "Aset Produksi"))}</span>'
-        '<span aria-hidden="true" class="group-chevron"></span></button><div class="nav-submenu">'
-        + "".join(links)
-        + "</div></div>"
-    )
-    return "".join(pages), nav
+    return pages
 
 
-def projected_pages_and_nav(
+def projected_pages(
     render_data: dict[str, Any], voice_production_path: Path, *, include_voice: bool = True
-) -> tuple[str, str] | None:
+) -> list[ReaderPage]:
     """Project optional pages/navigation from canonical sources without touching generated HTML.
 
     A later Voice draft must not invalidate an already-rendered PRD/Asset bundle
@@ -421,59 +406,29 @@ def projected_pages_and_nav(
     has_assets = asset_path.is_file()
     has_voice = include_voice and voice_production_path.is_file()
     if not has_assets and not has_voice:
-        return None
+        return []
     if has_voice and not requirements_path.is_file():
         raise ValueError("Voice Production requires current work/voice-requirements.md")
     assets = parse_asset_requirements(asset_path) if has_assets else None
     voice_doc = parse_production(voice_production_path) if has_voice else None
     _assert_delivery_voice_cast(work, voice_doc)
-    return _pages_and_nav(render_data, assets, voice_doc, requirements_path)
+    return _asset_pages(render_data, assets, voice_doc, requirements_path)
 
 
-def augment_project_html(
-    render_data_path: Path,
-    output: Path,
-    voice_production_path: Path,
-    *,
-    render_data: dict[str, Any] | None = None,
-) -> None:
+def inject_asset_resources(adapter: TemplateAdapter, voice_production_path: Path) -> None:
     work = voice_production_path.parent
     asset_path = work / "asset-requirements.md"
     requirements_path = work / "voice-requirements.md"
-    has_assets = asset_path.is_file()
-    has_voice = voice_production_path.is_file()
-    if not has_assets and not has_voice:
-        return
-    if render_data is None:
-        render_data = json.loads(render_data_path.read_text(encoding="utf-8"))
-    projection = projected_pages_and_nav(render_data, voice_production_path)
-    if projection is None:
-        return
-    pages, nav = projection
-
-    source = output.read_text(encoding="utf-8")
-    if STYLE_MARKER in source or SCRIPT_MARKER in source:
+    if STYLE_MARKER in adapter.source or SCRIPT_MARKER in adapter.source:
         raise ValueError("Production Assets extension already exists in rendered HTML")
-    adapter = TemplateAdapter(source)
-    adapter.append_navigation(nav)
-    adapter.append_document_main(pages)
-
     head_additions = production_assets_style()
-    if has_assets:
+    if asset_path.is_file():
         asset_sha = hashlib.sha256(asset_path.read_bytes()).hexdigest()
         head_additions += f'\n<meta content="{asset_sha}" name="asset-requirements-sha256"/>'
-    if has_voice:
+    if voice_production_path.is_file():
         requirements_sha = hashlib.sha256(requirements_path.read_bytes()).hexdigest()
         production_sha = hashlib.sha256(voice_production_path.read_bytes()).hexdigest()
         head_additions += f'\n<meta content="{requirements_sha}" name="voice-requirements-sha256"/>'
         head_additions += f'\n<meta content="{production_sha}" name="voice-production-sha256"/>'
     adapter.inject_head(head_additions)
     adapter.inject_body(production_assets_script())
-
-    source = adapter.source
-    section_ids = set(re.findall(r'<section\b[^>]*\bid="([^"]+)"', source))
-    targets = set(re.findall(r'data-target="([^"]+)"', nav))
-    missing = sorted(targets - section_ids)
-    if missing:
-        raise ValueError(f"Production Assets navigation targets missing from generated pages: {missing}")
-    output.write_text(source, encoding="utf-8")

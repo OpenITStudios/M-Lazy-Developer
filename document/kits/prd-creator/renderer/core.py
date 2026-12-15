@@ -181,6 +181,8 @@ def page(
     header: Any = "",
     footer_title: Any = "",
     identity: str = "",
+    reader_domain: str = "",
+    reader_number: str = "",
 ) -> str:
     attrs = [f'class="{esc(classes)}"']
     if clean_target:
@@ -189,6 +191,8 @@ def page(
         attrs.append(f'data-page-role="{esc(role)}"')
     if phase:
         attrs.append(f'data-phase="{esc(phase)}"')
+    if reader_domain:
+        attrs.append(f'data-reader-domain="{esc(reader_domain)}"')
     attrs.append(f'id="{esc(pid)}"')
     header_value = header or bi(
         "Gameplay & Development Specification",
@@ -201,6 +205,11 @@ def page(
         f'<span class="footer-title">{i18n(footer_copy)}</span>'
         f'<span class="footer-code">{i18n(code)}</span></div>'
     )
+    if reader_domain:
+        footer = (
+            f'<div class="page-foot"><span class="footer-title">{i18n(footer_copy)}</span>'
+            f'<span class="footer-code">{i18n(reader_number)}</span></div>'
+        )
     content = (
         f'{identity}<div class="overview-content">{body}{footer}</div>'
         if identity else body + footer

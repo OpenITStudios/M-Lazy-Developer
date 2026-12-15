@@ -18,7 +18,6 @@ if __package__ in (None, ""):
     from shared.state import StateError
 
     from renderer import prd_render_engine as engine
-    from renderer import production_assets_compositor as production_assets
     from renderer.core import slug, txt
     from renderer.template_adapter import TemplateAdapter
 else:
@@ -26,7 +25,6 @@ else:
     from shared.state import StateError
 
     from . import prd_render_engine as engine
-    from . import production_assets_compositor as production_assets
     from .core import slug, txt
     from .template_adapter import TemplateAdapter
 
@@ -77,9 +75,9 @@ def render_loaded(
             namespace=namespace,
             runtime_token=engine.STORAGE_PREFIX_TOKEN,
         ).source
-    engine.render_validated(source, data, languages, digest, output)
-    production_assets.augment_project_html(
-        render_data, output, render_data.parent / "voice-production.md", render_data=raw
+    engine.render_validated(
+        source, data, languages, digest, output,
+        asset_source=render_data.parent / "voice-production.md",
     )
 
 

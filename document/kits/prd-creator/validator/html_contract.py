@@ -8,10 +8,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, cast
 
-from renderer.pages import flow_page_id, flow_pages, global_pages, glossary, navigation, overview, package_pages
+from renderer.pages import flow_page_id, glossary, navigation, reader_pages, reader_style, render_reader_pages
 from renderer.prd_render_engine import script_safe_json
 from renderer.production_assets import production_assets_script, production_assets_style
-from renderer.production_assets_compositor import projected_pages_and_nav
+from renderer.production_assets_compositor import projected_pages
 from renderer.technical import RUNTIME_MARKER, runtime_needed, technical_reader_script
 from renderer.template_adapter import GLOSSARY_ASSIGN_RE
 from shared.acceptance import SHA256_RE
@@ -109,18 +109,7 @@ def _global_page_id(item: dict[str, Any]) -> str:
 
 
 def expected_page_ids(data: dict[str, Any]) -> list[str]:
-    ids = ["summary"]
-    for index, item in enumerate(data.get("gameplay_flow", [])):
-        ids.append(flow_page_id(item, index))
-    for package in data.get("packages", []):
-        package_id = package["id"]
-        ids += [
-            f"dev-{package_id}-requirement",
-            f"dev-{package_id}-level",
-            f"dev-{package_id}-developer",
-        ]
-    ids += [_global_page_id(item) for item in data.get("global_development", [])]
-    return ids
+    return [p.pid for p in reader_pages(cast(RenderData, data))]
 
 
 def document_composition_errors(data: dict[str, Any], facts: HtmlFacts) -> list[str]:
@@ -153,8 +142,6 @@ def document_composition_errors(data: dict[str, Any], facts: HtmlFacts) -> list[
             "global-development-page",
             "section-context",
         }
-        if len(global_items) > 1:
-            required_global.add("package-tabs")
         if item.get("flow"):
             required_global.add("quarry-development-flow")
         if item.get("requirements"):
@@ -167,11 +154,10 @@ def document_composition_errors(data: dict[str, Any], facts: HtmlFacts) -> list[
         require(
             f"dev-{package_id}-requirement",
             {
-                "professional-only",
+                "clean-visible",
                 "quarry-package-page",
                 "phase-package-page",
                 "role-gameplay-overview",
-                "package-tabs",
                 "phase-context-grid",
                 "quarry-overview-table",
                 "quarry-sequence",
@@ -181,7 +167,6 @@ def document_composition_errors(data: dict[str, Any], facts: HtmlFacts) -> list[
             "professional-only",
             "quarry-package-page",
             "phase-package-page",
-            "package-tabs",
             "section-context",
             "quarry-design-flow",
             "quarry-build-table",
@@ -194,7 +179,6 @@ def document_composition_errors(data: dict[str, Any], facts: HtmlFacts) -> list[
             "professional-only",
             "quarry-package-page",
             "phase-package-page",
-            "package-tabs",
             "section-context",
             "quarry-development-flow",
             "quarry-development-table",
@@ -213,68 +197,58 @@ def _exact_projection_checks(
     """Compare the current PRD core and any rendered extension to their canonical projections."""
 
     typed = cast(RenderData, data)
-    try:
-        core = "".join([overview(typed), *flow_pages(typed), *package_pages(typed), *global_pages(typed)])
-        nav = navigation(typed)
-    except (KeyError, IndexError, TypeError, ValueError) as exc:
-        detail = f"canonical HTML projection cannot be reconstructed: {exc}"
-        return [
-            HtmlCheck(
-                "html_core_pages_match_current_projection",
-                False,
-                detail,
-                Issue("PRD_HTML_CORE_CONTENT_DRIFT", "flow3.renderer", detail, path=relative_html),
-            )
-        ]
-
-    page_start = '<section class="sheet professional-only production-assets-page"'
-    nav_start = '<div class="nav-group professional-nav production-assets-nav">'
+    voice_path = project / "work" / "voice-production.md"
+    extension_present = (
+        'data-page-role="production-assets"' in html_text
+        or 'name="voice-production-sha256"' in html_text
+        or 'id="production-assets-style"' in html_text
+        or 'id="production-assets-script"' in html_text
+    )
+    asset_required = (project / "work" / "asset-requirements.md").is_file() or extension_present
     checks: list[HtmlCheck] = []
-    tails: dict[str, str] = {}
-    for marker, expected, name, code, description, closing, extension_start in (
+    try:
+        assets = projected_pages(
+            data, voice_path, include_voice='name="voice-production-sha256"' in html_text
+        )
+        if asset_required and not assets:
+            raise ValueError("Production Assets have no canonical source")
+        plan = reader_pages(typed, assets)
+        rendered = render_reader_pages(plan)
+        core = "".join(rendered)
+        nav = navigation(plan)
+    except (OSError, KeyError, IndexError, TypeError, ValueError) as exc:
+        detail = f"canonical HTML projection cannot be reconstructed: {exc}"
+        code = "PRD_HTML_ASSET_EXTENSION_DRIFT" if asset_required else "PRD_HTML_CORE_CONTENT_DRIFT"
+        return [HtmlCheck("html_core_pages_match_current_projection", False, detail,
+                          Issue(code, "flow3.renderer", detail, path=relative_html))]
+
+    for marker, expected, name, code, description, closing in (
         (
-            '<main class="document-main">',
-            core,
-            "html_core_pages_match_current_projection",
-            "PRD_HTML_CORE_CONTENT_DRIFT",
-            "generated core page content/order",
-            "</main>",
-            page_start,
+            '<main class="document-main">', core,
+            "html_core_pages_match_current_projection", "PRD_HTML_CORE_CONTENT_DRIFT",
+            "generated page content/order", "</main>",
         ),
         (
-            '<nav class="sidebar-nav">',
-            nav,
-            "html_navigation_matches_current_projection",
-            "PRD_HTML_NAV_CONTENT_DRIFT",
-            "generated navigation content/order",
-            "</nav>",
-            nav_start,
+            '<nav class="sidebar-nav">', nav,
+            "html_navigation_matches_current_projection", "PRD_HTML_NAV_CONTENT_DRIFT",
+            "generated navigation content/order", "</nav>",
         ),
     ):
-        marker_at = html_text.find(marker)
-        matches = (
-            bool(expected)
-            and marker_at >= 0
-            and html_text.count(marker) == 1
-            and html_text.startswith(expected, marker_at + len(marker))
-        )
-        if matches:
-            remainder = html_text[marker_at + len(marker) + len(expected) :]
-            tails[name] = remainder
-            matches = remainder.startswith(closing) or remainder.startswith(extension_start)
+        matches = html_text.count(marker) == 1 and html_text.count(marker + expected + closing) == 1
         detail = (
             f"{description} matches the current canonical render projection"
-            if matches
-            else f"{description} differs from the current canonical render projection"
+            if matches else f"{description} differs from the current canonical render projection"
         )
-        checks.append(
-            HtmlCheck(
-                name,
-                matches,
-                detail,
-                None if matches else Issue(code, "flow3.renderer", detail, path=relative_html),
-            )
-        )
+        checks.append(HtmlCheck(name, matches, detail,
+                                None if matches else Issue(code, "flow3.renderer", detail, path=relative_html)))
+
+    try:
+        layout_ok = html_text.count(reader_style()) == 1
+    except OSError:
+        layout_ok = False
+    detail = "Game Design reader style matches current source" if layout_ok else "Game Design reader style differs"
+    checks.append(HtmlCheck("html_reader_style_matches_current_source", layout_ok, detail,
+                            None if layout_ok else Issue("PRD_HTML_READER_STYLE_DRIFT", "flow3.renderer", detail, path=relative_html)))
 
     expected_glossary = f"const glossary = {script_safe_json(glossary(typed))};\n  const tooltip ="
     glossary_matches = GLOSSARY_ASSIGN_RE.findall(html_text)
@@ -303,46 +277,24 @@ def _exact_projection_checks(
             None if runtime_ok else Issue("PRD_HTML_TECHNICAL_READER_DRIFT", "flow3.renderer", detail, path=relative_html),
         ))
 
-    page_tail = tails.get("html_core_pages_match_current_projection", "")
-    nav_tail = tails.get("html_navigation_matches_current_projection", "")
-    # Non-Voice Assets are part of current PRD Production. A newly authored Voice
-    # draft, by contrast, must not change the accepted PRD until rendered.
-    extension_present = page_tail.startswith(page_start) or nav_tail.startswith(nav_start)
-    if (project / "work" / "asset-requirements.md").is_file() or extension_present:
+    if asset_required:
         try:
-            rendered_voice = 'name="voice-production-sha256"' in html_text
-            projected = projected_pages_and_nav(
-                data,
-                project / "work" / "voice-production.md",
-                include_voice=rendered_voice,
-            )
-            if projected is None:
-                raise ValueError("HTML contains a Production Assets extension without canonical source")
-            expected_pages, expected_nav = projected
             extension_ok = (
-                page_tail.startswith(expected_pages + "</main>")
-                and nav_tail.startswith(expected_nav + "</nav>")
+                bool(assets)
+                and all(html_text.count(markup) == 1 for p, markup in zip(plan, rendered) if p.domain == "assets")
                 and html_text.count(production_assets_style()) == 1
                 and html_text.count(production_assets_script()) == 1
+                and checks[0].ok and checks[1].ok
             )
             detail = (
                 "Production Assets pages, navigation, CSS, and JavaScript match the current sources"
-                if extension_ok
-                else "Production Assets pages, navigation, or static resources differ from the current sources"
+                if extension_ok else "Production Assets pages, navigation, or static resources differ from the current sources"
             )
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except OSError as exc:
             extension_ok = False
             detail = f"Production Assets projection cannot be verified: {exc}"
-        checks.append(
-            HtmlCheck(
-                "html_production_assets_match_current_projection",
-                extension_ok,
-                detail,
-                None
-                if extension_ok
-                else Issue("PRD_HTML_ASSET_EXTENSION_DRIFT", "flow3.renderer", detail, path=relative_html),
-            )
-        )
+        checks.append(HtmlCheck("html_production_assets_match_current_projection", extension_ok, detail,
+                                None if extension_ok else Issue("PRD_HTML_ASSET_EXTENSION_DRIFT", "flow3.renderer", detail, path=relative_html)))
     return checks
 
 
@@ -445,18 +397,24 @@ def validate_html_contract(
     )
 
     actual_pages = facts.document_section_ids
-    core_pages = actual_pages[: len(expected)]
-    downstream_pages = actual_pages[len(expected) :]
-    invalid_downstream = [
-        section_id
-        for section_id in downstream_pages
-        if "production-assets-page" not in facts.section_classes.get(section_id, set())
+    downstream_pages = [
+        section_id for section_id in actual_pages
+        if "production-assets-page" in facts.section_classes.get(section_id, set())
     ]
-    page_set_ok = core_pages == expected and not invalid_downstream
+    core_pages = [section_id for section_id in actual_pages if section_id not in downstream_pages]
+    try:
+        assets = projected_pages(
+            data, project / "work" / "voice-production.md",
+            include_voice='name="voice-production-sha256"' in html_text,
+        )
+        full_expected = [p.pid for p in reader_pages(cast(RenderData, data), assets)]
+        page_set_ok = actual_pages == full_expected and core_pages == expected
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        full_expected = []
+        page_set_ok = False
     page_detail = (
         f"PRD core matches expected order/set: {len(expected)} pages; additive Production Assets pages: {len(downstream_pages)}"
-        if page_set_ok
-        else f"expected core {expected}; actual prefix {core_pages}; invalid downstream {invalid_downstream}"
+        if page_set_ok else f"expected pages {full_expected}; actual {actual_pages}"
     )
     checks.append(
         HtmlCheck(

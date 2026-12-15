@@ -143,7 +143,7 @@ Apply the same receiving-role test throughout the document: group Builder requir
 ## Approved Game Design responsibility-oriented hierarchy — 2026-12-15
 
 **Work:** unified-document-design — Game Design responsibility-oriented hierarchy.
-**State:** DESIGN_APPROVED / SOURCE_IMPLEMENTATION_AUTHORIZED / AUTHORING_CHECKPOINT.
+**State:** DESIGN_APPROVED / SOURCE_IMPLEMENTATION_AUTHORIZED / READER_STRUCTURE_CHECKPOINT.
 Baseline Merge `8c3aaede71ce703e05104ca240313288fd6bc156`. The maintainer
 approved the new reader hierarchy, naming, and organization per receiving
 responsibility, followed by explicit authorization to integrate in Merge.
@@ -169,23 +169,20 @@ owns the complete hierarchy and grouping rules; do not duplicate them here.
   semantic/technical depth. The archived compact preview remains a
   historical reference for those visual decisions, not evidence of this
   new hierarchy.
-- **Current source boundary:** the main authoring procedure, role-specific
-  references, foundation and semantic Handoff now use the approved
-  organization and existing single-pass derivation. Two synthetic manual
-  contrasts cover identity/scope conservation and a correct no-change
-  control; they have not been executed. The legacy renderer, strict schema,
-  mechanical validators, template, CSS and asset/Voice composition remain
-  unchanged. Existing runtime layout remains a compatibility
-  contract until integrated; do not claim generated output matches the
-  new target. Preserve Map Guide and Bug Report.
-- **Next source unit:** integrate the existing projection, HTML/navigation,
-  Production Assets composition, footer/page plan and mechanical validation
-  consumers using the now-aligned authoring contract. Retain stable IDs and existing acceptance and
-  SHA bindings. A material representation gap must be demonstrated from
-  current source before introducing any schema/identity change. No new
-  template, workflow, truth store, or data migration by default. Compare
-  actual renderer output when authorized and available; executable,
-  browser and independent semantic quality proof remain NOT_EXECUTED.
+- **Current source boundary:** authoring and semantic Handoff align with the
+  approved hierarchy. The existing PRD renderer now projects a single
+  responsibility-ordered page plan, direct sidebar anchors, conditional
+  Asset Design pages, Visual/Audio deliverables and logical page-position
+  footers. Exact HTML validation follows the same plan including assets and
+  CSS. Existing schema, IDs, source bindings, Golden shell, Map Guide and
+  Bug Report remain unchanged. Existing package acceptance remains on the
+  relevant developer page. Source-level regression expectations are updated;
+  executable tests and visual review have not run.
+- **Next source unit:** refine dense table/content layout, meaningful row
+  numbering and grouping; verify role-local content and acceptance placement
+  against real source-backed examples without introducing new schema.
+  Compare renderer-derived desktop, narrow and print output when authorized.
+  No visual PASS or new template is implied by this checkpoint.
 
 ## Visual standards
 

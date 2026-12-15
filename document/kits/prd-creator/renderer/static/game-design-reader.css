@@ -1,0 +1,59 @@
+/* Game Design only. Keep the shared Golden shell and Map Guide unchanged. */
+.reader-production-label {
+  margin: 1rem .75rem .25rem;
+  font-weight: 650;
+  font-size: .82rem;
+  line-height: 1.4;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.sidebar-nav .reader-subsection-link {
+  padding-inline-start: 1.75rem;
+  font-size: .8rem;
+}
+.document-main .sheet[data-reader-domain] .page-head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: .35rem 1rem;
+  overflow-wrap: anywhere;
+}
+.document-main .sheet[data-reader-domain] .page-foot {
+  display: flex !important;
+  position: static;
+  justify-content: flex-end !important;
+  align-items: baseline !important;
+  flex-wrap: wrap;
+  gap: .35rem 1rem !important;
+  margin-top: 1.75rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--line);
+  text-align: end;
+  font-size: .75rem;
+}
+.document-main .sheet[data-reader-domain] .footer-title {
+  min-width: 0;
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+}
+.document-main .sheet[data-reader-domain] .footer-title::after { content: none; }
+.document-main .sheet[data-reader-domain] .footer-title::after { content: none; }
+.document-main .sheet[data-reader-domain] .footer-code {
+  white-space: nowrap;
+  border-inline-start: 1px solid var(--line) !important;
+  padding-inline-start: .65rem !important;
+}
+.production-assets-page .reader-asset-moment {
+  margin: .25rem 0 .75rem;
+  color: var(--muted);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+@media screen and (max-width: 600px) {
+  .document-main .sheet[data-reader-domain] { min-width: 0; overflow-wrap: anywhere; }
+  .document-main .sheet[data-reader-domain] .page-foot { justify-content: flex-start !important; text-align: start; }
+}
+@media print {
+  .document-main .sheet[data-reader-domain] .page-foot { break-inside: avoid; }
+}

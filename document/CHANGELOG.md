@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Integrate responsibility-oriented Game Design reader page planning, sidebar, localized section context, logical page numbering and Visual/Audio deliverables. Validate the entire ordered HTML projection including optional assets and reader CSS. Preserve source and fragment IDs; adapt source-level regression expectations. Browser layout, rendering, automated tests and independent usability checks remain held.
+
 - Align the existing Game Design authoring procedure, role references, production foundation and Handoff semantic review with the approved journey-first / area-first / deliverable-first / system-first hierarchy. Derive local obligations once from the same source; protect actual shared identities, distinct scope and necessary role-local repetition. Add two synthetic manual semantic-review contrasts (authored, not run). No schema, mechanical validator, renderer, template or production output change.
 
 - Establish the approved responsibility-oriented Game Design hierarchy (Overview, Gameplay Flow, Production: Map Design / Asset Design / Game Development). Define journey-first, area-first, deliverable-first and system-first authoring; conserve package and resource identities, source bindings and applicable Expected Outcomes. Record the pending renderer/validator integration boundary and supersede conflicting historical reader organization only. Source guidance checkpoint; no schema, renderer, template or executable validation change.
