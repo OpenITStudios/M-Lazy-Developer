@@ -143,7 +143,7 @@ Apply the same receiving-role test throughout the document: group Builder requir
 ## Approved Game Design responsibility-oriented hierarchy — 2026-12-15
 
 **Work:** unified-document-design — Game Design responsibility-oriented hierarchy.
-**State:** DESIGN_APPROVED / SOURCE_IMPLEMENTATION_AUTHORIZED / READER_LAYOUT_CHECKPOINT.
+**State:** DESIGN_APPROVED / SOURCE_IMPLEMENTATION_AUTHORIZED / PRODUCTION_HANDOFF_CHECKPOINT.
 Baseline Merge `8c3aaede71ce703e05104ca240313288fd6bc156`. The maintainer
 approved the new reader hierarchy, naming, and organization per receiving
 responsibility, followed by explicit authorization to integrate in Merge.
@@ -190,11 +190,21 @@ owns the complete hierarchy and grouping rules; do not duplicate them here.
   browser audit now checks named table header coverage and the actual
   Overview heading structure. Source and authored assertions only; no
   executable or visual acceptance is implied.
-- **Next source unit:** review material grouping and Expected Outcomes
-  against approved source-backed examples and assess authoring efficiency
-  without introducing a new schema or document pipeline. Compare actual
-  renderer-derived desktop/narrow/print output only when authorized;
-  independent visual and semantic calibration remains NOT_EXECUTED.
+- **Production handoff integration:** local system results remain next to
+  their requirements under Expected System Result. The full package
+  acceptance list is preserved once beside development requirements and
+  related technical data, before optional notes and Terms Used. The current
+  schema has no per-row acceptance reference, so no matching from titles
+  or wording, automatic deduplication or new schema is introduced.
+  The existing focused trace also exposes optional Voice Requirements by
+  exact owner and moment, without script generation, source-binding proof
+  or Voice readiness. Preserve all approval and semantic gates. Regression
+  cases are authored; actual rendering and checks remain NOT_EXECUTED.
+- **Next source unit:** perform a representative source-backed cross-role
+  review and compare independent authoring/review calibration when
+  authorized; measure missed obligations, false blockers, unnecessary
+  repetition and authoring effort separately. Compare actual renderer
+  output desktop/narrow/print only at the permitted proof level.
 
 ## Visual standards
 

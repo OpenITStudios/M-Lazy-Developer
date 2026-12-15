@@ -519,6 +519,61 @@ class RequirementTraceContracts(unittest.TestCase):
         self.assertTrue(invalid["issues"])
         self.assertFalse(invalid["semantic_verified"])
 
+    def test_voice_requirement_review_preserves_optional_source_scope_and_guards(self) -> None:
+        from test_voice_contracts import requirements
+
+        project = self.make_project()
+        path = project / "work/voice-requirements.md"
+        absent = assess(project)["shared_review_context"]["voice_requirements"]
+        self.assertEqual(absent["status"], "not_present")
+        self.assertFalse(absent["voice_readiness_verified"])
+
+        path.write_text(requirements(), encoding="utf-8")
+        full = assess(project)
+        voice = full["shared_review_context"]["voice_requirements"]
+        self.assertEqual(voice["status"], "available")
+        self.assertEqual([owner["owner_id"] for owner in voice["owners"]],
+                         ["journey:journey-begins", "package:core"])
+        intro = voice["owners"][0]["requirements"][0]
+        self.assertEqual(intro["voice_id"], "VO-INTRO-01")
+        self.assertEqual(intro["timing_constraint"], "Must fit the 3-second opening slot.")
+        focused = operator.focused_trace_payload(full, requirement_id=None, package_id="core")
+        selected = focused["shared_review_context"]["voice_requirements"]
+        self.assertEqual([owner["owner_id"] for owner in selected["owners"]], ["package:core"])
+        entry = selected["owners"][0]["requirements"][0]
+        self.assertEqual(entry["voice_id"], "VO-END-01")
+        self.assertEqual(entry["moment_id"], "MOM-CORE-COMPLETE")
+        self.assertEqual(entry["trigger"], "Trial completion after the final objective resolves.")
+        self.assertEqual(entry["must_communicate"], ["The trial is complete."])
+        self.assertEqual(entry["must_not_add_repeat"], ["No additional reward."])
+        self.assertEqual(entry["source_refs"], ["REQ-001"])
+        self.assertFalse(selected["semantic_verified"])
+        self.assertFalse(selected["voice_readiness_verified"])
+        self.assertEqual(selected["voice_source_binding"], "not_checked")
+        self.assertFalse(focused["semantic_verified"])
+        self.assertEqual(
+            operator.focused_trace_payload(assess(project, package_id="core"), requirement_id=None, package_id="core"),
+            focused,
+        )
+
+        path.write_text(requirements().replace("journey:journey-begins", "shared"), encoding="utf-8")
+        shared = operator.focused_trace_payload(assess(project), requirement_id=None, package_id="core")
+        self.assertEqual([owner["owner_id"] for owner in shared["shared_review_context"]["voice_requirements"]["owners"]],
+                         ["shared", "package:core"])
+
+        path.write_text(requirements().replace("journey:journey-begins", "journey:unknown"), encoding="utf-8")
+        invalid = operator.focused_trace_payload(assess(project), requirement_id=None, package_id="core")
+        invalid_voice = invalid["shared_review_context"]["voice_requirements"]
+        self.assertEqual(invalid_voice["status"], "invalid")
+        self.assertTrue(invalid_voice["issues"])
+        self.assertEqual(invalid_voice["owners"], [])
+        self.assertFalse(invalid_voice["voice_readiness_verified"])
+
+        (project / "work/content.md").write_text("# Changed after approval", encoding="utf-8")
+        stale = assess(project)
+        self.assertEqual(stale["review_cases"], [])
+        self.assertEqual(stale["shared_review_context"], {})
+
     def test_review_cases_refuse_stale_content_projection(self) -> None:
         project = self.make_project()
         current = assess(project)

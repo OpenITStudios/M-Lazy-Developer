@@ -50,10 +50,9 @@ it is not an existing-map guide or a test result.
 
 ### Approved responsibility-oriented organization
 
-This is the maintainer-approved target for the reader and authoring
-organization, not a new project workflow or a claim that the current
-renderer already presents it. The [presentation contract](DESIGN-CONTRACT.md)
-records the compatibility boundary until integration is complete.
+This is the maintainer-approved reader and authoring organization, not a
+new project workflow. The [presentation contract](DESIGN-CONTRACT.md)
+records the integrated page plan and remaining representation limits.
 
 | Reader section | Organization | Primary responsibility |
 |---|---|---|
@@ -104,11 +103,17 @@ earlier development work. Render only source-justified content.
   Do not split a consequential transition or configuration across unrelated
   tables or repeat the full gameplay policy.
 - **Expected Outcomes:** retain the existing package acceptance obligations,
-  but locate each observable expectation beside its owning mechanic or
-  production requirement. Do not create a fourth top-level section or
-  repeat an independent acceptance list in the reader. Preserve all
-  canonical acceptance identities and material conditions; this is
-  presentation/authoring organization, not automatic approval or QA.
+  and write the applicable observable result with its owning mechanic or
+  production requirement. Use existing local `result`, `reset_result` and
+  result-model fields for role-local outcomes; the package `acceptance`
+  list retains cross-system and negative-boundary obligations. The current
+  schema has no per-row acceptance reference: do not infer one from titles
+  or prose similarity, or drop an acceptance statement because it appears
+  related. The reader exposes the local Expected System Result in its row
+  and the full package acceptance once beside the owning development
+  requirements, spatial layouts and technical tables. Do not create a
+  fourth top-level section or repeat the acceptance list in each role.
+  This is presentation and authoring, not automatic approval or QA.
 
 Use the existing representation grammar according to the reader task:
 short prose for concept/rule, flow for ordered actions, branching or
@@ -134,13 +139,12 @@ resources across packages based on display-name similarity. Treat genuinely
 shared requirements as one owner with grounded applicability and references;
 distinct package conditions and live state remain distinct.
 
-Until the source integration changes the actual renderer and its affected
-consumers, the generated core still contains `1 + F + 3N + G` pages for
-`N` packages, `F` justified journey pages (at least one) and `G` justified
-shared pages (possibly zero), plus applicable Production Assets. Continue
-using its strict supported grammar and existing validation; do not
-hand-patch HTML, invent schema fields, or represent the current output
-as the target layout. Omitted pages never permit loss of approved rules.
+The integrated reader preserves the existing core page identities and count:
+`1 + F + 3N + G` pages for `N` packages, `F` justified journey pages
+(at least one) and `G` justified shared pages (possibly zero), plus applicable
+Production Assets. Continue using its strict supported grammar and existing
+validation; do not hand-patch HTML, invent schema fields, or label unobserved
+visual output accepted. Omitted pages never permit loss of approved rules.
 
 ## Package and requirement grouping
 

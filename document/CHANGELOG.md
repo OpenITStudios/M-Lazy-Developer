@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Clarify local Expected System Result versus package-wide Expected Outcomes / Acceptance, preserving every authored expectation and placing the single package list beside development requirements/technical data. Extend existing read-only cross-role trace with optional Voice Requirements by exact owner/moment/voice IDs and focused package/shared selection; distinguish absent/invalid/available source from unchecked Voice binding and readiness. No new schema, acceptance gate, script generation, publication or runtime claim. Source regression cases authored, not run.
+
 - Refine the Game Design-only reader layout: remove generated requirement-row ordinals while preserving explicit codes, named groups and nested objects; use semantic row headers, full desktop width, compact label/value tables and more readable asset specification text. Align browser and source regression expectations with actual Overview heading structure and named requirement table coverage. Golden reference, Map Guide, Bug Report, source schema and delivery bindings unchanged. Tests and visual review held.
 
 - Integrate responsibility-oriented Game Design reader page planning, sidebar, localized section context, logical page numbering and Visual/Audio deliverables. Validate the entire ordered HTML projection including optional assets and reader CSS. Preserve source and fragment IDs; adapt source-level regression expectations. Browser layout, rendering, automated tests and independent usability checks remain held.

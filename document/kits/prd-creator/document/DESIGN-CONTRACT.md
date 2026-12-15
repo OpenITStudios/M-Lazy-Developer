@@ -136,7 +136,7 @@ System Flow, Requirements and Notes components. Empty subsections
 are omitted; a single global page needs no tab strip.
 
 Development Requirements columns:
-`Setup | Development Requirements | System Result`
+`Setup | Development Requirements | Expected System Result`
 
 ### Gameplay Overview
 
@@ -202,8 +202,8 @@ package title + subtitle
 → System Flow
 → Development Requirements
 → Spatial Layout / Technical Tables when supplied
-→ Important Development Notes when applicable
-→ Expected Outcomes / Acceptance in the same Developer page
+→ Package Expected Outcomes / Acceptance
+→ Important Development Notes and Terms Used when applicable
 ```
 
 The approved Golden sample has no dedicated role-specific glossary here. The current generated reader retains the existing collapsed package Terms Used block for direct role access when package terms exist; it reuses the same package definitions, not a separate Developer glossary.
@@ -211,10 +211,10 @@ The approved Golden sample has no dedicated role-specific glossary here. The cur
 Development Requirements columns remain:
 
 ```text
-Setup | Development Requirements | Gameplay Function
+Setup | Development Requirements | Expected System Result
 ```
 
-Development Flow has source-driven steps. Important Development Notes are optional: when no substantive notes exist, omit both the heading and grid. Expected Outcomes remain present from the existing package acceptance list.
+Development Flow has source-driven steps. Important Development Notes are optional: when no substantive notes exist, omit both the heading and grid. Local Expected System Result cells preserve the result of each system requirement. Package Expected Outcomes remain present from the existing package acceptance list.
 
 The Developer scoring/completion component family is universal, but its
 subcontent reflects the actual approved result rules: timer start/stop appear
@@ -226,9 +226,13 @@ for different game scenarios.
 
 ### Package Expected Outcomes / Acceptance
 
-Display the existing source-backed `package.acceptance` list on the owning
-Developer page, with a native `#dev-<package-id>-acceptance` QA anchor.
-This is not a new page, source of meaning, or evidence of completed testing.
+Display the existing source-backed `package.acceptance` list once on the owning
+Game Development page, after requirements and related spatial/technical data
+and before notes/Terms Used, with a native `#dev-<package-id>-acceptance` anchor.
+Local system outcomes remain beside the requirement in the Expected System
+Result column. The current list has no per-row reference; do not guess links,
+remove source obligations or duplicate it across roles. The list is not a new
+page, source of meaning, approval or evidence of completed testing.
 
 ## Optional technical data tables
 

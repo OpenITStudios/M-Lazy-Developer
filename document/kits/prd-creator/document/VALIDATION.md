@@ -78,7 +78,7 @@ that omitted material is correct, and never changes canonical source,
 acceptance, or validation.
 
 The trace report reads the existing Project Requirements and canonical `content.md`; it writes no extra registry, source, or accepted output. Its per-package review cases expose actual Gameplay objective, start, duration and end/fail conditions, Level Design route/cues, Developer lifecycle/result/reset and package acceptance side by side. Where a `gameplay_flow.id` exactly matches the package ID once, the read-only review also exposes that flow's final beat and `next_destination`. Its `gameplay_flow_link` records `matched_by_id`, `not_linked`, or `ambiguous_id`; missing or ambiguous linkage is **not** a fabricated destination or automatic semantic failure.
-The report additionally exposes result-model summary, linked flow beats, role notes/overview, package terms and one separate shared review context (Overview facts/journey/global development). Shared context is review navigation, not proof of package dependency. It also exposes parsed non-Voice asset resources by existing owner, moment and asset ID, with function, brief, size and exact content. Focused package views retain only selected package and shared resources; absent/invalid assets are distinguished from available briefs. This does not establish resource completeness or actual production. Compare matching parameters by unit, owner, scope/profile, condition and exception, not just matching numbers. Its source-conditional review questions follow **entry/start → terminal result → interruption/reset**. Check distinct owners for assignment, attempt progress, equipment and stored result where the approved project actually uses them. A disconnect is not necessarily an explicit leave, and an arena reset is not proof that a persisted result should be cleared. If simultaneous endings or recovery outcomes are unsettled, return the relevant material decision to Project Requirements; never manufacture a terminal precedence or a replay rule. These questions remain reviewer prompts, not automated gameplay or semantic checks.
+The report additionally exposes result-model summary, linked flow beats, role notes/overview, package terms and one separate shared review context (Overview facts/journey/global development). Shared context is review navigation, not proof of package dependency. It also exposes parsed non-Voice asset resources by existing owner, moment and asset ID, with function, brief, size and exact content. The same read-only context exposes optional authored Voice Requirements (not Voice Production scripts), using existing Owner/Moment/VO identities with trigger, timing, purpose, communication constraints and source refs. Focused package views retain only selected package and shared resources from both sources; absent/invalid inputs are distinguished from available briefs and whole-source issues remain visible. Voice source binding and readiness are not checked here; use the existing Voice validation owner for that proof. Neither context establishes resource completeness, acceptance or actual production. Compare matching parameters by unit, owner, scope/profile, condition and exception, not just matching numbers. Its source-conditional review questions follow **entry/start → terminal result → interruption/reset**. Check distinct owners for assignment, attempt progress, equipment and stored result where the approved project actually uses them. A disconnect is not necessarily an explicit leave, and an arena reset is not proof that a persisted result should be cleared. If simultaneous endings or recovery outcomes are unsettled, return the relevant material decision to Project Requirements; never manufacture a terminal precedence or a replay rule. These questions remain reviewer prompts, not automated gameplay or semantic checks.
 
 Review comparisons are returned only while current requirement-register and source-inventory
 approval and render-data requirement/content SHA bindings agree **and** the
@@ -121,9 +121,12 @@ When current approval and projection bindings agree, `trace` also projects **exp
 
 For each package, compare the visible Expected Outcomes with approved
 Project Requirements and actual substantive `content.md`; render-data
-contents and hashes cannot authenticate the policy. Confirm the physical
-Builder interface, Developer state/guard/outcome, and QA expected behavior
-are consistent. Shared/global pages must be justified by actual project
+contents and hashes cannot authenticate the policy. Confirm the physical Map Design interface, Asset Design deliverable/communication,
+Game Development state/guard/local Expected System Result, and package expected
+outcomes are consistent. Compare a local result with the package acceptance list
+by approved meaning, scope and actual interfaces, not by similar wording; the
+current package list has no per-row reference. Do not auto-distribute it or
+infer acceptance from row placement. Shared/global pages must be justified by actual project
 scope, not filled from the Golden sample. Missing global pages alone are not
 a failure. HTML projection checks remain mechanical, not semantic review.
 
@@ -146,8 +149,9 @@ Expected Outcomes where present. Verify that a shared owner is actually
 shared and that distinct same-named areas, assets, events or runtime state
 have not been merged. Preserve legitimate role-local repetition when a
 receiver needs it to act. Apply the [approved authoring organization](CONTENT-CONTRACT.md#approved-responsibility-oriented-organization)
-without treating the legacy supported page topology as a semantic defect
-until renderer integration is complete. Identify repeated wording only if it adds no necessary
+without treating preserved semantic package identities as a presentation defect. The
+integrated reader orders responsibilities while retaining the existing schema and
+source identities. Identify repeated wording only if it adds no necessary
 role-local information; check that removing it cannot lose a guard, exception,
 value, owner or action. Check whether a material exception, timing reference
 or eligibility restriction is visible with its owning rule, and whether an

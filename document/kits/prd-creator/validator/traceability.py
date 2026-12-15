@@ -25,6 +25,7 @@ from shared.issues import Issue, SourceParseError
 from shared.paths import resolve_project_path
 from shared.state import StateError
 from shared.topology import require_owner
+from shared.voice import parse_requirements
 
 MARKER = re.compile(r"^\s*<!-- PRD-TRACE: (REQ-\d{3,}) -->\s*$")
 HINT = re.compile(r"<!--\s*PRD-TRACE\b", re.IGNORECASE)
@@ -217,10 +218,64 @@ def _asset_review(project: Path, data: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _voice_requirement_review(project: Path, data: dict[str, Any]) -> dict[str, Any]:
+    """Read optional authored-intent candidates; never establish Voice readiness."""
+    path = project / "work" / "voice-requirements.md"
+    result: dict[str, Any] = {
+        "status": "not_present",
+        "owners": [],
+        "issues": [],
+        "semantic_verified": False,
+        "voice_readiness_verified": False,
+        "voice_source_binding": "not_checked",
+    }
+    if not path.exists():
+        return result
+    try:
+        requirements = parse_requirements(path)
+        owners: dict[str, list[dict[str, Any]]] = {}
+        for item in requirements.values():
+            if item.owner_id not in owners:
+                require_owner(data, item.owner_id)
+                owners[item.owner_id] = []
+            owners[item.owner_id].append({
+                "voice_id": item.voice_id,
+                "moment_id": item.moment_id,
+                "moment": item.moment,
+                "title": item.title,
+                "type": item.voice_type,
+                "function": item.function,
+                "necessity": item.necessity,
+                "speaker": item.speaker,
+                "channel": item.channel,
+                "trigger": item.trigger,
+                "purpose": item.purpose,
+                "timing_constraint": item.timing_constraint,
+                "must_communicate": list(item.must_communicate),
+                "must_not_add_repeat": list(item.must_not_add_repeat),
+                "source_refs": list(item.source_refs),
+            })
+    except SourceParseError as exc:
+        result.update(status="invalid", issues=[exc.as_issue().as_dict()])
+        return result
+    except (OSError, UnicodeError, ValueError) as exc:
+        result.update(status="invalid", issues=[Issue(
+            "PRD_VOICE_REQUIREMENT_REVIEW_UNAVAILABLE", "flow5.voice_requirement", str(exc),
+            path="work/voice-requirements.md",
+        ).as_dict()])
+        return result
+    result["status"] = "available"
+    result["owners"] = [
+        {"owner_id": owner_id, "requirements": entries}
+        for owner_id, entries in owners.items()
+    ]
+    return result
+
+
 def _review_cases(
     project: Path, *, package_filter: set[str] | None = None
 ) -> tuple[list[dict[str, Any]], dict[str, Any], list[Any]]:
-    """Expose comparable gameplay/design/developer fields; never infer agreement."""
+    """Expose comparable gameplay/design/developer fields and optional asset intent; never infer agreement."""
     path = project / "work" / "render-data.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -299,6 +354,14 @@ def _review_cases(
                     "package.terms": package.get("terms"),
                 },
                 "questions": [
+                    "Compare actual local system results and named build/asset obligations to each "
+                    "package acceptance expectation. Identify the owning group by approved meaning and "
+                    "scope, not wording similarity. Separate package-wide outcomes from local interfaces; "
+                    "do not invent a 1:1 link or repeat a full acceptance list in each role.",
+                    "Review the resource briefs for this exact package Owner ID and explicitly applicable "
+                    "shared resources, including optional Voice requirements. Keep resource and Moment "
+                    "IDs, triggers, required communication and guards; shared ownership alone does not "
+                    "prove local applicability or readiness.",
                     "Compare matching parameter identity, unit, scope/profile, condition and exception across "
                     "the relevant summaries, requirements, technical tables, result model and notes. Different numbers for "
                     "different scopes are not automatically contradictory; use actual source authority.",
@@ -330,6 +393,7 @@ def _review_cases(
         "overview_journey": overview.get("journey") if isinstance(overview, dict) else None,
         "global_development": data.get("global_development"),
         "production_assets": _asset_review(project, data),
+        "voice_requirements": _voice_requirement_review(project, data),
         "semantic_verified": False,
     }, all_case_ids
 

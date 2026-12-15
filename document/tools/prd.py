@@ -515,17 +515,18 @@ def focused_trace_payload(
         selected_cases = focused_cases
 
     shared_context = dict(report.get("shared_review_context", {})) if selected_cases else {}
-    assets = shared_context.get("production_assets")
-    if isinstance(assets, dict):
-        owner_ids = {"shared", *(f"package:{case['package_id']}" for case in selected_cases)}
-        shared_context["production_assets"] = {
-            **assets,
-            "owners": [
-                owner for owner in assets.get("owners", [])
-                if owner.get("owner_id") in owner_ids
-            ],
-            "scope": "selected_packages_and_shared_only",
-        }
+    owner_ids = {"shared", *(f"package:{case['package_id']}" for case in selected_cases)}
+    for field in ("production_assets", "voice_requirements"):
+        owner_context = shared_context.get(field)
+        if isinstance(owner_context, dict):
+            shared_context[field] = {
+                **owner_context,
+                "owners": [
+                    owner for owner in owner_context.get("owners", [])
+                    if owner.get("owner_id") in owner_ids
+                ],
+                "scope": "selected_packages_and_shared_only",
+            }
 
     return {
         "status": report.get("status", "unavailable"),

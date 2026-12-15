@@ -313,7 +313,7 @@ def global_pages(data: RenderData) -> list[ReaderPage]:
                 [
                     bi("Setup", "Setup"),
                     bi("Development Requirements", "Kebutuhan Pengembangan"),
-                    bi("System Result", "Hasil Sistem"),
+                    bi("Expected System Result", "Hasil Sistem yang Diharapkan"),
                 ],
                 _development_requirement_rows(item["requirements"]),
                 "quarry-dev-table",
@@ -350,8 +350,8 @@ def _acceptance_section(package: PackageData) -> str:
     items = "".join(f"<li>{i18n(expectation)}</li>" for expectation in package["acceptance"])
     return (
         f'<div id="dev-{package_id}-acceptance" class="acceptance-expectations summary-note">'
-        '<h3 class="package-section-heading">Expected Outcomes / Acceptance</h3>'
-        '<p class="section-intro">Design expectations; not evidence of implemented gameplay or testing.</p>'
+        '<h3 class="package-section-heading">Package Expected Outcomes / Acceptance</h3>'
+        '<p class="section-intro">Package design expectations; not implementation or test evidence.</p>'
         f'<ol class="clean-list">{items}</ol></div>'
     )
 
@@ -535,7 +535,7 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
                 [
                     bi("Setup", "Setup"),
                     bi("Development Requirements", "Kebutuhan Pengembangan"),
-                    bi("Gameplay Function", "Fungsi Gameplay"),
+                    bi("Expected System Result", "Hasil Sistem yang Diharapkan"),
                 ],
                 _developer_requirement_rows(developer),
                 "quarry-development-table",
@@ -543,6 +543,7 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
             )
             + _spatial_layouts(developer.get("spatial_layouts", []))
             + _technical_tables(developer.get("technical_tables", []))
+            + _acceptance_section(package)
             + (
                 heading(bi("Important Development Notes", "Catatan Pengembangan Penting"))
                 + note_grid(developer["notes"])
@@ -554,7 +555,6 @@ def package_pages(data: RenderData) -> list[ReaderPage]:
                 f"dev-{package_id}-developer-terms-used-details",
                 glossary_enabled=True,
             )
-            + _acceptance_section(package)
         )
         pages.append(
             reader_page(
