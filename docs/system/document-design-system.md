@@ -200,8 +200,20 @@ owns the complete hierarchy and grouping rules; do not duplicate them here.
   exact owner and moment, without script generation, source-binding proof
   or Voice readiness. Preserve all approval and semantic gates. Regression
   cases are authored; actual rendering and checks remain NOT_EXECUTED.
-- **Next source unit:** perform a representative source-backed cross-role
-  review and compare independent authoring/review calibration when
+- **Quality and efficiency source checkpoint:** the Crossroads Campus frozen
+  brief is unchanged from the pre-hierarchy baseline (blob
+  `58d0ff7b5725eaad1ca25e40f596c43a08f3c1ea`). Source review found that
+  an optional missing package narrative could move that package's rules
+  after later gameplay; the page and sidebar plan now follows complete
+  package chronology, with optional narrative immediately before its rules.
+  HTML validation reuses the exact projection plan for page-set checks
+  instead of reconstructing it. No new narrative, acceptance rule or
+  validation gate. Regression cases authored; NOT_EXECUTED. The existing
+  evaluation protocol remains the owner of a matched comparison; freeze
+  the exact candidate revision and use the same released input stage as
+  baseline. Independent semantic quality and authoring-effort results are
+  NOT_MEASURED.
+- **Next evidence unit:** compare independent authoring/review calibration when
   authorized; measure missed obligations, false blockers, unnecessary
   repetition and authoring effort separately. Compare actual renderer
   output desktop/narrow/print only at the permitted proof level.

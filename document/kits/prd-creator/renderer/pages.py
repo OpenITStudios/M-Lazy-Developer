@@ -610,14 +610,19 @@ def glossary(data: RenderData) -> dict[str, list[dict[str, Any]]]:
 
 def reader_pages(data: RenderData, assets: list[ReaderPage] | None = None) -> list[ReaderPage]:
     packages = package_pages(data)
-    rules = {p.options["phase"]: p for p in packages if p.domain == "gameplay"}
+    flows = {p.options["phase"]: p for p in flow_pages(data)}
     journey: list[ReaderPage] = []
-    for flow in flow_pages(data):
-        journey.append(flow)
-        matching = rules.pop(flow.options["phase"], None)
-        if matching is not None:
-            journey.append(matching)
-    journey.extend(rules.values())
+    intro = flows.pop("dev-flow", None)
+    if intro is not None:
+        journey.append(intro)
+    # Narrative is optional per package; package order is the complete chronology.
+    for rule in (p for p in packages if p.domain == "gameplay"):
+        story = flows.pop(rule.options["phase"], None)
+        if story is not None:
+            journey.append(story)
+        journey.append(rule)
+    if flows:
+        raise ValueError(f"unmatched gameplay narrative phases: {sorted(flows)}")
     return [
         overview(data), *journey,
         *(p for p in packages if p.domain == "map"),

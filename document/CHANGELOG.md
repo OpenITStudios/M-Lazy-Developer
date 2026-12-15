@@ -9,6 +9,8 @@ A repository tag/GitHub Release is created only when an approved feature/capabil
 
 ## Unreleased
 
+- Preserve complete Gameplay Flow chronology when narrative is supplied for only some packages; reuse the exact HTML projection plan for page-set validation, retaining canonical content, navigation and asset checks. Add source regression cases for sparse narratives and one reconstruction per valid HTML validation. Keep the frozen quality brief and independent evaluation protocol; tests and efficiency measurements remain held.
+
 - Clarify local Expected System Result versus package-wide Expected Outcomes / Acceptance, preserving every authored expectation and placing the single package list beside development requirements/technical data. Extend existing read-only cross-role trace with optional Voice Requirements by exact owner/moment/voice IDs and focused package/shared selection; distinguish absent/invalid/available source from unchecked Voice binding and readiness. No new schema, acceptance gate, script generation, publication or runtime claim. Source regression cases authored, not run.
 
 - Refine the Game Design-only reader layout: remove generated requirement-row ordinals while preserving explicit codes, named groups and nested objects; use semantic row headers, full desktop width, compact label/value tables and more readable asset specification text. Align browser and source regression expectations with actual Overview heading structure and named requirement table coverage. Golden reference, Map Guide, Bug Report, source schema and delivery bindings unchanged. Tests and visual review held.

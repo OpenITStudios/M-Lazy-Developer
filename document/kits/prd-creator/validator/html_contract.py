@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, cast
 
-from renderer.pages import flow_page_id, glossary, navigation, reader_pages, reader_style, render_reader_pages
+from renderer.pages import ReaderPage, flow_page_id, glossary, navigation, reader_pages, reader_style, render_reader_pages
 from renderer.prd_render_engine import script_safe_json
 from renderer.production_assets import production_assets_script, production_assets_style
 from renderer.production_assets_compositor import projected_pages
@@ -193,8 +193,8 @@ def document_composition_errors(data: dict[str, Any], facts: HtmlFacts) -> list[
 
 def _exact_projection_checks(
     project: Path, data: dict[str, Any], html_text: str, relative_html: str
-) -> list[HtmlCheck]:
-    """Compare the current PRD core and any rendered extension to their canonical projections."""
+) -> tuple[list[HtmlCheck], list[ReaderPage] | None]:
+    """Compare the exact projection and retain its page plan for the page-set check."""
 
     typed = cast(RenderData, data)
     voice_path = project / "work" / "voice-production.md"
@@ -220,7 +220,7 @@ def _exact_projection_checks(
         detail = f"canonical HTML projection cannot be reconstructed: {exc}"
         code = "PRD_HTML_ASSET_EXTENSION_DRIFT" if asset_required else "PRD_HTML_CORE_CONTENT_DRIFT"
         return [HtmlCheck("html_core_pages_match_current_projection", False, detail,
-                          Issue(code, "flow3.renderer", detail, path=relative_html))]
+                          Issue(code, "flow3.renderer", detail, path=relative_html))], None
 
     for marker, expected, name, code, description, closing in (
         (
@@ -295,7 +295,7 @@ def _exact_projection_checks(
             detail = f"Production Assets projection cannot be verified: {exc}"
         checks.append(HtmlCheck("html_production_assets_match_current_projection", extension_ok, detail,
                                 None if extension_ok else Issue("PRD_HTML_ASSET_EXTENSION_DRIFT", "flow3.renderer", detail, path=relative_html)))
-    return checks
+    return checks, plan
 
 
 def validate_html_contract(
@@ -308,7 +308,6 @@ def validate_html_contract(
 ) -> HtmlContractResult:
     relative_html = html_path.relative_to(project).as_posix()
     checks: list[HtmlCheck] = []
-    expected = expected_page_ids(data)
     html_text = html_path.read_text(encoding="utf-8")
     facts = HtmlFacts()
     try:
@@ -322,9 +321,15 @@ def validate_html_contract(
                 Issue("PRD_HTML_PARSE_FAILED", "flow3.renderer", str(exc), path=relative_html),
             )
         )
-        return HtmlContractResult(tuple(checks), tuple(expected))
+        return HtmlContractResult(tuple(checks), tuple(expected_page_ids(data)))
 
-    checks.extend(_exact_projection_checks(project, data, html_text, relative_html))
+    exact_checks, plan = _exact_projection_checks(project, data, html_text, relative_html)
+    checks.extend(exact_checks)
+    # Reuse the same canonical plan for content, sidebar and page-set validation.
+    expected = (
+        [p.pid for p in plan if p.domain != "assets"] if plan is not None
+        else expected_page_ids(data)
+    )
 
     actual_render_data_sha = (
         render_data_sha if render_data_sha is not None else hashlib.sha256(data_path.read_bytes()).hexdigest()
@@ -402,16 +407,8 @@ def validate_html_contract(
         if "production-assets-page" in facts.section_classes.get(section_id, set())
     ]
     core_pages = [section_id for section_id in actual_pages if section_id not in downstream_pages]
-    try:
-        assets = projected_pages(
-            data, project / "work" / "voice-production.md",
-            include_voice='name="voice-production-sha256"' in html_text,
-        )
-        full_expected = [p.pid for p in reader_pages(cast(RenderData, data), assets)]
-        page_set_ok = actual_pages == full_expected and core_pages == expected
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        full_expected = []
-        page_set_ok = False
+    full_expected = [p.pid for p in plan] if plan is not None else []
+    page_set_ok = plan is not None and actual_pages == full_expected and core_pages == expected
     page_detail = (
         f"PRD core matches expected order/set: {len(expected)} pages; additive Production Assets pages: {len(downstream_pages)}"
         if page_set_ok else f"expected pages {full_expected}; actual {actual_pages}"

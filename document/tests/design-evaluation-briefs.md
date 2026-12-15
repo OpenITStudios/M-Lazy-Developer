@@ -67,7 +67,7 @@ For each material approved source claim, reviewer records its actual original lo
 
 ## Actual run, not just a written fixture
 
-1. **Freeze:** pin each exact `develop` revision, producer model/settings, tools, current authority and released input. A baseline/candidate comparison must hold inputs, model/settings, tool privileges and relevant context fixed except the specific change being tested. Use fresh sessions and keep evaluator material inaccessible; a repository link or a request not to read an accessible key does not establish blindness. If isolation or effective context cannot be observed, report the limitation. Compare matching released authority stages, not a first brief on one revision against an approved revision on another.
+1. **Freeze:** pin each exact authorized repository revision, producer model/settings, tools, current authority and released input. A baseline/candidate comparison must hold inputs, model/settings, tool privileges and relevant context fixed except the specific change being tested. Use fresh sessions and keep evaluator material inaccessible; a repository link or a request not to read an accessible key does not establish blindness. If isolation or effective context cannot be observed, report the limitation. Compare matching released authority stages, not a first brief on one revision against an approved revision on another.
 2. **Predeclare applicability:** independently extract *only* source-supported material anchors and actual open decisions before inspecting the producer output; keep notes and any scenario-specific key outside the tracked repository. This predeclaration is an operator procedure, not an authenticated machine gate.
 3. **Produce:** run the normal Project Requirements → PRD Production → PRD Handoff workflow. Keep a truthful `Blocked`/Proposal for genuinely open material decisions. For the canonical reference, first-turn `SRC-U111` means **final approved PRD Handoff is not yet possible**. Preserve complete settled design slices; complete Handoff only after separately released approval. Where an executable project workspace exists, use canonical files and actual validators; otherwise preserve unedited human-readable output and report mechanical testing `NOT_EXECUTED`.
 4. **Seal:** preserve input/output bytes with the existing `tools/semantic_calibration.py` receipts. Seal the unedited producer output *before* giving independent reviewers any keys or feedback.
@@ -82,7 +82,7 @@ For the unchanged synthetic fixture, copy its **exact bytes** to an external rel
 ~~~bash
 python tools/semantic_calibration.py seal-producer \
   --receipt-dir /external/calibration/crossroads-campus \
-  --scenario-name "Crossroads Campus" --repo-sha <exact-develop-commit> \
+  --scenario-name "Crossroads Campus" --repo-sha <exact-commit> \
   --input /external/calibration/released-input.md \
   --output /external/calibration/unedited-prd.md \
   --strict-reference-brief \

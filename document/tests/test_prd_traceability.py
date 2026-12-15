@@ -85,6 +85,22 @@ class RequirementTraceContracts(unittest.TestCase):
         self.assertEqual(stale["status"], "fail")
         self.assertIn("PRD_HTML_RENDER_SHA_STALE", {issue["code"] for issue in stale["issues"]})
 
+    def test_html_validation_reuses_one_canonical_page_plan(self) -> None:
+        project = self.make_project()
+        (project / "work/asset-requirements.md").write_text(asset_model_text(), encoding="utf-8")
+        from renderer.delivery import build_delivery
+        from validator import html_contract
+
+        build_delivery(project)
+        with (
+            patch.object(html_contract, "reader_pages", wraps=html_contract.reader_pages) as reader,
+            patch.object(html_contract, "projected_pages", wraps=html_contract.projected_pages) as assets,
+        ):
+            validated = prd_api.validate(project)
+        self.assertEqual(validated["status"], "pass", validated["errors"])
+        self.assertEqual(reader.call_count, 1)
+        self.assertEqual(assets.call_count, 1)
+
     def test_bound_marker_locates_claim_but_never_claims_meaning(self) -> None:
         project = self.make_project()
         self.update_content(project, MARKED_CONTENT)

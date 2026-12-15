@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 import hashlib
 import json
 import re
@@ -67,6 +68,31 @@ class PrdHierarchyContracts(unittest.TestCase):
         self.assertIn('href="#dev-core-acceptance"', html)
         self.assertNotIn('id="flow-start"', html)
         self.assertNotIn('id="development-overview"', html)
+
+    def test_sparse_narrative_preserves_complete_package_chronology(self) -> None:
+        for with_intro in (False, True):
+            with self.subTest(with_intro=with_intro):
+                data = render_data()
+                first, last = deepcopy(data["packages"][0]), deepcopy(data["packages"][0])
+                first.update(id="first", title="First", package_label="First")
+                last.update(id="last", title="Last", package_label="Last")
+                data["packages"] = [first, data["packages"][0], last]
+                data["gameplay_flow"] = data["gameplay_flow"] if with_intro else [data["gameplay_flow"][1]]
+                data["global_development"] = []
+                project, rendered = self.make_project(data)
+                self.assertEqual(rendered.returncode, 0, rendered.stderr)
+                html = (project / "output" / "final.html").read_text(encoding="utf-8")
+                expected = [
+                    "summary", *(["flow-start"] if with_intro else []),
+                    "dev-first-requirement", "flow-core", "dev-core-requirement",
+                    "dev-last-requirement", "dev-first-level", "dev-core-level",
+                    "dev-last-level", "dev-first-developer", "dev-core-developer",
+                    "dev-last-developer",
+                ]
+                sections = re.findall(r'<section\b[^>]*\bid="([^"]+)"', html)
+                nav = html.split('<nav class="sidebar-nav">', 1)[1].split("</nav>", 1)[0]
+                self.assertEqual(sections, expected)
+                self.assertEqual(re.findall(r'data-target="([^"]+)"', nav), expected)
 
     def test_single_shared_category_can_omit_irrelevant_flow_and_notes(self) -> None:
         data = render_data()
