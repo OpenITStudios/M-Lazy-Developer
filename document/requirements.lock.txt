@@ -1,2 +1,2 @@
-# Runtime dependency lock for Python 3.11.
+# Runtime dependency lock for Python 3.11 and Python 3.12 PRD preview.
 PyYAML==6.0.3

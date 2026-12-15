@@ -38,10 +38,15 @@ merely because it is installed.
   the requested revision. Do not reconstruct a checkout from snippets,
   expose credentials, publish source/project data, or add a sync service.
 - Check the actual executor's file access, write scope and runtime against
-  `requirements.lock.txt` and the repository's supported Python version.
-  A different available interpreter or installed dependency is capability
-  evidence, not proven compatibility. Use the existing engine only when
-  its required environment is established. Browser, Voice and provider
+  `requirements.lock.txt`. For authorized Game Design preview, reuse Python
+  3.11 or the available Python 3.12 interpreter with PyYAML 6.0.3; check
+  the actual versions before building and use the existing preview delivery
+  gate. Python 3.12.16 was observed building and delivering the synthetic
+  Relay Vault preview mechanically at Merge
+  `b4d5708681ddbfb1170ffe64e79b2f8571802927`. Other interpreter versions
+  and other production capabilities require their own evidence; do not
+  infer full compatibility. Do not install a duplicate runtime just to
+  satisfy a historical development baseline. Browser, Voice and provider
   dependencies are needed only for the relevant authorized operation.
 - Production commands require a selected project, source authority,
   permissions and the existing [artifact gate](../.agents/skills/prd-map-design-specification/SKILL.md#required-prd-output-check).
